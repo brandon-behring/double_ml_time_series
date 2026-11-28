@@ -86,20 +86,21 @@ held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimato
 
 ## Baseline
 
-Gate on `35eb6fe` in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
-run under a 40 GiB memory scope (later commits of this branch change only documents):
+Gate on `708c754` (this branch with `main` at `9c20855` merged) in the locked environment
+(`uv sync --locked --all-extras`, Python 3.13), run under a 40 GiB memory scope (later commits
+of this branch change only documents):
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (145 files) |
-| `mypy dml_ts/` | no issues in 45 source files |
-| Test collection | 1,713 collected |
-| Tier 1 | 603 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 1,497 passed, 6 skipped; coverage 85.88% (gate 70%) |
+| `ruff check`, `ruff format --check` | pass (149 files) |
+| `mypy dml_ts/` | no issues in 46 source files |
+| Test collection | 1,759 collected |
+| Tier 1 | 645 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 1,542 passed, 6 skipped; coverage 86.05% (gate 70%) |
 | Examples | 8 of 8 run |
-| Doctests | 58 passed, 12 skipped |
+| Doctests | 60 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 190 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Book (`make`) | 192 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
 | Web (`npm run validate`) | 10 chapters, no errors |
 | Drift guard | every ported chapter matches its `.tex` |
 
