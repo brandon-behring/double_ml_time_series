@@ -365,7 +365,15 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">temporalcv</span><span class="w"> </span><span class="kn">import</span> <span class="n">coverage_in_unit</span><span class="p">,</span> <span class="n">finite_se</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResultBase</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_validated_arrays</span><span class="p">,</span> <span class="n">is_numerically_constant</span><span class="p">,</span> <span class="n">theta_via_fwl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">as_validated_arrays</span><span class="p">,</span>
+    <span class="n">is_numerically_constant</span><span class="p">,</span>
+    <span class="n">read_as_floats</span><span class="p">,</span>
+    <span class="n">read_controls_as_floats</span><span class="p">,</span>
+    <span class="n">refuse_unequal_indexes</span><span class="p">,</span>
+    <span class="n">require_one_dimensional</span><span class="p">,</span>
+    <span class="n">theta_via_fwl</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="FWLResult">
@@ -436,13 +444,16 @@
 <div class="viewcode-block" id="fwl_residualize">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.fwl.fwl_residualize">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fwl_residualize</span><span class="p">(</span>
-    <span class="n">Y</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
-    <span class="n">X</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">X</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ols&quot;</span><span class="p">,</span> <span class="s2">&quot;qr&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;qr&quot;</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute residuals from projecting Y onto X.</span>
 
 <span class="sd">    This is the M_X·Y operation where M_X = I - X(X&#39;X)⁻¹X&#39;.</span>
+
+<span class="sd">    Y and X are read by value as floats and paired by position; the residuals are</span>
+<span class="sd">    returned as an array, also when Y was a pandas ``Series``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -460,6 +471,15 @@
 <span class="sd">    r_squared : float</span>
 <span class="sd">        R² of the projection (variance explained by X).</span>
 
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If Y is not one-dimensional; if Y or X holds a datetime, a timedelta, a</span>
+<span class="sd">        complex value, text or a masked entry, or X is a sparse matrix; if the row</span>
+<span class="sd">        counts disagree; if Y and X are</span>
+<span class="sd">        pandas objects with different indexes; or, with ``method=&quot;qr&quot;``, if X is</span>
+<span class="sd">        rank-deficient.</span>
+
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    The QR method computes residuals via</span>
@@ -476,8 +496,14 @@
 <span class="sd">    &gt;&gt;&gt; bool(np.allclose(residuals.sum(), 0))  # Residuals sum to ~0</span>
 <span class="sd">    True</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="c1"># Read both by value and pair rows by position: a labelled Y minus an unlabelled</span>
+    <span class="c1"># projection would otherwise come back as a Series.</span>
+    <span class="n">refuse_unequal_indexes</span><span class="p">({</span><span class="s2">&quot;Y&quot;</span><span class="p">:</span> <span class="n">Y</span><span class="p">,</span> <span class="s2">&quot;X&quot;</span><span class="p">:</span> <span class="n">X</span><span class="p">})</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="n">read_as_floats</span><span class="p">(</span><span class="s2">&quot;Y&quot;</span><span class="p">,</span> <span class="n">Y</span><span class="p">)</span>
+    <span class="n">require_one_dimensional</span><span class="p">(</span><span class="s2">&quot;Y&quot;</span><span class="p">,</span> <span class="n">Y</span><span class="p">)</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">read_controls_as_floats</span><span class="p">(</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;X rows (</span><span class="si">{</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">) must match Y length (</span><span class="si">{</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;qr&quot;</span><span class="p">:</span>
         <span class="c1"># Numerically stable: Y_resid = Y - Q @ (Q.T @ Y).</span>
@@ -516,7 +542,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">fwl_estimate</span><span class="p">(</span>
     <span class="n">Y</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">T</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-    <span class="n">X</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">X</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">add_intercept</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ols&quot;</span><span class="p">,</span> <span class="s2">&quot;qr&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;qr&quot;</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FWLResult</span><span class="p">:</span>
@@ -534,7 +560,7 @@
 <span class="sd">    T : array, shape (n,)</span>
 <span class="sd">        Treatment variable (continuous or binary).</span>
 <span class="sd">    X : array, shape (n, p)</span>
-<span class="sd">        Control variables / confounders.</span>
+<span class="sd">        Control variables / confounders. Converted to a float array.</span>
 <span class="sd">    add_intercept : bool</span>
 <span class="sd">        Whether to add intercept to X for residualization.</span>
 <span class="sd">    method : {&quot;ols&quot;, &quot;qr&quot;}</span>
@@ -544,6 +570,16 @@
 <span class="sd">    -------</span>
 <span class="sd">    FWLResult</span>
 <span class="sd">        Contains theta (treatment effect), SE, t-stat, p-value, and residuals.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If Y or T is not one-dimensional or the lengths disagree; if Y, T or X holds</span>
+<span class="sd">        a datetime, a timedelta, a complex value, text or a masked entry, or X is a</span>
+<span class="sd">        sparse matrix; if two of Y, T and X are pandas objects with different indexes</span>
+<span class="sd">        (rows are paired by position; pass ``.to_numpy()`` when they are already in</span>
+<span class="sd">        the same order); if the controls are rank-deficient under ``method=&quot;qr&quot;``;</span>
+<span class="sd">        or if the treatment has no variation left after the controls.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -570,8 +606,8 @@
 <span class="sd">    &gt;&gt;&gt; bool(abs(result.theta - 2.0) &lt; 0.1)  # Should recover ~2.0</span>
 <span class="sd">    True</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="c1"># Read the inputs by position (a pandas Series would be indexed by label) and validate.</span>
-    <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+    <span class="c1"># The one input boundary: Y and T by value, X as a float array, rows by position.</span>
+    <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">numeric_controls</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
 
     <span class="c1"># Add intercept if requested</span>
@@ -637,9 +673,9 @@
 <div class="viewcode-block" id="fwl_vs_ols_comparison">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.fwl.fwl_vs_ols_comparison">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fwl_vs_ols_comparison</span><span class="p">(</span>
-    <span class="n">Y</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
-    <span class="n">T</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
-    <span class="n">X</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">T</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">X</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Demonstrate FWL theorem by comparing with direct OLS.</span>
@@ -684,10 +720,9 @@
 <span class="sd">    &gt;&gt;&gt; bool(result[&quot;match&quot;])</span>
 <span class="sd">    True</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># The one input boundary, before either method reads the inputs.</span>
+    <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">numeric_controls</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
     <span class="c1"># Method 1: Full OLS with intercept</span>
     <span class="c1"># Design matrix: [1, T, X]</span>

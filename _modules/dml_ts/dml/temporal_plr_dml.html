@@ -376,11 +376,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResultBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ModelType</span><span class="p">,</span>
+    <span class="n">as_validated_arrays</span><span class="p">,</span>
     <span class="n">cross_fit_predictions</span><span class="p">,</span>
     <span class="n">is_numerically_constant</span><span class="p">,</span>
     <span class="n">no_variation_tolerance</span><span class="p">,</span>
     <span class="n">theta_via_fwl</span><span class="p">,</span>
-    <span class="n">validate_lengths</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_r2</span> <span class="k">as</span> <span class="n">_compute_r2</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_nuisance_model</span> <span class="k">as</span> <span class="n">_get_nuisance_model</span>
@@ -749,30 +749,33 @@
 <span class="sd">        using Neyman-orthogonal moment conditions, time series cross-fitting,</span>
 <span class="sd">        and HAC standard errors.</span>
 
+<span class="sd">        Rows are paired by position and must be in time order; labels are never used</span>
+<span class="sd">        to reorder them. Y, T and X are read by value as floats.</span>
+
 <span class="sd">        Args:</span>
 <span class="sd">            Y: Outcome variable (n_samples,)</span>
 <span class="sd">            T: Treatment variable (n_samples,)</span>
-<span class="sd">            X: Confounders (n_samples, n_features)</span>
+<span class="sd">            X: Confounders (n_samples, n_features). Converted to a float array.</span>
 <span class="sd">            time_index: Accepted for API compatibility and length-validated;</span>
-<span class="sd">                splitting is positional (row order), so the values are not used</span>
+<span class="sd">                splitting is positional (row order), so the values are not used.</span>
+<span class="sd">                A labelled time_index takes part in the index comparison</span>
 <span class="sd">            alpha: Significance level for confidence intervals (default 0.05)</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            TemporalPLRDMLResult with treatment effect, HAC SE, and diagnostics</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: If inputs have incompatible shapes</span>
+<span class="sd">            ValueError: If the inputs have incompatible shapes; if Y or T is not</span>
+<span class="sd">                one-dimensional; if Y, T or X holds a datetime, a timedelta, a complex</span>
+<span class="sd">                value, text or a masked entry, or X is a sparse matrix; if two of Y, T,</span>
+<span class="sd">                X and time_index are pandas objects with different indexes (pass</span>
+<span class="sd">                ``.to_numpy()`` when the rows are already in the same order); or if the</span>
+<span class="sd">                treatment has no variation on the scored rows.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># Convert to numpy arrays</span>
-        <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="n">X</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-
-        <span class="c1"># Validate inputs</span>
-        <span class="n">validate_lengths</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+        <span class="c1"># The one input boundary: Y and T by value, X as a float array, rows by position.</span>
+        <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span>
+            <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">numeric_controls</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">also_labelled</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;time_index&quot;</span><span class="p">:</span> <span class="n">time_index</span><span class="p">}</span>
+        <span class="p">)</span>
         <span class="n">n_samples</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">alpha</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;alpha must be in (0, 1), got </span><span class="si">{</span><span class="n">alpha</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -1117,24 +1120,30 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RollingWindowDML</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Fit rolling-window DML model.</span>
 
+<span class="sd">        Rows are paired by position and must be in time order; labels are never used</span>
+<span class="sd">        to reorder them. Y, T and X are read by value as floats.</span>
+
 <span class="sd">        Args:</span>
 <span class="sd">            Y: Outcome variable (n_samples,)</span>
 <span class="sd">            T: Treatment variable (n_samples,)</span>
-<span class="sd">            X: Confounders (n_samples, n_features)</span>
+<span class="sd">            X: Confounders (n_samples, n_features). Converted to a float array.</span>
 <span class="sd">            time_index: Optional row labels, length-validated. Returned centers</span>
 <span class="sd">                are positions in the input, including when labels are supplied.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            self: Fitted model</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If the inputs have incompatible shapes; if Y or T is not</span>
+<span class="sd">                one-dimensional; if Y, T or X holds a datetime, a timedelta, a complex</span>
+<span class="sd">                value, text or a masked entry, or X is a sparse matrix; or if two of Y,</span>
+<span class="sd">                T, X and time_index are pandas objects with different indexes (pass</span>
+<span class="sd">                ``.to_numpy()`` when the rows are already in the same order).</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="n">X</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-
-        <span class="n">validate_lengths</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+        <span class="c1"># The one input boundary: Y and T by value, X as a float array, rows by position.</span>
+        <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span>
+            <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">numeric_controls</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">also_labelled</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;time_index&quot;</span><span class="p">:</span> <span class="n">time_index</span><span class="p">}</span>
+        <span class="p">)</span>
         <span class="n">n_samples</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">time_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_index</span><span class="p">)</span> <span class="o">!=</span> <span class="n">n_samples</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;time_index length must match Y length&quot;</span><span class="p">)</span>

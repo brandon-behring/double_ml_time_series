@@ -371,6 +371,7 @@
     <span class="n">as_validated_arrays</span><span class="p">,</span>
     <span class="n">get_nuisance_model</span><span class="p">,</span>
     <span class="n">predict_conditional_mean</span><span class="p">,</span>
+    <span class="n">refuse_non_numeric_controls</span><span class="p">,</span>
     <span class="n">theta_via_fwl</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_r2</span> <span class="k">as</span> <span class="n">_compute_r2</span>
@@ -455,8 +456,12 @@
 <span class="sd">        Outcome variable.</span>
 <span class="sd">    T : array, shape (n,)</span>
 <span class="sd">        Treatment variable (continuous or binary).</span>
-<span class="sd">    X : array, shape (n, p)</span>
-<span class="sd">        Control variables / confounders.</span>
+<span class="sd">    X : array, DataFrame or sparse matrix, shape (n, p)</span>
+<span class="sd">        Control variables / confounders. Handed to the nuisance model as given: a</span>
+<span class="sd">        DataFrame keeps its column names and dtypes, a sparse matrix stays sparse, and</span>
+<span class="sd">        rows are selected by position. With one of the package&#39;s own learners (a string</span>
+<span class="sd">        value of ``model``, or the default) every column must hold numbers; a learner</span>
+<span class="sd">        you supply receives the controls whatever they hold.</span>
 <span class="sd">    model : sklearn estimator or str, optional</span>
 <span class="sd">        A regressor with ``predict`` or a classifier with ``predict_proba`` for</span>
 <span class="sd">        numeric outcome and treatment classes. Supported string values are</span>
@@ -467,6 +472,18 @@
 <span class="sd">    -------</span>
 <span class="sd">    RobinsonResult</span>
 <span class="sd">        Contains theta, SE, residuals, and R² values.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If Y or T is not one-dimensional or the lengths disagree; if Y or T holds a</span>
+<span class="sd">        datetime, a timedelta, a complex value, text or a masked entry; if X is a masked</span>
+<span class="sd">        array with masked entries; if ``model`` is a string or the default and X holds a</span>
+<span class="sd">        datetime, a timedelta, a complex value or text, or has more than two dimensions</span>
+<span class="sd">        (a learner you supply receives such controls as given); if two of Y, T and X are</span>
+<span class="sd">        pandas objects with different</span>
+<span class="sd">        indexes (rows are paired by position; pass ``.to_numpy()`` when they are already</span>
+<span class="sd">        in the same order); or if the treatment has no variation left after the controls.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -504,6 +521,9 @@
         <span class="n">model</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="c1"># One of the package&#39;s own learners: the controls must be numbers. This only</span>
+        <span class="c1"># checks; the learner is handed X as it was given.</span>
+        <span class="n">refuse_non_numeric_controls</span><span class="p">(</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
         <span class="n">model_type</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span> <span class="s2">&quot;lasso&quot;</span><span class="p">,</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span> <span class="s2">&quot;gradient_boosting&quot;</span><span class="p">],</span> <span class="n">model</span><span class="p">)</span>
         <span class="c1"># random_state=42 preserves the historical hardcoded nuisance seed.</span>
         <span class="n">outcome_model</span> <span class="o">=</span> <span class="n">get_nuisance_model</span><span class="p">(</span><span class="n">model_type</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>

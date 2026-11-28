@@ -379,6 +379,7 @@
     <span class="n">compute_r2</span><span class="p">,</span>
     <span class="n">cross_fit_predictions</span><span class="p">,</span>
     <span class="n">get_nuisance_model</span><span class="p">,</span>
+    <span class="n">refuse_non_numeric_controls</span><span class="p">,</span>
     <span class="n">theta_via_fwl</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -563,8 +564,13 @@
 <span class="sd">        Outcome variable.</span>
 <span class="sd">    T : array, shape (n,)</span>
 <span class="sd">        Treatment variable (continuous or binary).</span>
-<span class="sd">    X : array, shape (n, p)</span>
-<span class="sd">        Control variables / confounders.</span>
+<span class="sd">    X : array, DataFrame or sparse matrix, shape (n, p)</span>
+<span class="sd">        Control variables / confounders. Handed to the nuisance models as given: a</span>
+<span class="sd">        DataFrame keeps its column names and dtypes, a sparse matrix stays sparse, and</span>
+<span class="sd">        rows are selected by position. When one of the package&#39;s own learners fits a</span>
+<span class="sd">        nuisance (``model`` is a string or the default, and ``outcome_model`` and</span>
+<span class="sd">        ``treatment_model`` are not both given) every column must hold numbers. To pass</span>
+<span class="sd">        other controls, supply the learner for both nuisances.</span>
 <span class="sd">    n_folds : int</span>
 <span class="sd">        Number of cross-fitting folds. Default: 5.</span>
 <span class="sd">    model : sklearn estimator or str, optional</span>
@@ -587,6 +593,18 @@
 <span class="sd">    -------</span>
 <span class="sd">    DMLResult</span>
 <span class="sd">        Contains theta, SE, confidence interval, residuals, and diagnostics.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If Y or T is not one-dimensional or the lengths disagree; if Y or T holds a</span>
+<span class="sd">        datetime, a timedelta, a complex value, text or a masked entry; if X is a masked</span>
+<span class="sd">        array with masked entries; if one of the package&#39;s own learners fits a nuisance</span>
+<span class="sd">        and X holds a datetime, a timedelta, a complex value or text, or has more than</span>
+<span class="sd">        two dimensions (learners you supply receive such controls as given); if two of</span>
+<span class="sd">        Y, T and X are pandas objects with different</span>
+<span class="sd">        indexes (rows are paired by position; pass ``.to_numpy()`` when they are already</span>
+<span class="sd">        in the same order); or if the treatment has no variation left after the controls.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -620,6 +638,11 @@
         <span class="n">model</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">outcome_model</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">treatment_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># One of the package&#39;s own learners will fit at least one nuisance: the</span>
+            <span class="c1"># controls must be numbers. This only checks; the learners are handed X as</span>
+            <span class="c1"># it was given.</span>
+            <span class="n">refuse_non_numeric_controls</span><span class="p">(</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
         <span class="n">model_type</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span> <span class="s2">&quot;lasso&quot;</span><span class="p">,</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span> <span class="s2">&quot;gradient_boosting&quot;</span><span class="p">],</span> <span class="n">model</span><span class="p">)</span>
         <span class="c1"># random_state=42 preserves this estimator&#39;s historical hardcoded</span>
         <span class="c1"># nuisance seed (independent of the fold-shuffling random_state).</span>
