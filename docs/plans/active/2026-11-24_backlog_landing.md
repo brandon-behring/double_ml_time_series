@@ -273,13 +273,13 @@ Part I (a box is ticked when the pull request is merged and its issues are check
 - [x] PR-2 `fix/validation-inference` (#78, merged 2026-11-25 as `dc917cf`; #41, #61, #63 stay open)
 - [x] PR-1c `fix/series-labels-and-constant-scored-rows` (#79, merged 2026-11-27 as `c84ce72`; #75, #76 closed)
 - [x] PR-3 `fix/applications-pipeline` (#80, merged 2026-11-26 as `8feb54c`; #60 closed, #44, #62, #64 stay open)
-- [ ] PR-1d `fix/one-input-boundary` (#82, open, held for the owner's decision; #77; the input rule in every estimator but `PanelDML`)
+- [ ] PR-1d `fix/one-input-boundary` (#82, open; path (a) chosen on 2026-11-28, documentation commit `7862ae8`; #77; the input rule in every estimator but `PanelDML`)
 - [x] PR-4 `docs/november-audits` (#83, merged 2026-11-26 as `4e61710`; #65, #70, #86 stay open)
 - [x] PR-5 `audit/public-data-extensions` (#87, merged 2026-11-26 as `2415b95`)
-- [ ] PR-6 `fix/monitor-alerts-64` (#89, open; #64)
+- [x] PR-6 `fix/monitor-alerts-64` (#89, merged 2026-11-28 as `01da1b5`; #64 closed)
 - [x] Conservation check against the manifest (2026-11-27, against `c84ce72`: 234 paths, none unlisted)
 - [x] Part III residual patch saved (2026-11-27: 179 patches, local backup folder)
-- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88)
+- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88; repair in #94, open)
 
 Part II
 
@@ -1080,6 +1080,81 @@ had introduced, so #79 was repaired on its branch and waits for a new go-ahead.
   falls back on a cast must first look at what it is casting; the matrix of input kinds needs
   the kinds that libraries cast silently (timezone-aware dates, object arrays of scalars).
 
+### Record of the fourth stretch (2026-11-26): PR-1d, PR-4, PR-5, and what the reviews found
+
+State at the stop. Nothing below is merged; each waits for a go-ahead.
+
+| Pull request | Head | Base | Local gate | CI | Reviewed |
+|---|---|---|---|---|---|
+| #79 PR-1c | `7a5c2c6` | `main` | 1,165 tier 1 + 2, 83.26%; 63 of 63 mutations | 6 checks green | Its third version by a fresh agent, together with #82; the head not independently |
+| #82 PR-1d | `85374d7` | #79's branch | 1,709 tier 1 + 2, 83.51%; 43 of 43 mutations | none (the workflow runs for pull requests against `main` only) | `035f3e3` by a fresh agent and Gemini; the head not independently |
+| #83 PR-4 | `c540b9e` | `main` | 1,304 tier 1 + 2, 85.50%; book 190 pages; web | 8 checks green | `a0fe76d` by a fresh agent (claims against evidence); the head not independently |
+| #87 PR-5 | `695390b` | #83's branch | 1,304 tier 1 + 2, 85.50% | none, as for #82 | Licence check only |
+
+Trial merges of the four branches with `main` and with each other are clean. Tier 1 + 2 on a
+trial merge of #82 and #83: 2,041 passed, 6 skipped.
+
+- **#79 did not meet the rule for its merge.** Its second version returned numbers for inputs
+  that `main` refuses (see the record above). The third review, of its repaired input code
+  together with #82, found one more regression in it (a one-dimensional sparse array of
+  controls) and a hole in the repair (level names compared with the first input only). Both
+  are repaired in `7a5c2c6`.
+- **PR-1d (#82) is stacked on #79** because #79 could not merge. It carries the input contract
+  to `fwl_residualize`, `fwl_vs_ols_comparison`, `TemporalPLRDML`, `RollingWindowDML` and
+  `DynamicGEstimationDML`, and makes `double_ml` take a DataFrame of controls. Departures from
+  Addendum 4's table: `fwl_vs_ols_comparison` joined the boundary; masked controls are refused
+  for the learner-facing functions too; a labelled `time_index` joins the index comparison;
+  `groups` must hold one identifier per row. Not covered: `fit_econml_reference`, which
+  converts and flattens its arguments itself (#42).
+- **Open decision from #82's review.** `robinson_estimator` and `double_ml` hand a frame of
+  datetime or timedelta columns to their default forest, which reads ticks. The contract hands
+  controls to a learner unchanged. An option is to convert under the refusals when the learner
+  is one of the package's own and to hand on unchanged only to a learner the caller supplies.
+- **Licence check (PR-4, PR-5).** Read on the providers' pages on 2026-11-26; recorded in
+  `docs/research/dataset_ledger.yml` and `docs/audits/DATA_SOURCES.md`. Rule applied: a file
+  that reproduces a provider's rows lands only under a licence that grants redistribution;
+  files that hold only numbers computed here, or that quote published results, land with their
+  source cited. **Seven files are held and await the owner's decision:** `gdp-survey.csv`
+  (Survey of Professional Forecasters), two printed-output receipts that embed it, three ACIC
+  files with the organizers' truth per challenge file, and six fixture rows typed from ICC and
+  ECB announcements. One of the ACIC files was in the first push of #83 and is in that
+  branch's history.
+- **`PanelDML` on `main` has the defect the redesign was rejected for (#84).** It demeans the
+  controls before a learner sees them: default forest, confounder `x**2`, bias +1.07 for a
+  slope of 2 and 0% coverage in 40 replications; with a linear confounder +0.01 and 90%. For
+  Part II: `main`'s `PanelDML` is not a sound reference arm under nonlinear confounding.
+- **The archived cricket forecast depends on the CPU (#86).** Its `GroupKFold` orders groups of
+  equal size with an unstable sort. RMSE of the DML forecast: 12.5298 on the issuing machine,
+  12.4767 there with a stable sort (the value #70 records for scikit-learn 1.9.1), 12.5793 on
+  the CI runner. Two tests that replay it are held out of #83. The lock of PR-L does not make
+  those two reproducible, so #70 stays open.
+- **Other issues filed:** #85 (two passages of Chapter 2 that contradict the corrected text).
+- **PR-5 (#87).** The four commits applied to #83's branch without the expected conflict. Its
+  package comparison reproduces its stored output byte for byte on the current code. Its last
+  commit adds a "Handoff for Claude" section to a public README; landed unchanged and put to
+  the owner.
+- **Not done in this stretch:** tier 3 and 4; the 31 test cases that replay external archives;
+  the nightly workflow (the API lists it as active, last run 2026-10-19, where this plan calls
+  it disabled); a review of the final heads.
+
+Lessons.
+
+- A repair is new code and can regress: both repairs of #79 did (the first narrowed the index
+  comparison to pandas indexes; the second left one-dimensional sparse controls broken). Re-run
+  the reviewer's scripts against every repair, not only the tests written for it.
+- A commit message is a claim. Three messages of this stretch carried a number that had not
+  been counted (the rows of a file in `608c1d7`, the sources in `0b84343`, the kinds of input
+  in `3b00405`), and the first version of this sentence said five. Count first.
+- A mutation that survives may be pointing at a false sentence and not at a missing test (the
+  panel boundary), or at code whose result depends on a coincidence (a `None` default).
+- Identical locked versions do not make a number reproducible across machines: an unstable
+  sort, an iterative solver or a vectorized kernel can differ by CPU. A test that pins a
+  number needs a tolerance chosen for that, or inputs that have no ties.
+- A status document written before its claims are checked repeats the plan's beliefs. The
+  claim that only the redesign demeans the controls came from this plan and was false of
+  `main`.
+- Pull requests stacked on a branch get no CI here; say so where the evidence is listed.
+
 ## Addendum 5, 2026-11-26 (evening): decisions at the fourth stop
 
 The full text of the addendum (decisions, order, rules) is in the session's plan file, of which
@@ -1221,3 +1296,88 @@ The full text is in the session's plan file (copy in the local backup folder, `p
   done"; in each the PDF was newer than the last chapter change, and CI built the book). All
   45 recorded gate summaries were re-read: four non-zero steps, all known.
 - **Not done:** the move of the working copy (an editor still had it open).
+
+## Addendum 7, 2026-11-27 and 2026-11-28: the stretch to the decision gate
+
+The full text is in two session plan files (copies in the local backup folder, `plans/`): the
+plan of 2026-11-27 and its resumption of 2026-11-28.
+
+### Decisions taken on 2026-11-27 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The four green pull requests | Merge all four: #91, #93, #92, #89 |
+| #82 | Path (a): document the refusal of a one-field structured array, then merge, after its unjudged review items are worked through |
+| Part II in this stretch | Through the study and its independent challenge; stop at the decision gate |
+| Side track | #65, #46, #62 and #88, one pull request each |
+
+### The interruption
+
+The session of 2026-11-27 ended inside a `git push` at 02:17 UTC on 2026-11-28. Read the same
+day: #91 and #93 were merged (`6504b2d`, `9c20855`); the push had landed nowhere; the documents
+branch (`d1cf7e9`, ten commits ahead of #92) and the nightly repair (`923b922`) existed on one
+disk.
+
+### Decisions taken on 2026-11-28 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The working copy's move | At the end of step 1, after #92, #89 and #82 have merged; skipped and reported if an editor is still inside |
+| Side-track merges | Only #88's pull request merges on green (gate, CI, the tier 4 dispatch); #46, #62 and #65 stop for a go-ahead |
+| #82, after its stop rule fired | Path (a) with the wider wording: the refusal is listed for the outcome, the treatment, the controls and `W` |
+| The three behaviours no test pins | A test-only pull request after #82 |
+
+### Record (to the merge of `main` into #82's branch)
+
+- **Secured.** Both branches are on both remotes (`git ls-remote` on each push URL). The first
+  attempt was refused before any transfer: the `pre-commit` shim exits 127 in a worktree whose
+  environment is `venv/` and not `.venv/` (hub issue #109). With the worktree's `venv/bin`
+  first on `PATH` the push went through. The hook's tier 1 + 2 stage printed "(no files to
+  check) Skipped" on every push (hub issue #125): as wired, a push tests nothing.
+- **#92** merged as `ed571e5`; CI green on its head and on the merge commit.
+- **#89** merged as `01da1b5` with no conflict; CI green on the merge commit in four workflows
+  (tests, book, documentation, web). #64 was closed by hand, because the pull request said
+  "refs". Its worktree is retired and its branch kept.
+- **#82's unjudged review items** (evidence in the local backup folder,
+  `review-final-heads/judge-2026-11-28/JUDGEMENT-2026-11-28.md`; every finding re-run):
+  - *The matrix of input kinds* (3,030 cells in three states): no new regression and no new
+    wrong number. 238 cells are refusals of a number `main` gave, each of a kind the CHANGELOG
+    lists. Of the 1,352 cells that are numbers on `main` and on #82, 1,305 are bit-identical,
+    31 agree to 2.6e-13, 12 are float32 or float16 inputs that `main` computed in lower
+    precision, and 4 hold non-finite values.
+  - *The two flagged cells.* `fwl_residualize` refuses no NaN or infinity in any state. For a
+    `Float64` Series with `pd.NA`, and for an outcome that overflows float64, `main` returns
+    non-finite residuals beside an R² of 1.0 and of 0.2996; #82 returns NaN for both.
+  - *Mutants.* N08, C03, C12 and V06 are equivalent (`scipy.sparse` builds no matrix of a
+    dtype kind N08 would let through; C03 was mis-built, and its intent is covered by C03b and
+    C03c, which are killed). N18c costs 1.42 s a call on 100,000 rows of 21 columns and
+    changes no number. A09 and N09 are not pinned by a test: A09 returns 2.0598 where 1.9897
+    is right, and N09 adds 762 MB for a 20000 by 5000 sparse matrix.
+  - *Structured dtypes.* A record with several fields raises in every state. The regression
+    of Addendum 6 is wider than "Y or T": `main` also read a one-field record as the controls
+    and as `W`, and one-field records of int64 and float32.
+  - *`fwl_vs_ols_comparison` at extreme scales.* With unit-scale controls and a treatment
+    multiplied by 1e13 or more, the OLS slope is 1.9367 to 1.9551 where 2.0335 is right, and
+    `match` is `True`; `method="ols"` of `fwl_residualize` drops columns when one control is
+    multiplied by 1e14. Both are identical on `main`, on #79's head and on #82's head: #95.
+    At an outcome scale of 1e-160 the standard error is 2.6% too large (noted on #90).
+- **The stop rule fired** on the last two items: one shows a wrong number, the other widens a
+  regression. The wrong number is not caused by #82 (it is identical on `main`), and the
+  regression is the one already chosen for documentation. The owner chose path (a) with the
+  wider wording. The documentation commit is `7862ae8`; `main` is merged in with one conflict,
+  in this file.
+- **#88.** Repair in #94 (`923b922`): both crons off the top of the hour, and a `tier4` input
+  for the dispatch. A dispatch on the branch selected the right job (`tier4-weekly` ran,
+  `tier3` was skipped). The local gate passed; its Sphinx step failed once on a timeout of
+  the intersphinx inventory at `docs.scipy.org` and passed on the second run.
+- **Not done at this point:** the working copy's move (an editor still has the folder open);
+  Part II; the study; #65, #46 and #62.
+
+Lessons.
+
+- A regression found in one argument holds for every argument that goes through the same
+  reader. The review tested a structured outcome and treatment; the controls and `W` share
+  `read_as_floats`. Test every argument of the reader (lesson 12, for arguments).
+- A stop rule asks what an item shows, not who caused it. The wrong OLS slope is `main`'s own
+  and no line of #82 touches it; it still went to the owner, as one question with a
+  recommendation.
