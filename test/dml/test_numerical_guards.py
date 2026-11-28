@@ -118,9 +118,26 @@ def test_variation_below_sqrt_eps_of_the_level_is_refused_with_the_numbers():
 
 
 @pytest.mark.tier2
-@pytest.mark.parametrize("fixed_effects", ["individual", "time", "twoway"])
-def test_panel_treatment_absorbed_by_the_fixed_effects_raises(fixed_effects):
-    """Demeaning leaves rounding residue, which a scale taken after demeaning accepts."""
+@pytest.mark.parametrize(
+    ("nuisance", "fixed_effects"),
+    [
+        ("basis_within", "individual"),
+        ("basis_within", "time"),
+        ("basis_within", "twoway"),
+        ("cre", "individual"),
+        ("cre", "twoway"),
+        ("first_difference", "individual"),
+        ("first_difference", "twoway"),
+    ],
+)
+def test_panel_treatment_absorbed_by_the_fixed_effects_raises(nuisance, fixed_effects):
+    """What the effects leave of such a treatment is rounding residue, not variation.
+
+    Its size is judged against the treatment before the transform. Under ``cre`` the residual
+    of the learners would not be small (it is the within-unit part of a prediction), and
+    under ``first_difference`` with period effects the differences are not zero but constant
+    within a date; both are refused all the same.
+    """
     rng = np.random.default_rng(3)
     n_units, n_times = 40, 18
     unit = np.repeat(np.arange(n_units), n_times)
@@ -130,8 +147,15 @@ def test_panel_treatment_absorbed_by_the_fixed_effects_raises(fixed_effects):
     t = {"individual": by_unit, "time": by_time, "twoway": by_unit + by_time}[fixed_effects]
     x = rng.normal(size=(len(t), 2))
     y = rng.normal(size=len(t))
-    model = PanelDML(fixed_effects=fixed_effects, model_y="ridge", model_t="ridge", n_folds=3)
-    with pytest.raises(ValueError, match="no variation after removing"):
+    model = PanelDML(
+        nuisance=nuisance,
+        fixed_effects=fixed_effects,
+        model_y="ridge",
+        model_t="ridge",
+        n_folds=3,
+        random_state=0,
+    )
+    with pytest.raises(ValueError, match="Treatment has no variation after removing"):
         model.fit(y, t, x, unit, time)
     varying = t + rng.normal(size=len(t))
     assert np.isfinite(model.fit(y + varying, varying, x, unit, time).theta)

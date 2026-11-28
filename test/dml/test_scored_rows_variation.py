@@ -144,97 +144,98 @@ def test_rolling_window_whose_treatment_varies_only_in_its_first_block_is_a_name
     assert_allclose(slopes, 2.0, atol=0.6)
 
 
-@pytest.mark.tier2
-@pytest.mark.parametrize("treated_units", [1, 5])
-def test_panel_whose_only_treated_units_are_never_scored_is_refused(treated_units):
-    """PanelDML is not edited here, but its inner estimator is this one.
+# ---------------------------------------------------------------------------- PanelDML
+#
+# Before its redesign PanelDML handed unit-major rows to the time-series split above, so the
+# block that was trained on and never scored was the first UNITS. A treatment that varied only
+# in those units gave 17.2 with a standard error of 5.7 (one unit) and 4.3 with 3.2 (five
+# units) for a true slope of 2, and the refusal above reached only some of these panels. The
+# redesign holds out whole units in turn, so every unit is scored and the case cannot arise.
 
-    It hands unit-major rows to the same time-series split, so the block that is trained on
-    and never scored is the first UNITS. With the treatment varying only in those units and
-    exactly zero elsewhere, the fit returned 17.2 with a standard error of 5.7 (one unit) and
-    4.3 with 3.2 (five units) for a true slope of 2.
+PANEL_DESIGNS = [
+    ("basis_within", "individual"),
+    ("basis_within", "time"),
+    ("basis_within", "twoway"),
+    ("cre", "individual"),
+    ("cre", "twoway"),
+    ("first_difference", "individual"),
+    ("first_difference", "twoway"),
+]
 
-    The refusal reaches PanelDML only where demeaning leaves the treatment numerically
-    constant on the scored rows: with unit effects in a balanced panel (the next two tests
-    mark what it does not reach). How panels are split and checked belongs to the PanelDML
-    redesign.
-    """
+
+def _panel_treated_in_the_first_units(treated_units, elsewhere=0.0):
+    """30 units of 10 periods; the treatment varies in the first units and is fixed elsewhere."""
     rng = np.random.default_rng(0)
     units, periods = 30, 10
     individual = np.repeat(np.arange(units), periods)
     period = np.tile(np.arange(periods), units)
     x = rng.standard_normal((units * periods, 2))
-    treatment = np.where(individual < treated_units, rng.standard_normal(units * periods), 0.0)
-    y = 2.0 * treatment + x[:, 1] + rng.standard_normal(units * periods)
-    with pytest.raises(ValueError, match="Treatment has no variation on the scored rows"):
-        PanelDML(model_y="ridge", model_t="ridge").fit(y, treatment, x, individual, period)
-
-
-def _panel_treated_in_the_first_unit(dose):
-    rng = np.random.default_rng(0)
-    units, periods = 30, 10
-    individual = np.repeat(np.arange(units), periods)
-    period = np.tile(np.arange(periods), units)
-    x = rng.standard_normal((units * periods, 2))
-    treatment = np.where(individual < 1, rng.standard_normal(units * periods), dose)
+    varying = rng.standard_normal(units * periods)
+    treatment = np.where(individual < treated_units, varying, elsewhere)
     y = 2.0 * treatment + x[:, 1] + rng.standard_normal(units * periods)
     return y, treatment, x, individual, period
 
 
-@pytest.mark.tier2
-@pytest.mark.parametrize("dose", [0.1, 0.3, 1.7])
-def test_balanced_panel_with_a_constant_dose_outside_the_first_unit_is_refused(dose):
-    """One dose shared by every scored unit demeans to the same value in each of them.
+def _panel_fit(panel, nuisance, fixed_effects="individual"):
+    model = PanelDML(
+        nuisance=nuisance,
+        fixed_effects=fixed_effects,
+        model_y="ridge",
+        model_t="ridge",
+        random_state=0,
+    )
+    return model.fit(*panel)
 
-    Units of equal size leave the same rounding residue, so the demeaned treatment is
-    constant on the scored rows and the panel is refused. It was fitted before this change.
+
+@pytest.mark.tier2
+@pytest.mark.parametrize(("nuisance", "fixed_effects"), PANEL_DESIGNS)
+@pytest.mark.parametrize(("treated_units", "bound"), [(1, 1.4), (5, 0.6)])
+def test_panel_whose_treatment_varies_in_a_few_units_scores_those_units(
+    treated_units, bound, nuisance, fixed_effects
+):
+    """Every unit is scored, and the estimate comes from the units whose treatment varies.
+
+    Over 200 seeds of this panel with unit effects the estimate has a mean of 2.00 to 2.03
+    under each nuisance treatment, and a standard deviation of 0.38 to 0.47 with one such unit
+    and 0.15 to 0.19 with five; the bounds are three of those.
+
+    The interval is another matter, and this test does not pin it: clustered by unit it
+    covered the slope in 13 to 34% of the 200 seeds with one such unit and in 80 to 85% with
+    five (90 to 92.5% when all thirty vary;
+    ``docs/audits/2026-11-28_paneldml_study/few_treated_units.py``). A cluster-robust standard error needs many units
+    that carry treatment variation.
     """
-    with pytest.raises(ValueError, match="Treatment has no variation on the scored rows"):
-        PanelDML(model_y="ridge", model_t="ridge").fit(*_panel_treated_in_the_first_unit(dose))
+    fit = _panel_fit(_panel_treated_in_the_first_units(treated_units), nuisance, fixed_effects)
+    assert fit.n_units == 30
+    assert fit.n_periods == (270 if nuisance == "first_difference" else 300)
+    assert abs(fit.theta - 2.0) < bound
 
 
 @pytest.mark.tier2
-def test_a_dose_of_its_own_in_every_scored_unit_is_outside_this_check():
-    """This marks the boundary of the check, not a design that works.
+@pytest.mark.parametrize("nuisance", ["basis_within", "first_difference"])
+@pytest.mark.parametrize("dose", [0.1, 1.7, "own"])
+def test_a_fixed_dose_in_the_other_units_is_removed_with_the_unit_effects(dose, nuisance):
+    """A treatment level that is constant within a unit carries no within-unit contrast.
 
-    With a different constant dose in each scored unit the demeaned treatment is rounding
-    residue of the order of 1e-16 that differs between units. It is not constant, so the
-    panel is fitted on that residue, as before this change. So are 129 of 200 common doses
-    in an unbalanced panel, where units of unequal size leave unequal residue. The test
-    passes when the fit returns; it says nothing about the estimate.
+    Before the redesign such a panel was refused for one shared dose in a balanced panel and
+    fitted on rounding residue for a dose of its own in every unit. Here the dose is removed
+    exactly: the fit is the one with zero in those units.
     """
-    y, treatment, x, individual, period = _panel_treated_in_the_first_unit(0.0)
-    doses = np.round(np.random.default_rng(1).uniform(0.1, 3.0, 30), 2)
-    own = np.where(individual < 1, treatment, doses[individual])
-    scored = own[individual >= 5].reshape(-1, 10)
-    assert np.ptp(scored, axis=1).max() == 0 and np.ptp(scored[:, 0]) > 1
-    result = PanelDML(model_y="ridge", model_t="ridge").fit(y, own, x, individual, period)
-    assert np.isfinite(result.theta)
+    zero = _panel_treated_in_the_first_units(1)
+    individual = zero[3]
+    doses = np.round(np.random.default_rng(1).uniform(0.1, 3.0, 30), 2)[individual]
+    elsewhere = doses if dose == "own" else dose
+    panel = _panel_treated_in_the_first_units(1, elsewhere)
+    y = zero[0] + 2.0 * (panel[1] - zero[1])  # the same noise, the other treatment
+    assert_allclose(panel[0], y)
+    base = _panel_fit(zero, nuisance)
+    shifted = _panel_fit(panel, nuisance)
+    # The outcome moves by a unit constant as well, and that is removed too.
+    assert_allclose([shifted.theta, shifted.se], [base.theta, base.se], rtol=1e-8)
 
 
 @pytest.mark.tier2
-@pytest.mark.parametrize("effects", ["time", "twoway"])
-def test_time_and_twoway_effects_are_outside_this_check(effects):
-    """This marks the boundary of the check, not a design that works.
-
-    Removing period means makes the treatment of the scored units vary with the first unit's
-    values, so it is not constant there and the panel is fitted: 4.50 and 4.43 with standard
-    errors of 1.58 and 1.56 for a true slope of 2, before this change and after it. The test
-    passes when the fit returns; it says nothing about the estimate.
-    """
-    panel = _panel_treated_in_the_first_unit(0.0)
-    result = PanelDML(model_y="ridge", model_t="ridge", fixed_effects=effects).fit(*panel)
-    assert np.isfinite(result.theta)
-
-
-@pytest.mark.tier2
-def test_panel_with_every_unit_treated_keeps_its_estimate():
-    rng = np.random.default_rng(0)
-    units, periods = 30, 10
-    individual = np.repeat(np.arange(units), periods)
-    period = np.tile(np.arange(periods), units)
-    x = rng.standard_normal((units * periods, 2))
-    treatment = rng.standard_normal(units * periods)
-    y = 2.0 * treatment + x[:, 1] + rng.standard_normal(units * periods)
-    result = PanelDML(model_y="ridge", model_t="ridge").fit(y, treatment, x, individual, period)
-    assert_allclose(result.theta, 2.0, atol=0.2)
+@pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
+def test_panel_with_every_unit_treated_keeps_its_estimate(nuisance):
+    fit = _panel_fit(_panel_treated_in_the_first_units(30), nuisance)
+    assert_allclose(fit.theta, 2.0, atol=0.2)

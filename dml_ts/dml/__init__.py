@@ -24,6 +24,7 @@ from .fwl import (
 from .robinson import robinson_estimator
 from .temporal_plr_dml import (
     PanelDML,
+    PanelDMLResult,
     RollingWindowDML,
     TemporalPLRDML,
     TemporalPLRDMLResult,
@@ -41,6 +42,7 @@ __all__ = [
     "TemporalPLRDMLResult",
     "RollingWindowDML",
     "PanelDML",
+    "PanelDMLResult",
     "DynamicGEstimationDML",
     "DynamicGEstimationResult",
     "fit_econml_reference",

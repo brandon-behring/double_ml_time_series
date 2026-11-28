@@ -1,15 +1,13 @@
-"""Panel DML with fixed effects and cluster-robust inference.
+"""Panel DML with unit effects and unit-clustered inference.
 
-Demonstrates ``PanelDML`` on a synthetic panel: a within (individual
-fixed-effects) transformation removes unit-level confounding, DML residualizes
-the remaining controls, and the treatment effect is reported with a
-cluster-robust standard error.
+Demonstrates ``PanelDML`` on a synthetic panel whose unit effect confounds the treatment.
+The nuisance treatment has to be named: here ``"cre"`` (correlated random effects), in which
+the learners see the controls and their unit means and within-unit residuals are taken.
+Folds hold out whole units, and the standard error is clustered by unit.
 
 Usage:
     venv/bin/python examples/example_panel_dml.py
 """
-
-import warnings
 
 import numpy as np
 
@@ -21,7 +19,7 @@ def main() -> None:
     TRUE_THETA = 2.0
 
     print("=" * 60)
-    print("Panel DML (individual fixed effects)")
+    print("Panel DML (unit effects, correlated random effects)")
     print("=" * 60)
 
     rng = np.random.default_rng(42)
@@ -43,21 +41,23 @@ def main() -> None:
     print()
 
     model = PanelDML(
+        nuisance="cre",
         fixed_effects="individual",
-        cluster_se=True,
+        inference="unit_cluster",
         model_y="ridge",
         model_t="ridge",
         n_folds=3,
         random_state=42,
     )
-    # Short per-unit panels leave a few early temporal-CV rows uncovered.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        result = model.fit(Y, T, X, individual_id, time_id)
+    result = model.fit(Y, T, X, individual_id, time_id)
 
     print(f"  Panel DML estimate: {result.theta:.3f} (true: {TRUE_THETA})")
-    print(f"  Cluster-robust SE:  {result.se:.4f}")
+    print(f"  Unit-clustered SE:  {result.se:.4f}")
     print(f"  95% CI:             [{result.ci_lower:.3f}, {result.ci_upper:.3f}]")
+    print(
+        f"  Scored rows:        {result.n_periods} of {result.n_samples}, "
+        f"from {result.n_units} units"
+    )
 
 
 if __name__ == "__main__":

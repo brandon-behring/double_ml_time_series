@@ -657,12 +657,17 @@ def validate_dgp_recovery(
             seed=seed + sim,
         )
 
-        # Use PanelDML with fixed effects
+        # Unit effects, whole-unit folds and unit-clustered standard errors. The nuisance
+        # treatment is the dictionary-then-within one, with the ridge learners this check
+        # has always used; the choice among the treatments is still open (the PanelDML study).
         model = PanelDML(
+            nuisance="basis_within",
             fixed_effects="individual",
-            cluster_se=True,
+            inference="unit_cluster",
             model_y="ridge",
             model_t="ridge",
+            n_folds=min(5, n_products),
+            random_state=0,
         )
 
         try:

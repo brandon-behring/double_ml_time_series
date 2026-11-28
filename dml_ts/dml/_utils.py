@@ -633,10 +633,9 @@ def as_validated_arrays(
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], Any]:
     """The one input boundary of the estimators: read Y, T and X, and check that they pair.
 
-    The estimators of ``dml_ts.dml`` read their inputs here, with three exceptions:
-    ``fwl_residualize`` takes no treatment and uses the same readers directly;
-    ``PanelDML`` keeps its own reading until its redesign; and the EconML cross-check
-    ``fit_econml_reference`` converts its arguments itself.
+    The estimators of ``dml_ts.dml`` read their inputs here, with two exceptions:
+    ``fwl_residualize`` takes no treatment and uses the same readers directly, and the
+    EconML cross-check ``fit_econml_reference`` converts its arguments itself.
 
     1. **Y and T are read by value as floats.** Lists, integers, booleans, ``Decimal``
        objects and nullable pandas columns are read by their values. What conversion
@@ -660,7 +659,7 @@ def as_validated_arrays(
        caller supplies makes of a column is that model's affair. With
        ``numeric_controls=True`` (``fwl_estimate``,
        ``fwl_vs_ols_comparison``, ``TemporalPLRDML``, ``RollingWindowDML``,
-       ``DynamicGEstimationDML``) the estimator computes on the controls, so X is
+       ``DynamicGEstimationDML``, ``PanelDML``) the estimator computes on the controls, so X is
        converted to a float array under the refusals of point 1, and a sparse matrix is
        refused.
 

@@ -433,8 +433,9 @@ ESTIMATOR_BUILDERS = {
 # test keeps snapshots free of stale keys — a renamed config must regenerate.
 LITERAL_ESTIMATOR_KEYS = {
     "rolling_window_ridge",
-    "panel_ridge_clusterFalse",
-    "panel_ridge_clusterTrue",
+    "panel_ridge_basis_within",
+    "panel_ridge_cre",
+    "panel_ridge_first_difference",
     "dynamic_g_panel_linear",
     "dynamic_g_series_linear",
 }
@@ -486,27 +487,23 @@ class TestEstimatorGoldens:
         }
         _check("estimators", "rolling_window_ridge", entry)
 
-    # The two panel pins are complementary, NOT redundant: clusterFalse is
-    # the only panel golden on the HAC SE path (clusterTrue overwrites
-    # se/t/p/CI with the CR1 block). Keep both.
-    @pytest.mark.parametrize("cluster_se", [False, True])
-    def test_panel_dml_ridge(self, cluster_se: bool) -> None:
+    # One pin per nuisance treatment of the redesigned PanelDML. They replace the pins
+    # ``panel_ridge_clusterFalse`` and ``panel_ridge_clusterTrue`` of the estimator that
+    # demeaned the controls first and split the rows with a time-series split: that
+    # estimator is gone (#84), so its numbers are not carried over. The new numbers are
+    # checked against a computation written out in test/dml/test_panel_dml.py.
+    @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
+    def test_panel_dml_ridge(self, nuisance: str) -> None:
         Y, T, X, individual_id, time_id = _panel(8, 30, 12)
-        est = PanelDML(
+        r = PanelDML(
+            nuisance=nuisance,
             fixed_effects="individual",
-            cluster_se=cluster_se,
+            inference="unit_cluster",
             model_y="ridge",
             model_t="ridge",
             n_folds=5,
             random_state=0,
-        )
-        if cluster_se:
-            # The trim disclosure is part of the golden contract for this
-            # config (30 units x 12 periods: the CV prefix swallows ~5 units).
-            with pytest.warns(RuntimeWarning, match="clusters have no observations"):
-                r = est.fit(Y, T, X, individual_id, time_id)
-        else:
-            r = est.fit(Y, T, X, individual_id, time_id)
+        ).fit(Y, T, X, individual_id, time_id)
         entry = {
             "theta": r.theta,
             "se": r.se,
@@ -515,8 +512,9 @@ class TestEstimatorGoldens:
             "ci_lower": r.ci_lower,
             "ci_upper": r.ci_upper,
             "cv_strategy": r.cv_strategy,
+            "n_scored": r.n_periods,
         }
-        _check("estimators", f"panel_ridge_cluster{cluster_se}", entry)
+        _check("estimators", f"panel_ridge_{nuisance}", entry)
 
     def test_dynamic_g_panel_linear(self) -> None:
         Y, T, X, groups = _dynamic_panel(9, 200, 2)

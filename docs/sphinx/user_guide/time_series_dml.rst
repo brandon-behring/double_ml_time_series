@@ -105,8 +105,23 @@ period-specific dynamic treatment-effect estimator.
 Panel DML
 ---------
 
-``PanelDML`` applies fixed-effect transformations and then uses the same scalar
-PLR DML machinery.
+``PanelDML`` estimates one effect in a partially linear panel model with unit effects
+(and period effects with ``fixed_effects="twoway"``). Folds hold out whole units, and the
+standard error is clustered by unit. How the learners see the controls is a required
+argument, ``nuisance``:
+
+- ``"basis_within"``: a cubic polynomial dictionary of the controls is built on levels and
+  transformed together with the outcome and the treatment; the learners must be linear
+  models.
+- ``"cre"``: correlated random effects. The learners see the controls and their unit means,
+  and within-unit residuals are taken.
+- ``"first_difference"``: the learners predict the differenced outcome and treatment from
+  the controls of both periods.
+
+Demeaning the controls before a learner sees them, which ``PanelDML`` did before, is not
+offered: it is biased when the confounding is not linear in the controls. Which of the three
+treatments recovers the effect with intervals that cover is the question of a simulation
+study that is not finished; until it is, none is recommended over the others.
 
 .. code-block:: python
 
@@ -125,8 +140,9 @@ PLR DML machinery.
    )
 
    panel = PanelDML(
+       nuisance="cre",
        fixed_effects="individual",
-       cluster_se=True,
+       inference="unit_cluster",
        model_y="ridge",
        model_t="ridge",
        random_state=42,

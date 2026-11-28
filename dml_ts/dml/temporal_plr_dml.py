@@ -44,12 +44,12 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import stats
-from sklearn.base import BaseEstimator
+from sklearn.base import BaseEstimator, clone
 from temporalcv import (
     BlockedTimeSeriesCV,
     PurgedWalkForward,
@@ -60,17 +60,28 @@ from temporalcv import (
     newey_west_se,
 )
 
+from ._panel import (
+    FIXED_EFFECTS,
+    NUISANCE_TREATMENTS,
+    FixedEffects,
+    PanelInference,
+    PanelNuisance,
+    cross_fit_panel,
+    group_codes,
+    panel_standard_error,
+    refuse_nonlinear_learner,
+)
 from ._results import ResultBase
 from ._utils import (
     ModelType,
     as_validated_arrays,
     cross_fit_predictions,
     is_numerically_constant,
-    no_variation_tolerance,
     theta_via_fwl,
 )
 from ._utils import compute_r2 as _compute_r2
 from ._utils import get_nuisance_model as _get_nuisance_model
+from .double_ml import _influence_function_se
 
 # Type aliases
 ArrayLike = np.ndarray | list[float]
@@ -893,250 +904,290 @@ class RollingWindowDML:
         return self._time_centers, self._theta_series, self._se_series
 
 
+@dataclass(frozen=True, slots=True, eq=False, kw_only=True)
+class PanelDMLResult(TemporalPLRDMLResult):
+    """Result of a ``PanelDML`` fit, with the identity of every scored row.
+
+    ``Y_residual``, ``T_residual``, ``influence_scores``, ``scored_row_indices`` and
+    ``fold_ids`` are aligned: entry ``k`` of each belongs to input row
+    ``scored_row_indices[k]``. Under ``nuisance="first_difference"`` a scored row is the later
+    row of a pair of consecutive periods, and the residuals are residuals of differences.
+
+    Attributes:
+        nuisance: The nuisance treatment that was fitted.
+        inference: The inference method of the standard error.
+        scored_row_indices: Positions, in the input, of the scored rows.
+        fold_ids: The fold in which each scored row was held out.
+        n_units: Number of units with a scored row.
+        n_dates: Number of distinct dates among the scored rows.
+        unseen_unit_rows: Always 0: the folds hold out whole units, and no row is dropped
+            for belonging to a unit the training rows lack.
+        singleton_rows: Rows of units that have one row, which unit effects leave without a
+            contrast. They are not scored.
+
+    ``n_periods`` keeps the meaning it has in the parent class: the number of scored rows.
+    ``dropped_initial_rows`` counts the other rows that are not scored: under
+    ``first_difference``, a unit's first row and every row after a gap.
+    """
+
+    nuisance: PanelNuisance
+    inference: PanelInference
+    scored_row_indices: NDArray[np.int64]
+    fold_ids: NDArray[np.int64]
+    n_units: int
+    n_dates: int
+    unseen_unit_rows: int
+    singleton_rows: int
+
+    def summary(self) -> str:
+        """Return the fold design, the nuisance treatment, the inference and the sample."""
+        return (
+            f"Panel DML ({self.nuisance}, {self.cv_strategy} folds, {self.inference})\n"
+            f"Effect: {self.theta:.4f}  SE: {self.se:.4f}  "
+            f"95% CI: [{self.ci_lower:.4f}, {self.ci_upper:.4f}]\n"
+            f"Scored {self.n_periods}/{self.n_samples} observations from "
+            f"{self.n_units} units and {self.n_dates} dates\n"
+            f"Rows not scored: {self.singleton_rows} of units with one row, "
+            f"{self.dropped_initial_rows} without a preceding period"
+        )
+
+
+def _panel_learner(name: str, spec: ModelType | BaseEstimator, random_state: int | None) -> Any:
+    """Resolve a learner given by name or as an estimator object into an unfitted estimator."""
+    if isinstance(spec, BaseEstimator):
+        return clone(spec)
+    if isinstance(spec, str):
+        # An unknown name is refused there, with the list of names.
+        return _get_nuisance_model(cast(ModelType, spec), random_state)
+    raise ValueError(
+        f"{name} must be one of 'ridge', 'lasso', 'random_forest', 'gradient_boosting' or a "
+        f"scikit-learn estimator, got {type(spec).__name__}"
+    )
+
+
 class PanelDML:
-    """Panel DML with fixed effects.
+    """Scalar partially linear DML for a panel with fixed effects.
 
-    Implements DML for panel data with:
-    - Individual fixed effects (within transformation)
-    - Time fixed effects
-    - Two-way fixed effects
-    - Cluster-robust standard errors
+    The model is ``Y = theta * T + g(X) + alpha_i + U`` and ``T = m(X) + gamma_i + V``, with
+    unit effects that may be correlated with the controls (and period effects with
+    ``fixed_effects="twoway"``). It is static: no feedback from past outcomes to the treatment
+    or the controls, and one effect ``theta`` for every unit and period.
 
-    The algorithm:
-    1. Demean data by individual/time (fixed effects transformation)
-    2. Run DML on transformed data
-    3. Compute cluster-robust standard errors
+    ``nuisance`` says how the learners see the controls, and it has no default, because the
+    choice decides what the estimate assumes:
+
+    - ``"basis_within"``: a cubic polynomial dictionary of the controls is built on levels,
+      and the fixed-effect transform is applied to ``Y``, ``T`` and the dictionary. The
+      learners must be linear models (``"ridge"``, ``"lasso"`` or a scikit-learn linear
+      model). Exact when ``g`` and ``m`` lie in the span of the dictionary.
+    - ``"cre"``: correlated random effects. Any learner sees ``(X_it, mean_i X)`` on levels,
+      and within-unit residuals are taken. Needs the unit effects to depend on the controls
+      through their unit means.
+    - ``"first_difference"``: any learner predicts the differenced outcome and treatment
+      from ``(X_it, X_i,t-1)``. Uses consecutive periods only: a unit's first row and a row
+      after a gap are not scored.
+
+    Demeaning the controls before the learners see them, which this class did before, is not
+    offered: it is biased when ``g`` or ``m`` is not linear in the controls.
+
+    Folds hold out whole units, so a unit's rows are never split between training and
+    scoring; the units are shuffled with ``random_state``. The estimate does not depend on
+    the order of the input rows. Standard errors are clustered by unit, or by unit and date.
+    A clustered interval needs many units whose treatment varies: with one such unit of
+    thirty it covered the effect in 13 to 34% of 200 simulated panels, although the estimate
+    was unbiased.
+    Which of the three treatments recovers the effect with intervals that cover, and with
+    which learners, is the question of the study in
+    ``docs/plans/active/2026-11-27_paneldml_protocol.md``; until it is in, none of them is
+    recommended over the others.
 
     Args:
-        fixed_effects: Type of fixed effects
-        cluster_se: Whether to use cluster-robust SE
-        model_y: ML model for outcome nuisance function
-        model_t: ML model for treatment nuisance function
-        n_folds: Number of CV folds
-        random_state: Random seed
+        nuisance: ``"basis_within"``, ``"cre"`` or ``"first_difference"``. Required.
+        fixed_effects: ``"individual"`` (unit effects), ``"twoway"`` (unit and period
+            effects) or ``"time"`` (period effects only, with ``"basis_within"``).
+        inference: ``"unit_cluster"``, or ``"two_way_cluster"`` with
+            ``fixed_effects="twoway"``.
+        model_y: Learner of the outcome nuisance: one of the package's names (``"ridge"``,
+            ``"lasso"``, ``"random_forest"``, ``"gradient_boosting"``) or a scikit-learn
+            estimator, which is cloned. Required.
+        model_t: Learner of the treatment nuisance, likewise. Required.
+        n_folds: Number of whole-unit folds.
+        random_state: Seed of the fold shuffle and of a learner given by name. A learner
+            given as an object keeps its own seed.
+
+    Raises:
+        ValueError: For an unknown option, a combination that is not offered, a learner that
+            is not linear under ``"basis_within"``, or fewer than two folds.
 
     Examples:
         >>> import numpy as np
         >>> from dml_ts.dml import PanelDML
-        >>> np.random.seed(0)
-        >>> n_units, m = 40, 5
-        >>> individual_id = np.repeat(np.arange(n_units), m)
-        >>> time_id = np.tile(np.arange(m), n_units)
-        >>> N = n_units * m
-        >>> X = np.random.randn(N, 2)
-        >>> T = 0.5 * X[:, 0] + np.random.randn(N)
-        >>> Y = 2.0 * T + X[:, 1] + np.random.randn(N)
-        >>> import warnings
-        >>> model = PanelDML(fixed_effects="individual", model_y="ridge",
-        ...                  model_t="ridge", n_folds=3)
-        >>> with warnings.catch_warnings():  # early temporal-CV rows are uncovered
-        ...     warnings.simplefilter("ignore", RuntimeWarning)
-        ...     result = model.fit(Y, T, X, individual_id, time_id)
-        >>> isinstance(result.theta, float)
-        True
+        >>> rng = np.random.default_rng(0)
+        >>> unit, date = np.indices((40, 5)).reshape(2, -1)
+        >>> X = rng.normal(size=(len(unit), 2))
+        >>> T = X[:, 0] + rng.normal(size=len(unit))
+        >>> Y = 2 * T + X[:, 1] + rng.normal(size=len(unit))
+        >>> result = PanelDML(nuisance="cre", model_y="ridge", model_t="ridge",
+        ...                   random_state=0).fit(Y, T, X, unit, date)
+        >>> (result.n_units, result.n_dates, result.n_periods)
+        (40, 5, 200)
+        >>> PanelDML(model_y="ridge", model_t="ridge")
+        Traceback (most recent call last):
+            ...
+        TypeError: PanelDML.__init__() missing 1 required keyword-only argument: 'nuisance'
     """
 
     def __init__(
         self,
-        fixed_effects: Literal["individual", "time", "twoway"] = "individual",
-        cluster_se: bool = True,
-        model_y: ModelType = "random_forest",
-        model_t: ModelType = "random_forest",
+        *,
+        nuisance: PanelNuisance,
+        model_y: ModelType | BaseEstimator,
+        model_t: ModelType | BaseEstimator,
+        fixed_effects: FixedEffects = "individual",
+        inference: Literal["unit_cluster", "two_way_cluster"] = "unit_cluster",
         n_folds: int = 5,
         random_state: int | None = None,
     ):
-        """Initialize PanelDML."""
+        if nuisance not in NUISANCE_TREATMENTS:
+            raise ValueError(
+                f"Unknown nuisance treatment {nuisance!r}: choose 'basis_within', 'cre' or "
+                "'first_difference'"
+            )
+        if fixed_effects not in FIXED_EFFECTS:
+            raise ValueError(f"Unknown fixed effects {fixed_effects!r}")
+        if nuisance != "basis_within" and fixed_effects == "time":
+            raise ValueError(
+                f"nuisance={nuisance!r} removes unit effects; with fixed_effects='time' use "
+                "nuisance='basis_within'"
+            )
+        if inference not in ("unit_cluster", "two_way_cluster"):
+            raise ValueError(
+                f"Unknown panel inference method {inference!r}: choose 'unit_cluster' or "
+                "'two_way_cluster'"
+            )
+        if inference == "two_way_cluster" and fixed_effects != "twoway":
+            raise ValueError("inference='two_way_cluster' is offered with fixed_effects='twoway'")
+        if n_folds < 2:
+            raise ValueError("PanelDML requires at least 2 folds")
+        for name, spec in (("model_y", model_y), ("model_t", model_t)):
+            learner = _panel_learner(name, spec, random_state)
+            if nuisance == "basis_within":
+                refuse_nonlinear_learner(name, learner)
+        self.nuisance = nuisance
         self.fixed_effects = fixed_effects
-        self.cluster_se = cluster_se
+        self.inference = inference
         self.model_y = model_y
         self.model_t = model_t
         self.n_folds = n_folds
         self.random_state = random_state
 
-        self._result: TemporalPLRDMLResult | None = None
-        self._is_fitted = False
-
-    def _demean_by_group(
-        self,
-        data: NDArray[np.float64],
-        groups: NDArray[np.int64],
-    ) -> NDArray[np.float64]:
-        """Demean data by group (within transformation)."""
-        result = data.copy()
-        unique_groups = np.unique(groups)
-
-        for g in unique_groups:
-            mask = groups == g
-            if data.ndim == 1:
-                result[mask] = data[mask] - np.mean(data[mask])
-            else:
-                result[mask] = data[mask] - np.mean(data[mask], axis=0)
-
-        return result
-
     def fit(
         self,
-        Y: ArrayLike,
-        T: ArrayLike,
-        X: ArrayLike,
-        individual_id: ArrayLike,
-        time_id: ArrayLike,
-    ) -> TemporalPLRDMLResult:
-        """Fit panel DML model.
+        Y: object,
+        T: object,
+        X: Any,
+        individual_id: Any,
+        time_id: Any,
+    ) -> PanelDMLResult:
+        """Fit the effect on a panel given as stacked rows.
+
+        The inputs go through the input boundary of the other estimators
+        (``as_validated_arrays``): ``Y`` and ``T`` are read by value as floats, ``X`` is
+        converted to floats, rows are paired by position, and pandas inputs with different
+        indexes are refused, the two identifiers included. Identifiers are compared as given
+        and never cast (``group_codes``): the units 1.00 to 1.29 are thirty units. The rows
+        may be in any order.
 
         Args:
-            Y: Outcome variable (n_samples,)
-            T: Treatment variable (n_samples,)
-            X: Confounders (n_samples, n_features)
-            individual_id: Individual identifiers
-            time_id: Time period identifiers
+            Y: Outcome, one value per row.
+            T: Treatment, one value per row.
+            X: Controls, one row per observation.
+            individual_id: Unit identifier per row.
+            time_id: Date identifier per row. Its sorted distinct values are the periods:
+                two dates are consecutive when no other date of the panel lies between them.
 
         Returns:
-            TemporalPLRDMLResult with treatment effect and cluster-robust SE
+            The estimate with its standard error, and the identity of every scored row.
+
+        Raises:
+            ValueError: If an input is refused by the boundary or holds a NaN or an
+                infinity; if a (unit, date) pair occurs twice; if the fixed effects absorb
+                the treatment, or the learners leave it no residual variation; if fewer
+                units than folds have rows to score; or if the standard error is not finite
+                and positive.
         """
-        Y = np.asarray(Y, dtype=np.float64)
-        T = np.asarray(T, dtype=np.float64)
-        X = np.asarray(X, dtype=np.float64)
-        individual_id = np.asarray(individual_id, dtype=np.int64)
-        time_id = np.asarray(time_id, dtype=np.int64)
-
-        if X.ndim == 1:
-            X = X.reshape(-1, 1)
-
-        # Apply fixed effects transformation
-        if self.fixed_effects == "individual":
-            Y_fe = self._demean_by_group(Y, individual_id)
-            T_fe = self._demean_by_group(T, individual_id)
-            X_fe = self._demean_by_group(X, individual_id)
-        elif self.fixed_effects == "time":
-            Y_fe = self._demean_by_group(Y, time_id)
-            T_fe = self._demean_by_group(T, time_id)
-            X_fe = self._demean_by_group(X, time_id)
-        elif self.fixed_effects == "twoway":
-            # Two-way: demean by both individual and time
-            Y_fe = self._demean_by_group(Y, individual_id)
-            Y_fe = self._demean_by_group(Y_fe, time_id)
-            T_fe = self._demean_by_group(T, individual_id)
-            T_fe = self._demean_by_group(T_fe, time_id)
-            X_fe = self._demean_by_group(X, individual_id)
-            X_fe = self._demean_by_group(X_fe, time_id)
-        else:
-            raise ValueError(f"Unknown fixed_effects: {self.fixed_effects}")
-
-        # A treatment that the fixed effects absorb leaves only rounding
-        # residue. Its size can be judged against the treatment before
-        # demeaning only: after demeaning there is no level left to compare with.
-        if np.linalg.norm(T_fe) <= no_variation_tolerance(T):
+        y, t, x = as_validated_arrays(
+            Y,
+            T,
+            X,
+            numeric_controls=True,
+            also_labelled={"individual_id": individual_id, "time_id": time_id},
+        )
+        n = len(y)
+        if not (np.isfinite(y).all() and np.isfinite(t).all() and np.isfinite(x).all()):
+            raise ValueError("Panel Y, T and X must be finite: a NaN or an infinity was found")
+        unit = group_codes(individual_id, n, "individual_id")
+        date = group_codes(time_id, n, "time_id")
+        # Sorting makes the fit independent of the input order: folds are drawn over sorted
+        # unit codes, and a forest's bootstrap sees the rows in one order.
+        order = np.lexsort((date, unit))
+        y, t, x, unit, date = y[order], t[order], x[order], unit[order], date[order]
+        repeated = (unit[1:] == unit[:-1]) & (date[1:] == date[:-1])
+        if repeated.any():
             raise ValueError(
-                f"Treatment has no variation after removing {self.fixed_effects} "
-                "fixed effects: it is constant within the demeaned groups."
+                f"{int(repeated.sum())} rows repeat an (individual_id, time_id) pair: a panel "
+                "holds one row per unit and date"
             )
-
-        # Run TemporalPLRDML on transformed data
-        dml = TemporalPLRDML(
-            n_lags=0,
-            model_y=self.model_y,
-            model_t=self.model_t,
-            cv_strategy="time_series_split",
-            n_splits=self.n_folds,
+        cross_fit = cross_fit_panel(
+            y,
+            t,
+            x,
+            unit,
+            date,
+            nuisance=self.nuisance,
+            fixed_effects=self.fixed_effects,
+            model_y=_panel_learner("model_y", self.model_y, self.random_state),
+            model_t=_panel_learner("model_t", self.model_t, self.random_state),
+            n_folds=self.n_folds,
             random_state=self.random_state,
         )
-
-        # time_index is accepted for API compatibility only — splitting is
-        # positional, so rows must already be in temporal order per unit
-        result = dml.fit(Y_fe, T_fe, X_fe, time_index=time_id.astype(np.float64))
-
-        # If cluster SE requested, recompute with clustering
-        if self.cluster_se and result.influence_scores is not None:
-            # Cluster by individual for standard errors
-            unique_individuals = np.unique(individual_id)
-            n_clusters = len(unique_individuals)
-
-            if n_clusters < 2:
-                raise ValueError(
-                    f"Cluster-robust SEs require at least 2 clusters, got {n_clusters}. "
-                    "Use cluster_se=False for a single cross-sectional unit."
-                )
-
-            # Compute cluster-level influence sums. The rows dropped by lag
-            # construction and temporal-CV filtering form a contiguous prefix
-            # under the hardcoded time_series_split strategy, so clusters
-            # align as mask[cv_start:]. (Explicit retained-row indices on the
-            # result will replace this bookkeeping in the B1 result refactor.)
-            n_eff = len(result.influence_scores)
-            cv_start = result.lagged_rows_dropped + result.dropped_initial_rows
-            cluster_sums: list[float] = []
-            n_empty_clusters = 0
-            for ind in unique_individuals:
-                mask_eff = (individual_id == ind)[cv_start:]
-                if not mask_eff.any():
-                    # Cluster fell entirely inside the dropped prefix: it
-                    # contributes nothing to theta-hat and must not count
-                    # toward the cluster degrees of freedom.
-                    n_empty_clusters += 1
-                    continue
-                cluster_sums.append(float(np.sum(result.influence_scores[mask_eff])))
-
-            n_clusters_eff = len(cluster_sums)
-            if n_empty_clusters > 0:
-                warnings.warn(
-                    f"{n_empty_clusters} of {n_clusters} clusters have no observations "
-                    "retained after lag/temporal-CV trimming; cluster-robust inference "
-                    f"uses the remaining {n_clusters_eff} clusters.",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-            if n_clusters_eff < 2:
-                raise ValueError(
-                    "Cluster-robust SEs require at least 2 clusters with observations "
-                    f"retained after lag/temporal-CV trimming, got {n_clusters_eff} "
-                    f"(of {n_clusters} nominal). Use cluster_se=False or reduce n_folds."
-                )
-
-            # Cluster-robust (CR1) variance of theta-hat: theta_hat - theta
-            # ~= mean(psi) over the n_eff fitted observations, so
-            # Var = G/(G-1) * sum_g S_g^2 / n_eff^2 where S_g are the
-            # within-cluster SUMS of psi (already centered: sum_i psi_i = 0
-            # by FWL construction) and G counts retained clusters. Treating
-            # the sums as cluster means overstated the SE by ~the effective
-            # cluster size (issue #9).
-            cluster_psi = np.asarray(cluster_sums)
-            cluster_var = (
-                (n_clusters_eff / (n_clusters_eff - 1)) * float(np.sum(cluster_psi**2)) / (n_eff**2)
-            )
-            finite_se(cluster_var, name="cluster-robust variance")
-            cluster_se = float(np.sqrt(cluster_var))
-
-            # Degenerate cluster SEs must raise, never fabricate t=0/p=1.0
-            # (issue #11; the <2-retained-clusters guard above catches the
-            # all-trimmed case, this catches degenerate-by-value).
-            finite_se(cluster_se, name="cluster-robust standard error")
-
-            # Update result with cluster SE
-            z_crit = stats.norm.ppf(0.975)
-            result = TemporalPLRDMLResult(
-                theta=result.theta,
-                se=cluster_se,
-                t_stat=result.theta / cluster_se,
-                ci_lower=result.theta - z_crit * cluster_se,
-                ci_upper=result.theta + z_crit * cluster_se,
-                p_value=float(2 * (1 - stats.norm.cdf(abs(result.theta / cluster_se)))),
-                n_samples=result.n_samples,
-                n_periods=result.n_periods,
-                outcome_r2_cv=result.outcome_r2_cv,
-                treatment_r2_cv=result.treatment_r2_cv,
-                hac_bandwidth=result.hac_bandwidth,
-                cv_strategy=f"{result.cv_strategy}_clustered",
-                Y_residual=result.Y_residual,
-                T_residual=result.T_residual,
-                influence_scores=result.influence_scores,
-                dropped_initial_rows=result.dropped_initial_rows,
-                lagged_rows_dropped=result.lagged_rows_dropped,
-            )
-
-        self._result = result
-        self._is_fitted = True
-        return result
+        rows = cross_fit.rows
+        yr, tr = (cross_fit.targets - cross_fit.fitted).T
+        theta, _ = theta_via_fwl(
+            yr,
+            tr,
+            treatment=t[rows],
+            no_variation_msg="No residual treatment variation on scored rows",
+        )
+        _, psi = _influence_function_se(yr, tr, theta)
+        se, bandwidth = panel_standard_error(psi, unit[rows], date[rows], self.inference)
+        critical = stats.norm.ppf(0.975)
+        return PanelDMLResult(
+            theta=theta,
+            se=se,
+            t_stat=theta / se,
+            p_value=float(2 * stats.norm.sf(abs(theta / se))),
+            ci_lower=theta - critical * se,
+            ci_upper=theta + critical * se,
+            n_samples=n,
+            n_periods=len(rows),
+            n_units=int(np.unique(unit[rows]).size),
+            n_dates=int(np.unique(date[rows]).size),
+            scored_row_indices=order[rows],
+            fold_ids=cross_fit.fold_ids,
+            outcome_r2_cv=_compute_r2(cross_fit.targets[:, 0], cross_fit.fitted[:, 0]),
+            treatment_r2_cv=_compute_r2(cross_fit.targets[:, 1], cross_fit.fitted[:, 1]),
+            Y_residual=yr,
+            T_residual=tr,
+            influence_scores=psi,
+            hac_bandwidth=bandwidth,
+            cv_strategy="whole_unit",
+            nuisance=self.nuisance,
+            inference=self.inference,
+            dropped_initial_rows=n - len(rows) - cross_fit.singleton_rows,
+            unseen_unit_rows=0,
+            singleton_rows=cross_fit.singleton_rows,
+        )
 
 
 def demonstrate_temporal_plr_dml(seed: int = 42) -> None:

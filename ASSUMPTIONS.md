@@ -45,13 +45,22 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
 
 ## `PanelDML`
 
-- Fixed-effects transformation removes unit/time heterogeneity; strict
-  exogeneity within the demeaned equation.
-- **Cluster-robust inference** (CR1 over within-cluster influence sums, issue #9
-  fixed the ~cluster-size overstatement): requires >= 2 clusters with retained
-  observations (RAISES otherwise); clusters dropped by CV trimming are disclosed
-  via RuntimeWarning. Normal critical values — mildly anticonservative at small
-  G (chapter 6's remark covers the t_{G-1} refinement; Cameron & Miller 2015).
+- A static partially linear panel model with additive unit effects and one effect for every
+  unit and period: no feedback from past outcomes to the treatment or the controls, no
+  lagged outcome or treatment in the equations (Clarke and Polselli 2026, Assumptions 3.1 to
+  3.5). Period effects are additive when `fixed_effects="twoway"`.
+- The **nuisance treatment is a required argument**, and each one adds its own condition:
+  `basis_within` needs the nuisance functions in the span of a cubic polynomial dictionary
+  of the controls; `cre` needs the unit effects to depend on the controls through their unit
+  means (Mundlak); `first_difference` needs only the model above, uses consecutive periods
+  and drops a row after a gap. Which of them holds up in simulation is not settled.
+- Folds hold out whole units. **Unit-clustered inference** (CR1 over unit sums of the
+  influence values, normal critical values) needs many units whose treatment varies: with
+  one such unit of 30 the interval covered in 13 to 34% of 200 replications, with five in 80
+  to 85%, with all thirty in 90 to 92.5%
+  (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py`).
+- A treatment that the fixed effects absorb RAISES. Identifiers are compared as given and
+  never cast; a repeated (unit, date) pair RAISES.
 
 ## `DynamicGEstimationDML`
 

@@ -4,6 +4,19 @@
       "pr": "track-B PR-4",
       "reason": "initial capture after the #7 and #9 fixes (goldens born correct)"
     },
+    "paneldml_redesign": {
+      "added_keys": [
+        "panel_ridge_basis_within",
+        "panel_ridge_cre",
+        "panel_ridge_first_difference"
+      ],
+      "pr": "feat/paneldml-redesign (backlog landing, Part II)",
+      "reason": "panel_ridge_clusterFalse and panel_ridge_clusterTrue REMOVED and three keys ADDED, one per nuisance treatment of the redesigned PanelDML. The removed values came from the estimator that demeaned the controls before the learners and split unit-major rows with a time-series split (#84); that estimator no longer exists, so its numbers have no successor to be compared with.",
+      "removed_keys": [
+        "panel_ridge_clusterFalse",
+        "panel_ridge_clusterTrue"
+      ]
+    },
     "pr8_purged_leakage_fix": {
       "pr": "track-B PR-8",
       "reason": "tplr_purged_ridge and tplr_purged_rf REGENERATED: cv_strategy='purged_cv' now uses the forward-only PurgedWalkForward (gap -> purge_gap); the previous values were produced with nuisances trained on future observations.",
@@ -71,23 +84,35 @@
       "t_stat": 36.73153640895599,
       "theta": 2.090652483095891
     },
-    "panel_ridge_clusterFalse": {
-      "ci_lower": 2.7988337191142483,
-      "ci_upper": 3.0572821597607565,
-      "cv_strategy": "time_series_split",
+    "panel_ridge_basis_within": {
+      "ci_lower": 2.8634822847800327,
+      "ci_upper": 3.0814093349643956,
+      "cv_strategy": "whole_unit",
+      "n_scored": 360,
       "p_value": 0.0,
-      "se": 0.0659319361695205,
-      "t_stat": 44.41031326471353,
-      "theta": 2.9280579394375024
+      "se": 0.05559465681597818,
+      "t_stat": 53.466393716777446,
+      "theta": 2.972445809872214
     },
-    "panel_ridge_clusterTrue": {
-      "ci_lower": 2.7939183805080328,
-      "ci_upper": 3.062197498366972,
-      "cv_strategy": "time_series_split_clustered",
+    "panel_ridge_cre": {
+      "ci_lower": 2.8579274013763856,
+      "ci_upper": 3.1013968706087365,
+      "cv_strategy": "whole_unit",
+      "n_scored": 360,
       "p_value": 0.0,
-      "se": 0.06843980807175298,
-      "t_stat": 42.782965381312835,
-      "theta": 2.9280579394375024
+      "se": 0.062110699776324156,
+      "t_stat": 47.97341113082052,
+      "theta": 2.979662135992561
+    },
+    "panel_ridge_first_difference": {
+      "ci_lower": 2.859876623249703,
+      "ci_upper": 3.1670948356925313,
+      "cv_strategy": "whole_unit",
+      "n_scored": 330,
+      "p_value": 0.0,
+      "se": 0.07837343310033419,
+      "t_stat": 38.45034739786418,
+      "theta": 3.013485729471117
     },
     "robinson_ridge": {
       "outcome_r2": 0.495979637398016,

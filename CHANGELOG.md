@@ -50,6 +50,50 @@ are the compatibility contract).
 
 ### Changed
 
+- **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
+  the controls, which is biased when the confounding is not linear in them: with 40 units, 15
+  periods and a confounder `x**2`, the default forest gave a bias of +1.07 for a slope of 2
+  (#84). That procedure is no longer offered. What replaces it:
+  - `nuisance` is a required keyword argument with three values, each a way for the learners
+    to see the controls. `"basis_within"` builds a cubic polynomial dictionary of the controls
+    on levels and applies the fixed-effect transform to the outcome, the treatment and the
+    dictionary; its learners must be linear models, and a tree learner is refused.
+    `"cre"` (correlated random effects) lets any learner see the controls and their unit
+    means and takes within-unit residuals, the treatment-mean correction of Clarke and
+    Polselli (2026, Section 5.1.1). `"first_difference"` learns the differenced outcome and
+    treatment on the controls of both periods; it uses consecutive periods only. Which of
+    them recovers the effect with intervals that cover, and with which learners, is the
+    question of a simulation study under a frozen protocol
+    (`docs/plans/active/2026-11-27_paneldml_protocol.md`). The study is not in this change,
+    and none of the three is recommended over the others yet.
+  - `model_y` and `model_t` are required too, and take a scikit-learn estimator as well as
+    one of the package's names.
+  - Folds hold out whole units, shuffled with `random_state`. Before, unit-major rows went
+    to a time-series split, so the first units were trained on and never scored, and the
+    result depended on the order of the rows. It no longer does.
+  - `inference` replaces `cluster_se`: `"unit_cluster"` (the default) or `"two_way_cluster"`
+    with `fixed_effects="twoway"`. There is no unclustered standard error any more.
+  - Two-way effects are removed by an iterated projection, which is exact for an unbalanced
+    panel; one pass of each mean, as before, is not.
+  - The inputs go through the input boundary of the other estimators: `Y` and `T` are read
+    by value, pandas inputs with different indexes are refused, the identifiers included.
+    Identifiers are compared as given and never cast: the units 1.00 to 1.29 were one unit
+    and are thirty (#77). A repeated (unit, date) pair, a NaN or an infinity, and fewer units
+    than folds are refused.
+  - `fit` returns a `PanelDMLResult` (a `TemporalPLRDMLResult` with the nuisance treatment,
+    the inference method, the input position and fold of every scored row, and the counts
+    of units, dates and rows that were not scored).
+  - A treatment that the fixed effects absorb is refused under each nuisance treatment, as
+    before.
+  - Known limit: the unit-clustered interval needs many units whose treatment varies. On a
+    panel of 30 units of 10 periods with ridge learners, it covered the slope in 13 to 34% of
+    200 replications when one unit carried all the variation, in 80 to 85% with five such
+    units, and in 90 to 92.5% with all thirty; the estimate itself had a mean of 2.00 to 2.03
+    (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py`, with its output).
+  - Not changed here: Chapters 6 and 8 and `scripts/mc_panel_dml_table.py`, which still
+    describe and call the earlier estimator. `validate_dgp_recovery` now fits
+    `nuisance="basis_within"` with its ridge learners, whole-unit folds and
+    `min(5, n_products)` folds, so its numbers differ from earlier releases.
 - Chapters 6 and 8, in both editions, open with a known-issue note. Chapter 6's says that its
   `PanelDML` demeans the controls before the learners see them and is biased under confounding
   nonlinear in controls that differ between units (#84), and that its listing and Monte Carlo
