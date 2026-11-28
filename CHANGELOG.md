@@ -166,12 +166,15 @@ are the compatibility contract).
     and more than two dimensions. Nobody has said how such a column is to be encoded, and the
     learners disagreed about it. The forest and gradient boosting read controls that were all
     datetime or timedelta as integer ticks in their storage unit, where ridge and lasso
-    raised; text that spells numbers was parsed, in an object column by all four. Two kinds
+    raised; text that spells numbers was parsed, in an object column by all four. Three kinds
     of call returned a number before and are refused now: numeric text, which was parsed to
-    the arrays' result, and all-datetime or all-timedelta controls under the two tree
-    learners. Where the learner raised its own error (a `TypeError` for a datetime column
-    beside numeric ones, "could not convert string to float" for a text column), the error is
-    now a `ValueError` that names `X`. The controls are only checked, never converted: numeric
+    the arrays' result; all-datetime or all-timedelta controls under the two tree learners;
+    and an object array with a column of `np.timedelta64` or `np.datetime64` values beside
+    numeric ones, for which all four learners returned an estimate (under ridge, for a
+    timedelta column, the one its integer ticks give). Where the learner raised its own error
+    (a `TypeError` for a datetime column of a DataFrame beside numeric ones, "could not
+    convert string to float" for a text column), the error is now a `ValueError` that names
+    `X`. The controls are only checked, never converted: numeric
     controls reach the learner as they were given (`float32` stays `float32`, a sparse matrix
     stays sparse) and the estimates are bit-identical. A learner the caller supplies is not
     checked and receives the controls whatever they hold; to pass such columns to `double_ml`,
@@ -191,6 +194,12 @@ are the compatibility contract).
     text; a complex array whose imaginary part is zero; an object array whose elements are
     not real numbers (objects that only define `__float__`); and labels that mean the same
     without being equal (the same instants in another time zone, dates beside date strings).
+  - A structured (record) array is not read as numbers, also when it has a single numeric
+    field. As the outcome, the treatment, the controls or `W` of `TemporalPLRDML`,
+    `RollingWindowDML` and `DynamicGEstimationDML`, a one-field record was read as its field
+    before and gave the arrays' result; it is now refused by the argument's name. Select the
+    field first (`values["name"]`). The other estimators raised on such an array before, and
+    a record with several fields raised in all of them.
 - `TemporalPLRDML` raises when the treatment is constant on the rows it scores. The first block
   of a time-series split is trained on and not scored; for a treatment that varies only there,
   the "residual" on the scored rows is the error of the nuisance prediction. Over 400 draws of
