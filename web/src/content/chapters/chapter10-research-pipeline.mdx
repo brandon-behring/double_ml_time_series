@@ -9,7 +9,7 @@ description: "Research-pipeline patterns for deployed causal inference (book-com
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_10.tex
-source_sha256: c3c41ddca0f39a4dad55966f272fa571aa999cf14480e5b3a524ae69c57a8274
+source_sha256: 1741e6f2dc69b06e4dc08d97a81c100f081cf3498fb692df3a261bd8dd52341c
 provenance:
   ai_tools:
     - Claude Code
@@ -79,10 +79,10 @@ DML models have a unique architecture requiring specialized serialization.
 A deployment-oriented DML model would need to serialize:
 
 1. **Nuisance models** for each cross-fitting fold:
-   - Propensity model: $\hat{e}(X) \approx P(T=1 \mid X)$.
-   - Outcome model: $\hat{m}(X) \approx \mathbb{E}[Y \mid X]$.
+   - For a continuous treatment, store models for $\mathbb{E}[T\mid X]$ and $\mathbb{E}[Y\mid X]$.
+   - For a binary treatment, store a propensity model and outcome regressions for both treatment arms.
 2. **Cross-fitting configuration** (K folds, temporal blocking).
-3. **Feature transformer** (scaling, encoding).
+3. **Feature preprocessing** fitted on each learner's training sample.
 4. **HAC parameters** for time series standard errors.
 5. **Training metadata** (data snapshot, hyperparameters).
 
@@ -333,7 +333,7 @@ def check_treatment_shift(
 
 ### Nuisance model degradation
 
-DML validity requires well-fitting nuisance models. We monitor nuisance $R^2$, not treatment effect accuracy (which is unknowable):
+DML validity requires well-fitting nuisance models. We monitor nuisance $R^2$, not treatment effect accuracy (which is unknowable). The two models are judged separately. An outcome $R^2$ below 0.30 is critical and one below 0.50 a warning, the thresholds of earlier versions; a low outcome $R^2$ can mean a poor outcome model or an outcome that is mostly noise, and the monitor cannot tell the two apart. A treatment $R^2$ below 0.50 is only a warning, never critical: a randomized treatment has an $R^2$ near zero by design, and the monitor cannot tell that case from a treatment model that misses confounders.
 
 ```python
 def check_nuisance_degradation(
@@ -342,18 +342,19 @@ def check_nuisance_degradation(
     warning_threshold: float = 0.50,
     critical_threshold: float = 0.30,
 ) -> MonitoringResult:
-    """Check nuisance model fit quality."""
+    """Check nuisance model fit quality, one rule per model."""
 
-    min_r2 = min(r2_propensity, r2_outcome)
-
-    if min_r2 < critical_threshold:
+    # Outcome model: a poor fit can bias the effect estimate.
+    if r2_outcome < critical_threshold:
         level = AlertLevel.CRITICAL
-        message = f"Nuisance fit poor (R²={min_r2:.2f}). DML may be biased."
-    elif min_r2 < warning_threshold:
+    elif r2_outcome < warning_threshold:
         level = AlertLevel.WARNING
-        message = f"Nuisance fit degraded (R²={min_r2:.2f})"
     else:
         level = AlertLevel.OK
+
+    # Treatment model: a low R^2 is a warning, never critical.
+    if r2_propensity < warning_threshold and level == AlertLevel.OK:
+        level = AlertLevel.WARNING
 
     return MonitoringResult(...)
 ```
@@ -372,7 +373,7 @@ Poor nuisance fit indicates potential bias. But we cannot directly measure treat
 
 ### Effect stability
 
-Large changes in estimated treatment effects over time warrant investigation:
+Large changes in estimated treatment effects over time warrant investigation. When both estimates carry a standard error, the change is measured in standard errors, $z = (\hat\theta_{\text{current}} - \hat\theta_{\text{baseline}}) / \sqrt{\text{se}_{\text{current}}^2 + \text{se}_{\text{baseline}}^2}$. When a standard error is missing, the monitor falls back to the relative change:
 
 ```python
 def check_effect_stability(
@@ -380,21 +381,34 @@ def check_effect_stability(
     baseline_effect: float,
     current_se: Optional[float] = None,
     baseline_se: Optional[float] = None,
+    z_warning: float = 1.96,
+    z_critical: float = 3.0,
 ) -> MonitoringResult:
     """Monitor treatment effect stability over time."""
 
-    if abs(baseline_effect) < 1e-10:
-        relative_change = float("inf") if abs(current_effect) > 1e-10 else 0.0
+    if current_se is not None and baseline_se is not None:
+        # Both standard errors given: the change in standard errors.
+        combined_se = np.sqrt(current_se**2 + baseline_se**2)
+        z = (current_effect - baseline_effect) / combined_se
+        metric, warning, critical = abs(z), z_warning, z_critical
     else:
-        relative_change = abs(current_effect - baseline_effect) / abs(baseline_effect)
+        # A standard error missing: the relative change.
+        if abs(baseline_effect) < 1e-10:
+            metric = float("inf") if abs(current_effect) > 1e-10 else 0.0
+        else:
+            metric = abs(current_effect - baseline_effect) / abs(baseline_effect)
+        warning, critical = 0.20, 0.50
 
-    if relative_change >= 0.50:  # 50% change
+    if metric >= critical:
         level = AlertLevel.CRITICAL
-        message = f"Effect changed {relative_change:.0%}: investigate cause"
-    elif relative_change >= 0.20:  # 20% change
+    elif metric >= warning:
         level = AlertLevel.WARNING
+    else:
+        level = AlertLevel.OK
     # ...
 ```
+
+The two rules can disagree. A 60% change of a noisy estimate (0.05 to 0.08, both standard errors 0.20) is $z = 0.11$, which is no alert, although the relative rule would call it critical. A 15% change of a precise estimate (10.0 to 8.5, both standard errors 0.01) is $z = -106$, which is critical, although the relative rule would call it stable.
 
 Effect changes may indicate genuine time-varying effects (valid, requires dynamic modeling), model degradation (problematic), selection/survivorship bias in new data (problematic), or a changed treatment definition (problematic).
 
@@ -496,90 +510,24 @@ Model Serving
 
 ### InsuranceDMLPipeline implementation
 
-```python
-class InsuranceDMLPipeline:
-    """Research DML pipeline for insurance pricing analysis."""
+Each fold fits its own feature scalers and nuisance models on the training rows. With a time column configured, supply one series in chronological order. The estimator scores dates having held-out predictions. The initial training block supplies history for the first fold. The result records both the total and the scored sample counts.
 
-    def __init__(self, config: PipelineConfig):
-        self.config = config
-        self._registry = DMLModelRegistry(config.model_registry_path)
-        self._monitor = CausalMonitor()
-        self._scheduler = RetrainScheduler(monitor=self._monitor)
+For continuous treatment, let $v_i=T_i-\hat m(X_i)$ and $u_i=Y_i-\hat\ell(X_i)$ be held-out residuals. The fitted slope and influence score use the same scored rows:
 
-    def fit(
-        self,
-        X: np.ndarray,
-        T: np.ndarray,
-        Y: np.ndarray,
-        baseline_ate: Optional[float] = None,
-    ) -> PipelineResult:
-        """
-        Fit DML pipeline to data.
+$$
+\hat\theta=\frac{\sum_i v_i u_i}{\sum_i v_i^2},
+\qquad
+\hat\psi_i=\frac{v_i(u_i-\hat\theta v_i)}{n_{\mathrm{used}}^{-1}\sum_j v_j^2}.
+$$
 
-        Stages:
-        1. Data preparation (scaling)
-        2. Cross-fitted nuisance estimation
-        3. ATE estimation with orthogonalization
-        4. HAC standard errors (time series)
-        5. Monitoring checks
-        6. Model versioning
-        """
-        # Prepare data
-        X_scaled, T, Y = self._prepare_data(X, T, Y)
+For binary treatment, each fold fits an assignment probability $\hat e$ and two outcome means $\hat\mu_a(X)=\widehat{\mathbb{E}}[Y\mid T=a,X]$. The implementation clips predicted probabilities to $[0.01,0.99]$ before dividing. The average treatment effect is the mean of the held-out augmented inverse-probability-weighted outcomes
 
-        # Create cross-validator
-        cv = self._create_cross_validator(len(T))
+$$
+h_i = \hat\mu_1-\hat\mu_0 + \frac{T_i(Y_i-\hat\mu_1)}{\hat e}
+       -\frac{(1-T_i)(Y_i-\hat\mu_0)}{1-\hat e}.
+$$
 
-        # Fit nuisance models per fold
-        propensity_scores = np.zeros(len(T))
-        outcome_predictions = np.zeros(len(T))
-        nuisance_models = {}
-
-        for fold_idx, (train_idx, test_idx) in enumerate(cv.split(X_scaled)):
-            prop_model, out_model = self._fit_fold(
-                X_scaled, T, Y, train_idx, test_idx
-            )
-            propensity_scores[test_idx] = self._predict_propensity(
-                prop_model, X_scaled[test_idx]
-            )
-            outcome_predictions[test_idx] = out_model.predict(X_scaled[test_idx])
-            nuisance_models[fold_idx] = (prop_model, out_model)
-
-        # Compute ATE via orthogonalization
-        ate, ate_se = self._compute_ate(
-            Y, outcome_predictions, T, propensity_scores
-        )
-
-        # Run monitoring
-        monitoring_results = self._monitor.run_all_checks(
-            propensity_scores=propensity_scores,
-            r2_propensity=self._compute_r2(propensity_scores, T),
-            r2_outcome=self._compute_r2(outcome_predictions, Y),
-            current_effect=ate,
-            baseline_effect=baseline_ate,
-        )
-
-        # Create and register model version
-        version = DMLModelVersion.create(
-            model_type="double_ml",
-            nuisance_models=nuisance_models,
-            feature_names=self.config.feature_columns,
-            treatment_name=self.config.treatment_column,
-            outcome_name=self.config.outcome_column,
-            hyperparameters=self._get_hyperparameters(),
-        )
-        version_id = self._registry.register(version)
-
-        return PipelineResult(
-            ate=ate,
-            ate_se=ate_se,
-            ate_ci_lower=ate - 1.96 * ate_se,
-            ate_ci_upper=ate + 1.96 * ate_se,
-            nuisance_metrics={"r2_propensity": ..., "r2_outcome": ...},
-            monitoring_results=monitoring_results,
-            model_version=version_id,
-        )
-```
+The binary influence score is $h_i-\bar h$. For either treatment, the independent-observation SE is the score's sample standard deviation divided by $\sqrt{n_{\mathrm{used}}}$. With HAC enabled, the pipeline uses the long-run variance of these scores in date order. Probability-overlap monitoring uses the original, unclipped predictions in the binary example. For continuous treatment, identification requires residual variation in the dose. Each serialized fold keeps its fitted preprocessing with its models.
 
 ### Workflow orchestration
 
@@ -649,102 +597,59 @@ with DAG(
 
 ## Insurance pricing case study
 
-We conclude with a complete example applying the research/demo pipeline to insurance competitor pricing.
+### Two simulated retention studies
 
-### Problem setup
+Consider two simulated insurance retention studies, each observing one customer decision per period at 400 ordered dates. In the price study, the treatment is a competitor's price difference measured in tens of dollars. By construction each additional ten dollars raises the probability of retention by 0.10, holding the controls fixed. In the offer study, a binary renewal offer raises retention probability by 0.20. The two outcomes are simulated separately on the same covariate history.
 
-An insurance company wants to estimate how competitor pricing affects policy retention:
-
-- **Treatment**: competitor price difference (continuous).
-- **Outcome**: retention indicator (binary).
-- **Confounders**: customer demographics, policy features, macroeconomic conditions.
-- **Time series**: quarterly observations with autocorrelation.
-
-### Pipeline configuration
+Four expanding folds use 80 dates for the initial training block and score the following 320 dates. Both fits use linear outcome regressions, with one regression per arm for the offer. The continuous price model is linear and the binary assignment model uses logistic regression. Each interval uses Bartlett HAC with four lags and a normal critical value of 1.96.
 
 ```python
-from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from dml_ts.production import InsuranceDMLPipeline, PipelineConfig
 
-config = PipelineConfig(
-    n_folds=5,
-    model_registry_path="./models/insurance_dml",
+rng = np.random.default_rng(42)
+x = rng.uniform(-1, 1, (400, 2))
+price = x[:, 0] + rng.uniform(-1, 1, len(x))
+retained = rng.binomial(1, 0.50 + 0.10 * price + 0.10 * x[:, 1])
+offer = rng.binomial(1, 0.50 + 0.20 * x[:, 0])
+renewed = rng.binomial(1, 0.35 + 0.20 * offer + 0.10 * x[:, 1])
 
-    # Nuisance models
-    propensity_model=GradientBoostingClassifier(
-        n_estimators=100,
-        max_depth=4,
-        random_state=42,
-    ),
-    outcome_model=GradientBoostingRegressor(
-        n_estimators=100,
-        max_depth=4,
-        random_state=42,
-    ),
+with TemporaryDirectory() as registry:
+    def fit(treatment, outcome, treatment_model):
+        config = PipelineConfig(
+            n_folds=4, time_column="period", hac_bandwidth=4,
+            model_registry_path=registry,
+            propensity_model=treatment_model,
+            outcome_model=LinearRegression(),
+        )
+        return InsuranceDMLPipeline(config).fit(x, treatment, outcome)
 
-    # Time series configuration
-    use_hac=True,
-    time_column="quarter",
-
-    # Feature specification
-    feature_columns=[
-        "age", "income", "tenure", "coverage_amount",
-        "gdp_growth", "unemployment", "interest_rate",
-    ],
-    treatment_column="competitor_price_diff",
-    outcome_column="retained",
-)
-
-pipeline = InsuranceDMLPipeline(config)
+    slope = fit(price, retained, LinearRegression())
+    per_dollar = fit(10 * price, retained, LinearRegression())
+    ate = fit(offer, renewed, LogisticRegression())
+    shifted = fit(offer, renewed + 100, LogisticRegression())
 ```
 
-### Training and monitoring
+### Measured effects and uncertainty
 
-```python
-# Load data
-X, T, Y = load_insurance_data()
+**Synthetic retention estimates at 320 scored dates.** Effects are changes in retention probability per unit of the stated contrast.
 
-# Fit pipeline
-result = pipeline.fit(X, T, Y)
+| Contrast | Truth | Estimate | SE | 95% interval |
+|---|---:|---:|---:|---:|
+| Ten-dollar price change | 0.1000 | 0.1184 | 0.0510 | [0.0184, 0.2184] |
+| One-dollar price change | 0.0100 | 0.0118 | 0.0051 | [0.0018, 0.0218] |
+| Renewal offer | 0.2000 | 0.2325 | 0.0543 | [0.1261, 0.3390] |
+| Offer, outcome plus 100 | 0.2000 | 0.2325 | 0.0543 | [0.1261, 0.3390] |
 
-print(f"ATE: {result.ate:.4f}")
-print(f"95% CI: [{result.ate_ci_lower:.4f}, {result.ate_ci_upper:.4f}]")
-print(f"Nuisance R² (propensity): {result.nuisance_metrics['r2_propensity']:.3f}")
-print(f"Nuisance R² (outcome): {result.nuisance_metrics['r2_outcome']:.3f}")
+A price change of one dollar is one tenth of the first row's exposure contrast. Reporting price in dollars divides the slope, its SE and both interval endpoints by ten. The binary rows add 100 to every outcome as a check on the measurement scale. Both treatment-arm outcome models shift by the same amount, so the offer effect and its uncertainty stay the same. Each row summarizes a single simulated dataset. Repeated independent datasets would be needed to estimate coverage.
 
-# Check monitoring
-for check in result.monitoring_results:
-    if not check.is_ok():
-        print(f"ALERT: {check.message}")
+Run the companion driver with seed 42 from the repository root to reproduce the table.
 
-# Mark as active in the demo registry
-pipeline.promote_to_production()
-```
-
-### Deployment-oriented inference
-
-```python
-# Evaluate retraining need with new data
-X_new, T_new = load_new_quarter_data()
-
-results, trigger = pipeline.evaluate_retrain_need(
-    X_new, T_new,
-    X_baseline=X[:len(X_new)],
-    T_baseline=T[:len(X_new)],
-)
-
-if trigger is not None:
-    print(f"Retrain triggered: {trigger.reason}")
-    # Initiate retraining workflow
-else:
-    print("Model stable - no retraining needed")
-
-    # Predict propensity for new customers
-    propensity = pipeline.predict_propensity(X_new)
-
-    # Flag high-risk customers (extreme propensity)
-    high_risk = (propensity < 0.05) | (propensity > 0.95)
-    print(f"High-risk customers: {np.sum(high_risk)} ({np.mean(high_risk):.1%})")
+```sh
+PYTHONPATH=. python docs/audits/2026-11-19_time_series_dml/chapter10_pipeline.py
 ```
 
 ## Exercises

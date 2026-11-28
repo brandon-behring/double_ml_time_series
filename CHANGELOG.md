@@ -8,8 +8,54 @@ are the compatibility contract).
 
 ## [Unreleased]
 
+### Added
+
+- `dml_ts/dml/_panel.py` (private): `panel_standard_error`, the standard error of a scalar panel
+  score clustered by unit, by unit and date (Cameron, Gelbach and Miller), or by date with a
+  Newey-West correction, checked against statsmodels to 1e-12. Identifiers are compared as
+  given: `group_codes` keeps the unit `1` and the unit `"1"` apart and does not round floats,
+  where converting first would have merged them; a categorical is coded in the order of its
+  categories. An unknown method, scores that are not a finite real vector (complex, text or
+  masked among them), identifiers that are not one per observation (a string, a set, a
+  mapping, a DataFrame or a masked array among them), and a standard error that is not
+  finite and positive (a zero date-HAC standard error among them) are refused. `PanelDML`
+  does not use the module yet; its redesign will. With it land three audit scripts that need
+  only these standard errors, each reproducing its stored output: `retail_check.py` (the
+  Chapter 4 retail tables, byte for byte), `external/questions/minimum_wage.py` (exactly with
+  one BLAS thread; within 4e-16 with several, where the regressions round differently) and
+  the evaluation audit's `design_probes.py` (byte for byte), with the two tests that import
+  them. One test of the minimum-wage case stays held: it expects a zero date-HAC standard
+  error to be returned.
+- `dml_ts.validation.effect_forecast` freezes a set of effect forecasts with their protocol
+  under a digest, and scores them against experimental estimates that are supplied later.
+- The November audits under `docs/audits/`, with 33 test files: the time-series DML audit and
+  its replays of published experiments (2026-11-19), the evaluation-methods audit (2026-11-21),
+  the ACIC coverage study and the mathematical review (2026-11-22). 24 files of these folders
+  are not in the repository: 21 depend on the pending redesign of `PanelDML` (listed in
+  `docs/CURRENT_STATUS.md`), and 3 reproduce a provider's rows under terms that do not grant
+  redistribution (listed in `docs/audits/DATA_SOURCES.md`, with the licences and attributions
+  of the data files that are here). Four files whose sources state no licence that grants
+  redistribution are in the repository by the owner's decision of 2026-11-26: three ACIC
+  result files with the organizers' true effect for each contest file, and six announced
+  cricket fixtures. The reports were written against the November working copy and
+  refer to the files that are not here, and to the fold transformations of a module, a script and two tests that are not landed either. 32 test cases replay external archives and skip unless `DML_TS_EXTERNAL_REPLAY=1` is
+  set. Two tests that replay the archived cricket forecast are held: its fold assignment
+  depends on the CPU through an unstable sort, so the forecast reproduces only on some
+  machines (#86). (#65)
+- The public-data experiments under `docs/audits/2026-11-21_public_data_extensions/`: recovery
+  of known effects on bicycle demand, an observed household electricity offer, switchback
+  designs on ride counts, and randomization inference for a repeated cooperation game, with
+  their scripts, reference outputs and input digests. The reference files hold estimates
+  computed here; their sources and licences are in `docs/audits/DATA_SOURCES.md`.
+
 ### Changed
 
+- Chapters 6 and 8, in both editions, open with a known-issue note. Chapter 6's says that its
+  `PanelDML` demeans the controls before the learners see them and is biased under confounding
+  nonlinear in controls that differ between units (#84), and that its listing and Monte Carlo
+  table reproduce. Chapter 8's gives, for each of its four printed outputs, what the chapter
+  prints and what the package returns; none reproduces. Both chapters are recomputed with the
+  redesigned panel estimator.
 - `RollingWindowDML` fits complete windows of exactly `window_size` consecutive rows. Starts
   advance by `step_size` from row 0, and the reported center is `start + window_size // 2`.
   Before, windows were cut around centers: an odd `window_size` gave windows of
@@ -31,9 +77,80 @@ are the compatibility contract).
 - Docstrings of `double_ml` and `TemporalPLRDML` describe the estimate as the slope of the
   partially linear model. They called it the ATE; with a binary treatment and effects that vary
   with X the slope weights each effect by `Var(T|X)` and can differ from the ATE.
+- `dml_ts.sensitivity` describes its curve as what it is: an assumed log-gamma bias function
+  applied to a two-sided normal test of a scalar estimate. It is not the Rosenbaum bound for
+  matched pairs, and the module's docstrings and API page say so. The class keeps its name,
+  `RosenbaumBounds`, and its summary is headed "Illustrative Rosenbaum Bounds Sensitivity
+  Analysis"; the example still prints the old name. The result says whether the tested grid
+  crossed the significance level and labels its threshold as a threshold or as a lower bound;
+  for a grid without a crossing, `interpretation` categorizes the grid's upper end. (#44)
+- `InsuranceDMLPipeline` fits nuisance preprocessing within folds and reports intervals from
+  held-out scores: the partially linear score for a continuous treatment, the augmented
+  inverse-probability score for a binary one. A binary treatment needs a model with
+  `predict_proba` and a continuous one a regressor; folds or scored samples without both
+  treatment arms raise. The pipeline hands `CausalMonitor` the held-out R² of both nuisance
+  fits; for a binary treatment that is the R² of the held-out probabilities, where it was
+  classification accuracy. The monitor's default thresholds (0.50 and 0.30) are unchanged and
+  the pipeline has no setting for them, so a randomized binary treatment, whose best
+  propensity R² is zero, is reported as critical and `evaluate_retrain_need` returns a
+  trigger; both case studies of Chapter 10 are reported as critical. The monitor's alerts
+  remain as #64 describes them. (#60, #64)
+- `create_insurance_dgp` returns every variable in one product-major order, so an outcome, its
+  treatment and its controls belong to the same product and month, and
+  `InsuranceDGPResult.treatment_history(n_lags)` returns the treatment of the same product at
+  the preceding months. Results computed from the generator's earlier output change. Chapter 8
+  is not regenerated yet: its `PanelDML` listing prints -0.8553 with a standard error of 0.0330
+  and an interval that covers the true -0.8; on the aligned rows the same call returns -0.8531
+  with 0.0175 and an interval that excludes it, and the recovery study of its exercise covers
+  the truth in 21% of 100 draws (56% on the earlier rows; the chapter prints 93.0%). The
+  chapter is recomputed with the `PanelDML` redesign.
+- `OJDataLoader` checks its download against a pinned SHA-256 digest; a cached file that does
+  not match is not served, and a failed download says so. `FREDLoader.get_macro_controls`
+  computes year-over-year changes at the target frequency: 52 weeks, 12 months, 4 quarters or
+  one year back, and for daily data the same calendar date a year earlier. A frequency without
+  a fixed number of rows per year (business days, two weeks) raises for that transform. Not
+  repaired: in a daily request of a series without weekend rows the filled rows repeat the
+  previous row's change, and a weekly series requested daily returns no rows. (#62)
+- `DMLModelRegistry` and `ResultStorage` write complete JSON documents atomically under a file
+  lock; the registry keeps a deployment history, and a failed archive leaves the prior index and
+  payload in place. A store or registry opened with a relative path keeps meaning the same
+  directory after the working directory changes, a store that has been moved or renamed still
+  loads its results, and published files have the permissions of an ordinary file. `filelock`
+  is a declared dependency.
+- Chapters 2 and 5 follow the audits, in both editions. Chapter 2 reports what its listings
+  print: on the seeded dataset the adjusted OLS regression gives 2.501 and the forest-based DML
+  estimate 2.407 for a true effect of 2.5 (the text said that OLS gave 2.134). Chapter 5's
+  coverage table is recomputed from 200 simulated series per design: 89.5% at lag zero and
+  88.5% with the HAC adjustment on the chapter's process, 60.5% and 89.0% with persistent
+  scores (the earlier table reported 78% and 93%, and its draws could not be recovered). Two
+  statements of Chapter 2 are corrected: the product condition on the nuisance errors bounds
+  the drift of the score and does not replace the consistency of each error, and leave-one-out
+  cross-fitting is not covered by the fixed-K argument (the text called it optimal). (#65)
 
 ### Fixed
 
+- `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
+  errors, the effect-stability level follows the change in standard errors,
+  `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical
+  from 3.0 (`effect_z_warning`, `effect_z_critical`), with the relative change reported beside it.
+  An effect moving from 0.05 to 0.08 with standard errors of 0.20 was critical (a 60% change of
+  0.11 standard errors) and is ok; one moving from 10.0 to 8.5 with standard errors of 0.01 was
+  ok (15%) and is critical (−106 standard errors). Without both standard errors the relative
+  rule applies as before, and the message names the one that is missing. The two standard
+  errors are combined with `np.hypot`, so values such as 1e-170 or 1e200 neither underflow to a
+  refusal nor overflow. A standard error that is given and is negative or not finite, or two of
+  zero, raises `ValueError`, and so does a NaN or infinite effect: a NaN effect, or an infinite
+  baseline, was reported as stable (an infinite current effect was critical). A NaN or infinite
+  R² (current, or a baseline that is given) raises `ValueError` as well; a NaN outcome R² was
+  reported as a good fit. A low treatment-model R² is a warning and never critical: a
+  randomized treatment has an R² near zero. The outcome model's thresholds are unchanged, and
+  the check's `value` is still the smaller of the two R² values. Consequence for
+  `RetrainScheduler`, which by default retrains on critical results only: a low treatment R² no
+  longer triggers a retrain unless the outcome R² is below 0.30 (on `main`, the smaller of the
+  two below 0.30 did; effect stability is not among its default triggers). Consequence for
+  `InsuranceDMLPipeline.fit` with a baseline: a NaN baseline effect or a negative baseline
+  standard error now raises `ValueError` after cross-fitting, where it was reported as stable.
+  Chapter 10's listings of the two checks, in both editions, show the new rules.
 - The DML bias validator and six baselines now test mean error across independent
   Monte Carlo draws. Bootstrap resamples supply the bias interval. Validation
   intervals and the DML coverage null use the configured confidence level.
