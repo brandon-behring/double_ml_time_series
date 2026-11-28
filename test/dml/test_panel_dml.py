@@ -285,17 +285,34 @@ class TestCorrelatedRandomEffects:
 @pytest.mark.tier1
 class TestFirstDifference:
     def test_only_consecutive_periods_of_one_unit_are_differenced(self):
-        # unit 0: dates 0, 1, 3 (a gap); unit 1: dates 1, 2; unit 2: date 4 alone.
-        unit = np.array([0, 0, 0, 1, 1, 2])
-        date = np.array([0, 1, 3, 1, 2, 4])
-        y = np.array([1.0, 4, 9, 20, 26, 7])
-        t = np.array([0.5, 1.5, 9.0, 2.0, 2.5, 1.0])
-        x = np.arange(12.0).reshape(6, 2)
+        # unit 0: dates 0, 1, 3 (a gap); unit 1: dates 1, 2; unit 2: dates 3, 5 (a gap).
+        # Unit 1 ends at date 2 and unit 2 starts at date 3: consecutive dates, two units.
+        unit = np.array([0, 0, 0, 1, 1, 2, 2])
+        date = np.array([0, 1, 3, 1, 2, 3, 5])
+        y = np.array([1.0, 4, 9, 20, 26, 7, 8])
+        t = np.array([0.5, 1.5, 9.0, 2.0, 2.5, 1.0, 4.0])
+        x = np.arange(14.0).reshape(7, 2)
         later, dy, dt, features = first_difference_design(y, t, x, unit, date, "individual")
         assert later.tolist() == [1, 4]
         assert_allclose(dy, [3.0, 6.0])
         assert_allclose(dt, [1.0, 0.5])
         assert_allclose(features, [[2, 3, 0, 1], [8, 9, 6, 7]])
+
+    def test_a_fit_scores_the_later_row_of_each_pair_and_no_pair_across_units(self):
+        """Staggered entry: every unit starts where the unit before it ends."""
+        rng = np.random.default_rng(13)
+        unit = np.repeat(np.arange(12), 3)
+        date = (unit + np.tile(np.arange(3), 12)) + np.repeat(2 * np.arange(12), 3)
+        assert (date[3::3] == date[2:-1:3] + 1).all()  # first date of a unit = last date + 1
+        x = rng.normal(size=(36, 1))
+        t = x[:, 0] + rng.normal(size=36)
+        y = 2 * t + rng.normal(size=36)
+        fit = PanelDML(
+            nuisance="first_difference", model_y="ridge", model_t="ridge", n_folds=3, random_state=0
+        ).fit(y, t, x, unit, date)
+        first_rows = np.arange(0, 36, 3)
+        assert fit.n_periods == 24 and fit.dropped_initial_rows == 12
+        assert not set(fit.scored_row_indices) & set(first_rows)
 
     def test_two_way_effects_add_a_dummy_for_the_date_of_the_later_row(self):
         unit = np.repeat(np.arange(3), 4)
