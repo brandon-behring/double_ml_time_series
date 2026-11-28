@@ -136,8 +136,9 @@ are the compatibility contract).
 
 - `FREDLoader.get_macro_controls` returned no rows for its default monthly call under pandas
   3. Quarterly `GDPC1` was resampled to months first, which leaves two months of three empty,
-  and the percentage change of a month against an empty month is missing; pandas 2 filled the
-  gap before comparing and pandas 3 does not. A series whose own frequency is lower than the
+  and the percentage change of a month against an empty month is missing: pandas 3 does not
+  forward-fill before it compares (the `fill_method` keyword that pandas 2.1 deprecated is
+  gone). A series whose own frequency is lower than the
   one asked for is now transformed at its own frequency, and each value is then carried over
   the periods it describes: a quarter's growth appears in each of its three months, the last
   quarter included. The same repairs a weekly series with a year-over-year transform in a
