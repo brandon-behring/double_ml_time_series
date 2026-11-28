@@ -59,6 +59,11 @@ are the compatibility contract).
     on levels and applies the fixed-effect transform to the outcome, the treatment and the
     dictionary; its learners must be linear regressors (alone, or after scalers in a
     pipeline): a tree learner, a classifier and a pipeline with any other step are refused.
+    The dictionary has 219 columns for nine controls, and the fit degrades as it grows
+    (coverage 0.73 with nine controls and 480 rows, 0.47 with twelve, where `"cre"` kept
+    0.97 and 0.90). The package's named `"lasso"` has a fixed penalty in the units of its
+    target and is not invariant to rescaling the outcome and the treatment (a slope of 2
+    came back as 1.47 with both multiplied by 0.1); use `LassoCV`.
     `"cre"` (correlated random effects) lets any learner see the controls and their unit
     means and takes within-unit residuals, the treatment-mean correction of Clarke and
     Polselli (2026, Section 5.1.1). `"first_difference"` learns the differenced outcome and
@@ -74,14 +79,20 @@ are the compatibility contract).
     result depended on the order of the rows. It no longer does.
   - `inference` replaces `cluster_se`: `"unit_cluster"` (the default) or `"two_way_cluster"`
     with `fixed_effects="twoway"`. There is no unclustered standard error any more.
-  - Two-way effects. Under `"basis_within"` they are removed by an iterated projection,
-    which is exact for an unbalanced panel; one pass of each mean, as before, is not. (Exact
-    to about 1e-12 of the largest magnitude in a column: units that differ by many orders of
-    magnitude are transformed less exactly in the small ones.) Under `"cre"` the learners
-    are given the period means of the controls, taken over the training units, and under
-    `"first_difference"` a dummy for each date: the period effects are modelled by the
-    learners and not projected out, so a penalized learner removes them only approximately.
-    Under each treatment a held-out date without a training row is refused.
+  - Two-way effects. Under `"basis_within"` they are projected out, by solving for the date
+    effects after the unit means are removed, which is exact for an unbalanced panel; one
+    pass of each mean, as before, is not. (Exact to float64 beside the largest magnitude in
+    a column: units that differ by many orders of magnitude are transformed less exactly in
+    the small ones.) Under `"cre"` the learners are given the period means of the controls
+    and of the treatment, taken over the training units (Fuhr and Papies, Section 4.5.4),
+    and under `"first_difference"` a dummy for each date: the period effects are modelled
+    by the learners and not projected out. With a period effect that is not in the controls,
+    linear learners and boosting returned 1.97 to 2.03 for a slope of 2 and the package's
+    forest 2.08 and 2.15, where leaving the effect in gives 3.6 to 3.7. Under each treatment a
+    held-out date without a training row is refused; which dates those are depends on the
+    fold assignment.
+  - A classifier given as a learner is read through its class probabilities, as in the
+    other estimators.
   - The inputs go through the input boundary of the other estimators: `Y` and `T` are read
     by value, pandas inputs with different indexes are refused, the identifiers included.
     Identifiers are compared as given and never cast: the units 1.00 to 1.29 were one unit
@@ -99,11 +110,12 @@ are the compatibility contract).
     panel of 30 units of 10 periods with ridge learners, it covered the slope in 13 to 34% of
     200 replications when one unit carried all the variation, in 80 to 85% with five such
     units, and in 90 to 92.5% with all thirty; the estimate itself had a mean of 2.00 to 2.03
-    (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py`, with its output).
-  - Not changed here: Chapters 6 and 8 and `scripts/mc_panel_dml_table.py`, which still
-    describe and call the earlier estimator. `validate_dgp_recovery` now fits
-    `nuisance="basis_within"` with its ridge learners, whole-unit folds and
-    `min(5, n_products)` folds, so its numbers differ from earlier releases.
+    (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py` and `.txt`; the other
+    figures of this entry are in `supplementary_checks.py` and `.txt` beside it).
+  - Not changed here: Chapters 6 and 8, `scripts/mc_panel_dml_table.py` and
+    `docs/CURRENT_STATUS.md`, which still describe or call the earlier estimator.
+    `validate_dgp_recovery` now fits `nuisance="cre"` with its ridge learners, whole-unit
+    folds and `min(5, n_products)` folds, so its numbers differ from earlier releases.
 - Chapters 6 and 8, in both editions, open with a known-issue note. Chapter 6's says that its
   `PanelDML` demeans the controls before the learners see them and is biased under confounding
   nonlinear in controls that differ between units (#84), and that its listing and Monte Carlo

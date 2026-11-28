@@ -904,7 +904,7 @@ class RollingWindowDML:
         return self._time_centers, self._theta_series, self._se_series
 
 
-@dataclass(frozen=True, slots=True, eq=False, kw_only=True)
+@dataclass(frozen=True, slots=True, eq=False, kw_only=True, repr=False)
 class PanelDMLResult(TemporalPLRDMLResult):
     """Result of a ``PanelDML`` fit, with the identity of every scored row.
 
@@ -940,6 +940,13 @@ class PanelDMLResult(TemporalPLRDMLResult):
     n_dates: int
     unseen_unit_rows: int
     singleton_rows: int
+
+    def __repr__(self) -> str:
+        return (
+            f"PanelDMLResult({self.nuisance}, θ={self.theta:.4f}, SE={self.se:.4f}, "
+            f"95% CI=[{self.ci_lower:.4f}, {self.ci_upper:.4f}], p={self.p_value:.4f}, "
+            f"scored {self.n_periods}/{self.n_samples} rows of {self.n_units} units)"
+        )
 
     def summary(self) -> str:
         """Return the fold design, the nuisance treatment, the inference and the sample."""
@@ -980,8 +987,12 @@ class PanelDML:
 
     - ``"basis_within"``: a cubic polynomial dictionary of the controls is built on levels,
       and the fixed-effect transform is applied to ``Y``, ``T`` and the dictionary. The
-      learners must be linear models (``"ridge"``, ``"lasso"`` or a scikit-learn linear
-      model). Exact when ``g`` and ``m`` lie in the span of the dictionary.
+      learners must be linear regressors (``"ridge"``, or a scikit-learn one such as
+      ``RidgeCV`` or ``LassoCV``). The transform is exact when ``g`` and ``m`` lie in the
+      span of the dictionary; the estimate then still depends on the fit. For ``p`` controls
+      the dictionary has ``C(p + 3, 3) - 1`` columns, 3 for one control and 219 for nine,
+      and with many controls the fit degrades: with nine controls and 480 rows the interval
+      covered in 73% of 30 simulated panels, where ``"cre"`` kept 97%.
     - ``"cre"``: correlated random effects. Any learner sees ``(X_it, mean_i X)`` on levels,
       and within-unit residuals are taken. Needs the unit effects to depend on the controls
       through their unit means.
@@ -991,17 +1002,28 @@ class PanelDML:
 
     Period effects (``fixed_effects="twoway"``) are projected out exactly only under
     ``"basis_within"``. Under ``"cre"`` the learners are given the period means of the
-    controls, taken over the training units, and under ``"first_difference"`` a dummy for
-    each date: the period effects are then something the learners have to model, and a
-    penalized learner models them only approximately. In every case a held-out date without
-    a training row is refused.
+    controls and of the treatment, taken over the training units, and under
+    ``"first_difference"`` a dummy for each date: the period effects are then something the
+    learners have to model. Linear learners and boosting did so in simulation (a slope of 2
+    came back as 1.97 to 2.03 where leaving the period effect in gave 3.6 to 3.7); the package's
+    forest did less well (2.08 and 2.15 in 12 panels). In every case a held-out date without
+    a training row is refused, and which dates those are depends on the fold assignment.
+
+    The name ``"lasso"`` stands for a lasso with a fixed penalty of 0.1 in the units of its
+    target, so its fit changes when the outcome and the treatment are rescaled: under
+    ``"basis_within"`` a slope of 2 came back as 1.96, as 1.47 with both multiplied by 0.1,
+    and as 3.07 with both multiplied by 0.01. Use ``LassoCV`` instead.
+    (``docs/audits/2026-11-28_paneldml_study/supplementary_checks.py`` and its output hold
+    these figures.)
 
     Demeaning the controls before the learners see them, which this class did before, is not
     offered: it is biased when ``g`` or ``m`` is not linear in the controls.
 
     Folds hold out whole units, so a unit's rows are never split between training and
-    scoring; the units are shuffled with ``random_state``. The estimate does not depend on
-    the order of the input rows. Standard errors are clustered by unit, or by unit and date.
+    scoring; the units are shuffled with ``random_state``. For a given ``random_state`` the
+    estimate does not depend on the order of the input rows; with ``random_state=None`` the
+    folds, and with them the estimate, differ from call to call. Standard errors are
+    clustered by unit, or by unit and date.
     A clustered interval needs many units whose treatment varies: with one such unit of
     thirty it covered the effect in 13 to 34% of 200 simulated panels, although the estimate
     was unbiased.
@@ -1126,11 +1148,14 @@ class PanelDML:
 
         Raises:
             ValueError: If an input is refused by the boundary; if ``Y``, ``T`` or ``X``
-                holds a NaN or an infinity; if a (unit, date) pair occurs twice; if the fixed
-                effects absorb the treatment, or the learners leave it no residual variation;
-                if fewer units than folds have rows to score; with two-way effects, if a
-                held-out date has no training row; or if the standard error is not finite
-                and positive.
+                holds a NaN or an infinity; if a (unit, date) pair occurs twice; if no unit
+                has two rows, or, under ``"first_difference"``, two consecutive periods; if
+                the fixed effects absorb the treatment, or the learners leave it no residual
+                variation; if fewer units than folds have rows to score; with period
+                effects, if a held-out date has no training row, if a held-out unit's dates
+                lie in parts of the training panel that share no unit, or if the two-way
+                effects cannot be removed to rounding; or if the standard error is not
+                finite and positive.
         """
         y, t, x = as_validated_arrays(
             Y,
@@ -1140,8 +1165,11 @@ class PanelDML:
             also_labelled={"individual_id": individual_id, "time_id": time_id},
         )
         n = len(y)
-        if not (np.isfinite(y).all() and np.isfinite(t).all() and np.isfinite(x).all()):
-            raise ValueError("Panel Y, T and X must be finite: a NaN or an infinity was found")
+        for name, values in (("Y", y), ("T", t), ("X", x)):
+            if not np.isfinite(values).all():
+                raise ValueError(
+                    f"Panel Y, T and X must be finite: {name} holds a NaN or an infinity"
+                )
         unit = group_codes(individual_id, n, "individual_id")
         date = group_codes(time_id, n, "time_id")
         # Sorting makes the fit independent of the input order: folds are drawn over sorted
@@ -1190,8 +1218,8 @@ class PanelDML:
             se=se,
             t_stat=theta / se,
             p_value=float(2 * stats.norm.sf(abs(theta / se))),
-            ci_lower=theta - critical * se,
-            ci_upper=theta + critical * se,
+            ci_lower=float(theta - critical * se),
+            ci_upper=float(theta + critical * se),
             n_samples=n,
             n_periods=len(rows),
             n_units=int(np.unique(unit[rows]).size),

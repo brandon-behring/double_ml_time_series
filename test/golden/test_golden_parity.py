@@ -490,8 +490,10 @@ class TestEstimatorGoldens:
     # One pin per nuisance treatment of the redesigned PanelDML. They replace the pins
     # ``panel_ridge_clusterFalse`` and ``panel_ridge_clusterTrue`` of the estimator that
     # demeaned the controls first and split the rows with a time-series split: that
-    # estimator is gone (#84), so its numbers are not carried over. The new numbers are
-    # checked against a computation written out in test/dml/test_panel_dml.py.
+    # estimator is gone (#84), so its numbers are not carried over. These pins hold the
+    # named ridge's numbers so that a change is noticed; nothing recomputes them. The
+    # estimator itself is checked against a computation written out, with OLS learners and
+    # on another panel, in test/dml/test_panel_dml.py.
     @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
     def test_panel_dml_ridge(self, nuisance: str) -> None:
         Y, T, X, individual_id, time_id = _panel(8, 30, 12)

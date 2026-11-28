@@ -51,9 +51,14 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
   3.5). Period effects are additive when `fixed_effects="twoway"`.
 - The **nuisance treatment is a required argument**, and each one adds its own condition:
   `basis_within` needs the nuisance functions in the span of a cubic polynomial dictionary
-  of the controls; `cre` needs the unit effects to depend on the controls through their unit
-  means (Mundlak); `first_difference` needs only the model above, uses consecutive periods
-  and drops a row after a gap. Which of them holds up in simulation is not settled.
+  of the controls, and few enough controls for a linear learner to fit that dictionary (219
+  columns for nine controls); `cre` needs the unit effects to depend on the controls through
+  their unit means (Mundlak); `first_difference` needs only the model above, uses
+  consecutive periods and drops a row after a gap. Which of them holds up in simulation is
+  not settled.
+- Period effects are projected out exactly only under `basis_within`. Under `cre` (period
+  means of the controls and the treatment among the learners' inputs) and
+  `first_difference` (a dummy for each date) the learners have to model them.
 - Folds hold out whole units. **Unit-clustered inference** (CR1 over unit sums of the
   influence values, normal critical values) needs many units whose treatment varies: with
   one such unit of 30 the interval covered in 13 to 34% of 200 replications, with five in 80

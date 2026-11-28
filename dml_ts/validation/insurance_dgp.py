@@ -657,11 +657,13 @@ def validate_dgp_recovery(
             seed=seed + sim,
         )
 
-        # Unit effects, whole-unit folds and unit-clustered standard errors. The nuisance
-        # treatment is the dictionary-then-within one, with the ridge learners this check
-        # has always used; the choice among the treatments is still open (the PanelDML study).
+        # Unit effects, whole-unit folds and unit-clustered standard errors, with the ridge
+        # learners this check has always used. The nuisance treatment is correlated random
+        # effects: the panel has nine controls, and the cubic dictionary of "basis_within"
+        # (219 columns for nine controls) gave five times the error on it. The choice among
+        # the treatments in general is still open (the PanelDML study).
         model = PanelDML(
-            nuisance="basis_within",
+            nuisance="cre",
             fixed_effects="individual",
             inference="unit_cluster",
             model_y="ridge",

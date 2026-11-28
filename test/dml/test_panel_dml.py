@@ -19,9 +19,17 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 from numpy.testing import assert_allclose
+from scipy import stats as scipy_stats
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LassoCV, LinearRegression, Ridge, RidgeClassifier, RidgeCV
+from sklearn.linear_model import (
+    LassoCV,
+    LinearRegression,
+    LogisticRegression,
+    Ridge,
+    RidgeClassifier,
+    RidgeCV,
+)
 from sklearn.model_selection import KFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import (
@@ -101,6 +109,21 @@ class TestFixedEffectTransforms:
         dummies = np.column_stack([np.eye(14)[unit], np.eye(7)[date]])
         expected = data - dummies @ np.linalg.lstsq(dummies, data, rcond=None)[0]
         assert_allclose(residual, expected, atol=1e-10)
+
+    def test_a_rotating_panel_is_projected_exactly(self):
+        """300 units, each on 3 consecutive dates of 60: connected, and far from balanced.
+
+        Alternating unit and date means did not converge on it in 10,000 passes.
+        """
+        rng = np.random.default_rng(15)
+        start = rng.integers(0, 58, size=300)
+        unit = np.repeat(np.arange(300), 3)
+        date = (start[:, None] + np.arange(3)).ravel()
+        data = rng.normal(size=(900, 2)) + rng.normal(size=(60, 2))[date] * 4
+        residual, _ = absorb_twoway(data, unit, date)
+        dummies = np.column_stack([np.eye(300)[unit], np.eye(60)[date]])
+        expected = data - dummies @ np.linalg.lstsq(dummies, data, rcond=None)[0]
+        assert_allclose(residual, expected, atol=1e-9)
 
     def test_one_pass_of_each_mean_is_not_the_projection_when_rows_are_missing(self):
         rng, unit, date = _unbalanced_panel(3)
@@ -269,9 +292,11 @@ class TestCorrelatedRandomEffects:
             return _Record.seen[0]
 
         seen = training_inputs(x)
-        assert seen.shape == (9, 3)  # the control, its unit mean, its period mean
-        period_means = np.array([x[train][date[train] == d].mean() for d in range(3)])
-        assert_allclose(seen[:, 2], period_means[date[train]])
+        # The control, its unit mean, and the period means of the control and the treatment.
+        assert seen.shape == (9, 4)
+        for column, values in ((2, x[:, 0]), (3, t)):
+            period_means = np.array([values[train][date[train] == d].mean() for d in range(3)])
+            assert_allclose(seen[:, column], period_means[date[train]])
         moved = x.copy()
         moved[test] += 100.0
         assert_allclose(training_inputs(moved), seen)
@@ -458,6 +483,15 @@ def _by_hand(nuisance, y, t, x, unit, date, n_folds, random_state):
     return theta, _unit_cluster_se(psi, row_unit), yr, tr, rows
 
 
+def _by_hand_targets(nuisance, y, t, unit, date):
+    """What each nuisance treatment predicts, on the scored rows: differences or demeaned levels."""
+    if nuisance == "first_difference":
+        later = np.flatnonzero((unit[1:] == unit[:-1]) & (date[1:] == date[:-1] + 1)) + 1
+        return np.column_stack((y[later] - y[later - 1], t[later] - t[later - 1]))
+    levels = np.column_stack((y, t))
+    return levels - group_means(levels, unit)[unit]
+
+
 @pytest.mark.tier2
 class TestTheWholeFit:
     @pytest.mark.parametrize("nuisance", ["cre", "first_difference"])
@@ -478,6 +512,41 @@ class TestTheWholeFit:
             [fit.ci_lower, fit.ci_upper], [theta - critical * se, theta + critical * se]
         )
         assert_allclose(fit.t_stat, theta / se, rtol=1e-10)
+        assert type(fit.ci_lower) is float and type(fit.ci_upper) is float
+        assert fit.n_samples == len(y)
+        # The R-squared of each nuisance is that of its own targets and residuals.
+        targets = {"outcome": fit.Y_residual, "treatment": fit.T_residual}
+        raw = _by_hand_targets(nuisance, y, t, unit, date)
+        for name, column in (("outcome", 0), ("treatment", 1)):
+            centred = raw[:, column] - raw[:, column].mean()
+            expected = 1 - np.sum(targets[name] ** 2) / np.sum(centred**2)
+            assert_allclose(getattr(fit, f"{name}_r2_cv"), expected, rtol=1e-9)
+        assert abs(fit.outcome_r2_cv - fit.treatment_r2_cv) > 0.01
+
+    def test_the_p_value_is_two_sided_and_the_summary_counts_the_rows(self):
+        """No effect in the data, so the p-value is not zero and its two sides can be told."""
+        rng = np.random.default_rng(24)
+        unit = np.repeat(np.arange(30), 4)
+        date = np.tile(np.arange(4), 30)
+        x = rng.normal(size=(120, 1))
+        t = x[:, 0] + rng.normal(size=120)
+        y = x[:, 0] + rng.normal(size=120)
+        keep = np.r_[np.arange(119), 119][np.arange(120) != 5]  # unit 1 loses a middle row
+        y, t, x, unit, date = (v[keep] for v in (y, t, x, unit, date))
+        fit = PanelDML(
+            nuisance="first_difference", model_y="ridge", model_t="ridge", n_folds=3, random_state=0
+        ).fit(y, t, x, unit, date)
+        z = fit.theta / fit.se
+        assert_allclose(fit.p_value, 2 * scipy_stats.norm.sf(abs(z)), rtol=1e-12)
+        assert 0.01 < fit.p_value < 1.0
+        # 119 rows; 30 first rows and the row after the gap have no difference.
+        assert (fit.n_samples, fit.n_periods, fit.dropped_initial_rows) == (119, 88, 31)
+        text = fit.summary()
+        assert "Panel DML (first_difference, whole_unit folds, unit_cluster)" in text
+        assert "Scored 88/119 observations from 30 units and 3 dates" in text
+        assert "0 of units with one row, 31 without a preceding period" in text
+        assert repr(fit).startswith("PanelDMLResult(first_difference, θ=")
+        assert "scored 88/119 rows of 30 units" in repr(fit) and len(repr(fit)) < 200
 
     def test_basis_within_with_ols_is_a_regression_on_the_dictionary_and_unit_dummies(self):
         """Frisch-Waugh-Lovell: a fit on within-transformed columns is a fit with dummies."""
@@ -627,6 +696,128 @@ class TestRefusalsOfTheCrossFit:
             model.fit(y, 1000.0 + 3.0 * x[:, 0], x, unit, date)
         noisy = 1000.0 + 3.0 * x[:, 0] + np.random.default_rng(2).normal(size=len(y))
         assert np.isfinite(model.fit(y, noisy, x, unit, date).theta)
+
+
+def _period_effect_panel(seed, unit_effect=True, n_units=60, n_dates=6, scale=3.0):
+    """Slope 2, with a period effect in the treatment and the outcome that is not in X."""
+    rng = np.random.default_rng(seed)
+    unit = np.repeat(np.arange(n_units), n_dates)
+    date = np.tile(np.arange(n_dates), n_units)
+    alpha = rng.normal(size=n_units)[unit] if unit_effect else 0.0
+    period = scale * rng.normal(size=n_dates)[date]
+    x = rng.normal(size=(unit.size, 1))
+    t = alpha + period + 0.5 * x[:, 0] + rng.normal(size=unit.size)
+    y = 2.0 * t + alpha + 2.0 * period + x[:, 0] + rng.normal(size=unit.size)
+    return y, t, x, unit, date
+
+
+@pytest.mark.tier2
+class TestPeriodEffectsInTheData:
+    """The effects the option names are in the data, so that leaving them in shows."""
+
+    @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
+    def test_two_way_effects_are_removed_and_unit_effects_alone_are_not_enough(self, nuisance):
+        y, t, x, unit, date = _period_effect_panel(51)
+        ols = LinearRegression()
+
+        def fit(effects):
+            model = PanelDML(
+                nuisance=nuisance, fixed_effects=effects, model_y=ols, model_t=ols,
+                n_folds=4, random_state=0,
+            )  # fmt: skip
+            return model.fit(y, t, x, unit, date).theta
+
+        assert abs(fit("twoway") - 2.0) < 0.15
+        assert abs(fit("individual") - 2.0) > 0.5
+
+    def test_period_effects_alone_are_removed_by_the_time_transform(self):
+        y, t, x, unit, date = _period_effect_panel(52, unit_effect=False)
+
+        def fit(effects):
+            model = PanelDML(
+                nuisance="basis_within", fixed_effects=effects, model_y="ridge",
+                model_t="ridge", n_folds=4, random_state=0,
+            )  # fmt: skip
+            return model.fit(y, t, x, unit, date)
+
+        assert abs(fit("time").theta - 2.0) < 0.15
+        assert abs(fit("individual").theta - 2.0) > 0.5
+
+    def test_without_unit_effects_a_unit_with_one_row_is_scored(self):
+        y, t, x, unit, date = _period_effect_panel(53, unit_effect=False, n_units=20)
+        keep = (unit > 1) | (date == 2)  # units 0 and 1 keep one row each
+        y, t, x, unit, date = (v[keep] for v in (y, t, x, unit, date))
+        options = {"model_y": "ridge", "model_t": "ridge", "n_folds": 4, "random_state": 0}
+        timed = PanelDML(nuisance="basis_within", fixed_effects="time", **options).fit(
+            y, t, x, unit, date
+        )
+        assert (timed.n_periods, timed.n_units, timed.singleton_rows) == (len(y), 20, 0)
+        within = PanelDML(nuisance="basis_within", **options).fit(y, t, x, unit, date)
+        assert (within.n_periods, within.n_units, within.singleton_rows) == (len(y) - 2, 18, 2)
+
+
+@pytest.mark.tier2
+class TestLearners:
+    def test_a_classifier_is_read_through_its_probabilities(self):
+        """Its predict returns labels: read that way, a slope of 2 came back as 1.25."""
+        rng = np.random.default_rng(54)
+        unit = np.repeat(np.arange(100), 6)
+        date = np.tile(np.arange(6), 100)
+        x = rng.normal(size=(600, 1))
+        t = (x[:, 0] + rng.normal(size=600) > 0).astype(float)
+        y = 2.0 * t + x[:, 0] + rng.normal(size=600)
+        fit = PanelDML(
+            nuisance="cre", model_y=LinearRegression(), model_t=LogisticRegression(),
+            n_folds=4, random_state=0,
+        ).fit(y, t, x, unit, date)  # fmt: skip
+        assert abs(fit.theta - 2.0) < 0.25
+        # Labels would predict 0 or 1 and leave a residual that is worse than the mean's.
+        assert fit.treatment_r2_cv > 0.1
+
+    def test_the_seed_reaches_a_learner_given_by_name(self):
+        from dml_ts.dml.temporal_plr_dml import _panel_learner
+
+        assert _panel_learner("model_y", "random_forest", 7).random_state == 7
+        assert _panel_learner("model_t", "gradient_boosting", 8).random_state == 8
+        own = RandomForestRegressor(random_state=3)
+        resolved = _panel_learner("model_y", own, 7)
+        assert resolved is not own and resolved.random_state == 3
+
+    @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
+    def test_a_variation_below_the_rounding_of_a_large_level_is_refused_and_says_so(self, nuisance):
+        """The rule of the other estimators: below 1.5e-8 of the level there is no variation."""
+        y, t, x, unit, date = _protocol_panel(55, 20, "linear")
+        model = PanelDML(
+            nuisance=nuisance, model_y="ridge", model_t="ridge", n_folds=4, random_state=0
+        )
+        with pytest.raises(ValueError, match="varies by less than 1.5e-08 of its level") as info:
+            model.fit(y, 1e9 + t, x, unit, date)
+        assert "subtract the level first" in str(info.value)
+        assert np.isfinite(model.fit(y, 1e3 + t, x, unit, date).theta)
+
+    @pytest.mark.parametrize(("name", "column"), [("Y", 0), ("T", 1), ("X", 2)])
+    @pytest.mark.parametrize("bad", [np.nan, np.inf])
+    def test_a_value_that_is_not_finite_is_refused_with_the_name_of_its_input(
+        self, bad, name, column
+    ):
+        y, t, x, unit, date = _protocol_panel(56, 12, "linear")
+        inputs = [y.copy(), t.copy(), x.copy()]
+        inputs[column][7] = bad
+        model = PanelDML(nuisance="cre", model_y="ridge", model_t="ridge", n_folds=3)
+        with pytest.raises(ValueError, match=f"must be finite: {name} holds a NaN or an infinity"):
+            model.fit(*inputs, unit, date)
+
+    def test_a_held_out_date_names_the_fold_assignment(self):
+        unit = np.array([0, 0, 1, 1, 2, 2, 3, 3])
+        date = np.array([0, 1, 0, 1, 0, 1, 1, 2])  # date 2 occurs in unit 3 alone
+        rng = np.random.default_rng(57)
+        y, t = rng.normal(size=(2, 8))
+        model = PanelDML(
+            nuisance="basis_within", fixed_effects="twoway", model_y="ridge", model_t="ridge",
+            n_folds=2, random_state=0,
+        )  # fmt: skip
+        with pytest.raises(ValueError, match="1 of the held-out dates .* random_state and n_folds"):
+            model.fit(y, t, rng.normal(size=(8, 1)), unit, date)
 
 
 # --------------------------------------------------------------- inputs and identifiers

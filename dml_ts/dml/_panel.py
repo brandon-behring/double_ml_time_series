@@ -50,7 +50,7 @@ from sklearn.preprocessing import (
 )
 from temporalcv import finite_se, newey_west_se
 
-from ._utils import no_variation_tolerance
+from ._utils import _LEVEL_NORM_RATIO, no_variation_tolerance, predict_conditional_mean
 
 PanelInference = Literal["unit_cluster", "two_way_cluster", "date_hac"]
 FixedEffects = Literal["individual", "time", "twoway"]
@@ -65,7 +65,11 @@ BASIS_DEGREE = 3
 
 _Rows = NDArray[np.int64]
 _SCALERS = (StandardScaler, MinMaxScaler, MaxAbsScaler, RobustScaler)
-_NO_TRAINING_DATE = "A held-out date has no training observations to estimate its fixed effect"
+_NO_TRAINING_DATE = (
+    "A held-out date has no training observations to estimate its fixed effect: {count} of the "
+    "held-out dates occur only in units of one fold. Which units share a fold depends on "
+    "random_state and n_folds."
+)
 _TargetsAndFitted = tuple[NDArray[np.float64], NDArray[np.float64]]
 
 
@@ -234,39 +238,48 @@ def absorb_twoway(
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Residuals of ``data`` on unit and date dummies, and the date effects removed.
 
-    Alternating projections: unit means and date means are subtracted in turn until the unit
-    means of the residual are rounding residue. For a balanced panel one pass is exact; for an
-    unbalanced one a single pass of each mean is not the projection.
+    The unit means are removed first. The date effects then solve the normal equations of
+    the date dummies with their unit means removed, a system with one row per date, which is
+    solved by least squares. The result is the projection, for a balanced panel and for an
+    unbalanced one; removing each mean once is the projection only when the panel is
+    balanced. The cost is that of a dense matrix with one row and one column per date.
 
-    "Rounding residue" is judged per column, against the column's largest magnitude: the
-    iteration stops when every unit mean is below ``1e-12`` of the column's spread. A column
-    whose units differ by many orders of magnitude is therefore transformed less exactly in
-    its small units (for magnitudes of 1 and 1e16 in one column, the error in the small units
-    is of order 1).
+    The accuracy is that of float64 beside the column's largest magnitude: a column whose
+    units differ by many orders of magnitude is transformed less exactly in its small units
+    (for magnitudes of 1 and 1e16 in one column, the error in the small units is of order 1).
 
     Returns:
-        ``(residual, date_effects)``. ``date_effects`` has one row per date code and holds
-        the sum of the date means removed. Within a connected set of units and dates it is the
-        date effect up to one constant, which the unit effects carry.
+        ``(residual, date_effects)``. ``date_effects`` has one row per date code. Within a
+        connected set of units and dates it is the date effect up to one constant, which the
+        unit effects carry.
 
     Raises:
-        ValueError: If the iteration does not converge.
+        ValueError: If the solution leaves unit or date means that are not rounding residue.
     """
-    residual = data.copy()
-    date_effects = np.zeros((int(date.max()) + 1, data.shape[1]))
-    # Each column is judged in its own units. The rounding term covers a column that is
-    # constant and not zero, whose means carry roundoff.
-    spread = np.max(np.abs(data - data.mean(axis=0)), axis=0)
-    rounding = np.finfo(float).eps * np.max(np.abs(data), axis=0)
-    tolerance = 1e-12 * np.maximum(spread, rounding)
-    for _ in range(10_000):
-        residual -= group_means(residual, unit)[unit]
-        date_step = group_means(residual, date)
-        residual -= date_step[date]
-        date_effects += date_step
-        if np.all(np.abs(group_means(residual, unit)) <= tolerance):
-            return residual, date_effects
-    raise ValueError("Two-way fixed effects failed to converge on this panel")
+    n_units, n_dates = int(unit.max()) + 1, int(date.max()) + 1
+    within = data - group_means(data, unit)[unit]
+    rows = coo_matrix((np.ones(len(unit)), (unit, date)), shape=(n_units, n_dates)).tocsr()
+    per_unit = np.maximum(np.asarray(rows.sum(axis=1)).ravel(), 1.0)
+    shared = (rows.T @ rows.multiply(1.0 / per_unit[:, None])).toarray()
+    normal = np.diag(np.asarray(rows.sum(axis=0)).ravel()) - shared
+    sums = np.zeros((n_dates, data.shape[1]))
+    np.add.at(sums, date, within)
+    date_effects = np.linalg.lstsq(normal, sums, rcond=None)[0]
+    fitted = date_effects[date]
+    residual = within - (fitted - group_means(fitted, unit)[unit])
+    # A solve that failed would leave means behind. Each column is judged in its own units.
+    scale = np.maximum(np.max(np.abs(data), axis=0), np.finfo(float).tiny)
+    left = np.maximum(
+        np.max(np.abs(group_means(residual, unit)), axis=0),
+        np.max(np.abs(group_means(residual, date)), axis=0),
+    )
+    if not np.all(left <= 1e-8 * scale):
+        raise ValueError(
+            "Two-way fixed effects could not be removed to rounding on this panel: the "
+            f"largest remaining unit or date mean is {float(np.max(left / scale)):.2g} of its "
+            "column's largest magnitude"
+        )
+    return residual, date_effects
 
 
 def fixed_effects_transform(
@@ -317,8 +330,7 @@ def within_transform_fold(
         )
     if fixed_effects not in ("time", "twoway"):
         raise ValueError(f"Unknown fixed effects {fixed_effects!r}")
-    if not np.isin(dt, d).all():
-        raise ValueError(_NO_TRAINING_DATE)
+    _refuse_dates_without_training_rows(dt, d)
     if fixed_effects == "time":
         means = group_means(training, d)
         return training - means[d], held_out - means[dt]
@@ -333,6 +345,15 @@ def within_transform_fold(
         raise ValueError("Held-out unit spans disconnected training fixed-effect components")
     held_out = held_out - date_effects[dt]
     return training, held_out - group_means(held_out, ut)[ut]
+
+
+def _refuse_dates_without_training_rows(
+    held_out: NDArray[np.int64], training: NDArray[np.int64]
+) -> None:
+    """Refuse a fold in which a held-out date occurs in no training row."""
+    missing = np.setdiff1d(held_out, training)
+    if len(missing):
+        raise ValueError(_NO_TRAINING_DATE.format(count=len(missing)))
 
 
 # ------------------------------------------------------------------ the nuisance treatments
@@ -377,9 +398,13 @@ def _fit_predict(
     target: NDArray[np.float64],
     held_out: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Fit a clone of ``model`` and predict the held-out rows as a float vector."""
+    """Fit a clone of ``model`` and predict the held-out rows' conditional mean.
+
+    A classifier is read through its class probabilities, as in the other estimators
+    (``predict_conditional_mean``): its ``predict`` returns labels, not a mean.
+    """
     fitted = clone(model).fit(features, target)
-    prediction = np.asarray(fitted.predict(held_out), dtype=float)
+    prediction = predict_conditional_mean(fitted, held_out)
     if prediction.shape != (len(held_out),):
         raise ValueError(
             f"A nuisance learner returned predictions of shape {prediction.shape} for "
@@ -450,11 +475,13 @@ def cre_fold(
     """Candidate B: learn on levels with the unit means, then take within-unit residuals.
 
     The learners predict ``Y`` and ``T`` from the controls and their unit means
-    (``cre_features``). With two-way effects the period means of the controls are added
-    (Fuhr and Papies, Section 4.5.4). They are taken over the training rows, so that no
-    held-out control enters a fit, and a held-out date without a training row is refused.
-    The period effects are then something the learners model through those means; they are
-    not projected out, as ``basis_within`` projects them out.
+    (``cre_features``). With two-way effects the period means of the controls and of the
+    treatment are added (Fuhr and Papies, Section 4.5.4). They are taken over the training
+    rows, so that nothing of a held-out unit enters a fit, and a held-out date without a
+    training row is refused. The period mean of the treatment carries the treatment's period
+    effect, which the learners can then model. Nothing is projected out, as ``basis_within``
+    projects it out: a period effect of the outcome that those means do not explain stays in
+    the outcome residual.
 
     The residual of the treatment is ``(T - mean_i T) - (m_hat - mean_i m_hat)``: the
     prediction is corrected by the unit's mean residual, which removes the part of the unit
@@ -465,6 +492,9 @@ def cre_fold(
     is not the same number: it sums the scores within dates, where the unit constants do not
     cancel.
 
+    ``test`` must hold whole units, as ``unit_folds`` gives them: the within-unit means are
+    taken over the held-out rows.
+
     Returns:
         ``(targets, fitted)`` for the held-out rows: the within-unit demeaned ``Y`` and ``T``,
         and their within-unit demeaned predictions.
@@ -474,9 +504,8 @@ def cre_fold(
     """
     features = cre_features(x, unit)
     if fixed_effects == "twoway":
-        if not np.isin(date[test], date[train]).all():
-            raise ValueError(_NO_TRAINING_DATE)
-        period_means = group_means(x[train], date[train])[date]
+        _refuse_dates_without_training_rows(date[test], date[train])
+        period_means = group_means(np.column_stack((x, t))[train], date[train])[date]
         features = np.column_stack((features, period_means))
     targets = np.column_stack((y, t))[test]
     fitted = np.column_stack(
@@ -542,8 +571,8 @@ def first_difference_fold(
     Raises:
         ValueError: If ``period`` is given and a held-out date has no training pair.
     """
-    if period is not None and not np.isin(period[test], period[train]).all():
-        raise ValueError(_NO_TRAINING_DATE)
+    if period is not None:
+        _refuse_dates_without_training_rows(period[test], period[train])
     fitted = np.column_stack(
         [
             _fit_predict(model, features[train], column[train], features[test])
@@ -614,12 +643,18 @@ def _refuse_absorbed_treatment(
     """Refuse a treatment that the transform leaves with rounding residue only.
 
     The size of what is left is judged against the treatment before the transform
-    (``no_variation_tolerance``): afterwards there is no level left to compare with.
+    (``no_variation_tolerance``): afterwards there is no level left to compare with. A
+    treatment that varies by less than ``1.5e-8`` of its level is refused by the same rule,
+    and the message says so.
     """
-    if np.linalg.norm(transformed) <= no_variation_tolerance(treatment):
+    left = float(np.linalg.norm(transformed))
+    bound = no_variation_tolerance(treatment)
+    if left <= bound:
         raise ValueError(
             f"Treatment has no variation after removing {removed}: it is constant within "
-            "the demeaned groups."
+            f"the demeaned groups, or varies by less than {_LEVEL_NORM_RATIO:.1e} of its "
+            f"level (norm after the transform {left:.3g} <= bound {bound:.3g}). If the level "
+            "is large and the variation real, subtract the level first."
         )
 
 
