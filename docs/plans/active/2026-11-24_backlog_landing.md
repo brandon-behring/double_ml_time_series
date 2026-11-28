@@ -1199,3 +1199,25 @@ The full text is in the session's plan file (copy in the local backup folder, `p
 - **Protocol.** `docs/plans/active/2026-11-27_paneldml_protocol.md`, SHA-256
   `bd5bf7407ef92cac706569eff9fd1cdaf54411d36c3c9b7fb32b6f939ad00bd2`, frozen in this pull
   request before any study run.
+- **Errata (#91).** Known-issue notes at the start of Chapters 6 and 8, both editions; every
+  number in them re-run on `c84ce72`. Gate with book (192 pages) and web green, CI green; merged
+  as `6504b2d`.
+- **Panel standard errors (#93).** `panel_standard_error`, `_cluster_variance` and `group_codes`
+  in the private `dml_ts/dml/_panel.py`; unit and two-way clusters and the date HAC equal
+  statsmodels to 1e-12. Released with it, each reproducing its stored output: `retail_check.py`
+  and its three outputs (byte for byte), `minimum_wage.py` (exactly with one BLAS thread,
+  within 4.0e-16 with several), `design_probes.py` (byte for byte) and two test files. One
+  minimum-wage test stays held: it expects a zero date-HAC standard error to be returned. A
+  fresh review of `dd11849` found one wrong number without an error (a bare `pd.Categorical`
+  as dates coded in text order: 0.3894 for 0.4456); repaired in `23176f0` with the refusal of
+  masked, complex and text inputs. Gemini on `c068486` found nothing. 28 of 28 mutations
+  caught, CI green; merged as `9c20855`. The automatic bandwidth `floor(T^(1/3))` is one lag
+  short at perfect cubes (float cube root): filed as temporalcv#59.
+- **A figure corrected before it merged.** #93's changelog said `minimum_wage.py` reproduces
+  to 3.2e-14, which was never measured; the measured figures replace it (lesson 10 again).
+- **The gate tool.** `gate.sh` printed `exit=0` with a failed Sphinx step (a stale pickle left
+  by a gate stopped mid-run); it now exits 1 when a step fails, builds Sphinx with `-E`, and its
+  book step removes `main.pdf` first (`make clean` kept it, and five gates logged "Nothing to be
+  done"; in each the PDF was newer than the last chapter change, and CI built the book). All
+  45 recorded gate summaries were re-read: four non-zero steps, all known.
+- **Not done:** the move of the working copy (an editor still had it open).
