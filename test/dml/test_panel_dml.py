@@ -21,10 +21,16 @@ import statsmodels.api as sm
 from numpy.testing import assert_allclose
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LassoCV, LinearRegression, RidgeCV
+from sklearn.linear_model import LassoCV, LinearRegression, Ridge, RidgeClassifier, RidgeCV
 from sklearn.model_selection import KFold
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.preprocessing import (
+    MaxAbsScaler,
+    MinMaxScaler,
+    PolynomialFeatures,
+    RobustScaler,
+    StandardScaler,
+)
 
 from dml_ts.dml import PanelDML, PanelDMLResult
 from dml_ts.dml._panel import (
@@ -216,6 +222,18 @@ class TestBasisWithin:
                 model_t=make_pipeline(StandardScaler(), RandomForestRegressor()),
             )
 
+    def test_a_classifier_and_a_pipeline_with_a_nonlinear_step_are_refused(self):
+        """Squaring a within-transformed column is not the transform of its square."""
+        with pytest.raises(ValueError, match="model_y must be a linear model .* RidgeClassifier"):
+            refuse_nonlinear_learner("model_y", RidgeClassifier())
+        squares = make_pipeline(PolynomialFeatures(2), Ridge())
+        with pytest.raises(ValueError, match="step PolynomialFeatures before it is not a scaler"):
+            refuse_nonlinear_learner("model_y", squares)
+        with pytest.raises(ValueError, match="step PolynomialFeatures before it is not a scaler"):
+            PanelDML(nuisance="basis_within", model_y=squares, model_t="ridge")
+        for scaler in (StandardScaler(), MinMaxScaler(), MaxAbsScaler(), RobustScaler()):
+            refuse_nonlinear_learner("model_t", make_pipeline(scaler, Ridge()))
+
 
 # ------------------------------------------------------------- correlated random effects
 
@@ -224,23 +242,62 @@ class TestBasisWithin:
 class TestCorrelatedRandomEffects:
     def test_the_learners_see_the_controls_and_their_unit_means(self):
         unit = np.array([0, 0, 0, 1, 1])
-        date = np.array([0, 1, 2, 0, 2])
         x = np.array([[1.0, 10], [2, 20], [6, 30], [5, 50], [7, 70]])
-        features = cre_features(x, unit, date, "individual")
+        features = cre_features(x, unit)
         assert_allclose(features[:, :2], x)
         assert_allclose(features[:, 2:], [[3, 20], [3, 20], [3, 20], [6, 60], [6, 60]])
-        twoway = cre_features(x, unit, date, "twoway")
-        assert twoway.shape == (5, 6)
-        assert_allclose(twoway[:, 4:], [[3, 30], [2, 20], [6.5, 50], [3, 30], [6.5, 50]])
+
+    def test_with_two_way_effects_the_period_means_come_from_the_training_rows(self):
+        """A held-out control must not enter a fit, through a period mean or otherwise."""
+        unit = np.repeat(np.arange(4), 3)
+        date = np.tile(np.arange(3), 4)
+        rng = np.random.default_rng(14)
+        x = rng.normal(size=(12, 1))
+        y, t = rng.normal(size=(2, 12))
+        train, test = np.arange(9), np.arange(9, 12)
+
+        class _Record(_Known):
+            seen: list = []
+
+            def fit(self, X, y):
+                type(self).seen.append(X.copy())
+                return super().fit(X, y)
+
+        def training_inputs(controls):
+            _Record.seen = []
+            cre_fold(y, t, controls, unit, date, train, test, "twoway", _Record(), _Record())
+            return _Record.seen[0]
+
+        seen = training_inputs(x)
+        assert seen.shape == (9, 3)  # the control, its unit mean, its period mean
+        period_means = np.array([x[train][date[train] == d].mean() for d in range(3)])
+        assert_allclose(seen[:, 2], period_means[date[train]])
+        moved = x.copy()
+        moved[test] += 100.0
+        assert_allclose(training_inputs(moved), seen)
+
+    def test_a_held_out_date_without_a_training_row_is_refused_with_two_way_effects(self):
+        unit = np.array([0, 0, 1, 1, 2, 2])
+        date = np.array([0, 1, 0, 1, 1, 2])  # date 2 occurs in unit 2 alone
+        values = np.arange(6.0)
+        train, test = np.arange(4), np.arange(4, 6)
+        ols = LinearRegression()
+        with pytest.raises(ValueError, match="held-out date has no training observations"):
+            cre_fold(values, values, values[:, None], unit, date, train, test, "twoway", ols, ols)
+        targets, _ = cre_fold(
+            values, values, values[:, None], unit, date, train, test, "individual", ols, ols
+        )
+        assert targets.shape == (2, 2)
 
     def test_the_residual_is_the_within_unit_part_of_the_prediction_error(self):
         rng, unit, date = _unbalanced_panel(9)
         x = rng.normal(size=(unit.size, 2))
         y, t = rng.normal(size=(2, unit.size))
-        features = cre_features(x, unit, date, "individual")
         test = np.flatnonzero(unit >= 9)
         train = np.flatnonzero(unit < 9)
-        targets, fitted = cre_fold(y, t, features, unit, train, test, _Known(), _Known())
+        targets, fitted = cre_fold(
+            y, t, x, unit, date, train, test, "individual", _Known(), _Known()
+        )
         prediction = 3.0 * x[test, 0] + x[test, 1]
         for column, values in enumerate((y, t)):
             for u in np.unique(unit[test]):
@@ -324,6 +381,29 @@ class TestFirstDifference:
         assert later.tolist() == [1, 2, 3, 5, 6, 7, 9, 10, 11]
         assert features.shape == (9, 2 + 3)
         assert_allclose(features[:, 2:], np.tile(np.eye(3), (3, 1)))
+
+    def test_a_held_out_date_without_a_training_pair_is_refused_with_two_way_effects(self):
+        features = np.zeros((4, 2))
+        dy = np.array([0.0, 0.0, 10.0, 10.0])
+        dt = np.array([0.0, 2.0, 10.0, 12.0])
+        period = np.array([1, 1, 2, 2])  # the date of each pair's later row
+        ols = LinearRegression()
+        train, test = np.array([0, 1]), np.array([2, 3])
+        with pytest.raises(ValueError, match="held-out date has no training observations"):
+            first_difference_fold(dy, dt, features, train, test, ols, ols, period=period)
+        # Without period effects the same pairs are scored.
+        assert first_difference_fold(dy, dt, features, train, test, ols, ols)[0].shape == (2, 2)
+        # Through the estimator: each fold trains on the other ending date only.
+        unit = np.repeat(np.arange(4), 2)
+        date = np.array([0, 1, 0, 1, 1, 2, 1, 2])
+        t = np.array([0, 0, 0, 2, 0, 10, 0, 12.0])
+        y = np.array([0, 0, 0, 0, 0, 10, 0, 10.0])
+        model = PanelDML(
+            nuisance="first_difference", fixed_effects="twoway", model_y=ols, model_t=ols,
+            n_folds=2, random_state=0,
+        )  # fmt: skip
+        with pytest.raises(ValueError, match="held-out date has no training observations"):
+            model.fit(y, t, np.zeros((8, 1)), unit, date)
 
     def test_the_learners_are_fitted_on_the_training_pairs(self):
         rng = np.random.default_rng(12)
@@ -495,6 +575,58 @@ class TestRefusalsOfTheCrossFit:
         model = PanelDML(nuisance=nuisance, model_y=ols, model_t=ols, n_folds=4, random_state=0)
         with pytest.raises(ValueError, match="No residual treatment variation on scored rows"):
             model.fit(y, t, x, unit, date)
+
+    def test_first_differences_are_judged_against_the_differences_not_the_later_levels(self):
+        """The later level of every unit is zero here, and the differences are not.
+
+        Judged against those levels the bound was zero: residuals of order 1e-15 passed, and
+        the fit returned a slope of 3.5e14.
+        """
+        unit = np.repeat(np.arange(4), 2)
+        date = np.tile(np.arange(2), 4)
+        x = np.array([[i + 1.0, 0.0] for i in range(4)]).ravel()
+        y = np.array([[0.0, i**2] for i in range(4)], dtype=float).ravel()
+        ols = LinearRegression()
+        model = PanelDML(
+            nuisance="first_difference", model_y=ols, model_t=ols, n_folds=2, random_state=0
+        )
+        with pytest.raises(ValueError, match="No residual treatment variation on scored rows"):
+            model.fit(y, x.copy(), x[:, None], unit, date)
+
+    def test_a_unit_with_one_row_does_not_set_the_scale_of_the_differences(self):
+        """Its treatment enters no difference, whatever its size."""
+        unit = np.repeat(np.arange(4), 2)
+        date = np.tile(np.arange(2), 4)
+        t = np.tile([-1.0, 1.0], 4)
+        y = np.repeat(np.arange(4) + 1.0, 2) * t
+        zero = _Known()  # with zero controls it predicts zero
+        model = PanelDML(
+            nuisance="first_difference", model_y=zero, model_t=zero, n_folds=2, random_state=0
+        )
+        base = model.fit(y, t, np.zeros((8, 2)), unit, date)
+        assert_allclose(base.theta, 2.5)  # sum(dY * dT) / sum(dT**2) = 40 / 16
+        more = model.fit(
+            np.r_[y, 0.0], np.r_[t, 1e10], np.zeros((9, 2)), np.r_[unit, 4], np.r_[date, 0]
+        )
+        assert_allclose([more.theta, more.se], [base.theta, base.se], rtol=1e-12)
+        assert (more.singleton_rows, more.n_units, more.n_periods) == (1, 4, 4)
+
+    def test_residuals_below_the_rounding_of_the_levels_are_refused(self):
+        """The level term of the bound, which a difference does not carry in its own size.
+
+        The differences vary (3 times the differenced control), so the treatment is not
+        absorbed; the learners explain them to about 1e-13, and beside a level of 1,000 that
+        is rounding.
+        """
+        y, _, x, unit, date = _protocol_panel(43, 20, "linear")
+        ols = LinearRegression()
+        model = PanelDML(
+            nuisance="first_difference", model_y=ols, model_t=ols, n_folds=4, random_state=0
+        )
+        with pytest.raises(ValueError, match="the rounding of the treatment's level"):
+            model.fit(y, 1000.0 + 3.0 * x[:, 0], x, unit, date)
+        noisy = 1000.0 + 3.0 * x[:, 0] + np.random.default_rng(2).normal(size=len(y))
+        assert np.isfinite(model.fit(y, noisy, x, unit, date).theta)
 
 
 # --------------------------------------------------------------- inputs and identifiers

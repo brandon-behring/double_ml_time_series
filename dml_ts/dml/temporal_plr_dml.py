@@ -923,7 +923,9 @@ class PanelDMLResult(TemporalPLRDMLResult):
         unseen_unit_rows: Always 0: the folds hold out whole units, and no row is dropped
             for belonging to a unit the training rows lack.
         singleton_rows: Rows of units that have one row, which unit effects leave without a
-            contrast. They are not scored.
+            contrast. They are neither scored nor used to train a learner. With
+            ``fixed_effects="time"`` there are no unit effects: such rows are used like any
+            other, and this count is 0.
 
     ``n_periods`` keeps the meaning it has in the parent class: the number of scored rows.
     ``dropped_initial_rows`` counts the other rows that are not scored: under
@@ -987,6 +989,13 @@ class PanelDML:
       from ``(X_it, X_i,t-1)``. Uses consecutive periods only: a unit's first row and a row
       after a gap are not scored.
 
+    Period effects (``fixed_effects="twoway"``) are projected out exactly only under
+    ``"basis_within"``. Under ``"cre"`` the learners are given the period means of the
+    controls, taken over the training units, and under ``"first_difference"`` a dummy for
+    each date: the period effects are then something the learners have to model, and a
+    penalized learner models them only approximately. In every case a held-out date without
+    a training row is refused.
+
     Demeaning the controls before the learners see them, which this class did before, is not
     offered: it is biased when ``g`` or ``m`` is not linear in the controls.
 
@@ -1009,7 +1018,11 @@ class PanelDML:
             ``fixed_effects="twoway"``.
         model_y: Learner of the outcome nuisance: one of the package's names (``"ridge"``,
             ``"lasso"``, ``"random_forest"``, ``"gradient_boosting"``) or a scikit-learn
-            estimator, which is cloned. Required.
+            estimator, which is cloned. Required. A name stands for the package's learner
+            with fixed settings (``Ridge(alpha=1.0)``, ``Lasso(alpha=0.1)``, a forest of 100
+            trees of depth 5, boosting with 100 trees of depth 3), fitted on the inputs as
+            they are. The learners of the study are other objects: cross-validated ridge and
+            lasso, the latter two on a standardized cubic dictionary of their inputs.
         model_t: Learner of the treatment nuisance, likewise. Required.
         n_folds: Number of whole-unit folds.
         random_state: Seed of the fold shuffle and of a learner given by name. A learner
@@ -1105,15 +1118,18 @@ class PanelDML:
             individual_id: Unit identifier per row.
             time_id: Date identifier per row. Its sorted distinct values are the periods:
                 two dates are consecutive when no other date of the panel lies between them.
+                A period that no unit has is therefore not known to be missing, and
+                ``"first_difference"`` differences across it.
 
         Returns:
             The estimate with its standard error, and the identity of every scored row.
 
         Raises:
-            ValueError: If an input is refused by the boundary or holds a NaN or an
-                infinity; if a (unit, date) pair occurs twice; if the fixed effects absorb
-                the treatment, or the learners leave it no residual variation; if fewer
-                units than folds have rows to score; or if the standard error is not finite
+            ValueError: If an input is refused by the boundary; if ``Y``, ``T`` or ``X``
+                holds a NaN or an infinity; if a (unit, date) pair occurs twice; if the fixed
+                effects absorb the treatment, or the learners leave it no residual variation;
+                if fewer units than folds have rows to score; with two-way effects, if a
+                held-out date has no training row; or if the standard error is not finite
                 and positive.
         """
         y, t, x = as_validated_arrays(
@@ -1153,11 +1169,18 @@ class PanelDML:
         )
         rows = cross_fit.rows
         yr, tr = (cross_fit.targets - cross_fit.fitted).T
+        no_variation = "No residual treatment variation on scored rows"
+        # A difference carries the rounding of the two levels it is taken from. Residuals
+        # below that rounding are not variation, however small the differences themselves.
+        rounding = float(np.sqrt(np.finfo(float).eps)) * cross_fit.level_norm
+        residual_norm = float(np.linalg.norm(tr))
+        if residual_norm <= rounding:
+            raise ValueError(
+                f"{no_variation} (norm of the treatment residuals {residual_norm:.3g} <= "
+                f"bound {rounding:.3g}, the rounding of the treatment's level)"
+            )
         theta, _ = theta_via_fwl(
-            yr,
-            tr,
-            treatment=t[rows],
-            no_variation_msg="No residual treatment variation on scored rows",
+            yr, tr, treatment=cross_fit.reference, no_variation_msg=no_variation
         )
         _, psi = _influence_function_se(yr, tr, theta)
         se, bandwidth = panel_standard_error(psi, unit[rows], date[rows], self.inference)

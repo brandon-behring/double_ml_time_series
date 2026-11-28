@@ -57,7 +57,8 @@ are the compatibility contract).
   - `nuisance` is a required keyword argument with three values, each a way for the learners
     to see the controls. `"basis_within"` builds a cubic polynomial dictionary of the controls
     on levels and applies the fixed-effect transform to the outcome, the treatment and the
-    dictionary; its learners must be linear models, and a tree learner is refused.
+    dictionary; its learners must be linear regressors (alone, or after scalers in a
+    pipeline): a tree learner, a classifier and a pipeline with any other step are refused.
     `"cre"` (correlated random effects) lets any learner see the controls and their unit
     means and takes within-unit residuals, the treatment-mean correction of Clarke and
     Polselli (2026, Section 5.1.1). `"first_difference"` learns the differenced outcome and
@@ -73,8 +74,14 @@ are the compatibility contract).
     result depended on the order of the rows. It no longer does.
   - `inference` replaces `cluster_se`: `"unit_cluster"` (the default) or `"two_way_cluster"`
     with `fixed_effects="twoway"`. There is no unclustered standard error any more.
-  - Two-way effects are removed by an iterated projection, which is exact for an unbalanced
-    panel; one pass of each mean, as before, is not.
+  - Two-way effects. Under `"basis_within"` they are removed by an iterated projection,
+    which is exact for an unbalanced panel; one pass of each mean, as before, is not. (Exact
+    to about 1e-12 of the largest magnitude in a column: units that differ by many orders of
+    magnitude are transformed less exactly in the small ones.) Under `"cre"` the learners
+    are given the period means of the controls, taken over the training units, and under
+    `"first_difference"` a dummy for each date: the period effects are modelled by the
+    learners and not projected out, so a penalized learner removes them only approximately.
+    Under each treatment a held-out date without a training row is refused.
   - The inputs go through the input boundary of the other estimators: `Y` and `T` are read
     by value, pandas inputs with different indexes are refused, the identifiers included.
     Identifiers are compared as given and never cast: the units 1.00 to 1.29 were one unit
@@ -84,7 +91,10 @@ are the compatibility contract).
     the inference method, the input position and fold of every scored row, and the counts
     of units, dates and rows that were not scored).
   - A treatment that the fixed effects absorb is refused under each nuisance treatment, as
-    before.
+    before, and so is one that the learners explain down to rounding. Under
+    `"first_difference"` both are judged against the rows that enter a difference.
+  - Rows of a unit with one row are neither scored nor used for training when there are unit
+    effects.
   - Known limit: the unit-clustered interval needs many units whose treatment varies. On a
     panel of 30 units of 10 periods with ridge learners, it covered the slope in 13 to 34% of
     200 replications when one unit carried all the variation, in 80 to 85% with five such

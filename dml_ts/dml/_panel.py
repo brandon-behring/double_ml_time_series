@@ -37,11 +37,17 @@ import pandas as pd
 from numpy.typing import ArrayLike, NDArray
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from sklearn.base import BaseEstimator, clone
+from sklearn.base import BaseEstimator, clone, is_classifier
 from sklearn.linear_model._base import LinearModel
 from sklearn.model_selection import KFold
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.preprocessing import (
+    MaxAbsScaler,
+    MinMaxScaler,
+    PolynomialFeatures,
+    RobustScaler,
+    StandardScaler,
+)
 from temporalcv import finite_se, newey_west_se
 
 from ._utils import no_variation_tolerance
@@ -56,6 +62,11 @@ NUISANCE_TREATMENTS = ("basis_within", "cre", "first_difference")
 
 # Degree of the polynomial dictionary of ``basis_within`` (frozen protocol, section 3).
 BASIS_DEGREE = 3
+
+_Rows = NDArray[np.int64]
+_SCALERS = (StandardScaler, MinMaxScaler, MaxAbsScaler, RobustScaler)
+_NO_TRAINING_DATE = "A held-out date has no training observations to estimate its fixed effect"
+_TargetsAndFitted = tuple[NDArray[np.float64], NDArray[np.float64]]
 
 
 def group_codes(labels: ArrayLike, n: int, name: str) -> NDArray[np.int64]:
@@ -227,6 +238,12 @@ def absorb_twoway(
     means of the residual are rounding residue. For a balanced panel one pass is exact; for an
     unbalanced one a single pass of each mean is not the projection.
 
+    "Rounding residue" is judged per column, against the column's largest magnitude: the
+    iteration stops when every unit mean is below ``1e-12`` of the column's spread. A column
+    whose units differ by many orders of magnitude is therefore transformed less exactly in
+    its small units (for magnitudes of 1 and 1e16 in one column, the error in the small units
+    is of order 1).
+
     Returns:
         ``(residual, date_effects)``. ``date_effects`` has one row per date code and holds
         the sum of the date means removed. Within a connected set of units and dates it is the
@@ -301,9 +318,7 @@ def within_transform_fold(
     if fixed_effects not in ("time", "twoway"):
         raise ValueError(f"Unknown fixed effects {fixed_effects!r}")
     if not np.isin(dt, d).all():
-        raise ValueError(
-            "A held-out date has no training observations to estimate its fixed effect"
-        )
+        raise ValueError(_NO_TRAINING_DATE)
     if fixed_effects == "time":
         means = group_means(training, d)
         return training - means[d], held_out - means[dt]
@@ -324,24 +339,36 @@ def within_transform_fold(
 
 
 def refuse_nonlinear_learner(name: str, model: BaseEstimator) -> None:
-    """Refuse a learner that is not linear in its inputs, for ``basis_within``.
+    """Refuse a learner whose predictions are not linear in its inputs, for ``basis_within``.
 
-    The dictionary is transformed before the fit. That is exact only when the fit is linear
-    in the dictionary: ``Q(B) @ beta`` is then ``Q(B @ beta)``. A scikit-learn linear model
-    passes, and so does a ``Pipeline`` that ends in one; the steps before it must be linear
-    maps themselves, which is not checked.
+    The dictionary is transformed before the fit. That is exact only when the prediction is
+    linear in the dictionary: ``Q(B) @ beta`` is then ``Q(B @ beta)``. A scikit-learn linear
+    regressor passes, and so does a ``Pipeline`` of scalers that ends in one
+    (``StandardScaler``, ``MinMaxScaler``, ``MaxAbsScaler``, ``RobustScaler``). A classifier
+    is refused, since its predictions are class labels, and so is a pipeline with any other
+    step: ``PolynomialFeatures`` after the transform is the nonlinearity this refusal is for.
 
     Raises:
         ValueError: Naming the argument and the two other nuisance treatments.
     """
-    final = model.steps[-1][1] if isinstance(model, Pipeline) else model
-    if not isinstance(final, LinearModel):
+    advice = (
+        " The dictionary is transformed before the fit, which is exact only for a prediction "
+        "that is linear in it. Use 'ridge' or 'lasso', a scikit-learn linear regressor, or "
+        "nuisance='cre' or 'first_difference'."
+    )
+    steps = [step for _, step in model.steps] if isinstance(model, Pipeline) else [model]
+    final = steps[-1]
+    if not isinstance(final, LinearModel) or is_classifier(final):
         raise ValueError(
             f"{name} must be a linear model under nuisance='basis_within', got "
-            f"{type(final).__name__}. The dictionary is transformed before the fit, which is "
-            "exact only for a fit that is linear in it. Use 'ridge' or 'lasso', a "
-            "scikit-learn linear model, or nuisance='cre' or 'first_difference'."
+            f"{type(final).__name__}.{advice}"
         )
+    for step in steps[:-1]:
+        if not isinstance(step, _SCALERS):
+            raise ValueError(
+                f"{name} must be a linear model under nuisance='basis_within': the pipeline "
+                f"step {type(step).__name__} before it is not a scaler.{advice}"
+            )
 
 
 def _fit_predict(
@@ -400,48 +427,57 @@ def basis_within_fold(
     return held_out[:, :2], fitted
 
 
-def cre_features(
-    x: NDArray[np.float64],
-    unit: NDArray[np.int64],
-    date: NDArray[np.int64],
-    fixed_effects: FixedEffects,
-) -> NDArray[np.float64]:
-    """What the learners of ``cre`` see: the controls and their unit means.
+def cre_features(x: NDArray[np.float64], unit: NDArray[np.int64]) -> NDArray[np.float64]:
+    """What the learners of ``cre`` see with unit effects: the controls and their unit means.
 
-    With two-way effects the period means of the controls are added (Fuhr and Papies,
-    Section 4.5.4). Both kinds of mean are taken over the rows given and are functions of the
-    controls alone.
+    A unit's means are taken over its own rows and are a function of its controls alone.
     """
-    columns = [x, group_means(x, unit)[unit]]
-    if fixed_effects == "twoway":
-        columns.append(group_means(x, date)[date])
-    return np.column_stack(columns)
+    return np.column_stack((x, group_means(x, unit)[unit]))
 
 
 def cre_fold(
     y: NDArray[np.float64],
     t: NDArray[np.float64],
-    features: NDArray[np.float64],
+    x: NDArray[np.float64],
     unit: NDArray[np.int64],
+    date: NDArray[np.int64],
     train: NDArray[np.int64],
     test: NDArray[np.int64],
+    fixed_effects: FixedEffects,
     model_y: BaseEstimator,
     model_t: BaseEstimator,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Candidate B: learn on levels with the unit means, then take within-unit residuals.
 
-    The learners predict ``Y`` and ``T`` from ``features`` (``cre_features``). The residual of
-    the treatment is ``(T - mean_i T) - (m_hat - mean_i m_hat)``: the prediction is corrected
-    by the unit's mean residual, which removes the part of the unit effect that the unit
-    means of the controls do not explain (Clarke and Polselli, Section 5.1.1, steps 1 to 3).
-    The outcome is treated alike. Because the treatment residual sums to zero within a unit,
-    the estimate and its unit-clustered standard error are the same as with the outcome
-    residual left on levels.
+    The learners predict ``Y`` and ``T`` from the controls and their unit means
+    (``cre_features``). With two-way effects the period means of the controls are added
+    (Fuhr and Papies, Section 4.5.4). They are taken over the training rows, so that no
+    held-out control enters a fit, and a held-out date without a training row is refused.
+    The period effects are then something the learners model through those means; they are
+    not projected out, as ``basis_within`` projects them out.
+
+    The residual of the treatment is ``(T - mean_i T) - (m_hat - mean_i m_hat)``: the
+    prediction is corrected by the unit's mean residual, which removes the part of the unit
+    effect that the unit means of the controls do not explain (Clarke and Polselli, Section
+    5.1.1, steps 1 to 3). The outcome is treated alike. Because the treatment residual sums
+    to zero within a unit, the estimate and its unit-clustered standard error are the same
+    as with the outcome residual left on levels. A standard error clustered by date as well
+    is not the same number: it sums the scores within dates, where the unit constants do not
+    cancel.
 
     Returns:
         ``(targets, fitted)`` for the held-out rows: the within-unit demeaned ``Y`` and ``T``,
         and their within-unit demeaned predictions.
+
+    Raises:
+        ValueError: With two-way effects, if a held-out date has no training row.
     """
+    features = cre_features(x, unit)
+    if fixed_effects == "twoway":
+        if not np.isin(date[test], date[train]).all():
+            raise ValueError(_NO_TRAINING_DATE)
+        period_means = group_means(x[train], date[train])[date]
+        features = np.column_stack((features, period_means))
     targets = np.column_stack((y, t))[test]
     fitted = np.column_stack(
         [
@@ -471,7 +507,8 @@ def first_difference_design(
         ``(later, dy, dt, features)``: the positions of the later row of each pair, the
         differenced outcome and treatment, and the learners' inputs ``(X_it, X_i,t-1)``.
         With two-way effects a dummy for the later row's date is added to the inputs: the
-        difference of two period effects is a constant of that date.
+        difference of two period effects is a constant of that date, which the learners
+        then model. It is not projected out.
     """
     later = np.flatnonzero((unit[1:] == unit[:-1]) & (date[1:] == date[:-1] + 1)) + 1
     earlier = later - 1
@@ -490,14 +527,23 @@ def first_difference_fold(
     test: NDArray[np.int64],
     model_y: BaseEstimator,
     model_t: BaseEstimator,
+    period: NDArray[np.int64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Candidate C: learn the differenced outcome and treatment on ``(X_it, X_i,t-1)``.
 
-    ``train`` and ``test`` index the pairs of ``first_difference_design``.
+    ``train`` and ``test`` index the pairs of ``first_difference_design``. With two-way
+    effects ``period`` gives the date of each pair's later row: a held-out pair whose date
+    has no training pair is refused, since its dummy is zero in every training row and the
+    learners cannot have learned that date's effect.
 
     Returns:
         ``(targets, fitted)`` for the held-out pairs: the differences and their predictions.
+
+    Raises:
+        ValueError: If ``period`` is given and a held-out date has no training pair.
     """
+    if period is not None and not np.isin(period[test], period[train]).all():
+        raise ValueError(_NO_TRAINING_DATE)
     fitted = np.column_stack(
         [
             _fit_predict(model, features[train], column[train], features[test])
@@ -546,6 +592,11 @@ class PanelCrossFit:
         targets: Transformed outcome and treatment of the scored rows, two columns.
         fitted: Their out-of-fold predictions, two columns.
         singleton_rows: Rows of units that have one row and therefore no within-unit contrast.
+        reference: The treatment values against which the residual variation is judged
+            (``no_variation_tolerance``): the treatment on the scored rows, or its differences
+            under ``first_difference``.
+        level_norm: Under ``first_difference``, the norm of the treatment on both rows of
+            every pair, whose rounding a difference carries; otherwise 0.
     """
 
     rows: NDArray[np.int64]
@@ -553,6 +604,8 @@ class PanelCrossFit:
     targets: NDArray[np.float64]
     fitted: NDArray[np.float64]
     singleton_rows: int
+    reference: NDArray[np.float64]
+    level_norm: float
 
 
 def _refuse_absorbed_treatment(
@@ -606,8 +659,10 @@ def cross_fit_panel(
     single = np.bincount(unit)[unit] == 1
     singleton_rows = int(single.sum()) if fixed_effects != "time" else 0
 
+    # Each branch sets the rows that can be scored, their units, and one function that
+    # cross-fits a fold of those rows.
     if nuisance == "first_difference":
-        rows, dy, dt, features = first_difference_design(y, t, x, unit, date, fixed_effects)
+        rows, dy, dt, pair_features = first_difference_design(y, t, x, unit, date, fixed_effects)
         if not len(rows):
             raise ValueError("No unit has two consecutive periods to difference")
         left = dt[:, None]
@@ -615,36 +670,59 @@ def cross_fit_panel(
             # A treatment of the form unit effect plus period effect has differences that
             # are constant within a date, and the period dummies absorb them.
             left = left - group_means(left, date[rows])[date[rows]]
-        _refuse_absorbed_treatment(left, t, "unit effects by first differences")
+        # The scale is that of the rows which enter a difference: a unit with one row, or
+        # a row beside a gap, does not set it.
+        levels = np.concatenate((t[rows], t[rows - 1]))
+        _refuse_absorbed_treatment(left, levels, "unit effects by first differences")
         row_unit = unit[rows]
+        reference, level_norm = dt, float(np.linalg.norm(levels))
+        pair_date = date[rows] if fixed_effects == "twoway" else None
+
+        def fold(train: _Rows, test: _Rows) -> _TargetsAndFitted:
+            return first_difference_fold(
+                dy, dt, pair_features, train, test, model_y, model_t, period=pair_date
+            )
+
     else:
-        keep = np.flatnonzero(~single) if fixed_effects != "time" else np.arange(len(y))
-        if not len(keep):
+        rows = np.flatnonzero(~single) if fixed_effects != "time" else np.arange(len(y))
+        if not len(rows):
             raise ValueError("No unit has two rows: unit effects leave nothing to estimate")
-        rows, row_unit = keep, unit[keep]
-        y, t, x, date_kept = y[keep], t[keep], x[keep], date[keep]
+        row_unit, row_date = unit[rows], date[rows]
+        y_kept, t_kept, x_kept = y[rows], t[rows], x[rows]
         _refuse_absorbed_treatment(
-            fixed_effects_transform(t[:, None], row_unit, date_kept, fixed_effects),
-            t,
+            fixed_effects_transform(t_kept[:, None], row_unit, row_date, fixed_effects),
+            t_kept,
             f"{fixed_effects} fixed effects",
         )
+        reference, level_norm = t_kept, 0.0
         if nuisance == "cre":
-            features = cre_features(x, row_unit, date_kept, fixed_effects)
+
+            def fold(train: _Rows, test: _Rows) -> _TargetsAndFitted:
+                return cre_fold(
+                    y_kept, t_kept, x_kept, row_unit, row_date, train, test,
+                    fixed_effects, model_y, model_t,
+                )  # fmt: skip
+
+        else:
+
+            def fold(train: _Rows, test: _Rows) -> _TargetsAndFitted:
+                return basis_within_fold(
+                    y_kept, t_kept, x_kept, row_unit, row_date, train, test,
+                    fixed_effects, model_y, model_t,
+                )  # fmt: skip
 
     fold_ids = np.full(len(rows), -1, dtype=np.int64)
     targets = np.full((len(rows), 2), np.nan)
     fitted = np.full((len(rows), 2), np.nan)
-    for fold, (train, test) in enumerate(unit_folds(row_unit, n_folds, random_state)):
-        if nuisance == "first_difference":
-            out = first_difference_fold(dy, dt, features, train, test, model_y, model_t)
-        elif nuisance == "cre":
-            out = cre_fold(y, t, features, row_unit, train, test, model_y, model_t)
-        else:
-            out = basis_within_fold(
-                y, t, x, row_unit, date_kept, train, test, fixed_effects, model_y, model_t
-            )
-        targets[test], fitted[test] = out
-        fold_ids[test] = fold
+    for fold_id, (train, test) in enumerate(unit_folds(row_unit, n_folds, random_state)):
+        targets[test], fitted[test] = fold(train, test)
+        fold_ids[test] = fold_id
     return PanelCrossFit(
-        rows=rows, fold_ids=fold_ids, targets=targets, fitted=fitted, singleton_rows=singleton_rows
+        rows=rows,
+        fold_ids=fold_ids,
+        targets=targets,
+        fitted=fitted,
+        singleton_rows=singleton_rows,
+        reference=reference,
+        level_norm=level_norm,
     )
