@@ -134,6 +134,24 @@ are the compatibility contract).
 
 ### Fixed
 
+- `FREDLoader.get_macro_controls` returned no rows for its default monthly call under pandas
+  3. Quarterly `GDPC1` was resampled to months first, which leaves two months of three empty,
+  and the percentage change of a month against an empty month is missing; pandas 2 filled the
+  gap before comparing and pandas 3 does not. A series whose own frequency is lower than the
+  one asked for is now transformed at its own frequency, and each value is then carried over
+  the periods it describes: a quarter's growth appears in each of its three months, the last
+  quarter included. The same repairs a weekly series with a year-over-year transform in a
+  daily frame (the frame was empty) and a monthly series in a weekly frame. When a transform
+  compares with an earlier value, two more years are fetched before `start_date`, so the first
+  rows asked for are not lost: on stored FRED observations the call for 2020 and 2021 returns
+  24 monthly rows where it returned none. `missing_pct` is now the share of the rows asked
+  for in which a series is missing before filling. A frame without one complete row raises a
+  `ValueError` that names the series missing throughout, where it returned an empty frame.
+  Chapter 7's listing printed rows this call never returned (2.31 and 2.14 for the GDP column
+  of January and February 2015, and a missing share of 66.7 beside one of 0.0); both editions
+  now print the output of 2026-11-28. Not repaired: a daily frame of a series without
+  weekend rows still repeats Friday's year-over-year change on some Mondays, and an unknown
+  `series_set` still means `"basic"` without a word. (#62)
 - `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
   errors, the effect-stability level follows the change in standard errors,
   `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical

@@ -7,9 +7,13 @@ Tests cover:
 4. Integration with DML
 """
 
+import csv
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
+from numpy.testing import assert_allclose
 
 from dml_ts.data.fred_loader import (
     MACRO_CONTROL_SETS,
@@ -429,3 +433,179 @@ class TestEdgeCases:
 
         # Approximately 13 weeks in Q1
         assert 12 <= result.data.shape[0] <= 14
+
+
+# ============================================================================
+# A lower-frequency series in a higher-frequency frame (#62)
+# ============================================================================
+
+# Real observations of the "basic" set (GDPC1 quarterly; CPIAUCSL, UNRATE and FEDFUNDS
+# monthly), 2017-01 to 2021-12, fetched from FRED on 2026-11-28 with
+# FREDLoader.get_series. The four series are published by the BEA, the BLS and the Federal
+# Reserve Board and are in the public domain.
+STORED = Path(__file__).resolve().parents[1] / "fixtures" / "fred_basic_2017_2021.csv"
+
+
+def _stored_observations():
+    """The fixture as {series_id: {date string: value}}, read without pandas."""
+    table: dict[str, dict[str, float]] = {}
+    frequency: dict[str, str] = {}
+    with STORED.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            table.setdefault(row["series_id"], {})[row["date"]] = float(row["value"])
+            frequency[row["series_id"]] = row["frequency"]
+    return table, frequency
+
+
+def _serve_stored(loader, monkeypatch, label_frequency=True, empty=()):
+    """Make the loader read the fixture, in the date range it asks for, and record the asks."""
+    table, frequency = _stored_observations()
+    asked = []
+
+    def fetch(series_ids, start_date, end_date, use_cache=True):
+        asked.append((start_date, end_date))
+        out = {}
+        for series_id in series_ids:
+            data = pd.Series(table[series_id])
+            data.index = pd.DatetimeIndex(data.index)
+            data = data.loc[start_date:end_date]
+            if series_id in empty:
+                data = data * np.nan
+            out[series_id] = FREDSeries(
+                series_id=series_id,
+                name=series_id,
+                description="",
+                # A series read from the loader's cache carries no frequency.
+                frequency=frequency[series_id] if label_frequency else "unknown",
+                units="",
+                data=data,
+            )
+        return out
+
+    monkeypatch.setattr(loader, "get_multiple_series", fetch)
+    return table, asked
+
+
+@pytest.mark.parametrize("label_frequency", [True, False])
+def test_the_default_monthly_call_returns_every_month_of_stored_fred_data(
+    tmp_path, monkeypatch, label_frequency
+):
+    """Quarterly GDP in a monthly frame: under pandas 3 this call returned no row at all.
+
+    The quarterly series was resampled to months first, which left two months of three
+    empty, and the percentage change of a month against an empty month is missing.
+    """
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    table, asked = _serve_stored(loader, monkeypatch, label_frequency)
+
+    result = loader.get_macro_controls("2020-01-01", "2021-12-31")
+
+    data = result.data
+    assert list(data.columns) == ["GDPC1", "CPIAUCSL", "UNRATE", "FEDFUNDS"]
+    assert len(data) == 24
+    assert (result.start_date, result.end_date) == ("2020-01-31", "2021-12-31")
+    assert result.missing_pct == {"GDPC1": 0.0, "CPIAUCSL": 0.0, "UNRATE": 0.0, "FEDFUNDS": 0.0}
+    # Two more years are asked for, so that the first rows have something to compare with.
+    assert asked == [("2018-01-01", "2021-12-31")]
+
+    gdp, cpi = table["GDPC1"], table["CPIAUCSL"]
+    q1_2020 = (gdp["2020-01-01"] / gdp["2019-10-01"] - 1) * 100
+    q2_2020 = (gdp["2020-04-01"] / gdp["2020-01-01"] - 1) * 100
+    q4_2021 = (gdp["2021-10-01"] / gdp["2021-07-01"] - 1) * 100
+    # A quarter's growth is in each of its three months.
+    assert_allclose(data["GDPC1"].loc["2020-01-31":"2020-03-31"], [q1_2020] * 3, rtol=1e-12)
+    assert_allclose(data["GDPC1"].loc["2020-04-30":"2020-06-30"], [q2_2020] * 3, rtol=1e-12)
+    assert_allclose(data["GDPC1"].loc["2021-10-31":"2021-12-31"], [q4_2021] * 3, rtol=1e-12)
+    assert q2_2020 < -7.0  # the second quarter of 2020, not annualized
+    # Year over year for the monthly price index, levels for the two rates.
+    assert_allclose(
+        data["CPIAUCSL"].loc["2020-04-30"],
+        (cpi["2020-04-01"] / cpi["2019-04-01"] - 1) * 100,
+        rtol=1e-12,
+    )
+    assert data["UNRATE"].loc["2020-04-30"] == table["UNRATE"]["2020-04-01"] == 14.8
+    assert data["FEDFUNDS"].loc["2021-12-31"] == table["FEDFUNDS"]["2021-12-01"]
+
+
+def test_a_quarterly_frame_of_the_same_data_is_converted_first_as_before(tmp_path, monkeypatch):
+    """Monthly series in a quarterly frame are averaged, then transformed at quarters."""
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    table, _ = _serve_stored(loader, monkeypatch)
+
+    data = loader.get_macro_controls("2020-01-01", "2021-12-31", frequency="Q").data
+
+    assert len(data) == 8
+    rate = table["UNRATE"]
+    assert_allclose(
+        data["UNRATE"].loc["2020-06-30"],
+        (rate["2020-04-01"] + rate["2020-05-01"] + rate["2020-06-01"]) / 3,
+        rtol=1e-12,
+    )
+    gdp = table["GDPC1"]
+    assert_allclose(
+        data["GDPC1"].loc["2020-06-30"], (gdp["2020-04-01"] / gdp["2020-01-01"] - 1) * 100
+    )
+
+
+def test_a_frame_without_any_complete_row_is_refused_and_names_the_series(tmp_path, monkeypatch):
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _serve_stored(loader, monkeypatch, empty=("GDPC1",))
+
+    with pytest.raises(ValueError, match="No macro controls are left .* GDPC1 has no value"):
+        loader.get_macro_controls("2020-01-01", "2021-12-31")
+
+
+def _served(loader, monkeypatch, **series):
+    sources = {
+        name: FREDSeries(name, name, "", frequency, "", data)
+        for name, (frequency, data) in series.items()
+    }
+    monkeypatch.setattr(loader, "get_multiple_series", lambda *args: sources)
+
+
+def test_a_weekly_series_in_a_daily_frame_keeps_its_weekly_year_over_year(tmp_path, monkeypatch):
+    """Converted to days first, the weekly series was empty on six days of seven.
+
+    Its year-over-year change was then taken against days that held nothing, and the frame
+    had no complete row (the second case of the comment on #62).
+    """
+    weeks = pd.date_range("2018-01-03", periods=160, freq="W-WED")
+    weekly = pd.Series(100 * 1.002 ** np.arange(160), index=weeks)
+    days = pd.date_range("2018-01-01", "2021-01-31", freq="D")
+    daily = pd.Series(np.linspace(10.0, 20.0, len(days)), index=days)
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, LOANS=("W", weekly), VOL=("D", daily))
+
+    data = loader.get_macro_controls(
+        "2020-01-01",
+        "2020-12-31",
+        series_set="none",
+        custom_series=["LOANS", "VOL"],
+        frequency="D",
+        transforms={"LOANS": "pct_change_yoy", "VOL": "level"},
+    ).data
+
+    assert len(data) == 366
+    # 52 weekly periods back, and the same value on each day of the week it describes.
+    expected = (1.002**52 - 1) * 100
+    assert_allclose(data["LOANS"], expected, rtol=1e-9)
+
+
+def test_a_monthly_series_in_a_weekly_frame_is_compared_month_with_month(tmp_path, monkeypatch):
+    """The third case of the comment on #62: a monthly source asked for by week."""
+    months = pd.date_range("2017-01-01", periods=60, freq="MS")
+    monthly = pd.Series(100 * 1.01 ** np.arange(60), index=months)
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, PRICES=("M", monthly))
+
+    data = loader.get_macro_controls(
+        "2020-01-01",
+        "2020-12-31",
+        series_set="none",
+        custom_series=["PRICES"],
+        frequency="W",
+        transforms={"PRICES": "pct_change_yoy"},
+    ).data
+
+    assert len(data) == 52
+    assert_allclose(data["PRICES"], (1.01**12 - 1) * 100, rtol=1e-9)

@@ -37,7 +37,7 @@ import warnings
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import pandas as pd
@@ -63,6 +63,20 @@ _PERIODS_PER_YEAR: dict[str, int] = {
     **dict.fromkeys(("Q", "QS", "QE"), 4),
     **dict.fromkeys(("A", "Y", "YS", "YE"), 1),
 }
+
+# From the highest frequency to the lowest. A series is upsampled when its own frequency
+# ranks after the one that was asked for.
+_FREQUENCY_RANK: dict[str, int] = {"D": 0, "W": 1, "M": 2, "Q": 3, "A": 4}
+# Transforms that compare a value with an earlier one and so need rows before the first.
+_TRANSFORMS_WITH_HISTORY = ("pct_change", "pct_change_yoy", "diff", "log_diff")
+_LEAD_IN_YEARS = 2
+
+
+def _base_frequency(alias: str) -> str | None:
+    """The letter D, W, M, Q or A that a pandas or FRED frequency alias stands for."""
+    letter = alias.strip().upper()[:1]
+    letter = {"Y": "A", "B": "D"}.get(letter, letter)
+    return letter if letter in _FREQUENCY_RANK else None
 
 
 @dataclass
@@ -447,6 +461,43 @@ class FREDLoader:
         else:
             raise ValueError(f"Unknown aggregation method: {method}")
 
+    def _native_frequency(self, fred_series: FREDSeries) -> str | None:
+        """The frequency of a series as D, W, M, Q or A, or None if it cannot be told.
+
+        FRED's own label is used when there is one (a series read from the cache has none);
+        otherwise the spacing of the observations decides.
+        """
+        labelled = _base_frequency(fred_series.frequency) if fred_series.frequency else None
+        if fred_series.frequency in ("D", "W", "M", "Q", "A") and labelled is not None:
+            return labelled
+        index = fred_series.data.dropna().index
+        if len(index) < 3:
+            return None
+        inferred = pd.infer_freq(index)
+        return _base_frequency(inferred) if inferred else None
+
+    def _upsample(self, series: pd.Series, native: str, target_freq: FrequencyType) -> pd.Series:
+        """Carry each value of a lower-frequency series over the periods it describes.
+
+        FRED dates an observation at the start of its period. A quarterly value dated
+        2021-10-01 is given to October, November and December: the last period is carried
+        to its end, like the others. The value is placed in the period it describes, not in
+        the period in which it was published.
+        """
+        freq_map = {"D": "D", "W": "W", "M": "ME", "Q": "QE", "A": "YE"}
+        step = {
+            "W": pd.DateOffset(weeks=1),
+            "M": pd.DateOffset(months=1),
+            "Q": pd.DateOffset(months=3),
+            "A": pd.DateOffset(years=1),
+        }[native]
+        # One more stamp, where the next period would start, so that the last period is
+        # filled to its end; the stamp itself is dropped again.
+        after = series.index[-1] + step
+        extended = pd.concat([series, pd.Series([series.iloc[-1]], index=[after])])
+        carried = extended.resample(freq_map.get(target_freq, target_freq)).ffill()
+        return carried[carried.index < after]
+
     def _apply_transform(
         self,
         series: pd.Series,
@@ -513,8 +564,25 @@ class FREDLoader:
                 or the same month, quarter or year one year earlier.
             fill_method: Method for filling missing values
 
+        A series whose own frequency is lower than the one asked for (quarterly GDP in a
+        monthly frame) is transformed at its own frequency first, and each transformed
+        value is then carried over the periods it describes: a quarter's growth appears in
+        each of its three months. Converting first and transforming afterwards compared
+        each month with an empty month before it, and under pandas 3 every growth value was
+        missing. A series of the same or a higher frequency is converted first, as before.
+
+        When a transform compares a value with an earlier one, two more years are fetched
+        before ``start_date``, so that the first rows asked for have something to be
+        compared with. The result holds the dates from ``start_date`` on.
+
         Returns:
-            MacroControlsResult with aligned DataFrame and metadata
+            MacroControlsResult with aligned DataFrame and metadata. ``missing_pct`` is the
+            share of the rows asked for in which a series is missing before any filling.
+
+        Raises:
+            ValueError: If no series could be fetched, or if no row of the date range has a
+                value for every series; the message names the series that are missing
+                throughout.
 
         Example:
             >>> # Requires live FRED API key + network; skipped in the doctest gate
@@ -535,8 +603,24 @@ class FREDLoader:
         # Remove duplicates while preserving order
         series_ids = list(dict.fromkeys(series_ids))
 
+        # Determine transforms (the default of a series if none is given)
+        if transforms is None:
+            transforms = {}
+        given = transforms
+
+        def transform_of(series_id: str) -> str:
+            default = STANDARD_MACRO_SERIES.get(series_id, {}).get("default_transform", "level")
+            return given.get(series_id, default)
+
+        # A transform that compares with an earlier value needs rows before start_date.
+        asked_for = [transform_of(series_id) for series_id in series_ids] + list(given.values())
+        fetch_start = start_date
+        if start_date is not None and any(t in _TRANSFORMS_WITH_HISTORY for t in asked_for):
+            lead_in = pd.Timestamp(start_date) - pd.DateOffset(years=_LEAD_IN_YEARS)
+            fetch_start = lead_in.strftime("%Y-%m-%d")
+
         # Fetch all series
-        series_data = self.get_multiple_series(series_ids, start_date, end_date)
+        series_data = self.get_multiple_series(series_ids, fetch_start, end_date)
 
         if not series_data:
             raise ValueError("No FRED series could be fetched")
@@ -544,27 +628,25 @@ class FREDLoader:
         # Build aligned DataFrame
         all_series = []
         metadata = {}
-        missing_pct = {}
-
-        # Determine transforms
-        if transforms is None:
-            transforms = {}
+        target = _base_frequency(frequency)
 
         for series_id, fred_series in series_data.items():
-            # Get transform (use default if not specified)
-            default_transform = STANDARD_MACRO_SERIES.get(series_id, {}).get(
-                "default_transform", "level"
-            )
-            transform = transforms.get(series_id, default_transform)
-
-            # Convert frequency
-            aligned = self._convert_frequency(fred_series.data, frequency)
-
-            # Apply transform
-            transformed = self._apply_transform(aligned, transform, frequency)
-
-            # Track missing data
-            missing_pct[series_id] = float(transformed.isna().mean() * 100)
+            transform = transform_of(series_id)
+            native = self._native_frequency(fred_series)
+            if (
+                native is not None
+                and target is not None
+                and _FREQUENCY_RANK[native] > _FREQUENCY_RANK[target]
+            ):
+                # A lower-frequency series: transform it at its own frequency, then carry
+                # each value over the periods it describes.
+                at_native = self._apply_transform(
+                    fred_series.data, transform, cast(FrequencyType, native)
+                )
+                transformed = self._upsample(at_native, native, frequency)
+            else:
+                aligned = self._convert_frequency(fred_series.data, frequency)
+                transformed = self._apply_transform(aligned, transform, frequency)
 
             all_series.append(transformed.rename(series_id))
 
@@ -582,6 +664,9 @@ class FREDLoader:
         if start_date is not None or end_date is not None:
             df = df.loc[start_date:end_date]
 
+        # Track missing data, in the rows that were asked for and before any filling
+        missing_pct = {name: float(df[name].isna().mean() * 100) for name in df.columns}
+
         # Fill missing values
         if fill_method == "ffill":
             df = df.ffill()
@@ -592,6 +677,18 @@ class FREDLoader:
 
         # Drop remaining NaN rows
         df = df.dropna()
+        if df.empty:
+            absent = [name for name, share in missing_pct.items() if share == 100.0]
+            reason = (
+                f"{', '.join(absent)} has no value in the range"
+                if absent
+                else "no row has a value for every series"
+            )
+            raise ValueError(
+                f"No macro controls are left for {start_date} to {end_date} at frequency "
+                f"{frequency!r}: {reason}. A transform that compares with an earlier value "
+                "needs earlier observations of that series."
+            )
 
         return MacroControlsResult(
             data=df,
