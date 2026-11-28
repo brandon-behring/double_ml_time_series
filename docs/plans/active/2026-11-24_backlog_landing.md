@@ -273,13 +273,13 @@ Part I (a box is ticked when the pull request is merged and its issues are check
 - [x] PR-2 `fix/validation-inference` (#78, merged 2026-11-25 as `dc917cf`; #41, #61, #63 stay open)
 - [x] PR-1c `fix/series-labels-and-constant-scored-rows` (#79, merged 2026-11-27 as `c84ce72`; #75, #76 closed)
 - [x] PR-3 `fix/applications-pipeline` (#80, merged 2026-11-26 as `8feb54c`; #60 closed, #44, #62, #64 stay open)
-- [ ] PR-1d `fix/one-input-boundary` (#82, open, held for the owner's decision; #77; the input rule in every estimator but `PanelDML`)
+- [ ] PR-1d `fix/one-input-boundary` (#82, open; path (a) chosen on 2026-11-28, documentation commit `7862ae8`; #77; the input rule in every estimator but `PanelDML`)
 - [x] PR-4 `docs/november-audits` (#83, merged 2026-11-26 as `4e61710`; #65, #70, #86 stay open)
 - [x] PR-5 `audit/public-data-extensions` (#87, merged 2026-11-26 as `2415b95`)
-- [ ] PR-6 `fix/monitor-alerts-64` (#89, open; #64)
+- [x] PR-6 `fix/monitor-alerts-64` (#89, merged 2026-11-28 as `01da1b5`; #64 closed)
 - [x] Conservation check against the manifest (2026-11-27, against `c84ce72`: 234 paths, none unlisted)
 - [x] Part III residual patch saved (2026-11-27: 179 patches, local backup folder)
-- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88)
+- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88; repair in #94, open)
 
 Part II
 
@@ -1296,3 +1296,88 @@ The full text is in the session's plan file (copy in the local backup folder, `p
   done"; in each the PDF was newer than the last chapter change, and CI built the book). All
   45 recorded gate summaries were re-read: four non-zero steps, all known.
 - **Not done:** the move of the working copy (an editor still had it open).
+
+## Addendum 7, 2026-11-27 and 2026-11-28: the stretch to the decision gate
+
+The full text is in two session plan files (copies in the local backup folder, `plans/`): the
+plan of 2026-11-27 and its resumption of 2026-11-28.
+
+### Decisions taken on 2026-11-27 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The four green pull requests | Merge all four: #91, #93, #92, #89 |
+| #82 | Path (a): document the refusal of a one-field structured array, then merge, after its unjudged review items are worked through |
+| Part II in this stretch | Through the study and its independent challenge; stop at the decision gate |
+| Side track | #65, #46, #62 and #88, one pull request each |
+
+### The interruption
+
+The session of 2026-11-27 ended inside a `git push` at 02:17 UTC on 2026-11-28. Read the same
+day: #91 and #93 were merged (`6504b2d`, `9c20855`); the push had landed nowhere; the documents
+branch (`d1cf7e9`, ten commits ahead of #92) and the nightly repair (`923b922`) existed on one
+disk.
+
+### Decisions taken on 2026-11-28 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The working copy's move | At the end of step 1, after #92, #89 and #82 have merged; skipped and reported if an editor is still inside |
+| Side-track merges | Only #88's pull request merges on green (gate, CI, the tier 4 dispatch); #46, #62 and #65 stop for a go-ahead |
+| #82, after its stop rule fired | Path (a) with the wider wording: the refusal is listed for the outcome, the treatment, the controls and `W` |
+| The three behaviours no test pins | A test-only pull request after #82 |
+
+### Record (to the merge of `main` into #82's branch)
+
+- **Secured.** Both branches are on both remotes (`git ls-remote` on each push URL). The first
+  attempt was refused before any transfer: the `pre-commit` shim exits 127 in a worktree whose
+  environment is `venv/` and not `.venv/` (hub issue #109). With the worktree's `venv/bin`
+  first on `PATH` the push went through. The hook's tier 1 + 2 stage printed "(no files to
+  check) Skipped" on every push (hub issue #125): as wired, a push tests nothing.
+- **#92** merged as `ed571e5`; CI green on its head and on the merge commit.
+- **#89** merged as `01da1b5` with no conflict; CI green on the merge commit in four workflows
+  (tests, book, documentation, web). #64 was closed by hand, because the pull request said
+  "refs". Its worktree is retired and its branch kept.
+- **#82's unjudged review items** (evidence in the local backup folder,
+  `review-final-heads/judge-2026-11-28/JUDGEMENT-2026-11-28.md`; every finding re-run):
+  - *The matrix of input kinds* (3,030 cells in three states): no new regression and no new
+    wrong number. 238 cells are refusals of a number `main` gave, each of a kind the CHANGELOG
+    lists. Of the 1,352 cells that are numbers on `main` and on #82, 1,305 are bit-identical,
+    31 agree to 2.6e-13, 12 are float32 or float16 inputs that `main` computed in lower
+    precision, and 4 hold non-finite values.
+  - *The two flagged cells.* `fwl_residualize` refuses no NaN or infinity in any state. For a
+    `Float64` Series with `pd.NA`, and for an outcome that overflows float64, `main` returns
+    non-finite residuals beside an R² of 1.0 and of 0.2996; #82 returns NaN for both.
+  - *Mutants.* N08, C03, C12 and V06 are equivalent (`scipy.sparse` builds no matrix of a
+    dtype kind N08 would let through; C03 was mis-built, and its intent is covered by C03b and
+    C03c, which are killed). N18c costs 1.42 s a call on 100,000 rows of 21 columns and
+    changes no number. A09 and N09 are not pinned by a test: A09 returns 2.0598 where 1.9897
+    is right, and N09 adds 762 MB for a 20000 by 5000 sparse matrix.
+  - *Structured dtypes.* A record with several fields raises in every state. The regression
+    of Addendum 6 is wider than "Y or T": `main` also read a one-field record as the controls
+    and as `W`, and one-field records of int64 and float32.
+  - *`fwl_vs_ols_comparison` at extreme scales.* With unit-scale controls and a treatment
+    multiplied by 1e13 or more, the OLS slope is 1.9367 to 1.9551 where 2.0335 is right, and
+    `match` is `True`; `method="ols"` of `fwl_residualize` drops columns when one control is
+    multiplied by 1e14. Both are identical on `main`, on #79's head and on #82's head: #95.
+    At an outcome scale of 1e-160 the standard error is 2.6% too large (noted on #90).
+- **The stop rule fired** on the last two items: one shows a wrong number, the other widens a
+  regression. The wrong number is not caused by #82 (it is identical on `main`), and the
+  regression is the one already chosen for documentation. The owner chose path (a) with the
+  wider wording. The documentation commit is `7862ae8`; `main` is merged in with one conflict,
+  in this file.
+- **#88.** Repair in #94 (`923b922`): both crons off the top of the hour, and a `tier4` input
+  for the dispatch. A dispatch on the branch selected the right job (`tier4-weekly` ran,
+  `tier3` was skipped). The local gate passed; its Sphinx step failed once on a timeout of
+  the intersphinx inventory at `docs.scipy.org` and passed on the second run.
+- **Not done at this point:** the working copy's move (an editor still has the folder open);
+  Part II; the study; #65, #46 and #62.
+
+Lessons.
+
+- A regression found in one argument holds for every argument that goes through the same
+  reader. The review tested a structured outcome and treatment; the controls and `W` share
+  `read_as_floats`. Test every argument of the reader (lesson 12, for arguments).
+- A stop rule asks what an item shows, not who caused it. The wrong OLS slope is `main`'s own
+  and no line of #82 touches it; it still went to the owner, as one question with a
+  recommendation.
