@@ -448,6 +448,38 @@ class TestTheWholeFit:
         assert sorted(seen) == list(range(11))
 
 
+@pytest.mark.tier2
+class TestRefusalsOfTheCrossFit:
+    def test_options_are_checked_where_the_cross_fit_is_called_directly(self):
+        y, t, x, unit, date = _protocol_panel(41, 12, "linear")
+        ols = LinearRegression()
+        options = {"model_y": ols, "model_t": ols, "n_folds": 3, "random_state": 0}
+
+        def cross(nuisance, fixed_effects):
+            return cross_fit_panel(
+                y, t, x, unit, date, nuisance=nuisance, fixed_effects=fixed_effects, **options
+            )
+
+        with pytest.raises(ValueError, match="Unknown nuisance treatment 'hybrid'"):
+            cross("hybrid", "individual")
+        with pytest.raises(ValueError, match="Unknown fixed effects 'unit'"):
+            cross("cre", "unit")
+        for nuisance in ("cre", "first_difference"):
+            with pytest.raises(ValueError, match="with fixed_effects='time' use"):
+                cross(nuisance, "time")
+        assert cross("basis_within", "time").targets.shape == (72, 2)
+
+    @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
+    def test_a_treatment_that_the_learners_explain_exactly_is_refused(self, nuisance):
+        """Not absorbed by the unit effects, but a linear function of the controls."""
+        y, _, x, unit, date = _protocol_panel(42, 20, "linear")
+        t = 3.0 * x[:, 0] + np.random.default_rng(1).normal(size=20)[unit]
+        ols = LinearRegression()
+        model = PanelDML(nuisance=nuisance, model_y=ols, model_t=ols, n_folds=4, random_state=0)
+        with pytest.raises(ValueError, match="No residual treatment variation on scored rows"):
+            model.fit(y, t, x, unit, date)
+
+
 # --------------------------------------------------------------- inputs and identifiers
 
 
