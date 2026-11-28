@@ -1,14 +1,24 @@
 name: Nightly Tests
 
 on:
+  # Off the top of the hour: GitHub delays scheduled runs at high load, which includes the start
+  # of every hour, and may drop queued ones. No scheduled run fired from 2026-10-20 to 2026-11-27
+  # (#88). A commit that changes a cron line also registers the schedule again.
   schedule:
-    - cron: '0 6 * * *'  # 6am UTC daily
-    - cron: '0 8 * * 0'  # 8am UTC Sunday (weekly tier4)
+    - cron: '17 6 * * *'  # 06:17 UTC daily (tier3)
+    - cron: '23 8 * * 0'  # 08:23 UTC Sunday (weekly tier4)
   workflow_dispatch:
+    inputs:
+      tier4:
+        description: 'Run the weekly tier 4 job instead of tier 3'
+        type: boolean
+        default: false
 
 jobs:
   tier3:
-    if: github.event.schedule != '0 8 * * 0'
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule != '23 8 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && !inputs.tier4)
     runs-on: ubuntu-latest
     timeout-minutes: 75
 
@@ -46,7 +56,9 @@ jobs:
           retention-days: 30
 
   tier4-weekly:
-    if: github.event_name == 'schedule' && github.event.schedule == '0 8 * * 0'
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '23 8 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tier4)
     runs-on: ubuntu-latest
     timeout-minutes: 150
 
