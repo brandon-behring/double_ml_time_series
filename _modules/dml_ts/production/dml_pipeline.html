@@ -595,6 +595,12 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            PipelineResult with estimates and diagnostics</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If the inputs are inconsistent (see the checks below), or, after</span>
+<span class="sd">                cross-fitting, if the monitor refuses its inputs: a ``baseline_ate`` that is</span>
+<span class="sd">                NaN or infinite, or a ``baseline_ate_se`` that is negative or not finite.</span>
+<span class="sd">                The pipeline is then left unfitted.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>

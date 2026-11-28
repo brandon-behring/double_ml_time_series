@@ -341,11 +341,25 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">decimal</span><span class="w"> </span><span class="kn">import</span> <span class="n">ROUND_DOWN</span><span class="p">,</span> <span class="n">Decimal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_format_z</span><span class="p">(</span><span class="n">z</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Format a z-score for a message, rounded toward zero to two decimals.</span>
+
+<span class="sd">    Two decimals are the precision of the default thresholds (1.96 and 3.0). Rounding</span>
+<span class="sd">    toward zero means a z below such a threshold never prints as reaching it: 1.9552</span>
+<span class="sd">    prints as +1.95, not +1.96. From 1e4 on, three significant digits are printed.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mf">1e4</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">z</span><span class="si">:</span><span class="s2">+.3g</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">shown</span> <span class="o">=</span> <span class="n">Decimal</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">)))</span><span class="o">.</span><span class="n">quantize</span><span class="p">(</span><span class="n">Decimal</span><span class="p">(</span><span class="s2">&quot;0.01&quot;</span><span class="p">),</span> <span class="n">rounding</span><span class="o">=</span><span class="n">ROUND_DOWN</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">shown</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">&quot;</span>
 
 
 <div class="viewcode-block" id="AlertLevel">
@@ -422,10 +436,17 @@
 <span class="sd">        overlap_violation_rate_critical: Critical threshold for overlap violations</span>
 <span class="sd">        treatment_shift_warning: Warning threshold for treatment distribution change</span>
 <span class="sd">        treatment_shift_critical: Critical threshold for treatment distribution change</span>
-<span class="sd">        nuisance_r2_warning: Warning threshold for nuisance R² degradation</span>
-<span class="sd">        nuisance_r2_critical: Critical threshold for nuisance R² degradation</span>
-<span class="sd">        effect_change_warning: Warning threshold for effect magnitude change</span>
-<span class="sd">        effect_change_critical: Critical threshold for effect magnitude change</span>
+<span class="sd">        nuisance_r2_warning: Warning threshold for nuisance R². Below it, the outcome</span>
+<span class="sd">            model&#39;s R² is a warning, and so is the treatment model&#39;s.</span>
+<span class="sd">        nuisance_r2_critical: Critical threshold for the outcome model&#39;s R². A low</span>
+<span class="sd">            treatment R² is never critical: a randomized treatment has an R² near zero.</span>
+<span class="sd">        effect_change_warning: Warning threshold for the relative change of the effect,</span>
+<span class="sd">            used only when a standard error is missing</span>
+<span class="sd">        effect_change_critical: Critical threshold for the relative change of the effect,</span>
+<span class="sd">            used only when a standard error is missing</span>
+<span class="sd">        effect_z_warning: Warning threshold for the change of the effect in standard</span>
+<span class="sd">            errors, ``|current - baseline| / sqrt(current_se**2 + baseline_se**2)``</span>
+<span class="sd">        effect_z_critical: Critical threshold for the same ratio</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">propensity_clip_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span>
@@ -438,6 +459,8 @@
     <span class="n">nuisance_r2_critical</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.30</span>
     <span class="n">effect_change_warning</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.20</span>  <span class="c1"># 20% relative change</span>
     <span class="n">effect_change_critical</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.50</span>  <span class="c1"># 50% relative change</span>
+    <span class="n">effect_z_warning</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.96</span>  <span class="c1"># two-sided 5%</span>
+    <span class="n">effect_z_critical</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span>
     <span class="n">covariate_shift_warning</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span>  <span class="c1"># KS statistic per feature</span>
     <span class="n">covariate_shift_critical</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.10</span></div>
 
@@ -656,11 +679,17 @@
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Check for nuisance model degradation.</span>
 
-<span class="sd">        Compares held-out R² with configurable predictive thresholds.</span>
-<span class="sd">        A known randomized assignment can have an optimal propensity R²</span>
-<span class="sd">        of zero. Choose thresholds appropriate to the assignment design.</span>
+<span class="sd">        Compares held-out R² with configurable predictive thresholds. An outcome</span>
+<span class="sd">        R² below ``nuisance_r2_critical`` is critical, and below</span>
+<span class="sd">        ``nuisance_r2_warning`` a warning. A treatment (propensity) R² below</span>
+<span class="sd">        ``nuisance_r2_warning`` is a warning and never critical: a randomized</span>
+<span class="sd">        treatment has an R² near zero, and so does a treatment model that misses</span>
+<span class="sd">        the confounders. The monitor cannot tell the two apart; the warning says so.</span>
 <span class="sd">        Details report the decrease in R² points. A relative decrease</span>
 <span class="sd">        uses the absolute baseline magnitude and is undefined at zero.</span>
+
+<span class="sd">        ``value`` is the smaller of the two R² values, as before, and ``details`` holds</span>
+<span class="sd">        both; the level is set per model, so ``value`` alone does not explain it.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            r2_propensity: Current propensity model R² (or pseudo-R² for classification)</span>
@@ -670,8 +699,21 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            MonitoringResult with degradation assessment</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If an R² value, or a baseline that is given, is NaN or infinite.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># Use minimum of the two as the overall quality metric</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">r2</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">&quot;r2_propensity&quot;</span><span class="p">,</span> <span class="n">r2_propensity</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;r2_outcome&quot;</span><span class="p">,</span> <span class="n">r2_outcome</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;r2_propensity_baseline&quot;</span><span class="p">,</span> <span class="n">r2_propensity_baseline</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;r2_outcome_baseline&quot;</span><span class="p">,</span> <span class="n">r2_outcome_baseline</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="c1"># A NaN fails every comparison below and would be reported as a good fit.</span>
+            <span class="k">if</span> <span class="n">r2</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">r2</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a finite number, got </span><span class="si">{</span><span class="n">r2</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="c1"># The smaller of the two stays the reported value; the level is set per model.</span>
         <span class="n">min_r2</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">r2_propensity</span><span class="p">,</span> <span class="n">r2_outcome</span><span class="p">)</span>
 
         <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
@@ -679,26 +721,36 @@
             <span class="s2">&quot;r2_outcome&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">r2_outcome</span><span class="p">),</span>
         <span class="p">}</span>
 
-        <span class="c1"># Check absolute thresholds</span>
-        <span class="k">if</span> <span class="n">min_r2</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_critical</span><span class="p">:</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">r2_outcome</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_critical</span><span class="p">:</span>
             <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">CRITICAL</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;CRITICAL: Nuisance model fit very poor &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;(min R²=</span><span class="si">{</span><span class="n">min_r2</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &lt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_critical</span><span class="si">}</span><span class="s2">). &quot;</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;CRITICAL: Outcome model fit very poor &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(R²=</span><span class="si">{</span><span class="n">r2_outcome</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &lt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_critical</span><span class="si">}</span><span class="s2">). &quot;</span>
                 <span class="s2">&quot;Check prediction loss against the design-specific baseline.&quot;</span>
             <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">min_r2</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="p">:</span>
+        <span class="k">elif</span> <span class="n">r2_outcome</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="p">:</span>
             <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">WARNING</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;WARNING: Nuisance model fit degraded &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;(min R²=</span><span class="si">{</span><span class="n">min_r2</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &lt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="si">}</span><span class="s2">). &quot;</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;WARNING: Outcome model fit degraded &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(R²=</span><span class="si">{</span><span class="n">r2_outcome</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &lt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="si">}</span><span class="s2">). &quot;</span>
                 <span class="s2">&quot;Consider retraining.&quot;</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">OK</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;Nuisance fit OK (R² propensity=</span><span class="si">{</span><span class="n">r2_propensity</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, outcome=</span><span class="si">{</span><span class="n">r2_outcome</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="k">if</span> <span class="n">r2_propensity</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">OK</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">WARNING</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;WARNING: Treatment model R²=</span><span class="si">{</span><span class="n">r2_propensity</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &lt; &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">nuisance_r2_warning</span><span class="si">}</span><span class="s2">. Expected if the treatment is randomized; &quot;</span>
+                <span class="s2">&quot;otherwise the treatment model may miss confounders.&quot;</span>
             <span class="p">)</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">notes</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;Nuisance fit OK (R² propensity=</span><span class="si">{</span><span class="n">r2_propensity</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, outcome=</span><span class="si">{</span><span class="n">r2_outcome</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="p">)</span>
 
         <span class="c1"># R² can be zero under random assignment and negative out of sample.</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">current</span><span class="p">,</span> <span class="n">baseline</span> <span class="ow">in</span> <span class="p">(</span>
@@ -745,6 +797,14 @@
 <span class="sd">        - Model degradation or data issues (problematic)</span>
 <span class="sd">        - Selection/survivor bias in new data (problematic)</span>
 
+<span class="sd">        With both standard errors the level follows the change in standard errors,</span>
+<span class="sd">        ``z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)``, against</span>
+<span class="sd">        ``effect_z_warning`` and ``effect_z_critical``; the relative change is reported</span>
+<span class="sd">        beside it. Without both, the level follows the relative change, and the message</span>
+<span class="sd">        says which standard error is missing. ``value`` is the metric of the rule that set</span>
+<span class="sd">        the level (``details[&quot;rule&quot;]``): ``abs(z)`` or the relative change. ``threshold`` is that</span>
+<span class="sd">        rule&#39;s warning threshold, also on a critical result, as in the other checks.</span>
+
 <span class="sd">        Args:</span>
 <span class="sd">            current_effect: Current period ATE estimate</span>
 <span class="sd">            baseline_effect: Baseline period ATE estimate</span>
@@ -753,7 +813,26 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            MonitoringResult with effect change assessment</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If an effect is NaN or infinite; if a standard error that is given</span>
+<span class="sd">                is negative or not finite; or if both are zero.</span>
+
+<span class="sd">        Examples:</span>
+<span class="sd">            &gt;&gt;&gt; monitor = CausalMonitor()</span>
+<span class="sd">            &gt;&gt;&gt; monitor.check_effect_stability(0.08, 0.05, 0.20, 0.20).level.value</span>
+<span class="sd">            &#39;ok&#39;</span>
+<span class="sd">            &gt;&gt;&gt; monitor.check_effect_stability(8.5, 10.0, 0.01, 0.01).level.value</span>
+<span class="sd">            &#39;critical&#39;</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">effect</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">&quot;current_effect&quot;</span><span class="p">,</span> <span class="n">current_effect</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;baseline_effect&quot;</span><span class="p">,</span> <span class="n">baseline_effect</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="c1"># A NaN fails every comparison below and would be reported as stable.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">effect</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a finite number, got </span><span class="si">{</span><span class="n">effect</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+
         <span class="c1"># Compute relative change (handle zero baseline)</span>
         <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">baseline_effect</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">current_effect</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">:</span>
@@ -763,51 +842,93 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">relative_change</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">current_effect</span> <span class="o">-</span> <span class="n">baseline_effect</span><span class="p">)</span> <span class="o">/</span> <span class="nb">abs</span><span class="p">(</span><span class="n">baseline_effect</span><span class="p">)</span>
 
-        <span class="n">details</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">&quot;current_effect&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">current_effect</span><span class="p">),</span>
             <span class="s2">&quot;baseline_effect&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">baseline_effect</span><span class="p">),</span>
             <span class="s2">&quot;absolute_change&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">current_effect</span> <span class="o">-</span> <span class="n">baseline_effect</span><span class="p">),</span>
             <span class="s2">&quot;relative_change&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">relative_change</span><span class="p">),</span>
         <span class="p">}</span>
 
-        <span class="c1"># If standard errors provided, compute significance of change</span>
+        <span class="n">change</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">baseline_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">current_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)&quot;</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">se</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;current_se&quot;</span><span class="p">,</span> <span class="n">current_se</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;baseline_se&quot;</span><span class="p">,</span> <span class="n">baseline_se</span><span class="p">)):</span>
+            <span class="c1"># Checked whenever given, also when the other is missing.</span>
+            <span class="k">if</span> <span class="n">se</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">se</span><span class="p">)</span> <span class="ow">or</span> <span class="n">se</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a finite, non-negative number, got </span><span class="si">{</span><span class="n">se</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">current_se</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">baseline_se</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">combined_se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">current_se</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">baseline_se</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+            <span class="c1"># The change in standard errors decides the level: a large relative</span>
+            <span class="c1"># change can be noise, and a small one can be many standard errors.</span>
+            <span class="c1"># hypot does not underflow or overflow where the squares would</span>
+            <span class="c1"># (standard errors of 1e-170, or Python floats of 1e200).</span>
+            <span class="n">combined_se</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">current_se</span><span class="p">,</span> <span class="n">baseline_se</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">combined_se</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;current_se and baseline_se are both zero, so the change cannot be &quot;</span>
+                    <span class="s2">&quot;measured in standard errors; pass None for both to judge it by the &quot;</span>
+                    <span class="s2">&quot;relative change.&quot;</span>
+                <span class="p">)</span>
             <span class="n">z_score</span> <span class="o">=</span> <span class="p">(</span><span class="n">current_effect</span> <span class="o">-</span> <span class="n">baseline_effect</span><span class="p">)</span> <span class="o">/</span> <span class="n">combined_se</span>
             <span class="n">p_value</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">cdf</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">z_score</span><span class="p">)))</span>
             <span class="n">details</span><span class="p">[</span><span class="s2">&quot;z_score&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">z_score</span><span class="p">)</span>
             <span class="n">details</span><span class="p">[</span><span class="s2">&quot;p_value&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">p_value</span><span class="p">)</span>
             <span class="n">details</span><span class="p">[</span><span class="s2">&quot;current_se&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">current_se</span><span class="p">)</span>
             <span class="n">details</span><span class="p">[</span><span class="s2">&quot;baseline_se&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">baseline_se</span><span class="p">)</span>
-            <span class="n">details</span><span class="p">[</span><span class="s2">&quot;statistically_significant&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">p_value</span> <span class="o">&lt;</span> <span class="mf">0.05</span>
-
-        <span class="c1"># Determine severity</span>
-        <span class="k">if</span> <span class="n">relative_change</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_critical</span><span class="p">:</span>
-            <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">CRITICAL</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;CRITICAL: Treatment effect changed </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">baseline_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">current_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">). &quot;</span>
-                <span class="s2">&quot;Investigate cause before deployment.&quot;</span>
+            <span class="n">details</span><span class="p">[</span><span class="s2">&quot;statistically_significant&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">p_value</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">)</span>
+            <span class="n">details</span><span class="p">[</span><span class="s2">&quot;rule&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;standard_errors&quot;</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">z_score</span><span class="p">))</span>
+            <span class="n">threshold</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_z_warning</span>
+            <span class="n">relative</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> relative&quot;</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">relative_change</span><span class="p">)</span>
+                <span class="k">else</span> <span class="s2">&quot;relative change undefined at a zero baseline&quot;</span>
             <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">relative_change</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_warning</span><span class="p">:</span>
-            <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">WARNING</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;WARNING: Treatment effect changed </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">. &quot;</span>
-                <span class="s2">&quot;May indicate effect heterogeneity or model issues.&quot;</span>
-            <span class="p">)</span>
+            <span class="n">moved</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">_format_z</span><span class="p">(</span><span class="n">z_score</span><span class="p">)</span><span class="si">}</span><span class="s2"> standard errors, </span><span class="si">{</span><span class="n">relative</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_z_critical</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">CRITICAL</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;CRITICAL: Treatment effect moved </span><span class="si">{</span><span class="n">moved</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">change</span><span class="si">}</span><span class="s2">. &quot;</span>
+                    <span class="s2">&quot;Investigate cause before deployment.&quot;</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">value</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_z_warning</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">WARNING</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;WARNING: Treatment effect moved </span><span class="si">{</span><span class="n">moved</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">change</span><span class="si">}</span><span class="s2">. &quot;</span>
+                    <span class="s2">&quot;May indicate effect heterogeneity or model issues.&quot;</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">OK</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Effect stable: moved </span><span class="si">{</span><span class="n">moved</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">change</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">OK</span>
-            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;Effect stable: </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> change &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">baseline_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">current_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)&quot;</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="s2">&quot; and &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="n">name</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">se</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;current_se&quot;</span><span class="p">,</span> <span class="n">current_se</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;baseline_se&quot;</span><span class="p">,</span> <span class="n">baseline_se</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">se</span> <span class="ow">is</span> <span class="kc">None</span>
             <span class="p">)</span>
+            <span class="n">details</span><span class="p">[</span><span class="s2">&quot;rule&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;relative_change&quot;</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">relative_change</span>
+            <span class="n">threshold</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_warning</span>
+            <span class="n">basis</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot; Judged by the relative change: </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> not given.&quot;</span>
+            <span class="k">if</span> <span class="n">relative_change</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_critical</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">CRITICAL</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;CRITICAL: Treatment effect changed </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">change</span><span class="si">}</span><span class="s2">. &quot;</span>
+                    <span class="s2">&quot;Investigate cause before deployment.&quot;</span> <span class="o">+</span> <span class="n">basis</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">relative_change</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_warning</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">WARNING</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;WARNING: Treatment effect changed </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">. &quot;</span>
+                    <span class="s2">&quot;May indicate effect heterogeneity or model issues.&quot;</span> <span class="o">+</span> <span class="n">basis</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">level</span> <span class="o">=</span> <span class="n">AlertLevel</span><span class="o">.</span><span class="n">OK</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Effect stable: </span><span class="si">{</span><span class="n">relative_change</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> change </span><span class="si">{</span><span class="n">change</span><span class="si">}</span><span class="s2">.&quot;</span> <span class="o">+</span> <span class="n">basis</span>
 
         <span class="k">return</span> <span class="n">MonitoringResult</span><span class="p">(</span>
             <span class="n">check_name</span><span class="o">=</span><span class="s2">&quot;effect_stability&quot;</span><span class="p">,</span>
             <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span>
             <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-            <span class="n">value</span><span class="o">=</span><span class="n">relative_change</span><span class="p">,</span>
-            <span class="n">threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">effect_change_warning</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+            <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
             <span class="n">details</span><span class="o">=</span><span class="n">details</span><span class="p">,</span>
         <span class="p">)</span></div>
 

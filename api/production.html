@@ -378,6 +378,8 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.nuisance_r2_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.nuisance_r2_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_change_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_change_warning</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_change_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_change_critical</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_z_warning</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_z_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.covariate_shift_warning</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.covariate_shift_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.__init__"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.__init__()</span></code></a></li>
@@ -1075,10 +1077,17 @@ monitor the <em>conditions</em> under which our estimates are valid.</p>
 <li><p><strong>overlap_violation_rate_critical</strong> – Critical threshold for overlap violations</p></li>
 <li><p><strong>treatment_shift_warning</strong> – Warning threshold for treatment distribution change</p></li>
 <li><p><strong>treatment_shift_critical</strong> – Critical threshold for treatment distribution change</p></li>
-<li><p><strong>nuisance_r2_warning</strong> – Warning threshold for nuisance R² degradation</p></li>
-<li><p><strong>nuisance_r2_critical</strong> – Critical threshold for nuisance R² degradation</p></li>
-<li><p><strong>effect_change_warning</strong> – Warning threshold for effect magnitude change</p></li>
-<li><p><strong>effect_change_critical</strong> – Critical threshold for effect magnitude change</p></li>
+<li><p><strong>nuisance_r2_warning</strong> – Warning threshold for nuisance R². Below it, the outcome
+model’s R² is a warning, and so is the treatment model’s.</p></li>
+<li><p><strong>nuisance_r2_critical</strong> – Critical threshold for the outcome model’s R². A low
+treatment R² is never critical: a randomized treatment has an R² near zero.</p></li>
+<li><p><strong>effect_change_warning</strong> – Warning threshold for the relative change of the effect,
+used only when a standard error is missing</p></li>
+<li><p><strong>effect_change_critical</strong> – Critical threshold for the relative change of the effect,
+used only when a standard error is missing</p></li>
+<li><p><strong>effect_z_warning</strong> – Warning threshold for the change of the effect in standard
+errors, <code class="docutils literal notranslate"><span class="pre">|current</span> <span class="pre">-</span> <span class="pre">baseline|</span> <span class="pre">/</span> <span class="pre">sqrt(current_se**2</span> <span class="pre">+</span> <span class="pre">baseline_se**2)</span></code></p></li>
+<li><p><strong>effect_z_critical</strong> – Critical threshold for the same ratio</p></li>
 </ul>
 </dd>
 </dl>
@@ -1133,6 +1142,16 @@ monitor the <em>conditions</em> under which our estimates are valid.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_warning">
+<span class="sig-name descname"><span class="pre">effect_z_warning</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.96</span></span><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_warning" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_critical">
+<span class="sig-name descname"><span class="pre">effect_z_critical</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_critical" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_warning">
 <span class="sig-name descname"><span class="pre">covariate_shift_warning</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.05</span></span><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_warning" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
@@ -1144,7 +1163,7 @@ monitor the <em>conditions</em> under which our estimates are valid.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dml_ts.production.causal_monitor.CausalMonitorConfig.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">propensity_clip_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">propensity_clip_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.99</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_violation_rate_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_violation_rate_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatment_shift_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatment_shift_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance_r2_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance_r2_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_change_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_change_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covariate_shift_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covariate_shift_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">propensity_clip_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">propensity_clip_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.99</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_violation_rate_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_violation_rate_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatment_shift_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatment_shift_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance_r2_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance_r2_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_change_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_change_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_z_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.96</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_z_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covariate_shift_warning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covariate_shift_critical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -1241,11 +1260,16 @@ effects may not transfer.</p>
 <dt class="sig sig-object py" id="dml_ts.production.causal_monitor.CausalMonitor.check_nuisance_degradation">
 <span class="sig-name descname"><span class="pre">check_nuisance_degradation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">r2_propensity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2_outcome</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2_propensity_baseline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r2_outcome_baseline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dml_ts/production/causal_monitor.html#CausalMonitor.check_nuisance_degradation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.production.causal_monitor.CausalMonitor.check_nuisance_degradation" title="Link to this definition">#</a></dt>
 <dd><p>Check for nuisance model degradation.</p>
-<p>Compares held-out R² with configurable predictive thresholds.
-A known randomized assignment can have an optimal propensity R²
-of zero. Choose thresholds appropriate to the assignment design.
+<p>Compares held-out R² with configurable predictive thresholds. An outcome
+R² below <code class="docutils literal notranslate"><span class="pre">nuisance_r2_critical</span></code> is critical, and below
+<code class="docutils literal notranslate"><span class="pre">nuisance_r2_warning</span></code> a warning. A treatment (propensity) R² below
+<code class="docutils literal notranslate"><span class="pre">nuisance_r2_warning</span></code> is a warning and never critical: a randomized
+treatment has an R² near zero, and so does a treatment model that misses
+the confounders. The monitor cannot tell the two apart; the warning says so.
 Details report the decrease in R² points. A relative decrease
 uses the absolute baseline magnitude and is undefined at zero.</p>
+<p><code class="docutils literal notranslate"><span class="pre">value</span></code> is the smaller of the two R² values, as before, and <code class="docutils literal notranslate"><span class="pre">details</span></code> holds
+both; the level is set per model, so <code class="docutils literal notranslate"><span class="pre">value</span></code> alone does not explain it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1261,6 +1285,9 @@ uses the absolute baseline magnitude and is undefined at zero.</p>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>MonitoringResult with degradation assessment</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an R² value, or a baseline that is given, is NaN or infinite.</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -1272,6 +1299,13 @@ uses the absolute baseline magnitude and is undefined at zero.</p>
 - Genuine effect heterogeneity over time (valid)
 - Model degradation or data issues (problematic)
 - Selection/survivor bias in new data (problematic)</p>
+<p>With both standard errors the level follows the change in standard errors,
+<code class="docutils literal notranslate"><span class="pre">z</span> <span class="pre">=</span> <span class="pre">(current</span> <span class="pre">-</span> <span class="pre">baseline)</span> <span class="pre">/</span> <span class="pre">sqrt(current_se**2</span> <span class="pre">+</span> <span class="pre">baseline_se**2)</span></code>, against
+<code class="docutils literal notranslate"><span class="pre">effect_z_warning</span></code> and <code class="docutils literal notranslate"><span class="pre">effect_z_critical</span></code>; the relative change is reported
+beside it. Without both, the level follows the relative change, and the message
+says which standard error is missing. <code class="docutils literal notranslate"><span class="pre">value</span></code> is the metric of the rule that set
+the level (<code class="docutils literal notranslate"><span class="pre">details[&quot;rule&quot;]</span></code>): <code class="docutils literal notranslate"><span class="pre">abs(z)</span></code> or the relative change. <code class="docutils literal notranslate"><span class="pre">threshold</span></code> is that
+rule’s warning threshold, also on a critical result, as in the other checks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1287,7 +1321,21 @@ uses the absolute baseline magnitude and is undefined at zero.</p>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>MonitoringResult with effect change assessment</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an effect is NaN or infinite; if a standard error that is given
+    is negative or not finite; or if both are zero.</p>
+</dd>
 </dl>
+<div class="admonition-examples admonition">
+<p class="admonition-title">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">monitor</span> <span class="o">=</span> <span class="n">CausalMonitor</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">monitor</span><span class="o">.</span><span class="n">check_effect_stability</span><span class="p">(</span><span class="mf">0.08</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">)</span><span class="o">.</span><span class="n">level</span><span class="o">.</span><span class="n">value</span>
+<span class="go">&#39;ok&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">monitor</span><span class="o">.</span><span class="n">check_effect_stability</span><span class="p">(</span><span class="mf">8.5</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">)</span><span class="o">.</span><span class="n">level</span><span class="o">.</span><span class="n">value</span>
+<span class="go">&#39;critical&#39;</span>
+</pre></div>
+</div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2066,6 +2114,12 @@ as DML requires different handling than standard ML prediction.</p>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>PipelineResult with estimates and diagnostics</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the inputs are inconsistent (see the checks below), or, after
+    cross-fitting, if the monitor refuses its inputs: a <code class="docutils literal notranslate"><span class="pre">baseline_ate</span></code> that is
+    NaN or infinite, or a <code class="docutils literal notranslate"><span class="pre">baseline_ate_se</span></code> that is negative or not finite.
+    The pipeline is then left unfitted.</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -2323,6 +2377,8 @@ as DML requires different handling than standard ML prediction.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.nuisance_r2_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.nuisance_r2_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_change_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_change_warning</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_change_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_change_critical</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_z_warning</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.effect_z_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.effect_z_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_warning"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.covariate_shift_warning</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.covariate_shift_critical"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.covariate_shift_critical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.production.causal_monitor.CausalMonitorConfig.__init__"><code class="docutils literal notranslate"><span class="pre">CausalMonitorConfig.__init__()</span></code></a></li>
