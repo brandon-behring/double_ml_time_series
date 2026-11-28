@@ -16,8 +16,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 plan lands what does not depend on the panel estimator: nine of its pull requests and #79 are
 merged, and two are open (#82, #89). Its conservation check passed on 2026-11-27: every path in
 which the working copy differs from `main` is landed, in an open pull request, or recorded as
-held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimator, has started;
-Part III lands what waits for it.
+held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimator, has started: its first piece, the panel standard errors (#93), is merged. Part III lands what waits for it.
 
 ### On `main`
 
@@ -29,20 +28,19 @@ Part III lands what waits for it.
 | Input contract, first half (#79) | `fwl_estimate`, `robinson_estimator` and `double_ml` read inputs by value and pair them by position, refuse by name what a conversion would misread, and refuse two pandas inputs with different indexes (`as_validated_arrays`, `dml_ts/dml/_utils.py`) |
 | Continuous integration (#73) | Installs from `uv.lock`; a weekly job with unpinned dependencies reports drift and blocks nothing |
 | Audits and Chapters 2 and 5 (#83, #87) | The four November audit folders with their tests, the effect-forecast module, both editions of Chapters 2 and 5, and the public-data experiments of 2026-11-21 |
+| Panel standard errors (#93) | `panel_standard_error` and `group_codes` in the private module `dml_ts/dml/_panel.py`, which `PanelDML` does not use yet, and three audit scripts that need only them, with their two test files |
+| Known-issue notes (#91) | Chapters 6 and 8 open with a note, in both editions: Chapter 6's `PanelDML` is biased under confounding nonlinear in the controls (#84), and Chapter 8's printed numbers do not reproduce |
 
 ### Open, and what follows from it
 
 - **The second half of the input contract** (#82, `fix/one-input-boundary`):
   `fwl_residualize`, `fwl_vs_ols_comparison`, `TemporalPLRDML`, `RollingWindowDML` and
-  `DynamicGEstimationDML`. It is held for the owner's decision on one regression its final
-  review found: a one-field structured float array as Y or T, which `main` reads, is refused by
-  the three temporal estimators. Until it lands, those estimators read labelled
+  `DynamicGEstimationDML`. Its final review found that a one-field structured float array as Y or T, which `main` reads, is refused by the three temporal estimators; the owner decided on 2026-11-27 to document that refusal, and #82 merges once the rest of its review is judged. Until it lands, those estimators read labelled
   inputs by position without comparing their labels: for a treatment that carries the
   outcome's labels in another order, `TemporalPLRDML` returns -0.18 where the arrays give
   2.09 (#75, #77).
 - **`CausalMonitor` reports a randomized binary treatment as "critical"** through the
-  pipeline, and judges an effect's change by its relative size alone (#64). The repair, #89,
-  waits for a go-ahead.
+  pipeline, and judges an effect's change by its relative size alone (#64). The repair is #89.
 - **`PanelDML` is the estimator of June, and it is biased when confounding is nonlinear in the
   controls.** It removes the fixed effects from the controls before a learner sees them: with
   40 units, 15 periods and a confounder `x**2`, the default forest gives a bias of +1.07 for a
@@ -52,14 +50,11 @@ Part III lands what waits for it.
   ([design gate](plans/active/2026-11-27_paneldml_design_gate.md)) and is tested under a
   protocol frozen before any run ([protocol](plans/active/2026-11-27_paneldml_protocol.md)).
   Until then:
-  - Chapter 6 and its listings describe the June estimator.
+  - Chapter 6 and its listings describe the June estimator; a note at its start says so (#91).
   - **Chapter 8's printed numbers do not reproduce.** They were computed before the insurance
     generator's rows were aligned: its `PanelDML` listing prints -0.8553 with a standard error
-    of 0.0330, and `main` returns -0.8531 with 0.0175, an interval that excludes the true -0.8.
-  - Chapter 4 cites `retail_check.py`, which is held.
-- **Held for Part III**, recorded file by file in the plan: the redesigned panel module and the
-  28 audit files that call it or report its numbers, the end-to-end review of 2026-11-22 and
-  the second audit it reviews, nine test files that need a held file, the Monte Carlo scripts
+    of 0.0330, and `main` returns -0.8531 with 0.0175, an interval that excludes the true -0.8. A note at the chapter's start gives these numbers (#91).
+- **Held for Part III**, recorded file by file in the plan: the fold transformations of the panel module and the 21 audit files that call the redesigned estimator or report its numbers, the end-to-end review of 2026-11-22 and the second audit it reviews, seven test files that need a held file, one test of the minimum-wage case that expects a zero date-HAC standard error to be returned rather than refused, the Monte Carlo scripts
   of Chapters 6 and 8, and the nightly workflow's November changes. The audit reports that
   landed refer to some of them; where they say Chapters 6 and 8 report corrected panel
   designs, that is not true of `main`.
