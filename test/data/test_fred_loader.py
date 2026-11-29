@@ -21,6 +21,7 @@ from dml_ts.data.fred_loader import (
     FREDLoader,
     FREDSeries,
     MacroControlsResult,
+    _base_frequency,
     create_synthetic_fred_data,
 )
 
@@ -556,22 +557,41 @@ def test_a_frame_without_any_complete_row_is_refused_and_names_the_series(tmp_pa
 
 
 def _served(loader, monkeypatch, **series):
-    sources = {
-        name: FREDSeries(name, name, "", frequency, "", data)
-        for name, (frequency, data) in series.items()
-    }
-    monkeypatch.setattr(loader, "get_multiple_series", lambda *args: sources)
+    """Serve {name: (FRED frequency label, data)}, cut to the dates the loader asks for.
+
+    The set "only_custom" is registered as empty, so that a call asks for the given series
+    and for no other: an unknown set name would add the four series of "basic", and a
+    series that was not given is a KeyError here.
+    """
+    monkeypatch.setitem(MACRO_CONTROL_SETS, "only_custom", [])
+
+    def fetch(series_ids, start_date, end_date, use_cache=True):
+        return {
+            name: FREDSeries(
+                name, name, "", series[name][0], "", series[name][1].loc[start_date:end_date]
+            )
+            for name in series_ids
+        }
+
+    monkeypatch.setattr(loader, "get_multiple_series", fetch)
+
+
+def _uneven(count, start=100.0):
+    """Positive levels whose growth differs from period to period."""
+    steps = np.arange(count)
+    return start + 2.0 * steps + 4.0 * np.sin(steps)
 
 
 def test_a_weekly_series_in_a_daily_frame_keeps_its_weekly_year_over_year(tmp_path, monkeypatch):
     """Converted to days first, the weekly series was empty on six days of seven.
 
     Its year-over-year change was then taken against days that held nothing, and the frame
-    had no complete row (the second case of the comment on #62).
+    had no complete row (the second case of the comment on #62). The growth differs from
+    week to week here, so a value placed a week early or late would be seen.
     """
-    weeks = pd.date_range("2018-01-03", periods=160, freq="W-WED")
-    weekly = pd.Series(100 * 1.002 ** np.arange(160), index=weeks)
-    days = pd.date_range("2018-01-01", "2021-01-31", freq="D")
+    weeks = pd.date_range("2017-01-04", periods=220, freq="W-WED")
+    weekly = pd.Series(_uneven(220), index=weeks)
+    days = pd.date_range("2017-01-01", "2021-01-31", freq="D")
     daily = pd.Series(np.linspace(10.0, 20.0, len(days)), index=days)
     loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
     _served(loader, monkeypatch, LOANS=("W", weekly), VOL=("D", daily))
@@ -579,33 +599,226 @@ def test_a_weekly_series_in_a_daily_frame_keeps_its_weekly_year_over_year(tmp_pa
     data = loader.get_macro_controls(
         "2020-01-01",
         "2020-12-31",
-        series_set="none",
+        series_set="only_custom",
         custom_series=["LOANS", "VOL"],
         frequency="D",
         transforms={"LOANS": "pct_change_yoy", "VOL": "level"},
     ).data
 
     assert len(data) == 366
-    # 52 weekly periods back, and the same value on each day of the week it describes.
-    expected = (1.002**52 - 1) * 100
-    assert_allclose(data["LOANS"], expected, rtol=1e-9)
+
+    def change(stamp):
+        return (weekly[stamp] / weekly[pd.Timestamp(stamp) - pd.Timedelta(weeks=52)] - 1) * 100
+
+    # A value stands on its date and on the six days after it.
+    assert_allclose(data["LOANS"].loc["2020-01-08":"2020-01-14"], change("2020-01-08"), rtol=1e-12)
+    assert_allclose(data["LOANS"].loc["2020-01-15":"2020-01-21"], change("2020-01-15"), rtol=1e-12)
+    assert_allclose(data["LOANS"].loc["2020-12-31"], change("2020-12-30"), rtol=1e-12)
+    # 1 January 2020 is a Wednesday: the first row has its own week's value.
+    assert_allclose(data["LOANS"].iloc[0], change("2020-01-01"), rtol=1e-12)
+    assert data["LOANS"].nunique() == 53
 
 
 def test_a_monthly_series_in_a_weekly_frame_is_compared_month_with_month(tmp_path, monkeypatch):
     """The third case of the comment on #62: a monthly source asked for by week."""
     months = pd.date_range("2017-01-01", periods=60, freq="MS")
-    monthly = pd.Series(100 * 1.01 ** np.arange(60), index=months)
+    monthly = pd.Series(_uneven(60), index=months)
     loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
     _served(loader, monkeypatch, PRICES=("M", monthly))
 
     data = loader.get_macro_controls(
         "2020-01-01",
         "2020-12-31",
-        series_set="none",
+        series_set="only_custom",
         custom_series=["PRICES"],
         frequency="W",
         transforms={"PRICES": "pct_change_yoy"},
     ).data
 
     assert len(data) == 52
-    assert_allclose(data["PRICES"], (1.01**12 - 1) * 100, rtol=1e-9)
+    for sunday, value in data["PRICES"].items():
+        month = sunday.to_period("M").to_timestamp()
+        year_before = month - pd.DateOffset(years=1)
+        assert_allclose(value, (monthly[month] / monthly[year_before] - 1) * 100, rtol=1e-12)
+    assert data["PRICES"].nunique() == 12
+
+
+# ----------------------------------------------------------------------------
+# Cases from the three-voice review of the repair (#99)
+# ----------------------------------------------------------------------------
+
+
+def _quarters(values, start="2018-01-01"):
+    return pd.Series(
+        values, index=pd.date_range(start, periods=len(values), freq="QS"), dtype=float
+    )
+
+
+def _months(count, start="2018-01-01"):
+    return pd.Series(_uneven(count), index=pd.date_range(start, periods=count, freq="MS"))
+
+
+def _monthly_frame(loader, start, end, **keywords):
+    return loader.get_macro_controls(
+        start, end, series_set="only_custom", custom_series=["GDP", "RATE"], **keywords
+    )
+
+
+def test_a_series_without_observations_is_named_and_is_not_an_index_error(tmp_path, monkeypatch):
+    """A labelled quarterly series with no row in the range raised IndexError in the carry."""
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=("Q", _quarters([])), RATE=("M", _months(48)))
+
+    with pytest.raises(ValueError, match="No macro controls are left .*: GDP has no value"):
+        _monthly_frame(loader, "2020-01-01", "2020-12-31", transforms={"GDP": "level"})
+
+
+def test_a_range_without_any_observation_names_every_series(tmp_path, monkeypatch):
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=("Q", _quarters(_uneven(16))), RATE=("M", _months(48)))
+
+    with pytest.raises(ValueError, match="GDP, RATE have no value in the range"):
+        _monthly_frame(loader, "2030-01-01", "2030-12-31", transforms={"GDP": "level"})
+
+
+@pytest.mark.parametrize("label", ["Q", "unknown"])
+def test_a_missing_value_reads_the_same_with_and_without_the_frequency_label(
+    tmp_path, monkeypatch, label
+):
+    """A series read from the cache has no label, and its frequency is told from its dates.
+
+    The dates were taken without the missing values, so one missing quarter made the
+    spacing irregular: the series was converted to months first, and the call that works
+    with FRED's label raised for the cached copy of the same data.
+    """
+    levels = _uneven(16)
+    levels[9] = np.nan  # the second quarter of 2020
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=(label, _quarters(levels)), RATE=("M", _months(48)))
+
+    result = _monthly_frame(
+        loader, "2020-01-01", "2020-12-31", transforms={"GDP": "pct_change"}, fill_method=None
+    )
+
+    # The missing quarter and the one compared with it are missing; nothing is padded.
+    assert result.missing_pct == {"GDP": 50.0, "RATE": 0.0}
+    assert [stamp.month for stamp in result.data.index] == [1, 2, 3, 10, 11, 12]
+    assert_allclose(
+        result.data["GDP"].loc["2020-01-31":"2020-03-31"], (levels[8] / levels[7] - 1) * 100
+    )
+    assert_allclose(
+        result.data["GDP"].loc["2020-10-31":"2020-12-31"], (levels[11] / levels[10] - 1) * 100
+    )
+
+
+def test_a_quarter_without_a_row_is_missing_and_is_not_compared_across(tmp_path, monkeypatch):
+    """With the April row absent, July was compared with January and called one quarter."""
+    series = _quarters([100, 100, 100, 100, 100, 100, 100, 100, 100, 110, 121, 133.1])
+    series = series.drop(pd.Timestamp("2020-04-01"))
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=("unknown", series), RATE=("M", _months(48)))
+
+    result = _monthly_frame(
+        loader, "2020-01-01", "2020-12-31", transforms={"GDP": "pct_change"}, fill_method=None
+    )
+
+    assert result.missing_pct["GDP"] == 50.0
+    assert [stamp.month for stamp in result.data.index] == [1, 2, 3, 10, 11, 12]
+    assert_allclose(result.data["GDP"], [0.0, 0.0, 0.0, 10.0, 10.0, 10.0], atol=1e-12)
+
+
+def test_levels_keep_the_months_of_a_quarter_that_began_before_the_range(tmp_path, monkeypatch):
+    """Earlier rows were fetched only for a transform that compares with an earlier value.
+
+    A range that starts in February then had no quarterly value for February and March.
+    """
+    levels = _uneven(16)
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=("Q", _quarters(levels)), RATE=("M", _months(48)))
+
+    result = _monthly_frame(
+        loader,
+        "2020-02-01",
+        "2020-12-31",
+        transforms={"GDP": "level", "RATE": "level"},
+        fill_method=None,
+    )
+
+    assert len(result.data) == 11
+    assert result.missing_pct == {"GDP": 0.0, "RATE": 0.0}
+    assert result.data["GDP"].loc["2020-02-29"] == result.data["GDP"].loc["2020-03-31"] == levels[8]
+
+
+def test_a_frequency_that_cannot_be_told_is_announced(tmp_path, monkeypatch):
+    """FRED's biweekly label and dates two weeks apart: converted first, with a warning."""
+    stamps = pd.date_range("2018-01-03", periods=80, freq="2W-WED")
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(
+        loader,
+        monkeypatch,
+        GDP=("BW", pd.Series(_uneven(80), index=stamps)),
+        RATE=("M", _months(48)),
+    )
+
+    with pytest.warns(UserWarning, match="frequency of GDP cannot be told from its label .'BW'."):
+        result = _monthly_frame(loader, "2020-01-01", "2020-12-31", transforms={"GDP": "level"})
+
+    assert len(result.data) == 12
+
+
+def test_a_percentage_change_does_not_pad_a_missing_month(tmp_path, monkeypatch):
+    """pandas 2 filled a missing value with the one before it and compared with that."""
+    rate = _months(48)
+    rate.loc["2020-05-01"] = np.nan
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, GDP=("Q", _quarters(_uneven(16))), RATE=("M", rate))
+
+    result = _monthly_frame(
+        loader,
+        "2020-01-01",
+        "2020-12-31",
+        transforms={"GDP": "level", "RATE": "pct_change"},
+        fill_method=None,
+    )
+
+    assert [stamp.month for stamp in result.data.index] == [1, 2, 3, 4, 7, 8, 9, 10, 11, 12]
+    assert result.missing_pct["RATE"] == pytest.approx(200 / 12)
+
+
+@pytest.mark.parametrize(
+    "alias, letter",
+    [
+        *[(alias, "D") for alias in ("D", "B")],
+        *[(alias, "W") for alias in ("W", "W-FRI")],
+        *[(alias, "M") for alias in ("M", "MS", "ME", "BME")],
+        *[(alias, "Q") for alias in ("Q", "QS", "QS-OCT", "QE", "BQE")],
+        *[(alias, "A") for alias in ("A", "Y", "YS", "YE", "YE-DEC", "BYE")],
+        *[
+            (alias, None)
+            for alias in ("BW", "SA", "2W", "2QS-OCT", "min", "ms", "h", "unknown", "")
+        ],
+    ],
+)
+def test_a_frequency_alias_is_read_whole_and_not_by_its_first_letter(alias, letter):
+    assert _base_frequency(alias) == letter
+
+
+def test_a_business_quarter_frame_averages_monthly_levels(tmp_path, monkeypatch):
+    """Read by its first letter, "BQE" counted as daily, and a monthly series was carried
+    (the last month of the quarter) where it had been averaged."""
+    monthly = pd.Series(
+        [1.0, 2.0, 9.0, 4.0, 5.0, 6.0], index=pd.date_range("2020-01-01", periods=6, freq="MS")
+    )
+    loader = FREDLoader(api_key="unused", cache_dir=tmp_path)
+    _served(loader, monkeypatch, RATE=("M", monthly))
+
+    data = loader.get_macro_controls(
+        "2020-01-01",
+        "2020-06-30",
+        series_set="only_custom",
+        custom_series=["RATE"],
+        frequency="BQE",
+        transforms={"RATE": "level"},
+    ).data
+
+    assert data["RATE"].tolist() == [4.0, 5.0]
