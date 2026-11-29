@@ -1,0 +1,73 @@
+{
+  "script": "scripts/mc_insurance_pricing.py",
+  "script_sha256": "bd6e0529569903ae7adfaac1dfd9249ce6588cd2db66b22e1847b639f89e12af",
+  "source_commit": "6142040b52f117172ce4b0fc2c6d946dfcac1f7d",
+  "pilot": false,
+  "config": {
+    "tables": "Chapter 8: tab:macro_monte_carlo, the rolling section, Exercises 8.1 and 8.2",
+    "pilot_seeds": {
+      "first": 9000,
+      "count": 5
+    },
+    "panel": {
+      "seeds": {
+        "first": 42,
+        "count": 200
+      },
+      "dgp": "create_insurance_dgp(realism='moderate', n_periods=120, n_products=10, true_tau=-0.8, seed=seed)",
+      "target": -0.8,
+      "rows": "kept, lag = dgp.treatment_history(1)",
+      "control_sets": {
+        "lag": "[lag]",
+        "lag+firm": "[X[kept, :4], lag]",
+        "lag+macro": "[X[kept, 4:], lag]",
+        "lag+firm+macro": "[X[kept, :4], X[kept, 4:], lag]"
+      },
+      "nuisances": [
+        "basis_within",
+        "cre"
+      ],
+      "estimator": "PanelDML(nuisance=..., model_y=learner, model_t=learner, fixed_effects='individual', inference='unit_cluster', n_folds=5, random_state=0)",
+      "learner": "RidgeCV(alphas=np.logspace(-3, 3, 13)) for both nuisances",
+      "intervals": "covered: the package's 95% interval (normal); covered_t: t(n_units - 1)"
+    },
+    "rolling": {
+      "seeds": {
+        "first": 42,
+        "count": 200
+      },
+      "listing_seed": 42,
+      "dgp": "create_insurance_dgp(realism='full', n_periods=120, n_products=10, true_tau=-0.8, seed=seed)",
+      "rows": "kept, history = dgp.treatment_history(3); product 0's rows of kept",
+      "controls": "[X, history, month-of-year indicators (month % 12 == k, k = 1..11)]",
+      "estimator": "RollingWindowDML(window_size=40, step_size=5, n_folds=3, model_y='ridge', model_t='ridge', random_state=0)",
+      "regimes": "pre: last month < regime_shift_period; post: first month >= it; mixed: otherwise (estimates only)",
+      "truth": "pre: tau_by_product[0]; post: tau_by_product[0] * (1 + regime_shift)",
+      "interval": "estimate +/- norm.ppf(0.975) * se",
+      "break_statistic": "(first post - last pre) / sqrt(se_post^2 + se_pre^2); rejects when |z| > norm.ppf(0.975)"
+    },
+    "failures": "ValueError, LinAlgError or a skipped window: a row with the message, counted as not covering"
+  },
+  "dml_ts": "dml_ts/__init__.py",
+  "versions": {
+    "python": "3.13.17",
+    "dml_ts": "1.1.4",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.6.1"
+  },
+  "threads": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "outputs": {
+    "insurance-panel-draws.csv": "21351c5df8d3cf77cf83f455b014f844fdc88c1bd0ee8034035c4824cd479ba4",
+    "insurance-panel-summary.csv": "e229fc8dd21be0975c04d87360770f70591c601df6c3f333301e93f02fbac862",
+    "insurance-rolling-draws.csv": "b1ed596c7bd4a2a9f3bdeb63433f65732abcf56475367ea4af85690c3e4d90ce",
+    "insurance-rolling-tests.csv": "7beb586847d667b078138eef5ad0c3ce50184ee64fb3594d34bbd8a839e88aad",
+    "insurance-rolling-summary.csv": "cc257262509813b7e94dda726fb8242242f591d1a6e40e2ef903ddcb1482bc1a"
+  }
+}

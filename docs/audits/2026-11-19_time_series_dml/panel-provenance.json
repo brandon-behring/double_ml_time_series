@@ -1,0 +1,50 @@
+{
+  "script": "scripts/mc_panel_dml_table.py",
+  "script_sha256": "e1d64a8455afcc1c6ff61ad7479d19766e868259d327db7c87cf98623768815d",
+  "source_commit": "6142040b52f117172ce4b0fc2c6d946dfcac1f7d",
+  "pilot": false,
+  "config": {
+    "table": "Chapter 6, tab:panel_monte_carlo",
+    "seeds": {
+      "first": 1000,
+      "count": 100
+    },
+    "pilot_seeds": {
+      "first": 9000,
+      "count": 5
+    },
+    "design": {
+      "n_units": 40,
+      "n_periods": 15,
+      "true_tau": 2.0,
+      "draws": "rng = np.random.default_rng(seed); alpha_i = rng.normal(size=40); X = rng.normal(size=(600, 2)); T = 0.5 X[:, 0] + 0.8 alpha_i + rng.normal(size=600); Y = 2 T + X[:, 0] + alpha_i + rng.normal(size=600); rows unit-major"
+    },
+    "learner": "RidgeCV(alphas=np.logspace(-3, 3, 13)) for both nuisances",
+    "methods": {
+      "pooled": "double_ml(Y, T, X, n_folds=5, model=learner, random_state=0)",
+      "individual": "PanelDML(nuisance='basis_within', fixed_effects='individual', inference='unit_cluster', n_folds=5, random_state=0)",
+      "twoway": "PanelDML(nuisance='basis_within', fixed_effects='twoway', inference='unit_cluster', n_folds=5, random_state=0)"
+    },
+    "intervals": "covered: the package's 95% interval (normal); covered_t: t(n_units - 1) critical value, PanelDML fits only",
+    "failures": "ValueError or LinAlgError: a row with the exception, counted as not covering"
+  },
+  "dml_ts": "dml_ts/__init__.py",
+  "versions": {
+    "python": "3.13.17",
+    "dml_ts": "1.1.4",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.6.1"
+  },
+  "threads": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "outputs": {
+    "panel-draws.csv": "619ff63e066c6d8121a6f5e8aea927b310533ff98a82f6f6131814e24fda50db",
+    "panel-summary.csv": "68ca0a4bf1f480f750d3b0fa8ab00bea3861669c6884a62181eeeb7fca49f856"
+  }
+}
