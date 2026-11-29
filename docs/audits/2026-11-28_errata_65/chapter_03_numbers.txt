@@ -1,0 +1,68 @@
+table, K=2, bias: runs -0.0369; tex -0.0369, mdx -0.0369: OK
+table, K=2, SD: runs 0.1799; tex 0.1799, mdx 0.1799: OK
+table, K=2, coverage: runs 77; tex 77, mdx 77: OK
+table, K=3, bias: runs -0.0424; tex -0.0424, mdx -0.0424: OK
+table, K=3, SD: runs 0.1693; tex 0.1693, mdx 0.1693: OK
+table, K=3, coverage: runs 79; tex 79, mdx 79: OK
+table, K=5, bias: runs -0.0426; tex -0.0426, mdx -0.0426: OK
+table, K=5, SD: runs 0.1595; tex 0.1595, mdx 0.1595: OK
+table, K=5, coverage: runs 80; tex 80, mdx 80: OK
+table, K=10, bias: runs -0.0454; tex -0.0454, mdx -0.0454: OK
+table, K=10, SD: runs 0.1562; tex 0.1562, mdx 0.1562: OK
+table, K=10, coverage: runs 82; tex 82, mdx 82: OK
+SD at K=2: runs 0.1799; tex 0.1799, mdx 0.1799: OK
+SD at K=10: runs 0.1562; tex 0.1562, mdx 0.1562: OK
+share of the data at K=2: runs 50; tex 50, mdx 50: OK
+share of the data at K=10: runs 90; tex 90, mdx 90: OK
+most of the reduction reached by K=5: runs the stated comparison holds; tex Most, mdx Most: OK
+mean SE at K=2: runs 0.1021; tex 0.1021, mdx 0.1021: OK
+mean SE at K=10: runs 0.1007; tex 0.1007, mdx 0.1007: OK
+ridge SD at K=2: runs 0.0848; tex 0.0848, mdx 0.0848: OK
+ridge SD at K=10: runs 0.0832; tex 0.0832, mdx 0.0832: OK
+designs drawn twice: runs 20; tex 20, mdx 20: OK
+SD between designs, K=2: runs 0.1438; tex 0.1438, mdx 0.1438: OK
+SD between designs, K=10: runs 0.1087; tex 0.1087, mdx 0.1087: OK
+SD within a design, K=2: runs 0.0828; tex 0.0828, mdx 0.0828: OK
+SD within a design, K=10: runs 0.0777; tex 0.0777, mdx 0.0777: OK
+the designs do not distinguish the within-design difference from none: runs none; tex none, mdx none: OK
+largest bias: runs -0.0369; tex -0.0369, mdx -0.0369: OK
+smallest bias: runs -0.0454; tex -0.0454, mdx -0.0454: OK
+datasets of the pairs: runs 100; tex 100, mdx 100: OK
+every pair below the stated multiple of its paired SE: runs the stated comparison holds; tex 1.7, mdx 1.7: OK
+the largest difference is K=2 against K=10: runs the stated comparison holds; tex largest, mdx largest: OK
+difference K=2 against K=10: runs 0.0085; tex 0.0085, mdx 0.0085: OK
+its paired SE: runs 0.0052; tex 0.0052, mdx 0.0052: OK
+no K reaches 95%: runs the stated comparison holds; tex No, mdx no: OK
+coverage gain, K=10 over K=2: runs 5; tex 5, mdx 5: OK
+covered at K=2 only: runs 2; tex 2, mdx 2: OK
+covered at K=10 only: runs 7; tex 7, mdx 7: OK
+exact p, K=2 against K=10: runs 0.18; tex 0.18, mdx 0.18: OK
+the default is a forest: runs random forest; tex random forest, mdx random forest: OK
+its depth: runs 5; tex 5, mdx 5: OK
+fresh datasets per fixed design: runs 40; tex 40, mdx 40: OK
+lowest seed's mean error: runs 0.22 below; tex 0.22 below, mdx 0.22 below: OK
+lowest seed's coverage: runs 17; tex 17, mdx 17: OK
+highest seed's mean error: runs 0.29 above; tex 0.29 above, mdx 0.29 above: OK
+highest seed's coverage: runs 16; tex 16, mdx 16: OK
+closest seed's mean error: runs 0.05 below; tex 0.05 below, mdx 0.05 below: OK
+closest seed's coverage: runs 37; tex 37, mdx 37: OK
+designs in seed order: runs Twenty; tex Twenty, mdx Twenty: OK
+correlation of the errors at K=5: runs 0.67; tex 0.67, mdx 0.67: OK
+SD within a design at K=5: runs 0.0817; tex 0.0817, mdx 0.0817: OK
+mean SE at K=5, 20 designs: runs 0.1055; tex 0.1055, mdx 0.1055: OK
+ridge datasets: runs 100; tex 100, mdx 100: OK
+ridge coverage, lowest: runs 93; tex 93, mdx 93: OK
+ridge coverage, highest: runs 95; tex 95, mdx 95: OK
+ridge SD at K=5: runs 0.083; tex 0.083, mdx 0.083: OK
+ridge mean SE at K=5: runs 0.080; tex 0.080, mdx 0.080: OK
+ridge coverage in the fixed designs: runs 37 or 38; tex 37 or 38, mdx 37 or 38: OK
+ridge coverage, recommendation, lowest: runs 93; tex 93, mdx 93: OK
+ridge coverage, recommendation, highest: runs 95; tex 95, mdx 95: OK
+summary, SD at K=2: runs 0.1799; tex 0.1799, mdx 0.1799: OK
+summary, SD at K=10: runs 0.1562; tex 0.1562, mdx 0.1562: OK
+summary, most of it by K=5: runs the stated comparison holds; tex most, mdx most: OK
+summary, forest coverage, lowest: runs 77; tex 77, mdx 77: OK
+summary, forest coverage, highest: runs 82; tex 82, mdx 82: OK
+summary, ridge coverage, lowest: runs 93; tex 93, mdx 93: OK
+summary, ridge coverage, highest: runs 95; tex 95, mdx 95: OK
+every check agrees

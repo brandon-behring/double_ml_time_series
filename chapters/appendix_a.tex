@@ -434,8 +434,14 @@ from juliacall import Main as jl
 
 # Load Julia functions: the Julia DML estimator, in dml_julia.jl
 jl.include("dml_julia.jl")
+jl.seval("using DataFrames")
 
-# Call Julia DML (fast!): dml a DoubleML, X a table
+# A pandas DataFrame does not reach Julia as a table: pass its
+# columns to a Julia DataFrame. df holds the controls, T and Y are
+# NumPy arrays, and dml is a DoubleML
+X = jl.DataFrame(**{name: df[name].to_numpy() for name in df.columns})
+
+# Call Julia DML (fast!)
 res = jl.fit_dml(dml, X, T, Y)
 ate, se = res.ate, res.se
 \end{minted}
