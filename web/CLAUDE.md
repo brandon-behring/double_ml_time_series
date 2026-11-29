@@ -15,6 +15,7 @@ The pilot tracks GitHub issue [#1](https://github.com/brandon-behring/double_ml_
 - Cross-references: ids on `<Theorem>` / `<Figure>` → `src/data/labels.json` via `npm run build:labels`
 - KaTeX macro bridge: `src/lib/dml-katex-macros.ts` (consumer-side; delete when upstream `causalMacros` preset ships)
 - Upstream issue log: `UPSTREAM_ISSUES.md` (running log of friction surfaced during the port + scaffold PRs)
+- Scaffold version: held at `~4.26.2` (patch releases only). `UPSTREAM_ISSUES.md` says why, and what a move to 4.27 or later needs (`numberStyle: 'per-kind'`, #103); read it before a bump.
 
 **Upstream-first protocol:** when porting LaTeX friction surfaces (missing macro, schema mismatch, component gap), pause the port, file the issue at `brandon-behring/book-scaffold-astro` with label `consumer:double-ml-time-series` + `kind:<enhancement|api-friction|bug>`, implement the PR upstream, bump scaffold version, update `package.json`, log in `UPSTREAM_ISSUES.md`, then resume. See `~/.claude/projects/-home-brandon-behring-Claude-double-ml-time-series/memory/book_scaffold_strategy.md`.
 

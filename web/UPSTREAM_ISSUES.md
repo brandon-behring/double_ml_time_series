@@ -126,20 +126,22 @@ so consumers can record port provenance in the semantically correct block — an
 
 **Surfaced during:** a Playwright measurement of all ten chapter pages on `astro preview`. With 4.25.2 the page scrolled sideways on a 390 px window in six chapters (wide tables, up to 273 px) and by 124 to 228 px at 1024 to 1440 px (the section map). 4.26.2 removes all of that except a band above the 80rem breakpoint: 32 px at 1280, 22 px at 1300, 2 px at 1340, none from 1360. 4.26.3 and 4.31.0 give the same numbers.
 
-**Receipt:** at a 1280 px window (viewport 1265 px) `nav.section-map` spans 1140 to 1298. `main.layout-main` is 1041 px wide and the map needs about 1107 px.
+**Receipt:** at a 1280 px window (viewport 1265 px) `nav.section-map` spans 1140 to 1298 in rounded positions, and the page scrolls sideways by 32 px. `main.layout-main` is 1041 px wide; the map fits from a 1360 px window, where `main` is 1121 px wide.
 
 **Links:**
 - Issue: https://github.com/brandon-behring/book-scaffold-astro/issues/235
 
-**Consumer-side state:** no workaround. `web/src` holds no CSS of its own.
+**Consumer-side state:** no workaround. `web/src` holds no CSS of its own. The range `~4.26.2` takes patch releases only, so a repair in a later minor or major release reaches this book only with the migration of the next note.
 
-### Consumer note — scaffold 4.27.0 and later need `numberStyle: 'per-kind'` here
+### Consumer note — scaffold 4.27.1 to 4.31.0 need `numberStyle: 'per-kind'` here
 
 **Status:** not an upstream defect; a migration this consumer has not made. The dependency is held at `~4.26.2` for that reason.
 
-**Receipt:** from 4.27.0 `book-scaffold validate` compares each hand-written `<Theorem n="…">` with the number `labels.json` gives it. With the default `numberStyle: 'shared'` all kinds share one counter, so this book's per-kind numbers (taken from the LaTeX edition) fail: 36 errors in 10 chapters under 4.27.1, 4.28.0, 4.29.0, 4.30.0 and 4.31.0, for example `thm-variance-reduction` `n="1.3"` against 1.7. A caret range (`^4.26.2`) would let a fresh resolve take 4.31.0 and break `npm run build`.
+**Receipt:** under 4.27.1, 4.28.0, 4.29.0, 4.30.0 and 4.31.0 `book-scaffold validate` compares each hand-written `<Theorem n="…">` with the number `labels.json` gives it (4.27.0 was not tried; 4.26.2 and 4.26.3 pass `validate` although the mismatch is there). With the default `numberStyle: 'shared'` all kinds share one counter, so this book's per-kind numbers (taken from the LaTeX edition) fail: 36 errors in 10 chapters, for example `thm-variance-reduction` `n="1.3"` against 1.7. A caret range (`^4.26.2`) would let a fresh resolve take 4.31.0, where `npm run build` stops at that check.
 
-**Tried in a scratch copy, not on a branch:** 4.31.0 with `numberStyle: 'per-kind'` in `defineBookConfig` validates with no errors, builds 15 pages, and keeps the book's numbers (Theorem 1.3, Exercise 1.5). The pages were measured for overflow only; nothing else of 4.27 to 4.31 was reviewed. 5.x was not tried.
+**What the check points at (#103):** the mismatch is on the page already. Under 4.25.2 as deployed and under 4.26.2, the headings are numbered by the shared counter and the hand-written `n` is not shown: Chapter 1 prints "Theorem 1.7 (Variance Reduction)" and "Exercise 1.12", where its own prose, the solutions and the LaTeX edition say Theorem 1.3 and Exercise 1.5. Holding the dependency leaves that as it is.
+
+**Tried in a scratch copy, not on a branch:** 4.31.0 with `numberStyle: 'per-kind'` in `defineBookConfig` validates with no errors, builds 15 pages, and its headings print the book's numbers (Theorem 1.3, Exercise 1.5), which repairs #103. The pages were measured for overflow only; nothing else of 4.27 to 4.31 was reviewed. 5.x was not tried.
 
 ## Closed
 
