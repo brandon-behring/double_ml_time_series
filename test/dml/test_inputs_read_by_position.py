@@ -234,8 +234,9 @@ def test_an_unnamed_input_between_two_named_ones_does_not_hide_their_clash(name)
     """A named outcome, an unnamed treatment, and controls named the other way round.
 
     The unnamed treatment agrees with both of its neighbours, so a comparison of each input
-    with the next one alone lets the clash of Y and X through. On this square panel
-    ``fwl_estimate`` then returns 2.06 where the unit-aligned arrays give 1.99.
+    with the next one alone lets the clash of Y and X through. Read by position, the
+    controls then belong to other rows than the outcome, and the slope moves: the last
+    lines of the test compute both.
     """
     rng = np.random.default_rng(0)
     units = periods = 20
@@ -256,6 +257,19 @@ def test_an_unnamed_input_between_two_named_ones_does_not_hide_their_clash(name)
         SLOPES[name](
             outcome, pd.Series(t, index=controls.index), pd.DataFrame(x, index=treatment.index)
         )
+    # With the unnamed input first, the clash is between the second and the third.
+    with pytest.raises(ValueError, match=r"T and X carry different pandas indexes: .* named"):
+        SLOPES[name](pd.Series(y, index=treatment.index), pd.Series(t, index=by_unit), controls)
+    # Three named inputs: the first names one level only and agrees with both of the others,
+    # so a comparison of each input with the first alone lets the clash of T and X through.
+    half_named = pd.Series(y, index=by_unit.set_names(["unit", None]))
+    by_week = pd.DataFrame(x, index=by_unit.set_names(["unit", "week"]))
+    with pytest.raises(ValueError, match=r"T and X carry different pandas indexes: .* named"):
+        SLOPES[name](half_named, pd.Series(t, index=by_unit), by_week)
+    # What the refusal prevents: the controls of other rows, and another slope.
+    aligned = fwl_estimate(y, t, x).theta
+    by_position = fwl_estimate(y, t, controls.to_numpy()).theta
+    assert abs(by_position - aligned) > 0.05
 
 
 class _LabelsLikePandas:
@@ -564,7 +578,13 @@ def test_double_ml_takes_a_frame_of_controls():
 
 
 class _NeverDense(sparse.csr_matrix):
-    """A sparse matrix that fails the test when its dense form is asked for."""
+    """A sparse matrix that fails the test when its dense form is asked for.
+
+    A conversion to another sparse format returns a plain matrix, which is not watched.
+    For that route the test below relies on a matrix of a million rows and columns, whose
+    8 TB the operating system refuses to allocate (Linux does, unless it is set to
+    overcommit always).
+    """
 
     def toarray(self, *args, **kwargs):
         raise AssertionError("the sparse controls were made dense")
@@ -573,7 +593,11 @@ class _NeverDense(sparse.csr_matrix):
 
 
 class _NeverRead(pd.DataFrame):
-    """A frame that fails the test when its values are read."""
+    """A frame that fails the test when it is read as a whole.
+
+    It traps ``to_numpy``, ``__array__`` and ``values``. A read column by column goes
+    through plain Series and is not seen.
+    """
 
     @property
     def _constructor(self):
@@ -585,18 +609,23 @@ class _NeverRead(pd.DataFrame):
     def __array__(self, *args, **kwargs):
         raise AssertionError("the frame of controls was read")
 
+    @property
+    def values(self):
+        raise AssertionError("the frame of controls was read")
+
 
 @pytest.mark.tier1
 def test_sparse_controls_are_judged_by_their_dtype_and_never_made_dense():
     """The check of the controls promises not to make a sparse matrix dense.
 
-    Making it dense to check it costs its dense size: 762 MB of resident memory for a
-    20,000 by 5,000 matrix, where the check by dtype costs nothing.
+    Making it dense to check it costs its dense size: 800 MB for a 20,000 by 5,000 matrix
+    of doubles, where the check by dtype costs nothing.
     """
     assert refuse_non_numeric_controls("X", _NeverDense(np.eye(3))) is None
     assert refuse_non_numeric_controls("X", _NeverDense(np.eye(3, dtype=bool))) is None
-    # 8 TB as a dense array: it cannot be allocated, and it does not need to be.
-    wide = sparse.csr_matrix(([1.0, 2.0], ([0, 5], [1, 7])), shape=(10**6, 10**6))
+    # 8 TB as a dense array: it cannot be allocated, and it does not need to be. The
+    # direct request for it is trapped before anything is allocated.
+    wide = _NeverDense(([1.0, 2.0], ([0, 5], [1, 7])), shape=(10**6, 10**6))
     assert refuse_non_numeric_controls("X", wide) is None
     with pytest.raises(ValueError, match="X is a sparse matrix of dtype complex128"):
         refuse_non_numeric_controls("X", _NeverDense(np.eye(3, dtype=complex)))
@@ -610,7 +639,8 @@ def test_a_frame_stored_as_numbers_is_judged_by_its_dtypes_and_not_read():
     """Float, integer, boolean and nullable columns can hold nothing the check refuses.
 
     Reading them anyway goes through an object array, element by element, when the columns
-    are of mixed kinds: 1.4 s for 100,000 rows of 21 columns, where the dtypes cost nothing.
+    are of mixed kinds: 1.4 s for 100,000 rows of 21 columns when it was measured for #82,
+    where the dtypes cost nothing.
     """
     frame = _NeverRead(
         {
