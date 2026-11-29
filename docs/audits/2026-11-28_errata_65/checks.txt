@@ -1,0 +1,63 @@
+1. Chapter 1, the propensity listing's design, true ATE 3
+   the listing's draws (np.random.seed(42)), this estimator: naive 3.565, IPW 2.828; the 500 true propensities lie from 0.045 to 0.953; control effective size 175/241
+   Kish's factor for the standard error of the weighted control mean (fixed weights, outcomes unrelated to them): sqrt(241/175) = 1.17
+   500 samples of 500: naive mean 3.799 (sd 0.182); IPW mean 2.996 (sd 0.252)
+   Monte Carlo standard error of the IPW mean 0.011: 95% interval of its bias [-0.026, +0.018], within +-0.03
+2. Chapter 1, variance of the residualized treatment
+   T = X^2: corr(T, X) = -0.0023 (R^2 = 5.5e-06); Var(T) = 2.018; Var(T - E[T|X]) = 0.000
+            linear residual M_X T: Var = 2.018, smaller than Var(T) by 1.1e-05 = Var_n(T) corr^2 = 1.1e-05, the variance the fit explains (the sample covariance is not zero: the strict case of the theorem)
+            paired sample (x, -x), T = x^2: sample covariance and Var_n(T) - Var_n(M_X T) both below 1e-12: True (the equality case of the theorem)
+            population, X standard normal: Var(X^2) = E[X^4] - E[X^2]^2 = 2.000000 (Gauss-Hermite quadrature, exact for these moments)
+   T = |X| eps: E[T|X] = 0, so Var(T - E[T|X]) = Var(T) = 1.017; corr(T^2, X^2) = +0.506 (T is not independent of X)
+   T = 0.7 X + noise: |Var_n(T) - Var_n(P_X T) - Var_n(M_X T)| below 1e-12: True
+3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1 in each design)
+   constant effect 1, propensity 0.7 (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW    | rows clipped
+    0.00 | +0.9991                   | +1.0000                        | +0.9998 | 0
+    0.02 | +1.0406                   | +1.0417                        | +0.9997 | 0
+    0.04 | +1.0902                   | +1.0915                        | +0.9995 | 0
+    0.08 | +1.2219                   | +1.2238                        | +0.9991 | 0
+   effect 1 + x, propensity expit(0.5 + x) (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW    | rows clipped
+    0.00 | +0.9971                   | +1.0007                        | +0.9983 | 43
+           (at delta 0, 43 true propensities lie outside [0.01, 0.99]: this row uses the clipped propensity, not the true one)
+    0.02 | +1.1343                   | +1.1410                        | +0.9978 | 2,926
+    0.04 | +1.3662                   | +1.3759                        | +0.9964 | 14,502
+    0.08 | +2.2136                   | +2.2288                        | +0.9894 | 69,703
+   effect 1 + x, propensity 0.5 (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW    | rows clipped
+    0.00 | +1.0029                   | +1.0008                        | +1.0029 | 0
+    0.02 | +1.0044                   | +1.0024                        | +1.0028 | 0
+    0.04 | +1.0091                   | +1.0072                        | +1.0027 | 0
+    0.08 | +1.0288                   | +1.0271                        | +1.0025 | 0
+   exact, constant effect 1 and propensity 0.7 read as 0.74: 0.21 / (0.74 * 0.26) = 1.0915
+4. Package defaults that Chapters 3 and 10 state
+   double_ml with no model and with model='random_forest': the same estimate True (2.0530); that learner is RandomForestRegressor(max_depth=5, n_estimators=100, min_samples_leaf=10)
+   CausalMonitor().check_nuisance_degradation against an outcome R^2 baseline of 1.0: outcome R^2 0.801 (a fall of 19.9%) -> OK; outcome R^2 0.799 (a fall of 20.1%) -> WARNING
+5. Chapter 1's quoted numbers (both editions) against sections 1 and 2
+   naive, seed 42: computed 3.565; tex 3.565, mdx 3.565: OK
+   IPW, seed 42: computed 2.828; tex 2.828, mdx 2.828: OK
+   error of the naive estimate, seed 42: computed +0.565; tex +0.565, mdx +0.565: OK
+   error of the IPW estimate, seed 42: computed -0.172; tex -0.172, mdx -0.172: OK
+   units in the listing's sample: computed 500; tex 500, mdx 500: OK
+   lower bound below the smallest: computed 0.04; tex 0.04, mdx 0.04: OK
+   upper bound above the largest: computed 0.96; tex 0.96, mdx 0.96: OK
+   smallest true propensity of the sample: computed 0.045; tex 0.045, mdx 0.045: OK
+   largest true propensity of the sample: computed 0.953; tex 0.953, mdx 0.953: OK
+   samples: computed 500; tex 500, mdx 500: OK
+   IPW mean over the samples: computed 2.996; tex 2.996, mdx 2.996: OK
+   Monte Carlo SE of the IPW mean: computed 0.011; tex 0.011, mdx 0.011: OK
+   95% bound of the IPW bias: computed 0.03; tex 0.03, mdx 0.03: OK
+   IPW sd over the samples: computed 0.252; tex 0.252, mdx 0.252: OK
+   naive mean over the samples: computed 3.799; tex 3.799, mdx 3.799: OK
+   samples: computed 500; tex 500, mdx 500: OK
+   IPW sd over the samples: computed 0.252; tex 0.252, mdx 0.252: OK
+   naive sd over the samples: computed 0.182; tex 0.182, mdx 0.182: OK
+   controls, seed 42: computed 241; tex 241, mdx 241: OK
+   control effective size, seed 42: computed 175; tex 175, mdx 175: OK
+   Kish's standard-error factor: computed 1.17; tex 1.17, mdx 1.17: OK
+   Var(X^2), X standard normal: computed 2; tex 2, mdx 2: OK
+   the listing's expected output in the tex edition equals chapter_01_propensity_listing.txt: True
+   the listing's expected output in the mdx edition equals chapter_01_propensity_listing.txt: True
+   chapter_01_propensity_listing.txt, 'Naive (ignore confounding)': ['3.565']; this script's estimator on the same draws 3.565: OK
+   chapter_01_propensity_listing.txt, 'IPW (logistic e(X))': ['2.828']; this script's estimator on the same draws 2.828: OK

@@ -9,7 +9,7 @@ description: "A seven-method validation battery on synthetic DGPs with known gro
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_03.tex
-source_sha256: 4384ef88ea885afe1bc96eecfbf7816af7919275ae602f85ebd8fb7a9e54ec3d
+source_sha256: dc95cedadf5aa063e13f652af65caed6b9bd526f259d6f2f706e461dbe13774c
 provenance:
   ai_tools:
     - Claude Code
@@ -276,48 +276,52 @@ Cross-fitting is DML's key innovation. We examine how the number of folds $K \in
 
 ```python
 from dml_ts import double_ml
+from dml_ts.validation.dgp_generator import DGPGenerator
 import numpy as np
 
 # Test different fold counts
 fold_counts = [2, 3, 5, 10]
 n_simulations = 100
 
-results_by_k = {k: [] for k in fold_counts}
+estimates_by_k = {k: [] for k in fold_counts}
+covered_by_k = {k: [] for k in fold_counts}
 
-for _ in range(n_simulations):
+for seed in range(n_simulations):
     dgp = DGPGenerator(n=1000, p=5, true_effect=2.0,
-                       confounding_strength=1.0, random_state=None)
+                       confounding_strength=1.0, random_state=seed)
     data = dgp.generate()
 
     for k in fold_counts:
         result = double_ml(data.Y, data.T, data.X, n_folds=k, random_state=42)
-        results_by_k[k].append(result['ate'])
+        estimates_by_k[k].append(result.theta)
+        covered_by_k[k].append(result.ci_lower <= 2.0 <= result.ci_upper)
 
-# Compute bias and variance for each K
+# Bias, spread and coverage of the 95% interval for each K
 for k in fold_counts:
-    estimates = np.array(results_by_k[k])
-    print(f"K={k}: Bias={np.mean(estimates)-2.0:.4f}, "
-          f"Std={np.std(estimates):.4f}")
+    estimates = np.array(estimates_by_k[k])
+    print(f"K={k}: Bias={np.mean(estimates) - 2.0:+.4f}, "
+          f"Std={np.std(estimates):.4f}, "
+          f"Coverage={np.mean(covered_by_k[k]):.0%}")
 ```
 
-**Expected results** — cross-fitting performance by number of folds:
+**Output** (100 datasets, each with its own coefficients; about eleven minutes with one thread) — cross-fitting with the default forest, by number of folds:
 
 | Folds (K) | Bias | Std Dev | Coverage |
 |---|---|---|---|
-| 2 | 0.008 | 0.112 | 93.2% |
-| 3 | 0.005 | 0.104 | 94.1% |
-| 5 | 0.003 | 0.098 | 95.0% |
-| 10 | 0.002 | 0.096 | 95.2% |
+| 2 | $-0.0369$ | 0.1799 | 77% |
+| 3 | $-0.0424$ | 0.1693 | 79% |
+| 5 | $-0.0426$ | 0.1595 | 80% |
+| 10 | $-0.0454$ | 0.1562 | 82% |
 
 **Interpretation**:
 
-1. **K=2**: theoretically valid, but each nuisance estimate uses only 50% of the data, leading to slightly higher variance.
-2. **K=5**: sweet spot — nuisance estimates use 80% of the data, achieving near-optimal variance while maintaining computational efficiency.
-3. **K=10**: marginal improvement over $K=5$, but doubles computation time. Useful for smaller datasets where first-stage accuracy is critical.
+1. **Spread**: the standard deviation of the estimates falls as $K$ grows, from 0.1799 at $K=2$ to 0.1562 at $K=10$. With more folds each nuisance model is fitted on more of the data (50% at $K=2$, 90% at $K=10$). Most of the reduction is reached by $K=5$. Each dataset has its own coefficients, so this spread mixes sampling error with the forest's bias, which differs from design to design (see the third item). What falls with $K$ is mostly the spread of that bias across designs. The mean standard error barely moves (0.1021 at $K=2$, 0.1007 at $K=10$). With ridge the standard deviation barely moves either (0.0848 and 0.0832). In 20 designs drawn twice each (see the third item), the standard deviation of the forest's mean error across designs falls from 0.1438 at $K=2$ to 0.1087 at $K=10$. Within a design the standard deviation is 0.0828 at $K=2$ and 0.0777 at $K=10$, a difference these 20 designs do not distinguish from none.
+2. **Bias**: the four biases lie between $-0.0369$ and $-0.0454$, and the experiment does not separate them. On the same 100 datasets, in each of the six pairs of fold counts the difference in bias is less than 1.7 times its paired standard error. The largest difference, between $K=2$ and $K=10$, is 0.0085 with a paired standard error of 0.0052.
+3. **Coverage**: no $K$ reaches the nominal 95%. Coverage is 5 points higher at $K=10$ than at $K=2$: of the 100 datasets, 2 are covered at $K=2$ and not at $K=10$, and 7 the other way round. The 100 datasets do not resolve a difference of that size (exact $p = 0.18$). The shortfall comes from the learner: it is there at every $K$ with the forest and not with ridge. The default nuisance model of `double_ml` is a random forest with trees of depth at most 5, and on these data it leaves a bias whose sign and size depend on the coefficients, which the generator draws anew for each seed. Holding the coefficients of one seed fixed and drawing 40 fresh datasets shows it. The three seeds held fixed were chosen by their estimate at $K=5$, as the lowest, the highest and the closest to the true effect, so they are extreme cases and not a sample. For the seed with the lowest estimate at $K=5$ the forest averages 0.22 below the true effect, and its interval covers in 17 of the 40 datasets. For the seed with the highest it averages 0.29 above (16 of 40), and for the seed closest to the truth 0.05 below (37 of 40). Twenty designs taken in seed order, each drawn a second time, show the same without that selection. At $K=5$ the errors of the two datasets of a design correlate at 0.67 across these designs, so the error depends on the design. Pooled over these designs, the standard deviation within a design is 0.0817, against a mean standard error of 0.1055. The table's bias of $-0.04$ is an average over such designs. With `model="ridge"` the same 100 datasets give a coverage of 93% to 95% at the four fold counts (at $K=5$: spread 0.083, mean standard error 0.080), and 37 or 38 of 40 in the three fixed designs. The outcome here is linear in the treatment and the controls.
 
-<MarginNote title="Asymptotics">Chernozhukov et al. (2018) prove asymptotic equivalence for any $K \geq 2$. The practical difference is finite-sample variance.</MarginNote>
+<MarginNote title="Asymptotics">Chernozhukov et al. (2018) prove asymptotic equivalence for any $K \geq 2$. The practical difference is finite-sample error.</MarginNote>
 
-**Recommendation**: use $K=5$ as default. Increase to $K=10$ for $n < 500$ or when nuisance estimation is challenging.
+**Recommendation**: $K=5$ is a reasonable default for the forest: it reaches most of the reduction in spread that $K=10$ gives, with half the fits. That reduction is mostly in the spread of the forest's bias across designs; with ridge the spread barely changes. In this experiment the nuisance learner matters more than $K$: no fold count repairs the forest's coverage, and with ridge the interval covers in 93 to 95 of the 100 datasets at every one. The experiment has one sample size, so it does not show how the choice of $K$ changes in smaller samples.
 
 ### Experiment 3.4: nuisance model selection
 
@@ -644,7 +648,7 @@ The experiments compare estimation error, interval coverage, statistical power, 
 
 1. **Experiment 3.1**. At $\gamma=1$, covariate adjustment reduced OLS RMSE from 1.254 to 0.092 across 100 independent datasets.
 2. **Experiment 3.2**. Adjusted OLS RMSE fell as the sample grew. Unadjusted OLS RMSE exceeded 1 at all five sample sizes.
-3. **Experiment 3.3**: $K=5$ folds balance efficiency and computation; any $K \geq 2$ is valid.
+3. **Experiment 3.3**: more folds reduced the spread of the forest's estimates, from 0.1799 at $K=2$ to 0.1562 at $K=10$, most of it by $K=5$. What fell was mostly the spread of its bias across designs. With the default forest the 95% interval covered in 77% to 82% of 100 datasets at every $K$, because of a bias that depends on each dataset's coefficients; with ridge it covered in 93% to 95%.
 4. **Experiment 3.4**: tree-based nuisance models (RF, XGBoost) handle nonlinearity; Lasso fails under misspecification.
 5. **Experiment 3.5**: DML CATE estimation captures heterogeneous effects for personalized policy.
 6. **Experiment 3.6**. With 100 independent estimates of standard deviation 0.10, the two-sided 5% test has 99.86% power for bias 0.05 and 16.77% power for bias 0.01.
