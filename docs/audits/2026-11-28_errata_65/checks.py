@@ -7,9 +7,7 @@ Run (about a minute, one process):
 """
 
 import numpy as np
-from sklearn.base import clone
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.model_selection import KFold
+from sklearn.linear_model import LogisticRegression
 
 
 def chapter_1_listing_over_seeds(replications: int = 500) -> None:
@@ -57,59 +55,43 @@ def chapter_1_variance_theorem() -> None:
     print(f"   T = 0.7 X + noise: Var_n(T) - Var_n(P_X T) - Var_n(M_X T) = {gap:.1e}")
 
 
-class AIPW:
-    """Appendix A's reference estimator as corrected: the cross-fitted AIPW score."""
-
-    def __init__(self, propensity_model, outcome_model, n_folds=5):
-        self.prop_model = propensity_model
-        self.out_model = outcome_model
-        self.n_folds = n_folds
-
-    def fit(self, X, T, Y, e_shift=0.0):
-        cv = KFold(n_splits=self.n_folds, shuffle=True, random_state=0)
-        e_hat, mu1, mu0 = (np.zeros(len(T)) for _ in range(3))
-        for train, test in cv.split(X):
-            self.prop_model.fit(X[train], T[train])
-            e_hat[test] = self.prop_model.predict_proba(X[test])[:, 1]
-            treated, control = train[T[train] == 1], train[T[train] == 0]
-            mu1[test] = clone(self.out_model).fit(X[treated], Y[treated]).predict(X[test])
-            mu0[test] = clone(self.out_model).fit(X[control], Y[control]).predict(X[test])
-        e = np.clip(e_hat + e_shift, 0.01, 0.99)
-        psi = mu1 - mu0 + T * (Y - mu1) / e - (1 - T) * (Y - mu0) / (1 - e)
-        self.ate_ = np.mean(psi)
-        self.se_ = np.std(psi) / np.sqrt(len(T))
-        return self
-
-
 def appendix_a_scores() -> None:
     """Sensitivity of the old score and of AIPW to an error in the propensity.
 
-    The effect is heterogeneous and the propensity is not one half, the case in which the
-    old score is not orthogonal. The nuisances are the true ones, perturbed in the
-    propensity by ``delta``: an orthogonal score moves with ``delta**2``, the old one with
-    ``delta``.
+    With the true pooled regression, the old score's conditional expectation is
+    ``tau * e0 * (1 - e0) / (e * (1 - e))``: it moves in the first order with the propensity
+    ``e`` wherever the effect is not zero and the true propensity ``e0`` is not one half. A
+    varying effect is not needed. The nuisances below are the true ones, with the propensity
+    off by ``delta``: an orthogonal score moves with ``delta**2``, the old one with ``delta``.
     """
     rng = np.random.default_rng(1)
     n = 2_000_000
     x = rng.standard_normal(n)
-    e0 = 1 / (1 + np.exp(-(0.5 + x)))
-    t = rng.binomial(1, e0)
-    tau = 1.0 + x
-    mu0 = x
-    y = mu0 + tau * t + rng.standard_normal(n)
-    pooled = mu0 + tau * e0  # E[Y | X]
-    print("3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1)")
-    print("   delta | old score (pooled E[Y|X])   | AIPW")
-    for delta in (0.0, 0.02, 0.04, 0.08):
-        e = np.clip(e0 + delta, 0.01, 0.99)
-        old = np.mean((y - pooled) * (t - e) / (e * (1 - e)))
-        aipw = np.mean(mu0 + tau - mu0 + t * (y - mu0 - tau) / e - (1 - t) * (y - mu0) / (1 - e))
-        print(f"   {delta:5.2f} | {old:+.4f}                     | {aipw:+.4f}")
-    # The corrected class runs, on a sample with estimated nuisances.
-    m = 4000
-    X = x[:m, None]
-    fit = AIPW(LogisticRegression(), LinearRegression()).fit(X, t[:m], y[:m])
-    print(f"   The corrected class on 4,000 rows: ate_ = {fit.ate_:.3f}, se_ = {fit.se_:.3f}")
+    noise = rng.standard_normal(n)
+    designs = {
+        "constant effect 1, propensity 0.7": (np.ones(n), np.full(n, 0.7)),
+        "effect 1 + x, propensity expit(0.5 + x)": (1.0 + x, 1 / (1 + np.exp(-(0.5 + x)))),
+        "effect 1 + x, propensity 0.5": (1.0 + x, np.full(n, 0.5)),
+    }
+    print(
+        "3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1 in each design)"
+    )
+    for label, (tau, e0) in designs.items():
+        t = rng.binomial(1, e0)
+        mu0 = x
+        y = mu0 + tau * t + noise
+        pooled = mu0 + tau * e0  # E[Y | X]
+        print(f"   {label} (one sample of {n:,})")
+        print("   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW")
+        for delta in (0.0, 0.02, 0.04, 0.08):
+            e = np.clip(e0 + delta, 0.01, 0.99)
+            old = np.mean((y - pooled) * (t - e) / (e * (1 - e)))
+            formula = np.mean(tau * e0 * (1 - e0) / (e * (1 - e)))
+            aipw = np.mean(tau + t * (y - mu0 - tau) / e - (1 - t) * (y - mu0) / (1 - e))
+            print(f"   {delta:5.2f} | {old:+.4f}                   | {formula:+.4f}"
+                  f"                        | {aipw:+.4f}")  # fmt: skip
+    print(f"   exact, constant effect 1 and propensity 0.7 read as 0.74: "
+          f"0.21 / (0.74 * 0.26) = {0.21 / (0.74 * 0.26):.4f}")  # fmt: skip
 
 
 if __name__ == "__main__":

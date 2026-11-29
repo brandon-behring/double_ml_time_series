@@ -5,10 +5,23 @@
             linear residual M_X T: Var = 2.018 (equal to Var(T) up to 1.1e-05, as the restated theorem says)
    T = |X| eps: E[T|X] = 0, so Var(T - E[T|X]) = Var(T) = 1.017; corr(T^2, X^2) = +0.506 (T is not independent of X)
    T = 0.7 X + noise: Var_n(T) - Var_n(P_X T) - Var_n(M_X T) = -2.2e-16
-3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1)
-   delta | old score (pooled E[Y|X])   | AIPW
-    0.00 | +0.9969                     | +1.0000
-    0.02 | +1.1354                     | +0.9995
-    0.04 | +1.3659                     | +0.9987
-    0.08 | +2.2066                     | +0.9976
-   The corrected class on 4,000 rows: ate_ = 0.958, se_ = 0.040
+3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1 in each design)
+   constant effect 1, propensity 0.7 (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW
+    0.00 | +0.9991                   | +1.0000                        | +0.9998
+    0.02 | +1.0406                   | +1.0417                        | +0.9997
+    0.04 | +1.0902                   | +1.0915                        | +0.9995
+    0.08 | +1.2219                   | +1.2238                        | +0.9991
+   effect 1 + x, propensity expit(0.5 + x) (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW
+    0.00 | +0.9971                   | +1.0007                        | +0.9983
+    0.02 | +1.1343                   | +1.1410                        | +0.9978
+    0.04 | +1.3662                   | +1.3759                        | +0.9964
+    0.08 | +2.2136                   | +2.2288                        | +0.9894
+   effect 1 + x, propensity 0.5 (one sample of 2,000,000)
+   delta | old score (pooled E[Y|X]) | its expectation by the formula | AIPW
+    0.00 | +1.0029                   | +1.0008                        | +1.0029
+    0.02 | +1.0044                   | +1.0024                        | +1.0028
+    0.04 | +1.0091                   | +1.0072                        | +1.0027
+    0.08 | +1.0288                   | +1.0271                        | +1.0025
+   exact, constant effect 1 and propensity 0.7 read as 0.74: 0.21 / (0.74 * 0.26) = 1.0915

@@ -376,7 +376,7 @@ for k in fold_counts:
 
 \begin{table}[htbp]
 \centering
-\caption{Cross-fitting with the default forest, by number of folds (100 datasets)}
+\caption{Cross-fitting with the default forest, by number of folds (100 datasets, each with its own coefficients)}
 \label{tab:exp33_kfold}
 \begin{tabular}{crrr}
 \hline
@@ -393,16 +393,16 @@ for k in fold_counts:
 \textbf{Interpretation}:
 
 \begin{enumerate}
-\item \textbf{Spread}: The standard deviation of the estimates falls as $K$ grows, from 0.180 at $K=2$ to 0.156 at $K=10$. With more folds each nuisance model is fitted on more of the data (50\% at $K=2$, 90\% at $K=10$). Most of the reduction is reached by $K=5$.
+\item \textbf{Spread}: The standard deviation of the estimates falls as $K$ grows, from 0.180 at $K=2$ to 0.156 at $K=10$. With more folds each nuisance model is fitted on more of the data (50\% at $K=2$, 90\% at $K=10$). Most of the reduction is reached by $K=5$. Each dataset has its own coefficients, so this spread mixes sampling error with differences between designs (see the third item).
 
-\item \textbf{Bias}: The four biases lie between $-0.037$ and $-0.045$. Each mean of 100 estimates has a Monte Carlo standard error of about 0.016 to 0.018, so the experiment cannot tell the four apart.
+\item \textbf{Bias}: The four biases lie between $-0.037$ and $-0.045$, and the experiment does not separate them: on the same 100 datasets the largest difference, between $K=2$ and $K=10$, is 0.009 with a standard error of 0.005.
 
-\item \textbf{Coverage}: No $K$ reaches the nominal 95\%. The coverages of 77\% to 82\% have a Monte Carlo standard error of about 4 points, so they do not separate the fold counts either, and all four are far below 95\%. The cause is the learner and not the folds. The default nuisance model of \texttt{double\_ml} is a random forest with trees of depth at most 5, which fits this linear design with an error that the standard error does not count: at $K=5$ the mean standard error is 0.101 where the estimates spread by 0.160. Repeating $K=5$ on the same 100 datasets with \texttt{model="ridge"}, which matches the design, gives a spread of 0.083, a mean standard error of 0.080 and a coverage of 95\%.
+\item \textbf{Coverage}: No $K$ reaches the nominal 95\%, and the fold counts do not differ by more than chance: of the 100 datasets, 2 are covered at $K=2$ and not at $K=10$, and 7 the other way round. The cause is the learner and not the folds. The default nuisance model of \texttt{double\_ml} is a random forest with trees of depth at most 5, and on these data it leaves a bias whose sign and size depend on the coefficients, which the generator draws anew for each seed. Holding the coefficients of one seed fixed and drawing 40 fresh datasets shows it. For the seed with the lowest estimate at $K=5$ the forest averages 0.22 below the true effect, and its interval covers in 42\% of the datasets. For the seed with the highest it averages 0.29 above (40\%), and for the seed closest to the truth 0.05 below (92\%). The table's bias of $-0.04$ is an average over such designs. With \texttt{model="ridge"} the same 100 datasets give a coverage of 93\% to 95\% at the four fold counts (at $K=5$: spread 0.083, mean standard error 0.080), and 92\% to 95\% in the three fixed designs. The outcome here is linear in the treatment and the controls.
 \end{enumerate}
 
 \sidenote{Chernozhukov et al. (2018) prove asymptotic equivalence for any $K \geq 2$. The practical difference is finite-sample variance.}%
 
-\textbf{Recommendation}: $K=5$ is a reasonable default: it reaches most of the reduction in spread that $K=10$ gives, with half the fits. In this experiment the nuisance learner matters more than $K$: no fold count repairs the forest's coverage, and ridge covers at $K=5$. The experiment has one sample size, so it does not show how the choice of $K$ changes in smaller samples.
+\textbf{Recommendation}: $K=5$ is a reasonable default: it reaches most of the reduction in spread that $K=10$ gives, with half the fits. In this experiment the nuisance learner matters more than $K$: no fold count repairs the forest's coverage, and ridge covers at every one. The experiment has one sample size, so it does not show how the choice of $K$ changes in smaller samples.
 
 \subsection{Experiment 3.4: Nuisance Model Selection}
 
@@ -822,7 +822,7 @@ The experiments compare estimation error, interval coverage, statistical power, 
 
 \item \textbf{Experiment 3.2}. Adjusted OLS RMSE fell as the sample grew. Unadjusted OLS RMSE exceeded 1 at all five sample sizes.
 
-\item \textbf{Experiment 3.3}: More folds reduced the spread of the estimates, from 0.180 at $K=2$ to 0.156 at $K=10$, most of it by $K=5$. With the default forest the 95\% interval covered in 77\% to 82\% of 100 datasets at every $K$; with ridge it covered in 95\%
+\item \textbf{Experiment 3.3}: More folds reduced the spread of the estimates, from 0.180 at $K=2$ to 0.156 at $K=10$, most of it by $K=5$. With the default forest the 95\% interval covered in 77\% to 82\% of 100 datasets at every $K$, because of a bias that depends on each dataset's coefficients; with ridge it covered in 93\% to 95\%
 
 \item \textbf{Experiment 3.4}: Tree-based nuisance models (RF, XGBoost) handle nonlinearity; Lasso fails under misspecification
 

@@ -280,7 +280,7 @@ class DoubleML:
 
 % Julia DML estimator
 \begin{minted}[fontsize=\small]{julia}
-# Julia
+# Julia (MLJ.jl)
 using MLJ, Random, Statistics
 
 @kwdef struct DoubleML{P,O}
@@ -289,38 +289,39 @@ using MLJ, Random, Statistics
     n_folds::Int = 5
 end
 
-function fit!(dml::DoubleML, X, T, Y)
-    n = length(T)
-    cv = CV(nfolds=dml.n_folds, shuffle=true, rng=MersenneTwister(0))
+# X is a table (for example a DataFrame), T a vector of 0s and 1s, and
+# the outcome model a deterministic regressor.
+function fit_dml(dml::DoubleML, X, T, Y; rng=MersenneTwister(0))
+    n = length(Y)
+    t = Float64.(T)        # the score needs numbers
+    Tc = categorical(T)    # the classifier needs a categorical target
+    e_hat, mu1, mu0 = zeros(n), zeros(n), zeros(n)
 
-    e_hat = zeros(n)
-    mu1 = zeros(n)
-    mu0 = zeros(n)
-
-    for (train, test) in cv_indices(X, cv)
+    cv = CV(nfolds=dml.n_folds, shuffle=true, rng=rng)
+    for (train, test) in MLJ.MLJBase.train_test_pairs(cv, 1:n)
         # Fit nuisance models: the propensity, and one outcome
         # regression in each treatment arm
-        prop_mach = machine(dml.propensity_model, X[train,:], T[train])
-        fit!(prop_mach)
-        e_hat[test] = pdf.(predict(prop_mach, X[test,:]), 1)
+        prop_mach = machine(dml.propensity_model, X, Tc)
+        fit!(prop_mach, rows=train, verbosity=0)
+        e_hat[test] = pdf.(predict(prop_mach, rows=test), 1)
 
-        treated = train[T[train] .== 1]
-        control = train[T[train] .== 0]
-        mach1 = machine(dml.outcome_model, X[treated,:], Y[treated])
-        mach0 = machine(dml.outcome_model, X[control,:], Y[control])
-        fit!(mach1)
-        fit!(mach0)
-        mu1[test] = predict(mach1, X[test,:])
-        mu0[test] = predict(mach0, X[test,:])
+        treated = train[t[train] .== 1]
+        control = train[t[train] .== 0]
+        mach1 = machine(dml.outcome_model, X, Y)
+        mach0 = machine(dml.outcome_model, X, Y)
+        fit!(mach1, rows=treated, verbosity=0)
+        fit!(mach0, rows=control, verbosity=0)
+        mu1[test] = predict(mach1, rows=test)
+        mu0[test] = predict(mach0, rows=test)
     end
 
     # AIPW score: orthogonal in the propensity and in both regressions
     e = clamp.(e_hat, 0.01, 0.99)
-    psi = mu1 .- mu0 .+ T .* (Y .- mu1) ./ e .-
-          (1 .- T) .* (Y .- mu0) ./ (1 .- e)
+    psi = mu1 .- mu0 .+ t .* (Y .- mu1) ./ e .-
+          (1 .- t) .* (Y .- mu0) ./ (1 .- e)
 
     ate = mean(psi)
-    se = std(psi) / sqrt(n)
+    se = std(psi, corrected=false) / sqrt(n)
 
     return DMLResult(ate=ate, se=se)
 end
@@ -335,9 +336,16 @@ Both listings compute the augmented inverse-propensity-weighted (AIPW) score
 which is Neyman-orthogonal in the propensity and in both outcome regressions. A score
 that plugs one pooled regression $\hat{m}(X) \approx \E[Y \mid X]$ into an
 inverse-propensity weight, $(Y - \hat{m})(T - \hat{e}) / (\hat{e}(1 - \hat{e}))$, is
-orthogonal in that regression but not in the propensity: an error in $\hat{e}$ moves it in
-the first order whenever the effect varies with $X$ and the propensity is not one half.
-The Julia listing is a translation of the Python one and was not run.
+orthogonal in that regression but not in the propensity. With the true pooled regression
+and a propensity $\hat{e}$ in place of the true $e_0$, its conditional expectation is
+\[
+\tau(X)\,\frac{e_0(X)\,(1 - e_0(X))}{\hat{e}(X)\,(1 - \hat{e}(X))} ,
+\]
+which is the effect $\tau(X)$ only at $\hat{e} = e_0$, and moves in the first order with
+$\hat{e}$ wherever the effect is not zero and the propensity is not one half. For a constant
+effect of 1 and a propensity of 0.7 that is read as 0.74, it is
+$0.21 / (0.74 \times 0.26) = 1.09$.
+Both listings run as printed (the Julia one under Julia 1.11 with MLJ 0.22).
 
 Key differences:
 \begin{itemize}

@@ -282,9 +282,14 @@ Including the propensity score in CATE responses enables downstream systems to f
 
 The heart of production causal inference is monitoring the \textit{conditions for valid inference}, not prediction accuracy.
 
-The listings of this section print each rule as a function with its thresholds as
-arguments. In the package the same rules are methods of \texttt{CausalMonitor}, which
-take the data alone and read the thresholds from a \texttt{CausalMonitorConfig}.
+The listings of this section print each rule in a short form, as a function with its
+thresholds written as arguments or as numbers in its body. In the package the rules are
+methods of \texttt{CausalMonitor}, and the thresholds that the listings show are fields
+of a \texttt{CausalMonitorConfig}, with the printed numbers as defaults. Two methods do
+more than their listing shows: \texttt{check\_treatment\_shift} compares proportions
+only when both samples take at most two values, and
+\texttt{check\_nuisance\_degradation} also accepts baseline $R^2$ values and warns
+when one has fallen by more than 20\% of its baseline.
 
 \subsection{Overlap Violations (Positivity)}
 
@@ -495,6 +500,7 @@ class RetrainScheduler:
             return None
 
         # Map monitoring results to triggers: only the enabled ones count
+        # (check_to_trigger maps a check's name to its TriggerType)
         for result in results:
             trigger_type = check_to_trigger.get(result.check_name)
             if trigger_type not in self.config.enabled_triggers:
@@ -513,10 +519,15 @@ class RetrainScheduler:
         return self.check_scheduled_retrain()
 \end{minted}
 
-With the default configuration, a critical result of the overlap, treatment-shift or
-nuisance check triggers a retrain. Effect instability and covariate shift are reported but
-trigger nothing until they are added to \texttt{enabled\_triggers}, and a warning triggers
-nothing unless \texttt{trigger\_on\_warning} is set.
+By default the mapping from a monitoring result to a trigger is this: a critical result
+of the overlap, treatment-shift or nuisance check gives a trigger of that type; effect
+instability and covariate shift give none until they are added to
+\texttt{enabled\_triggers}; and a warning gives none unless
+\texttt{trigger\_on\_warning} is set. Three conditions stand around that mapping.
+Nothing triggers within the cooldown (24 hours after a retrain), and nothing triggers
+below the minimum sample (100 rows). When no result triggers, the scheduled retrain is
+still checked: it is due every 30 days, and at once for a scheduler that has never
+recorded a retrain.
 
 \subsection{Trigger Types}
 

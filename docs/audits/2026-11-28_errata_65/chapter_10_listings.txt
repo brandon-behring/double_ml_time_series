@@ -4,15 +4,25 @@ CausalMonitor.check_treatment_shift: data parameters all exist; printed threshol
 CausalMonitor.check_nuisance_degradation: data parameters all exist; printed thresholds equal the configuration defaults
 CausalMonitor.check_effect_stability: data parameters all exist; printed thresholds equal the configuration defaults
 RetrainScheduler.evaluate_monitoring_results: printed parameters all exist
-  default triggers: overlap_violations    CRITICAL -> trigger overlap_violation
-  default triggers: overlap_violations    WARNING  -> no trigger
-  default triggers: treatment_shift       CRITICAL -> trigger treatment_shift
-  default triggers: treatment_shift       WARNING  -> no trigger
-  default triggers: nuisance_degradation  CRITICAL -> trigger nuisance_degradation
-  default triggers: nuisance_degradation  WARNING  -> no trigger
-  default triggers: effect_stability      CRITICAL -> no trigger
-  default triggers: effect_stability      WARNING  -> no trigger
-  default triggers: covariate_shift       CRITICAL -> no trigger
-  default triggers: covariate_shift       WARNING  -> no trigger
+  two days after a retrain: overlap_violations    CRITICAL -> overlap_violation
+  two days after a retrain: overlap_violations    WARNING  -> None
+  two days after a retrain: treatment_shift       CRITICAL -> treatment_shift
+  two days after a retrain: treatment_shift       WARNING  -> None
+  two days after a retrain: nuisance_degradation  CRITICAL -> nuisance_degradation
+  two days after a retrain: nuisance_degradation  WARNING  -> None
+  two days after a retrain: effect_stability      CRITICAL -> None
+  two days after a retrain: effect_stability      WARNING  -> None
+  two days after a retrain: covariate_shift       CRITICAL -> None
+  two days after a retrain: covariate_shift       WARNING  -> None
+  critical overlap, a retrain one hour ago (cooldown): None
+  critical overlap, 50 rows (minimum sample 100): None
+  a warning, 31 days after a retrain (schedule of 30 days): scheduled
+  a warning, no retrain recorded yet: scheduled
+  critical effect instability, no retrain recorded yet: scheduled
+  defaults: cooldown 24 h, minimum sample 100, schedule 30 days
+  treatment shift, one sample binary and one continuous: metric: ks_statistic
+  treatment shift, both samples binary: metric: proportion_diff
+  nuisance R2 0.70 against a baseline of 0.95 (26% lower): WARNING
+  nuisance R2 0.70 against a baseline of 0.80 (12.5% lower): OK
 TriggerType: printed members equal the package's (7 printed, 7 in the package)
 The retention-study listing as printed: exit 0

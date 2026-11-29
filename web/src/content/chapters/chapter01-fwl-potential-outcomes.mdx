@@ -9,7 +9,7 @@ description: "Causal estimands, the fundamental problem of causal inference, ide
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_01.tex
-source_sha256: 2b872e3433908160096cd5d4e6f4f41960e54d29f2308d979aef2cb307d4b625
+source_sha256: e4e382b370b2e988921ddd016f02c5381501941ec11c51e77b255e7c51e36c30
 # v4.8.0 provenance — references only files that exist in this repo. DML's audit
 # substrate is a single repo-quality + methodology pass; no DECISIONS.md / sessions
 # / research-kb here, so citation_backstop / prompts_archive / decisions_log are omitted.
@@ -613,9 +613,9 @@ Effective sample size (control): 175/241
 
 **Key observations**:
 
-1. **Overlap satisfied**: all units have $0.045 < e(X) < 0.953$.
+1. **Overlap satisfied**: all units have $0.04 < e(X) < 0.96$.
 2. **Naive estimator biased**: ignoring confounders yields $\hat{\text{ATE}} = 3.565$ vs. true $3.0$, an error of $+0.565$.
-3. **IPW reduces the bias**: propensity score weighting gives $\hat{\text{ATE}} = 2.828$, an error of $-0.172$. This is one sample of 500: the weighting removes the confounding bias, and what remains is sampling error, which the weights make larger.
+3. **IPW removes the bias, at a cost in precision**: propensity score weighting gives $\hat{\text{ATE}} = 2.828$, an error of $-0.172$. That error is sampling error and not bias: over 500 fresh samples of this design the IPW estimate averages 2.996, with a standard deviation of 0.252, where the naive difference averages 3.799.
 4. **Effective sample size**: weighting reduces the effective sample from $259$ to $\sim 210$ among the treated (19% less) and from $241$ to $\sim 175$ among the controls (27% less).
 
 This demonstrates why overlap matters and how propensity scores enable causal inference from observational data.
@@ -649,15 +649,17 @@ where:
 
 The coefficient $\hat{\beta}_1$ from regressing $Y$ on $(T, X)$ is **identical** to the coefficient from the following two-step procedure:
 
-1. **Residualize treatment**: regress $T_i$ on $X_i$ to obtain residuals $\tilde{T}_i = T_i - \E[T_i \mid X_i]$.
-2. **Residualize outcome**: regress $Y_i$ on $X_i$ to obtain residuals $\tilde{Y}_i = Y_i - \E[Y_i \mid X_i]$.
+1. **Residualize treatment**: regress $T_i$ on $X_i$ (with the intercept) by least squares to obtain the residuals $\tilde{T}_i$.
+2. **Residualize outcome**: regress $Y_i$ on $X_i$ in the same way to obtain the residuals $\tilde{Y}_i$.
 3. **Regress residuals**: regress $\tilde{Y}_i$ on $\tilde{T}_i$.
 
 Formally:
 
 $$
-\hat{\beta}_1 = \frac{\Cov(\tilde{Y}_i, \tilde{T}_i)}{\Var(\tilde{T}_i)}.
+\hat{\beta}_1 = \frac{\sum_i \tilde{T}_i \tilde{Y}_i}{\sum_i \tilde{T}_i^2}.
 $$
+
+These are residuals of linear fits. They estimate $T_i - \E[T_i \mid X_i]$ and $Y_i - \E[Y_i \mid X_i]$ only when those conditional means are linear in $X_i$.
 
 </Theorem>
 
@@ -702,13 +704,13 @@ Residualization has important mathematical properties that explain why it works 
 
 <Theorem kind="theorem" n="1.3" name="Variance Reduction" id="thm-variance-reduction">
 
-Let $\tilde{T} = M_X T$ be the residual of the least-squares regression of $T$ on $X$, where $X$ includes an intercept. Its sample variance is at most that of the treatment:
+Let $\tilde{T} = M_X T$ be the residual of the least-squares regression of $T$ on $X$, where $X$ includes an intercept and has full column rank, and write $\Var_n(a) = n^{-1}\sum_i (a_i - \bar{a})^2$ for the sample variance. Then
 
 $$
 \Var_n(\tilde{T}) \leq \Var_n(T),
 $$
 
-with equality if and only if $T$ is uncorrelated, in the sample, with every column of $X$.
+with equality if and only if the sample covariance of $T$ with every column of $X$ is zero.
 
 </Theorem>
 
@@ -738,7 +740,7 @@ $$
 \Var(T_i - \E[T_i \mid X_i]) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i).
 $$
 
-There the condition for equality is another one: $\E[T_i \mid X_i]$ must be constant (mean independence). Zero correlation is not enough: if $X$ is symmetric about zero and $T = X^2$, then $\Cov(T, X) = 0$, and yet $T - \E[T \mid X] = 0$. Independence is more than is needed: $T = |X|\varepsilon$, with $\varepsilon$ independent of $X$ and $\E[\varepsilon] = 0$, has $\E[T \mid X] = 0$ although $T$ depends on $X$.
+There the condition for equality is another one: $\E[T_i \mid X_i]$ must be constant (mean independence). Zero correlation is not enough: if $X$ is standard normal and $T = X^2$, then $\Cov(T, X) = 0$, and yet $T - \E[T \mid X] = 0$. Independence is more than is needed: $T = |X|\varepsilon$, with $\varepsilon$ standard normal and independent of $X$, has $\E[T \mid X] = 0$ although $T$ depends on $X$.
 
 </Theorem>
 
@@ -774,27 +776,26 @@ This measures the fraction of treatment variation explained by confounders. For 
 
 The FWL theorem is a special case of orthogonal decomposition in Hilbert space. Let $\mathcal{H}$ be the space of square-integrable random variables with inner product $\langle Y, Z \rangle = \E[YZ]$.
 
-**Decomposition**: any $T \in \mathcal{H}$ can be uniquely decomposed as
+**Decomposition**: let $\mathcal{S}$ be a closed subspace of $\mathcal{H}$ and $\Pi_{\mathcal{S}}$ the orthogonal projection onto it. Any $T \in \mathcal{H}$ can be uniquely decomposed as
 
 $$
-T = P_X T + (I - P_X) T = \E[T \mid X] + \tilde{T},
+T = \Pi_{\mathcal{S}} T + (T - \Pi_{\mathcal{S}} T),
 $$
 
-where:
-
-- $P_X$: projection operator onto the subspace spanned by $X$.
-- $\E[T \mid X]$: component of $T$ in the $X$-subspace.
-- $\tilde{T}$: component of $T$ orthogonal to $X$.
-
-**Orthogonality**: by definition of projection,
+with the second part orthogonal to every element of $\mathcal{S}$:
 
 $$
-\langle \tilde{T}, h(X) \rangle = \E[\tilde{T} \cdot h(X)] = 0 \quad \text{for all } h.
+\langle T - \Pi_{\mathcal{S}} T, s \rangle = \E[(T - \Pi_{\mathcal{S}} T) \cdot s] = 0 \quad \text{for all } s \in \mathcal{S}.
 $$
 
-This says $\tilde{T}$ is uncorrelated with any function of $X$.
+Two subspaces matter in this book:
 
-**FWL in Hilbert space notation**:
+- **The linear span of $1$ and the components of $X$**. Then $\Pi_{\mathcal{S}} T$ is the best linear predictor of $T$, the population counterpart of $P_X T$ in Theorem 1.3. The residual is uncorrelated with $X$, and not in general with other functions of $X$. This is the FWL case.
+- **All square-integrable functions of $X$**. Then $\Pi_{\mathcal{S}} T = \E[T \mid X]$, and the residual $T - \E[T \mid X]$ is uncorrelated with every function $h(X)$. This is the case of the remark after Theorem 1.3, and of Double ML.
+
+The two coincide when $\E[T \mid X]$ is linear in $X$.
+
+**FWL in Hilbert space notation**: with $\mathcal{S}$ the linear span, $\tilde{T} = T - \Pi_{\mathcal{S}} T$ and $\tilde{Y} = Y - \Pi_{\mathcal{S}} Y$:
 
 $$
 \begin{aligned}
@@ -1206,7 +1207,7 @@ Prove that $\Var(\tilde{T}_i) \leq \Var(T_i)$ where $\tilde{T}_i = T_i - \E[T_i 
 
 <NoteBox title="Solution 1.5">
 
-This is the population counterpart of Theorem 1.3; see the remark that follows it.
+This is the statement of the remark that follows Theorem 1.3, for the residual from the conditional mean. The theorem itself concerns the least-squares residual.
 
 By the law of total variance:
 
@@ -1234,7 +1235,7 @@ $$
 \Var(\tilde{T}_i) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i),
 $$
 
-since variances are non-negative. Equality holds iff $\Var(\E[T_i \mid X_i]) = 0$, that is, iff $\E[T_i \mid X_i]$ is constant (mean independence). Independence of $T_i$ and $X_i$ implies this but is not needed: $T = |X|\varepsilon$, with $\varepsilon$ independent of $X$ and $\E[\varepsilon] = 0$, is mean-independent of $X$ and depends on it.
+since variances are non-negative. Equality holds iff $\Var(\E[T_i \mid X_i]) = 0$, that is, iff $\E[T_i \mid X_i]$ is constant (mean independence). Independence of $T_i$ and $X_i$ implies this but is not needed: $T = |X|\varepsilon$, with $X$ and $\varepsilon$ independent standard normal variables, is mean-independent of $X$ and depends on it.
 
 **Interpretation**: residualization removes the variation in $T$ explained by $X$, leaving only unexplained variation. This unexplained variation is the "identifying variation" for the treatment effect.
 

@@ -135,21 +135,26 @@ are the compatibility contract).
 ### Fixed
 
 - Five manuscript errata, in both editions where a chapter has a web edition (#65). Each
-  corrected number is the output of the listing beside it
-  (`docs/audits/2026-11-28_errata_65/`).
+  corrected number is the output of the listing beside it, or of a script in
+  `docs/audits/2026-11-28_errata_65/`.
   - Appendix A's reference `DoubleML` used a score that is not Neyman-orthogonal in the
     propensity: a pooled regression of the outcome inside an inverse-propensity weight. With
-    the true nuisances and a propensity that is off by 0.04, it returns 1.37 for a true effect
-    of 1 where the AIPW score returns 1.00. Both listings (Python and Julia) now compute the
-    cross-fitted AIPW score, with one outcome regression in each treatment arm. The Python
-    listing was run; the Julia one is a translation and was not.
+    the true pooled regression its expectation is the effect times
+    `e0 (1 - e0) / (e (1 - e))`: 1.09 for a constant effect of 1 and a propensity of 0.7 that
+    is read as 0.74, where the AIPW score stays at 1. Both listings now compute the
+    cross-fitted AIPW score, with one outcome regression in each treatment arm, and both run
+    as printed. The Julia listing did not run before (its `fit!` hid MLJ's, and it called a
+    function MLJ does not have); it is rewritten to MLJ's interface and was run under Julia
+    1.11 with MLJ 0.22.
   - Chapter 1's variance-reduction theorem said that the residualized treatment keeps its
     variance if and only if the treatment and the controls are uncorrelated, and proved it
-    for the residual from the conditional mean, for which that is false (with `X` symmetric
-    and `T = X²` the two are uncorrelated and the residual is zero). It is restated and
-    proved for the least-squares residual with an intercept, where it holds. A remark gives
-    the condition for the conditional-mean residual (mean independence), and Exercise 1.5,
-    which said "if and only if independent", says the same.
+    for the residual from the conditional mean, for which that is false (with `X` standard
+    normal and `T = X²` the two are uncorrelated and the residual is zero). It is restated
+    and proved for the least-squares residual with an intercept, where it holds. A remark
+    gives the condition for the conditional-mean residual (mean independence), and Exercise
+    1.5, which said "if and only if independent", says the same. Two passages are brought
+    into line with it: the FWL theorem names least-squares residuals, and the Hilbert-space
+    subsection separates the projection on the linear span from the conditional expectation.
   - Chapter 1's propensity listing printed results that its code does not give. The naive
     difference in means is 3.565 (the text said 0.234) and the IPW estimate is 2.828 (the
     text said 2.987), for a true effect of 3; the overlap, correlation, weight and
@@ -161,15 +166,19 @@ are the compatibility contract).
     Its table is its output: with the default forest the standard deviation falls from 0.180
     at two folds to 0.156 at ten, and the 95% interval covers in 77% to 82% of 100 datasets
     at every fold count (the table said 93.2% to 95.2%, with standard deviations near 0.10).
-    With `model="ridge"` the same datasets give 95% at five folds. The interpretation and
-    the recommendation are rewritten to what the output supports.
+    The cause is a bias of the forest whose sign and size depend on each dataset's
+    coefficients: with the coefficients of one seed held fixed it averages 0.22 below the
+    true effect, with those of another 0.29 above. With `model="ridge"` the same datasets
+    give 93% to 95%. The interpretation and the recommendation are rewritten to what the
+    output supports.
   - Chapter 10: the listing that called `load_insurance_data()` was already replaced on
-    `main`. Two printed definitions still differed from the package and are now excerpts of
-    it: `RetrainScheduler.evaluate_monitoring_results` (printed as `evaluate_retrain_need`,
-    with a `min_samples` field and a helper that do not exist) and the values of
-    `TriggerType`. The text now says which triggers are on by default, and that the
-    monitoring rules it prints as functions with thresholds are methods of `CausalMonitor`
-    that read their thresholds from `CausalMonitorConfig`.
+    `main`. Two printed definitions still differed from the package and are now abridged
+    from it: `RetrainScheduler.evaluate_monitoring_results` (printed as
+    `evaluate_retrain_need`, with a `min_samples` field and a helper that do not exist) and
+    the values of `TriggerType`. The text now says how a monitoring result maps to a trigger
+    by default and what stands around that mapping (cooldown, minimum sample, scheduled
+    retrain), and how the monitoring rules it prints in a short form relate to the methods
+    of `CausalMonitor`.
 - `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
   errors, the effect-stability level follows the change in standard errors,
   `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical
