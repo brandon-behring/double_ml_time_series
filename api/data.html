@@ -848,11 +848,33 @@ or the same month, quarter or year one year earlier.</p></li>
 <li><p><strong>fill_method</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Method for filling missing values</p></li>
 </ul>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#dml_ts.data.fred_loader.MacroControlsResult" title="dml_ts.data.fred_loader.MacroControlsResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">MacroControlsResult</span></code></a></span></p>
+</dl>
+<p>A series whose own frequency is lower than the one asked for (quarterly GDP in a
+monthly frame) is transformed at its own frequency first, and each transformed
+value is then carried over the periods it describes: a quarter’s growth appears in
+each of its three months. Converting first and transforming afterwards compared
+each month with an empty month before it, and under pandas 3 every growth value was
+missing. A series of the same or a higher frequency is converted first, as before,
+and so is a series whose frequency cannot be told (a warning names it).</p>
+<p>Two more years are fetched before <code class="docutils literal notranslate"><span class="pre">start_date</span></code>, so that the first rows asked for
+have a value to carry and a value to be compared with. The result holds the dates
+from <code class="docutils literal notranslate"><span class="pre">start_date</span></code> on.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#dml_ts.data.fred_loader.MacroControlsResult" title="dml_ts.data.fred_loader.MacroControlsResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">MacroControlsResult</span></code></a></span></p>
 </dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>MacroControlsResult with aligned DataFrame and metadata</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>MacroControlsResult with aligned DataFrame and metadata. <code class="docutils literal notranslate"><span class="pre">missing_pct</span></code> is,
+for each series, the share of the frame’s rows in the date range that have no
+value before <code class="docutils literal notranslate"><span class="pre">fill_method</span></code> is applied. The frame has a row for each date on
+which some series has a value or a carried value: a quarterly value carried
+over its three months is not missing, and a range that runs past the last
+observation of every series adds no row.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no series could be fetched, or if no row of the date range has a
+    value for every series; the message names the series that have no value in
+    the range.</p>
 </dd>
 </dl>
 <div class="admonition-example admonition">

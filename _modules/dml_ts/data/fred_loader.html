@@ -350,7 +350,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -376,6 +376,45 @@
     <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;Q&quot;</span><span class="p">,</span> <span class="s2">&quot;QS&quot;</span><span class="p">,</span> <span class="s2">&quot;QE&quot;</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span>
     <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;Y&quot;</span><span class="p">,</span> <span class="s2">&quot;YS&quot;</span><span class="p">,</span> <span class="s2">&quot;YE&quot;</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span>
 <span class="p">}</span>
+
+<span class="c1"># From the highest frequency to the lowest. A series is upsampled when its own frequency</span>
+<span class="c1"># ranks after the one that was asked for.</span>
+<span class="n">_FREQUENCY_RANK</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;D&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;M&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">}</span>
+<span class="c1"># Transforms that compare a value with an earlier one and so need rows before the first.</span>
+<span class="c1"># Fetched before start_date, so that the first rows asked for have a value to carry and a</span>
+<span class="c1"># value to be compared with.</span>
+<span class="n">_LEAD_IN_YEARS</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="c1"># The pandas and FRED aliases of each letter, without an anchor (&quot;QS-OCT&quot; is read as &quot;QS&quot;).</span>
+<span class="n">_ALIAS_LETTER</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">),</span> <span class="s2">&quot;D&quot;</span><span class="p">),</span>
+    <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="s2">&quot;W&quot;</span><span class="p">,</span>
+    <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;M&quot;</span><span class="p">,</span> <span class="s2">&quot;MS&quot;</span><span class="p">,</span> <span class="s2">&quot;ME&quot;</span><span class="p">,</span> <span class="s2">&quot;BM&quot;</span><span class="p">,</span> <span class="s2">&quot;BMS&quot;</span><span class="p">,</span> <span class="s2">&quot;BME&quot;</span><span class="p">),</span> <span class="s2">&quot;M&quot;</span><span class="p">),</span>
+    <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;Q&quot;</span><span class="p">,</span> <span class="s2">&quot;QS&quot;</span><span class="p">,</span> <span class="s2">&quot;QE&quot;</span><span class="p">,</span> <span class="s2">&quot;BQ&quot;</span><span class="p">,</span> <span class="s2">&quot;BQS&quot;</span><span class="p">,</span> <span class="s2">&quot;BQE&quot;</span><span class="p">),</span> <span class="s2">&quot;Q&quot;</span><span class="p">),</span>
+    <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;AS&quot;</span><span class="p">,</span> <span class="s2">&quot;Y&quot;</span><span class="p">,</span> <span class="s2">&quot;YS&quot;</span><span class="p">,</span> <span class="s2">&quot;YE&quot;</span><span class="p">,</span> <span class="s2">&quot;BA&quot;</span><span class="p">,</span> <span class="s2">&quot;BAS&quot;</span><span class="p">,</span> <span class="s2">&quot;BY&quot;</span><span class="p">,</span> <span class="s2">&quot;BYS&quot;</span><span class="p">,</span> <span class="s2">&quot;BYE&quot;</span><span class="p">),</span> <span class="s2">&quot;A&quot;</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="c1"># One period of each frequency below daily, and the days between two of its dates.</span>
+<span class="n">_NATIVE_STEP</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">weeks</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+    <span class="s2">&quot;M&quot;</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">months</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+    <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">months</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span>
+    <span class="s2">&quot;A&quot;</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">years</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="n">_DAYS_BETWEEN</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;D&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span>
+    <span class="s2">&quot;M&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">28</span><span class="p">,</span> <span class="mi">31</span><span class="p">),</span>
+    <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">89</span><span class="p">,</span> <span class="mi">92</span><span class="p">),</span>
+    <span class="s2">&quot;A&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">365</span><span class="p">,</span> <span class="mi">366</span><span class="p">),</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_base_frequency</span><span class="p">(</span><span class="n">alias</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The letter D, W, M, Q or A that a pandas or FRED frequency alias stands for.</span>
+
+<span class="sd">    None for an alias that is not one of these: a multiple (&quot;2W&quot;), a part of a day (&quot;min&quot;),</span>
+<span class="sd">    FRED&#39;s biweekly &quot;BW&quot; and semiannual &quot;SA&quot;.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">_ALIAS_LETTER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">alias</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;-&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
 
 
 <div class="viewcode-block" id="FREDSeries">
@@ -777,6 +816,66 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown aggregation method: </span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_native_frequency</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fred_series</span><span class="p">:</span> <span class="n">FREDSeries</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The frequency of a series as D, W, M, Q or A, or None if it cannot be told.</span>
+
+<span class="sd">        FRED&#39;s own label is used when there is one (a series read from the cache has none).</span>
+<span class="sd">        Otherwise the dates decide, missing values included, so that a series says the same</span>
+<span class="sd">        with and without its label: pandas&#39; inference first, and where a date is absent, the</span>
+<span class="sd">        usual number of days between two dates.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">fred_series</span><span class="o">.</span><span class="n">frequency</span> <span class="ow">in</span> <span class="n">_FREQUENCY_RANK</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">fred_series</span><span class="o">.</span><span class="n">frequency</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">fred_series</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">index</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">inferred</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">infer_freq</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">3</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">inferred</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_base_frequency</span><span class="p">(</span><span class="n">inferred</span><span class="p">)</span>
+        <span class="n">usual</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;D&quot;</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">letter</span><span class="p">,</span> <span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span> <span class="ow">in</span> <span class="n">_DAYS_BETWEEN</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">low</span> <span class="o">&lt;=</span> <span class="n">usual</span> <span class="o">&lt;=</span> <span class="n">high</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">letter</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_native_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span> <span class="n">native</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The series on every period from its first date to its last.</span>
+
+<span class="sd">        A period without a row becomes a missing value, so that a transform which compares</span>
+<span class="sd">        with the previous period does not compare with the one before it. A series whose</span>
+<span class="sd">        dates do not lie one period apart is returned as it is.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">series</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">series</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">date_range</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">freq</span><span class="o">=</span><span class="n">_NATIVE_STEP</span><span class="p">[</span><span class="n">native</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">has_duplicates</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">series</span>
+        <span class="k">return</span> <span class="n">series</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_upsample</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span> <span class="n">native</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">target_freq</span><span class="p">:</span> <span class="n">FrequencyType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Carry each value of a lower-frequency series over the periods it describes.</span>
+
+<span class="sd">        FRED dates a monthly, quarterly or annual observation at the start of its period.</span>
+<span class="sd">        A quarterly value dated 2021-10-01 is given to October, November and December: the</span>
+<span class="sd">        last period is carried to its end, like the others. A missing value is carried as</span>
+<span class="sd">        missing. The value is placed in the period it describes, not in the period in which</span>
+<span class="sd">        it was published: a quarter&#39;s figure stands in its first month although it was</span>
+<span class="sd">        published after the quarter&#39;s end.</span>
+
+<span class="sd">        A weekly value is carried over the seven days from its date. Many weekly FRED</span>
+<span class="sd">        series are dated at the end of the week they describe (&quot;Weekly, Ending Friday&quot;),</span>
+<span class="sd">        and such a value then stands up to six days after its week (#104).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">series</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">series</span>
+        <span class="n">freq_map</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;D&quot;</span><span class="p">:</span> <span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;W&quot;</span><span class="p">:</span> <span class="s2">&quot;W&quot;</span><span class="p">,</span> <span class="s2">&quot;M&quot;</span><span class="p">:</span> <span class="s2">&quot;ME&quot;</span><span class="p">,</span> <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="s2">&quot;QE&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">:</span> <span class="s2">&quot;YE&quot;</span><span class="p">}</span>
+        <span class="c1"># One more stamp, where the next period would start, so that the last period is</span>
+        <span class="c1"># filled to its end; the stamp itself is dropped again.</span>
+        <span class="n">after</span> <span class="o">=</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">_NATIVE_STEP</span><span class="p">[</span><span class="n">native</span><span class="p">]</span>
+        <span class="n">extended</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">series</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">([</span><span class="n">series</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]],</span> <span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="n">after</span><span class="p">])])</span>
+        <span class="n">carried</span> <span class="o">=</span> <span class="n">extended</span><span class="o">.</span><span class="n">resample</span><span class="p">(</span><span class="n">freq_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target_freq</span><span class="p">,</span> <span class="n">target_freq</span><span class="p">))</span><span class="o">.</span><span class="n">ffill</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">carried</span><span class="p">[</span><span class="n">carried</span><span class="o">.</span><span class="n">index</span> <span class="o">&lt;</span> <span class="n">after</span><span class="p">]</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_apply_transform</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">series</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span>
@@ -796,7 +895,9 @@
         <span class="k">if</span> <span class="n">transform</span> <span class="o">==</span> <span class="s2">&quot;level&quot;</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">series</span>
         <span class="k">elif</span> <span class="n">transform</span> <span class="o">==</span> <span class="s2">&quot;pct_change&quot;</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">series</span><span class="o">.</span><span class="n">pct_change</span><span class="p">()</span> <span class="o">*</span> <span class="mi">100</span>
+            <span class="c1"># Without padding, as pandas 3 does it: pandas 2 filled a missing value with the</span>
+            <span class="c1"># one before it by default, and then compared with that.</span>
+            <span class="k">return</span> <span class="n">series</span><span class="o">.</span><span class="n">pct_change</span><span class="p">(</span><span class="n">fill_method</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span>
         <span class="k">elif</span> <span class="n">transform</span> <span class="o">==</span> <span class="s2">&quot;pct_change_yoy&quot;</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">frequency</span> <span class="o">==</span> <span class="s2">&quot;D&quot;</span><span class="p">:</span>
                 <span class="c1"># Match calendar anniversaries, including Feb 29 to Feb 28.</span>
@@ -845,8 +946,30 @@
 <span class="sd">                or the same month, quarter or year one year earlier.</span>
 <span class="sd">            fill_method: Method for filling missing values</span>
 
+<span class="sd">        A series whose own frequency is lower than the one asked for (quarterly GDP in a</span>
+<span class="sd">        monthly frame) is transformed at its own frequency first, and each transformed</span>
+<span class="sd">        value is then carried over the periods it describes: a quarter&#39;s growth appears in</span>
+<span class="sd">        each of its three months. Converting first and transforming afterwards compared</span>
+<span class="sd">        each month with an empty month before it, and under pandas 3 every growth value was</span>
+<span class="sd">        missing. A series of the same or a higher frequency is converted first, as before,</span>
+<span class="sd">        and so is a series whose frequency cannot be told (a warning names it).</span>
+
+<span class="sd">        Two more years are fetched before ``start_date``, so that the first rows asked for</span>
+<span class="sd">        have a value to carry and a value to be compared with. The result holds the dates</span>
+<span class="sd">        from ``start_date`` on.</span>
+
 <span class="sd">        Returns:</span>
-<span class="sd">            MacroControlsResult with aligned DataFrame and metadata</span>
+<span class="sd">            MacroControlsResult with aligned DataFrame and metadata. ``missing_pct`` is,</span>
+<span class="sd">            for each series, the share of the frame&#39;s rows in the date range that have no</span>
+<span class="sd">            value before ``fill_method`` is applied. The frame has a row for each date on</span>
+<span class="sd">            which some series has a value or a carried value: a quarterly value carried</span>
+<span class="sd">            over its three months is not missing, and a range that runs past the last</span>
+<span class="sd">            observation of every series adds no row.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If no series could be fetched, or if no row of the date range has a</span>
+<span class="sd">                value for every series; the message names the series that have no value in</span>
+<span class="sd">                the range.</span>
 
 <span class="sd">        Example:</span>
 <span class="sd">            &gt;&gt;&gt; # Requires live FRED API key + network; skipped in the doctest gate</span>
@@ -867,8 +990,24 @@
         <span class="c1"># Remove duplicates while preserving order</span>
         <span class="n">series_ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">series_ids</span><span class="p">))</span>
 
+        <span class="c1"># Determine transforms (the default of a series if none is given)</span>
+        <span class="k">if</span> <span class="n">transforms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">transforms</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="n">transforms</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">transform_of</span><span class="p">(</span><span class="n">series_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+            <span class="n">default</span> <span class="o">=</span> <span class="n">STANDARD_MACRO_SERIES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">series_id</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;default_transform&quot;</span><span class="p">,</span> <span class="s2">&quot;level&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">series_id</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+
+        <span class="c1"># Rows before start_date: a lower-frequency value that began earlier is carried</span>
+        <span class="c1"># into the range, and a transform that compares with an earlier value has one.</span>
+        <span class="n">fetch_start</span> <span class="o">=</span> <span class="n">start_date</span>
+        <span class="k">if</span> <span class="n">start_date</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lead_in</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start_date</span><span class="p">)</span> <span class="o">-</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">years</span><span class="o">=</span><span class="n">_LEAD_IN_YEARS</span><span class="p">)</span>
+            <span class="n">fetch_start</span> <span class="o">=</span> <span class="n">lead_in</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">&quot;</span><span class="p">)</span>
+
         <span class="c1"># Fetch all series</span>
-        <span class="n">series_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_multiple_series</span><span class="p">(</span><span class="n">series_ids</span><span class="p">,</span> <span class="n">start_date</span><span class="p">,</span> <span class="n">end_date</span><span class="p">)</span>
+        <span class="n">series_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_multiple_series</span><span class="p">(</span><span class="n">series_ids</span><span class="p">,</span> <span class="n">fetch_start</span><span class="p">,</span> <span class="n">end_date</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">series_data</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;No FRED series could be fetched&quot;</span><span class="p">)</span>
@@ -876,27 +1015,38 @@
         <span class="c1"># Build aligned DataFrame</span>
         <span class="n">all_series</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">metadata</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">missing_pct</span> <span class="o">=</span> <span class="p">{}</span>
-
-        <span class="c1"># Determine transforms</span>
-        <span class="k">if</span> <span class="n">transforms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">transforms</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="n">_base_frequency</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">series_id</span><span class="p">,</span> <span class="n">fred_series</span> <span class="ow">in</span> <span class="n">series_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="c1"># Get transform (use default if not specified)</span>
-            <span class="n">default_transform</span> <span class="o">=</span> <span class="n">STANDARD_MACRO_SERIES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">series_id</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                <span class="s2">&quot;default_transform&quot;</span><span class="p">,</span> <span class="s2">&quot;level&quot;</span>
-            <span class="p">)</span>
-            <span class="n">transform</span> <span class="o">=</span> <span class="n">transforms</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">series_id</span><span class="p">,</span> <span class="n">default_transform</span><span class="p">)</span>
-
-            <span class="c1"># Convert frequency</span>
-            <span class="n">aligned</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_convert_frequency</span><span class="p">(</span><span class="n">fred_series</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">frequency</span><span class="p">)</span>
-
-            <span class="c1"># Apply transform</span>
-            <span class="n">transformed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_transform</span><span class="p">(</span><span class="n">aligned</span><span class="p">,</span> <span class="n">transform</span><span class="p">,</span> <span class="n">frequency</span><span class="p">)</span>
-
-            <span class="c1"># Track missing data</span>
-            <span class="n">missing_pct</span><span class="p">[</span><span class="n">series_id</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">transformed</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
+            <span class="n">transform</span> <span class="o">=</span> <span class="n">transform_of</span><span class="p">(</span><span class="n">series_id</span><span class="p">)</span>
+            <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native_frequency</span><span class="p">(</span><span class="n">fred_series</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">fred_series</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+                <span class="c1"># Nothing in the fetched range: an empty column, which is reported below.</span>
+                <span class="n">transformed</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">([]))</span>
+            <span class="k">elif</span> <span class="p">(</span>
+                <span class="n">native</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">_FREQUENCY_RANK</span><span class="p">[</span><span class="n">native</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">_FREQUENCY_RANK</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+            <span class="p">):</span>
+                <span class="c1"># A lower-frequency series: transform it at its own frequency, then carry</span>
+                <span class="c1"># each value over the periods it describes.</span>
+                <span class="n">at_native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_transform</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_on_native_grid</span><span class="p">(</span><span class="n">fred_series</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">native</span><span class="p">),</span>
+                    <span class="n">transform</span><span class="p">,</span>
+                    <span class="n">cast</span><span class="p">(</span><span class="n">FrequencyType</span><span class="p">,</span> <span class="n">native</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="n">transformed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upsample</span><span class="p">(</span><span class="n">at_native</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">frequency</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">native</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;The frequency of </span><span class="si">{</span><span class="n">series_id</span><span class="si">}</span><span class="s2"> cannot be told from its label &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">fred_series</span><span class="o">.</span><span class="n">frequency</span><span class="si">!r}</span><span class="s2">) or from its dates. It is converted to &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">frequency</span><span class="si">!r}</span><span class="s2"> first and transformed afterwards, which is wrong &quot;</span>
+                        <span class="s2">&quot;for a series of a lower frequency.&quot;</span><span class="p">,</span>
+                        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="n">aligned</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_convert_frequency</span><span class="p">(</span><span class="n">fred_series</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">frequency</span><span class="p">)</span>
+                <span class="n">transformed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_transform</span><span class="p">(</span><span class="n">aligned</span><span class="p">,</span> <span class="n">transform</span><span class="p">,</span> <span class="n">frequency</span><span class="p">)</span>
 
             <span class="n">all_series</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">transformed</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">series_id</span><span class="p">))</span>
 
@@ -908,11 +1058,18 @@
             <span class="p">}</span>
 
         <span class="c1"># Combine into DataFrame</span>
-        <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">all_series</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># Sorted by date whatever the order of the series (pandas 4 will not sort by default).</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">all_series</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="c1"># Filter to date range</span>
         <span class="k">if</span> <span class="n">start_date</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">end_date</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">start_date</span><span class="p">:</span><span class="n">end_date</span><span class="p">]</span>
+
+        <span class="c1"># Track missing data, in the rows of the range and before any filling. Without a</span>
+        <span class="c1"># row, every series is missing throughout.</span>
+        <span class="n">missing_pct</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> <span class="k">else</span> <span class="mf">100.0</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span>
+        <span class="p">}</span>
 
         <span class="c1"># Fill missing values</span>
         <span class="k">if</span> <span class="n">fill_method</span> <span class="o">==</span> <span class="s2">&quot;ffill&quot;</span><span class="p">:</span>
@@ -924,6 +1081,17 @@
 
         <span class="c1"># Drop remaining NaN rows</span>
         <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">df</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="n">absent</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">share</span> <span class="ow">in</span> <span class="n">missing_pct</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">share</span> <span class="o">==</span> <span class="mf">100.0</span><span class="p">]</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">absent</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;has&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">absent</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;have&#39;</span><span class="si">}</span><span class="s2"> no value in the range&quot;</span>
+                <span class="k">if</span> <span class="n">absent</span>
+                <span class="k">else</span> <span class="s2">&quot;no row has a value for every series&quot;</span>
+            <span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;No macro controls are left for </span><span class="si">{</span><span class="n">start_date</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">end_date</span><span class="si">}</span><span class="s2"> at frequency &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">frequency</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">.&quot;</span>
+            <span class="p">)</span>
 
         <span class="k">return</span> <span class="n">MacroControlsResult</span><span class="p">(</span>
             <span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
