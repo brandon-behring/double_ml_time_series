@@ -1,14 +1,19 @@
-versions: Python 3.13.17, juliacall 0.9.30, numpy 2.5.5, pandas 3.1.1, Julia 1.11.7, PythonCall 0.9.30, MLJ 0.22.0, DataFrames 1.8.1
-1. a pandas DataFrame passed as it is reaches Julia as PyIterable{Any}, a table: false
-   fit_dml(dml, df, T, Y): JuliaError: ArgumentError: `nrows` method only supports AbstractVector or AbstractMatrix or containers implementing the Tables interface.
-   [ok] the listing's comment holds: a pandas DataFrame does not reach Julia as a table
-2. the printed lines, with df (pandas), T, Y (NumPy) and dml defined
+1. the printed lines, with df (pandas: columns 'x', 'copycols', 0), T, Y (NumPy), dml
+   [ok] before the printed lines, DataFrame is not defined in Julia's Main
    [ok] the printed lines run
-   the listing's X reaches Julia as DataFrame, a table: true; T as PyArray{Int64, 1, true, true, Int64}, Y as PyArray{Float64, 1, true, true, Float64}
-   [ok] the listing's X is a table
-   ate = 0.9346185465701403, se = 0.04564490882908716 (types float, float; true ATE 1)
+versions: Python 3.13.17, juliacall 0.9.30, numpy 2.5.5, pandas 3.1.1, Julia 1.11.7, PythonCall 0.9.30, MLJ 0.22.0, DataFrames 1.8.1, Julia threads 1
+   X reaches Julia as DataFrame, a table: true; columns ['x', 'copycols', '0'] of ['Float64', 'Float64', 'Int64']
+   T as PyArray{Int64, 1, true, true, Int64}, Y as PyArray{Float64, 1, true, true, Float64}
+   [ok] X has df's column names, in order
+   [ok] each column of X holds df's values
+   [ok] the columns keep their element types
+   res.ate = 0.9889581299601005, res.se = 0.05000823905577444 (types float, float; true ATE 1)
    [ok] res.ate and res.se arrive as Python floats
-3. the same fit inside Julia on Julia copies: ate = 0.9346185465701403, se = 0.04564490882908716
+   [ok] the listing's ate and se are res.ate and res.se
+2. the same fit inside Julia, on a DataFrame built in Julia from copies of the three columns: ate = 0.9889581299601005, se = 0.05000823905577444
    [ok] the Python call and the Julia call give the same ate and se (to 1e-12)
    [ok] the estimate is within 3 standard errors of the true ATE
+3. a pandas DataFrame passed as it is reaches Julia as PyIterable{Any}, a table: false
+   fit_dml(dml, df, T, Y): JuliaError: ArgumentError: `nrows` method only supports AbstractVector or AbstractMatrix or containers implementing the Tables interface.
+   [ok] the listing's comment holds: a pandas DataFrame does not reach Julia as a table, and the fit fails with the error of a non-table
 all checks passed

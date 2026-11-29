@@ -1,0 +1,12 @@
+unchanged listing: exit 0
+no `using DataFrames`: exit 1; failed: [FAIL] the printed lines run (JuliaError: UndefVarError: `DataFrame` not defined in `Main`)
+   caught (expected a failure of: the printed lines run)
+no `str` around the names: exit 1; failed: [FAIL] the printed lines run (JuliaError: MethodError: no method matching String(::Int64))
+   caught (expected a failure of: the printed lines run)
+the first column only: exit 1; failed: [FAIL] X has df's column names, in order; [FAIL] each column of X holds df's values; [FAIL] the columns keep their element types; [FAIL] the Python call and the Julia call give the same ate and se (to 1e-12)
+   caught (expected a failure of: X has df's column names, in order)
+no `res`, fixed numbers: exit 1; failed: [FAIL] the checks of X and res ran (AttributeError: 'NoneType' object has no attribute 'ate')
+   caught (expected a failure of: the checks of X and res ran)
+keyword arguments in place of names and columns: exit 1; failed: [FAIL] the printed lines run (TypeError: keywords must be strings)
+   caught (expected a failure of: the printed lines run)
+every change is caught

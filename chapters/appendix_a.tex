@@ -432,14 +432,18 @@ Use Julia's performance from Python workflows:
 # Python
 from juliacall import Main as jl
 
-# Load Julia functions: the Julia DML estimator, in dml_julia.jl
+# Load the Julia DML estimator: the fit_dml listing of "DML
+# Estimator Translation" above, saved as dml_julia.jl
 jl.include("dml_julia.jl")
 jl.seval("using DataFrames")
 
-# A pandas DataFrame does not reach Julia as a table: pass its
-# columns to a Julia DataFrame. df holds the controls, T and Y are
-# NumPy arrays, and dml is a DoubleML
-X = jl.DataFrame(**{name: df[name].to_numpy() for name in df.columns})
+# A pandas DataFrame does not reach Julia as a table: build a Julia
+# DataFrame from its column names and columns. df holds the controls,
+# T and Y are NumPy arrays, and dml is a DoubleML
+to_table = jl.seval("""(names, cols) ->
+    DataFrame([String(n) => collect(c) for (n, c) in zip(names, cols)])""")
+X = to_table([str(name) for name in df.columns],
+             [column.to_numpy() for _, column in df.items()])
 
 # Call Julia DML (fast!)
 res = jl.fit_dml(dml, X, T, Y)
