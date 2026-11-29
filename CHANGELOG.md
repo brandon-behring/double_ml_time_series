@@ -70,8 +70,13 @@ are the compatibility contract).
     treatment on the controls of both periods; it uses consecutive periods only. Which of
     them recovers the effect with intervals that cover, and with which learners, is the
     question of a simulation study under a frozen protocol
-    (`docs/plans/active/2026-11-27_paneldml_protocol.md`). The study is not in this change,
-    and none of the three is recommended over the others yet.
+    (`docs/plans/active/2026-11-27_paneldml_protocol.md`). The study ran twice with identical
+    draws (`docs/audits/2026-11-28_paneldml_study/README.md`). By its own validity rule it is
+    not valid, by one replication, so it draws no verdict; its draws show that every
+    candidate fails the protocol's interactive cell, whose confounder is a unit-specific
+    slope that no model with an additive unit effect removes, and that `"basis_within"` with
+    ridge or lasso covers and meets the bias rule in the eight other gating cell-sizes. None
+    of the three is recommended over the others here: that decision is the owner's.
   - `model_y` and `model_t` are required too, and take a scikit-learn estimator as well as
     one of the package's names.
   - Folds hold out whole units, shuffled with `random_state`. Before, unit-major rows went
