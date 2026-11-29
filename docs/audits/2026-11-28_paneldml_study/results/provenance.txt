@@ -1,0 +1,38 @@
+Provenance of the two full runs of the PanelDML study, written on 2026-11-29T01:01:14Z, after run 1 and during run 2.
+It is a record made after the fact: the harness itself stores no paths or commits (challenge finding F10).
+
+Command of each run (run1, then run2; identical but for --out and the log):
+  cd $ST/runN && systemd-run --user --scope -q -p MemoryMax=40G -p MemorySwapMax=0 \
+    <worktree feat-paneldml-redesign>/venv/bin/python -B $ST/export-branch-fdae411/docs/audits/2026-11-28_paneldml_study/run.py full \
+    --out $ST/runN --main-export $ST/export-main-55073a7 --snapshot-export $ST/export-snapshot --jobs 14 > $ST/runN/run.log 2>&1
+  ST = <study folder>
+
+Exports (each made with git archive; none is a repository). Checked on 2026-11-29: a fresh git archive of each revision gives the same tree hash as the export the runs used.
+  export-branch-fdae411   = feat/paneldml-redesign at fdae411 (arms A, B, C, T; the harness)
+  export-main-55073a7     = main at 55073a7, dml_ts only (arm Z)
+  export-snapshot         = refs/snapshots/backlog-2026-11-24, dml_ts only (arm S)
+
+SHA-256 over the sorted sha256sum lines of every dml_ts/**/*.py of each export:
+  export-branch-fdae411  ad0529b3d74f9d64c1ae1dc11e597452eba82ee67e13bea8fb642fafb8ac452e
+  export-main-55073a7  f42af2fbe7623c0d00182401c4c7b3edc69092b56e8cd7fe7858fc2c41608056
+  export-snapshot  078edbd8416afa7504b28538105e786eabac671c51d9468f40ff470613749850
+
+SHA-256 of files:
+fce373b79927fa6f6b5ab1ba2792a4cc6c74c4ea9a072672107a1ccf92f3acd1  export-branch-fdae411/docs/audits/2026-11-28_paneldml_study/run.py
+bd5bf7407ef92cac706569eff9fd1cdaf54411d36c3c9b7fb32b6f939ad00bd2  export-branch-fdae411/docs/plans/active/2026-11-27_paneldml_protocol.md
+acf36630c9c4d01eab70e623a43a7cafd71098de418fbb95a54b87a5f6e6eff7  run1/draws.csv.gz
+
+Run 1: started 2026-11-28T23:15:39Z, finished 2026-11-29T00:23:58Z; free memory before:
+Mem:             123          27          53           2          45          95
+Run 2: started 2026-11-29T00:24:12Z; free memory before:
+Mem:             123          28          51           3          48          95
+
+Environment:
+  python 3.13.17 | numpy 2.4.6 | scipy 1.17.1 | scikit-learn 1.6.1 | pandas 3.0.3
+   Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+  CPU: AMD Ryzen Threadripper 3990X 64-Core Processor, 128 logical cores
+
+Added 2026-11-29 after run 2:
+Run 2: finished 2026-11-29T01:32:27Z.
+acf36630c9c4d01eab70e623a43a7cafd71098de418fbb95a54b87a5f6e6eff7  run2/draws.csv.gz
+cmp of run1/draws.csv.gz and run2/draws.csv.gz: identical

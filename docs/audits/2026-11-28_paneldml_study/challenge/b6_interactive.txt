@@ -1,0 +1,57 @@
+(1a) limits by formula, bias = v / (1 + v) with v = Var(alpha_i | what the learner sees):
+     CRE  (learner sees X_it and the unit mean): v = 0.2244, limit of theta_hat - 2 = +0.1833
+     FD   (learner sees X_it and X_i,t-1):       v = 0.3425, limit of theta_hat - 2 = +0.2551
+(1b) N = 400000 units, exact E[.|controls] as nuisances:
+     CRE transform:  theta_hat - 2 = +0.1841
+     FD transform:   theta_hat - 2 = +0.2561
+     within transform, cubic dictionary by OLS: theta_hat - 2 = +0.2562
+     harness oracle (m0 = alpha_i X_it):         theta_hat - 2 = +0.0000
+     unit-specific slopes on X (outside A, B, C): theta_hat - 2 = +0.0003
+
+(2) PanelDML of the candidate package on interactive panels of growing size (4 panels each): mean of theta_hat - 2 [min, max], mean se
+     A:ridge N=   160: +0.2532 [+0.1954, +0.3124]  se 0.0414
+     A:ridge N=  1000: +0.2616 [+0.2353, +0.2763]  se 0.0164
+     A:ridge N=  4000: +0.2606 [+0.2570, +0.2658]  se 0.0082
+     A:ridge N= 16000: +0.2570 [+0.2508, +0.2626]  se 0.0041
+     B:lasso N=   160: +0.1702 [+0.1204, +0.2222]  se 0.0397
+     B:lasso N=  1000: +0.1887 [+0.1654, +0.1996]  se 0.0164
+     B:lasso N=  4000: +0.1873 [+0.1814, +0.1911]  se 0.0080
+     B:lasso N= 16000: +0.1864 [+0.1793, +0.1916]  se 0.0040
+     C:lasso N=   160: +0.2647 [+0.2124, +0.3527]  se 0.0457
+     C:lasso N=  1000: +0.2549 [+0.2228, +0.2845]  se 0.0189
+     C:lasso N=  4000: +0.2596 [+0.2538, +0.2720]  se 0.0094
+     C:lasso N= 16000: +0.2591 [+0.2475, +0.2675]  se 0.0047
+
+(3) interactive cell in the stored draws:
+                      bias      sd  mean_se  covered  bias_mcse
+units arm learner                                              
+80    A   lasso     0.2604  0.0616   0.0578        5     0.0019
+          ridge     0.2617  0.0618   0.0574        3     0.0020
+      B   boosting  0.2124  0.0774   0.0649      118     0.0024
+          forest    0.3510  0.0723   0.0668        0     0.0023
+          lasso     0.1918  0.0611   0.0567       94     0.0019
+      C   boosting  0.2552  0.0857   0.0719       80     0.0027
+          forest    0.3534  0.0741   0.0741        1     0.0023
+          lasso     0.2603  0.0739   0.0662       35     0.0023
+      S   boosting  0.5249  0.0778   0.0606        0     0.0025
+          forest    0.5012  0.0637   0.0604        0     0.0020
+      T   cre      -0.0002  0.0510   0.0498      938     0.0016
+          fd        0.0001  0.0612   0.0588      930     0.0019
+          within   -0.0002  0.0510   0.0498      938     0.0016
+      Z   boosting  0.5230  0.0801   0.0663        0     0.0025
+          forest    0.5007  0.0707   0.0671        0     0.0022
+160   A   lasso     0.2579  0.0427   0.0407        0     0.0014
+          ridge     0.2584  0.0425   0.0406        0     0.0013
+      B   boosting  0.2091  0.0522   0.0446        7     0.0017
+          forest    0.3010  0.0527   0.0462        0     0.0017
+          lasso     0.1875  0.0421   0.0398        4     0.0013
+      C   boosting  0.2574  0.0578   0.0502        3     0.0018
+          forest    0.3351  0.0541   0.0522        0     0.0017
+          lasso     0.2583  0.0501   0.0465        1     0.0016
+      S   boosting  0.5162  0.0542   0.0448        0     0.0017
+          forest    0.5031  0.0460   0.0434        0     0.0015
+      T   cre      -0.0006  0.0348   0.0352      947     0.0011
+          fd        0.0000  0.0432   0.0415      940     0.0014
+          within   -0.0006  0.0348   0.0352      947     0.0011
+      Z   boosting  0.5210  0.0576   0.0493        0     0.0018
+          forest    0.5024  0.0521   0.0483        0     0.0016

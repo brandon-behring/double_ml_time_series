@@ -1,0 +1,8 @@
+lag-1..3 autocorrelation of the t-statistic over the replication index (2/sqrt(1000) = 0.063):
+   ('twoway', 160, 'within') [0.033, 0.045, 0.028]  SD of t 1.0501
+   ('twoway', 80, 'within') [0.007, 0.003, 0.017]  SD of t 1.0576
+   ('quadratic', 160, 'fd') [0.001, 0.034, -0.074]  SD of t 0.9629
+   ('quadratic', 160, 'cre') [0.003, 0.039, -0.058]  SD of t 0.9854
+   ('linear', 80, 'cre') [-0.029, -0.031, 0.055]  SD of t 0.9985
+largest |correlation| of t-statistics between DIFFERENT cell-sizes at the same replication index: [(np.float64(0.082), ('twoway', 160, 'fd'), ('linear', 80, 'within')), (np.float64(0.082), ('twoway', 160, 'fd'), ('linear', 80, 'cre')), (np.float64(0.077), ('unbalanced', 160, 'within'), ('quadratic', 160, 'fd'))]
+number of cross-cell pairs: 594 ; share with |r| > 0.063: 0.077 (about 0.046 expected for independent series)

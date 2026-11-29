@@ -1,0 +1,50 @@
+(a) two-way cell, N=160, 400 panels: truth with and without the period effect
+    T:cre, lambda in truth      : mean theta_hat 1.9981, coverage 95.2%
+    T:cre, lambda not in truth  : mean theta_hat 2.4632, coverage 0.2%
+    T:fd, lambda in truth       : mean theta_hat 1.9991, coverage 94.2%
+    T:fd, lambda not in truth   : mean theta_hat 2.4517, coverage 1.0%
+
+(b) warnings raised inside PanelDML.fit on stored replications 0..9 (run.py ignores all warnings)
+    quadratic   160 A:ridge: fits with any warning 0/10; warnings by category none
+    quadratic   160 A:lasso: fits with any warning 0/10; warnings by category none
+    quadratic   160 B:lasso: fits with any warning 0/10; warnings by category none
+    quadratic   160 C:lasso: fits with any warning 0/10; warnings by category none
+    twoway       80 A:ridge: fits with any warning 0/10; warnings by category none
+    twoway       80 A:lasso: fits with any warning 0/10; warnings by category none
+    twoway       80 B:lasso: fits with any warning 0/10; warnings by category none
+    twoway       80 C:lasso: fits with any warning 0/10; warnings by category none
+    twoway      160 A:ridge: fits with any warning 0/10; warnings by category none
+    twoway      160 A:lasso: fits with any warning 0/10; warnings by category none
+    twoway      160 B:lasso: fits with any warning 0/10; warnings by category none
+    twoway      160 C:lasso: fits with any warning 0/10; warnings by category none
+    unbalanced  160 A:ridge: fits with any warning 0/10; warnings by category none
+    unbalanced  160 A:lasso: fits with any warning 0/10; warnings by category none
+    unbalanced  160 B:lasso: fits with any warning 0/10; warnings by category none
+    unbalanced  160 C:lasso: fits with any warning 0/10; warnings by category none
+    few_units    20 A:ridge: fits with any warning 0/10; warnings by category none
+    few_units    20 A:lasso: fits with any warning 0/10; warnings by category none
+    few_units    20 B:lasso: fits with any warning 0/10; warnings by category none
+    few_units    20 C:lasso: fits with any warning 0/10; warnings by category none
+    interactive  80 A:ridge: fits with any warning 0/10; warnings by category none
+    interactive  80 A:lasso: fits with any warning 0/10; warnings by category none
+    interactive  80 B:lasso: fits with any warning 0/10; warnings by category none
+    interactive  80 C:lasso: fits with any warning 0/10; warnings by category none
+
+(c) validity check 1 when everything is correct: P(some true-nuisance arm shows < 925/1000 in some gating cell)
+    mc_N80 {'cre': 94.442, 'fd': 94.312, 'tw_within': 94.034, 'tw_full_sample': 94.297} | joint, from 1000-replication blocks: {'P(individual cell: any T arm < 925/1000)': 0.012, 'P(two-way cell: any T arm < 925/1000)': 0.032, 'P(two-way cell: T:within < 925/1000)': 0.026}
+    mc_N160 {'cre': 94.718, 'fd': 94.676, 'tw_within': 94.52, 'tw_full_sample': 94.642} | joint, from 1000-replication blocks: {'P(individual cell: any T arm < 925/1000)': 0.002, 'P(two-way cell: any T arm < 925/1000)': 0.003, 'P(two-way cell: T:within < 925/1000)': 0.002}
+    unbalanced_N160 {'within': 94.67, 'fd': 94.553} | joint, from 1000-replication blocks: {'P(unbalanced cell: any T arm < 925/1000)': 0.002}
+    individual N=80 within=cre   true coverage 94.44%: P(<= 924 of 1000) = 0.0042  x 3 cell-size(s)
+    individual N=80 fd           true coverage 94.31%: P(<= 924 of 1000) = 0.0072  x 3 cell-size(s)
+    individual N=160 within=cre  true coverage 94.72%: P(<= 924 of 1000) = 0.0012  x 4 cell-size(s)
+    individual N=160 fd          true coverage 94.68%: P(<= 924 of 1000) = 0.0014  x 4 cell-size(s)
+    twoway N=80 within           true coverage 94.03%: P(<= 924 of 1000) = 0.0200  x 1 cell-size(s)
+    twoway N=80 cre              true coverage 94.44%: P(<= 924 of 1000) = 0.0042  x 1 cell-size(s)
+    twoway N=80 fd               true coverage 94.31%: P(<= 924 of 1000) = 0.0072  x 1 cell-size(s)
+    twoway N=160 within          true coverage 94.52%: P(<= 924 of 1000) = 0.0030  x 1 cell-size(s)
+    twoway N=160 cre             true coverage 94.72%: P(<= 924 of 1000) = 0.0012  x 1 cell-size(s)
+    twoway N=160 fd              true coverage 94.68%: P(<= 924 of 1000) = 0.0014  x 1 cell-size(s)
+    unbalanced within=cre        true coverage 94.67%: P(<= 924 of 1000) = 0.0015  x 1 cell-size(s)
+    unbalanced fd                true coverage 94.55%: P(<= 924 of 1000) = 0.0026  x 1 cell-size(s)
+    union over the 22 distinct statistics, treated as independent (an upper bound within a cell): 0.083
+    the one that missed, T:within in twoway-160: P(<= 924 of 1000 | 94.52%) = 0.0030

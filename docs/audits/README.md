@@ -4,6 +4,10 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-11-28 PanelDML study: three nuisance treatments against a frozen protocol](2026-11-28_paneldml_study/README.md)
+  — two byte-identical runs (180,300 rows each) and an independent challenge. Not valid by the
+  protocol's own rule, by one replication; no candidate would pass in any case. The
+  decision is the owner's.
 - [2026-11-22 Mathematical review of assumptions, estimands, learners, folds and inference](2026-11-22_mathematical_review/README.md)
 - [2026-11-22 ACIC coverage study across 3,200 known-effect datasets](2026-11-22_acic_coverage/README.md)
 - [2026-11-21 Adversarial audit of estimands, learners, forward evaluation and uncertainty](2026-11-21_evaluation_methods/README.md)

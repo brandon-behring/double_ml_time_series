@@ -1,0 +1,86 @@
+dml_ts imported from $PANELDML_STUDY_DIR/export-branch-fdae411/dml_ts/__init__.py
+
+[candidates: PanelDML called directly]
+  PanelDML direct                    ('quadratic', 160, 0, 'A', 'ridge')            theta 1.974956 se 0.035625 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1)
+  PanelDML direct                    ('quadratic', 160, 499, 'A', 'ridge')          theta 1.951946 se 0.036838 |d theta| 0.0e+00 |d se| 6.9e-18 covered 1 (stored 1)
+  PanelDML direct                    ('quadratic', 160, 999, 'A', 'ridge')          theta 1.976294 se 0.033908 |d theta| 2.2e-16 |d se| 7.6e-17 covered 1 (stored 1)
+  PanelDML direct                    ('interactive', 80, 0, 'A', 'lasso')           theta 2.260568 se 0.059904 |d theta| 0.0e+00 |d se| 7.6e-17 covered 0 (stored 0)
+  PanelDML direct                    ('interactive', 80, 499, 'A', 'lasso')         theta 2.373660 se 0.054654 |d theta| 0.0e+00 |d se| 7.6e-17 covered 0 (stored 0)
+  PanelDML direct                    ('interactive', 80, 999, 'A', 'lasso')         theta 2.197414 se 0.058251 |d theta| 0.0e+00 |d se| 6.9e-17 covered 0 (stored 0)
+  PanelDML direct                    ('twoway', 160, 0, 'A', 'ridge')               theta 1.965591 se 0.032065 |d theta| 2.2e-16 |d se| 1.4e-17 covered 1 (stored 1) |d se_two_way| 6.9e-17
+  PanelDML direct                    ('twoway', 160, 499, 'A', 'ridge')             theta 2.038265 se 0.036590 |d theta| 0.0e+00 |d se| 8.3e-17 covered 1 (stored 1) |d se_two_way| 3.5e-17
+  PanelDML direct                    ('twoway', 160, 999, 'A', 'ridge')             theta 1.992370 se 0.033368 |d theta| 0.0e+00 |d se| 4.9e-17 covered 1 (stored 1) |d se_two_way| 7.6e-17
+  PanelDML direct                    ('twoway', 80, 0, 'B', 'lasso')                theta 2.029370 se 0.045647 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1) |d se_two_way| 2.1e-17
+  PanelDML direct                    ('twoway', 80, 499, 'B', 'lasso')              theta 2.085628 se 0.049267 |d theta| 0.0e+00 |d se| 4.2e-17 covered 1 (stored 1) |d se_two_way| 5.6e-17
+  PanelDML direct                    ('twoway', 80, 999, 'B', 'lasso')              theta 1.962458 se 0.055688 |d theta| 2.2e-16 |d se| 9.7e-17 covered 1 (stored 1) |d se_two_way| 2.8e-17
+  PanelDML direct                    ('linear', 80, 0, 'B', 'forest')               theta 2.060737 se 0.059633 |d theta| 0.0e+00 |d se| 4.9e-17 covered 1 (stored 1)
+  PanelDML direct                    ('linear', 80, 499, 'B', 'forest')             theta 2.019990 se 0.053787 |d theta| 0.0e+00 |d se| 6.9e-17 covered 1 (stored 1)
+  PanelDML direct                    ('linear', 80, 999, 'B', 'forest')             theta 1.980512 se 0.050542 |d theta| 2.2e-16 |d se| 7.6e-17 covered 1 (stored 1)
+  PanelDML direct                    ('uncorrelated', 160, 0, 'B', 'lasso')         theta 2.093083 se 0.039015 |d theta| 0.0e+00 |d se| 4.9e-17 covered 0 (stored 0)
+  PanelDML direct                    ('uncorrelated', 160, 499, 'B', 'lasso')       theta 1.988407 se 0.035152 |d theta| 2.2e-16 |d se| 6.9e-18 covered 1 (stored 1)
+  PanelDML direct                    ('uncorrelated', 160, 999, 'B', 'lasso')       theta 2.043993 se 0.032074 |d theta| 0.0e+00 |d se| 9.0e-17 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 0, 'B', 'boosting')        theta 2.252000 se 0.202236 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 499, 'B', 'boosting')      theta 2.156530 se 0.083732 |d theta| 0.0e+00 |d se| 8.3e-17 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 999, 'B', 'boosting')      theta 2.050948 se 0.050736 |d theta| 0.0e+00 |d se| 9.0e-17 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 0, 'C', 'lasso')           theta 1.960309 se 0.061377 |d theta| 2.2e-16 |d se| 0.0e+00 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 499, 'C', 'lasso')         theta 2.023345 se 0.043302 |d theta| 0.0e+00 |d se| 1.4e-17 covered 1 (stored 1)
+  PanelDML direct                    ('unbalanced', 160, 999, 'C', 'lasso')         theta 2.039472 se 0.055353 |d theta| 4.4e-16 |d se| 6.2e-17 covered 1 (stored 1)
+  PanelDML direct                    ('twoway', 160, 0, 'C', 'boosting')            theta 2.168240 se 0.065812 |d theta| 0.0e+00 |d se| 1.4e-17 covered 0 (stored 0) |d se_two_way| 4.2e-17
+  PanelDML direct                    ('twoway', 160, 499, 'C', 'boosting')          theta 2.409993 se 0.072699 |d theta| 0.0e+00 |d se| 5.6e-17 covered 0 (stored 0) |d se_two_way| 2.8e-17
+  PanelDML direct                    ('twoway', 160, 999, 'C', 'boosting')          theta 2.232057 se 0.065478 |d theta| 0.0e+00 |d se| 1.4e-17 covered 0 (stored 0) |d se_two_way| 8.3e-17
+  PanelDML direct                    ('feedback', 160, 0, 'C', 'forest')            theta 2.307824 se 0.139691 |d theta| 0.0e+00 |d se| 0.0e+00 covered 0 (stored 0)
+  PanelDML direct                    ('feedback', 160, 499, 'C', 'forest')          theta 2.250751 se 0.068201 |d theta| 0.0e+00 |d se| 8.3e-17 covered 0 (stored 0)
+  PanelDML direct                    ('feedback', 160, 999, 'C', 'forest')          theta 2.244162 se 0.107166 |d theta| 0.0e+00 |d se| 2.8e-17 covered 0 (stored 0)
+  PanelDML direct                    ('few_units', 20, 0, 'C', 'lasso')             theta 2.005425 se 0.100826 |d theta| 0.0e+00 |d se| 1.4e-17 covered 1 (stored 1)
+  PanelDML direct                    ('few_units', 20, 499, 'C', 'lasso')           theta 2.275740 se 0.117214 |d theta| 0.0e+00 |d se| 8.3e-17 covered 0 (stored 0)
+  PanelDML direct                    ('few_units', 20, 999, 'C', 'lasso')           theta 1.742632 se 0.238332 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1)
+  PanelDML direct                    ('interactive', 160, 0, 'B', 'lasso')          theta 2.257749 se 0.040045 |d theta| 0.0e+00 |d se| 2.8e-17 covered 0 (stored 0)
+  PanelDML direct                    ('interactive', 160, 499, 'B', 'lasso')        theta 2.241695 se 0.040069 |d theta| 0.0e+00 |d se| 1.4e-17 covered 0 (stored 0)
+  PanelDML direct                    ('interactive', 160, 999, 'B', 'lasso')        theta 2.176761 se 0.041678 |d theta| 0.0e+00 |d se| 6.2e-17 covered 0 (stored 0)
+
+[forest and boosting given by NAME instead of as objects: same numbers?]
+  PanelDML, learner by name          ('linear', 80, 0, 'B', 'forest')               theta 2.060737 se 0.059633 |d theta| 0.0e+00 |d se| 4.9e-17 covered 1 (stored 1)
+  PanelDML, learner by name          ('twoway', 160, 0, 'C', 'boosting')            theta 2.168240 se 0.065812 |d theta| 0.0e+00 |d se| 1.4e-17 covered 0 (stored 0)
+
+[arm T: my own numpy implementation]
+  oracle, own code                   ('twoway', 160, 0, 'T', 'within')              theta 1.967582 se 0.030725 |d theta| 0.0e+00 |d se| 6.6e-17 covered 1 (stored 1) |d se_two_way| 3.4e-16
+  oracle, own code                   ('twoway', 160, 499, 'T', 'within')            theta 2.035854 se 0.035860 |d theta| 1.3e-15 |d se| 2.8e-17 covered 1 (stored 1) |d se_two_way| 4.4e-16
+  oracle, own code                   ('twoway', 160, 999, 'T', 'within')            theta 1.995529 se 0.033294 |d theta| 0.0e+00 |d se| 4.2e-17 covered 1 (stored 1) |d se_two_way| 2.5e-16
+  oracle, own code                   ('twoway', 80, 0, 'T', 'within')               theta 2.024352 se 0.049454 |d theta| 0.0e+00 |d se| 7.6e-17 covered 1 (stored 1) |d se_two_way| 1.4e-17
+  oracle, own code                   ('twoway', 80, 499, 'T', 'within')             theta 2.086450 se 0.048624 |d theta| 4.4e-16 |d se| 1.4e-17 covered 1 (stored 1) |d se_two_way| 1.5e-16
+  oracle, own code                   ('twoway', 80, 999, 'T', 'within')             theta 1.960042 se 0.054180 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1) |d se_two_way| 1.5e-16
+  oracle, own code                   ('unbalanced', 160, 0, 'T', 'fd')              theta 1.952172 se 0.059609 |d theta| 0.0e+00 |d se| 9.0e-17 covered 1 (stored 1)
+  oracle, own code                   ('unbalanced', 160, 499, 'T', 'fd')            theta 2.027073 se 0.044240 |d theta| 8.9e-16 |d se| 6.9e-18 covered 1 (stored 1)
+  oracle, own code                   ('unbalanced', 160, 999, 'T', 'fd')            theta 2.043351 se 0.057576 |d theta| 0.0e+00 |d se| 0.0e+00 covered 1 (stored 1)
+  oracle, own code                   ('unbalanced', 160, 0, 'T', 'within')          theta 1.941007 se 0.038621 |d theta| 1.3e-15 |d se| 1.4e-17 covered 1 (stored 1)
+  oracle, own code                   ('unbalanced', 160, 499, 'T', 'within')        theta 2.040540 se 0.039587 |d theta| 4.4e-16 |d se| 5.6e-17 covered 1 (stored 1)
+  oracle, own code                   ('unbalanced', 160, 999, 'T', 'within')        theta 2.076576 se 0.045846 |d theta| 4.4e-16 |d se| 2.1e-17 covered 1 (stored 1)
+  oracle, own code                   ('interactive', 80, 0, 'T', 'cre')             theta 2.030935 se 0.053218 |d theta| 8.9e-16 |d se| 1.4e-17 covered 1 (stored 1)
+  oracle, own code                   ('interactive', 80, 499, 'T', 'cre')           theta 2.010986 se 0.047869 |d theta| 4.4e-16 |d se| 3.5e-17 covered 1 (stored 1)
+  oracle, own code                   ('interactive', 80, 999, 'T', 'cre')           theta 1.985929 se 0.052036 |d theta| 2.2e-16 |d se| 1.4e-17 covered 1 (stored 1)
+  oracle, own code                   ('twoway', 160, 0, 'T', 'fd')                  theta 1.960565 se 0.034505 |d theta| 4.4e-16 |d se| 6.9e-18 covered 1 (stored 1) |d se_two_way| 6.9e-18
+  oracle, own code                   ('twoway', 160, 499, 'T', 'fd')                theta 2.041249 se 0.047666 |d theta| 4.4e-16 |d se| 1.4e-17 covered 1 (stored 1) |d se_two_way| 4.9e-17
+  oracle, own code                   ('twoway', 160, 999, 'T', 'fd')                theta 2.023192 se 0.038923 |d theta| 0.0e+00 |d se| 9.7e-17 covered 1 (stored 1) |d se_two_way| 1.7e-17
+  oracle, own code                   ('feedback', 160, 0, 'T', 'within')            theta 1.928205 se 0.034373 |d theta| 8.9e-16 |d se| 7.6e-17 covered 0 (stored 0)
+  oracle, own code                   ('feedback', 160, 499, 'T', 'within')          theta 2.001622 se 0.037209 |d theta| 0.0e+00 |d se| 8.3e-17 covered 1 (stored 1)
+  oracle, own code                   ('feedback', 160, 999, 'T', 'within')          theta 2.018579 se 0.032575 |d theta| 0.0e+00 |d se| 6.9e-18 covered 1 (stored 1)
+  oracle, own code                   ('quadratic', 160, 0, 'T', 'fd')               theta 1.970307 se 0.042703 |d theta| 0.0e+00 |d se| 6.9e-17 covered 1 (stored 1)
+  oracle, own code                   ('quadratic', 160, 499, 'T', 'fd')             theta 1.940103 se 0.040413 |d theta| 4.4e-16 |d se| 5.6e-17 covered 1 (stored 1)
+  oracle, own code                   ('quadratic', 160, 999, 'T', 'fd')             theta 1.954057 se 0.038105 |d theta| 2.2e-16 |d se| 2.8e-17 covered 1 (stored 1)
+  all 1000 replications of twoway 160, own oracle: covered within 924, cre 932, fd 941; largest |difference| from the stored theta or se: 3.8e-15
+  all 1000 replications of twoway 80, own oracle: covered within 928, cre 938, fd 940; largest |difference| from the stored theta or se: 2.7e-15
+
+[absorbed cell: type and message of the raise, PanelDML called directly]
+  A:ridge r=0: ValueError; message equals the stored one: True
+  A:ridge r=19: ValueError; message equals the stored one: True
+  B:forest r=0: ValueError; message equals the stored one: True
+  B:forest r=19: ValueError; message equals the stored one: True
+  C:lasso r=0: ValueError; message equals the stored one: True
+  C:lasso r=19: ValueError; message equals the stored one: True
+
+[harness order: every arm of the group on one panel, panel compared before and after]
+  twoway 80 r=7: 11 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 2.2e-16
+  unbalanced 160 r=3: 11 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+  feedback 160 r=11: 11 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+
+branch: 62 direct comparisons; largest absolute differences: {'theta': np.float64(1.3322676295501878e-15), 'se': np.float64(9.71445146547012e-17), 'ci': np.float64(1.3322676295501878e-15), 'se_two_way': np.float64(4.440892098500626e-16)}; 35 s
