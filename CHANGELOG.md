@@ -116,6 +116,11 @@ are the compatibility contract).
     `docs/CURRENT_STATUS.md`, which still describe or call the earlier estimator.
     `validate_dgp_recovery` now fits `nuisance="cre"` with its ridge learners, whole-unit
     folds and `min(5, n_products)` folds, so its numbers differ from earlier releases.
+- `Nightly Tests` (`.github/workflows/nightly.yml`): no scheduled run fired from 2026-10-20
+  to 2026-11-27. Its two crons move off the top of the hour, where GitHub delays and may
+  drop scheduled runs (06:17 UTC daily, 08:23 UTC on Sundays), and the commit that changes
+  them registers the schedule again. A `tier4` input lets a manual dispatch run the weekly
+  tier 4 job, which before ran only on its schedule. (#88)
 - Chapters 6 and 8, in both editions, open with a known-issue note. Chapter 6's says that its
   `PanelDML` demeans the controls before the learners see them and is biased under confounding
   nonlinear in controls that differ between units (#84), and that its listing and Monte Carlo
