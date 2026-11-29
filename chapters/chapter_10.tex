@@ -282,6 +282,10 @@ Including the propensity score in CATE responses enables downstream systems to f
 
 The heart of production causal inference is monitoring the \textit{conditions for valid inference}, not prediction accuracy.
 
+The listings of this section print each rule as a function with its thresholds as
+arguments. In the package the same rules are methods of \texttt{CausalMonitor}, which
+take the data alone and read the thresholds from a \texttt{CausalMonitorConfig}.
+
 \subsection{Overlap Violations (Positivity)}
 
 The positivity assumption requires $0 < P(T=1|X) < 1$ for all $X$. In practice, we need propensity scores bounded away from 0 and 1:
@@ -470,15 +474,15 @@ Scheduled & Scheduled & Preventive maintenance \\
 class RetrainScheduler:
     """Intelligent retraining scheduler for DML pipelines."""
 
-    def __init__(self, config: RetrainSchedulerConfig):
-        self.config = config
-        self.monitor = CausalMonitor()
+    def __init__(self, config=None, monitor=None):
+        self.config = config or RetrainSchedulerConfig()
+        self.monitor = monitor or CausalMonitor()
 
-    def evaluate_retrain_need(
+    def evaluate_monitoring_results(
         self,
-        monitoring_results: List[MonitoringResult],
-        n_samples: int,
-    ) -> Optional[RetrainTrigger]:
+        results: list[MonitoringResult],
+        n_samples: int | None = None,
+    ) -> RetrainTrigger | None:
         """Evaluate if retraining is needed."""
 
         # Check cooldown (avoid excessive retraining)
@@ -486,34 +490,46 @@ class RetrainScheduler:
             return None
 
         # Check minimum sample threshold
-        if n_samples < self.config.min_samples:
+        if (n_samples is not None
+                and n_samples < self.config.min_samples_for_trigger):
             return None
 
-        # Map monitoring results to triggers
-        for result in monitoring_results:
-            if result.level == AlertLevel.CRITICAL:
+        # Map monitoring results to triggers: only the enabled ones count
+        for result in results:
+            trigger_type = check_to_trigger.get(result.check_name)
+            if trigger_type not in self.config.enabled_triggers:
+                continue
+            if (result.level == AlertLevel.CRITICAL
+                    and self.config.trigger_on_critical):
                 return RetrainTrigger(
-                    trigger_type=self._result_to_trigger_type(result),
-                    severity=AlertLevel.CRITICAL,
+                    trigger_type=trigger_type,
+                    severity=result.level,
                     reason=result.message,
+                    # ...
                 )
+            # (a WARNING triggers only if config.trigger_on_warning)
 
         # Check scheduled retraining
         return self.check_scheduled_retrain()
 \end{minted}
+
+With the default configuration, a critical result of the overlap, treatment-shift or
+nuisance check triggers a retrain. Effect instability and covariate shift are reported but
+trigger nothing until they are added to \texttt{enabled\_triggers}, and a warning triggers
+nothing unless \texttt{trigger\_on\_warning} is set.
 
 \subsection{Trigger Types}
 
 % Trigger type enumeration
 \begin{minted}[fontsize=\small]{python}
 class TriggerType(Enum):
-    SCHEDULED = "scheduled"           # Time-based
-    OVERLAP_VIOLATION = "overlap"     # Positivity breakdown
-    TREATMENT_SHIFT = "treatment"     # Assignment mechanism
-    NUISANCE_DEGRADATION = "nuisance" # First-stage fit
-    EFFECT_INSTABILITY = "effect"     # Effect magnitude change
-    COVARIATE_SHIFT = "covariate"     # Feature distribution
-    MANUAL = "manual"                 # Human-initiated
+    SCHEDULED = "scheduled"                        # Time-based
+    OVERLAP_VIOLATION = "overlap_violation"        # Positivity breakdown
+    TREATMENT_SHIFT = "treatment_shift"            # Assignment mechanism
+    NUISANCE_DEGRADATION = "nuisance_degradation"  # First-stage fit
+    EFFECT_INSTABILITY = "effect_instability"      # Effect magnitude change
+    COVARIATE_SHIFT = "covariate_shift"            # Feature distribution
+    MANUAL = "manual"                              # Human-initiated
 \end{minted}
 
 

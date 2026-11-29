@@ -9,7 +9,7 @@ description: "Causal estimands, the fundamental problem of causal inference, ide
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_01.tex
-source_sha256: a5c0bf8b85fcbda22c5773cbe980623f36b07e46857a0ba39a917438cdcf9f2e
+source_sha256: 2b872e3433908160096cd5d4e6f4f41960e54d29f2308d979aef2cb307d4b625
 # v4.8.0 provenance — references only files that exist in this repo. DML's audit
 # substrate is a single repo-quality + methodology pass; no DECISIONS.md / sessions
 # / research-kb here, so citation_backstop / prompts_archive / decisions_log are omitted.
@@ -590,33 +590,33 @@ print(f"Effective sample size (control): {(weights_control.sum())**2 / (weights_
 
 ```
 === Overlap Check ===
-Min propensity score: 0.076
-Max propensity score: 0.924
-Treatment prevalence: 0.500
+Min propensity score: 0.045
+Max propensity score: 0.953
+Treatment prevalence: 0.518
 Overlap satisfied: True
 
 === Propensity Score Estimation ===
-Logistic correlation with true e(X): 0.974
-RF correlation with true e(X): 0.956
+Logistic correlation with true e(X): 0.999
+RF correlation with true e(X): 0.906
 
 === ATE Estimation ===
 True ATE: 3.000
-Naive (ignore confounding): 0.234
-IPW (logistic e(X)): 2.987
+Naive (ignore confounding): 3.565
+IPW (logistic e(X)): 2.828
 
 === Weight Diagnostics ===
-Max treated weight: 13.19
-Max control weight: 13.16
-Effective sample size (treated): 213/250
-Effective sample size (control): 214/250
+Max treated weight: 6.88
+Max control weight: 12.49
+Effective sample size (treated): 210/259
+Effective sample size (control): 175/241
 ```
 
 **Key observations**:
 
-1. **Overlap satisfied**: all units have $0.076 < e(X) < 0.924$.
-2. **Naive estimator biased**: ignoring confounders yields $\hat{\text{ATE}} = 0.234$ vs. true $3.0$.
-3. **IPW corrects bias**: propensity score weighting recovers $\hat{\text{ATE}} = 2.987 \approx 3.0$.
-4. **Effective sample size**: weighting reduces effective sample from $250$ to $\sim 213$ (15% loss).
+1. **Overlap satisfied**: all units have $0.045 < e(X) < 0.953$.
+2. **Naive estimator biased**: ignoring confounders yields $\hat{\text{ATE}} = 3.565$ vs. true $3.0$, an error of $+0.565$.
+3. **IPW reduces the bias**: propensity score weighting gives $\hat{\text{ATE}} = 2.828$, an error of $-0.172$. This is one sample of 500: the weighting removes the confounding bias, and what remains is sampling error, which the weights make larger.
+4. **Effective sample size**: weighting reduces the effective sample from $259$ to $\sim 210$ among the treated (19% less) and from $241$ to $\sim 175$ among the controls (27% less).
 
 This demonstrates why overlap matters and how propensity scores enable causal inference from observational data.
 
@@ -702,43 +702,43 @@ Residualization has important mathematical properties that explain why it works 
 
 <Theorem kind="theorem" n="1.3" name="Variance Reduction" id="thm-variance-reduction">
 
-The residualized treatment has variance less than or equal to the original treatment:
+Let $\tilde{T} = M_X T$ be the residual of the least-squares regression of $T$ on $X$, where $X$ includes an intercept. Its sample variance is at most that of the treatment:
 
 $$
-\Var(\tilde{T}_i) \leq \Var(T_i),
+\Var_n(\tilde{T}) \leq \Var_n(T),
 $$
 
-with equality if and only if $T$ and $X$ are uncorrelated.
+with equality if and only if $T$ is uncorrelated, in the sample, with every column of $X$.
 
 </Theorem>
 
 <Theorem kind="proof">
 
-By definition of residuals:
+Write $P_X = X(X'X)^{-1}X'$, so that $T = P_X T + \tilde{T}$. Because $X$ includes an intercept, the residual $\tilde{T}$ sums to zero and the fitted values $P_X T$ have the mean $\bar{T}$ of the treatment. With $\iota$ the vector of ones, $P_X T - \bar{T}\iota$ lies in the column space of $X$ and is therefore orthogonal to $\tilde{T}$:
 
 $$
-\tilde{T}_i = T_i - \E[T_i \mid X_i].
+\sum_i (T_i - \bar{T})^2 = \sum_i \bigl((P_X T)_i - \bar{T}\bigr)^2 + \sum_i \tilde{T}_i^2.
 $$
 
-The variance decomposition gives:
+Dividing by $n$:
 
 $$
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \E[\Var(T_i \mid X_i)].
+\Var_n(T) = \Var_n(P_X T) + \Var_n(\tilde{T}).
 $$
 
-But $\E[T_i \mid X_i]$ and $\tilde{T}_i$ are uncorrelated (by construction of residuals), so:
+Since $\Var_n(P_X T) \geq 0$, we have $\Var_n(\tilde{T}) \leq \Var_n(T)$. Equality holds exactly when the fitted values are constant, that is, when the centred treatment is orthogonal to every centred column of $X$: each sample covariance of $T$ with a column of $X$ is zero.
+
+</Theorem>
+
+<Theorem kind="remark" name="The conditional-mean residual">
+
+The inequality also holds for the residual from the conditional expectation, $T_i - \E[T_i \mid X_i]$, by the law of total variance:
 
 $$
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \Var(\tilde{T}_i).
+\Var(T_i - \E[T_i \mid X_i]) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i).
 $$
 
-Rearranging:
-
-$$
-\Var(\tilde{T}_i) = \Var(T_i) - \Var(\E[T_i \mid X_i]).
-$$
-
-Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)$.
+There the condition for equality is another one: $\E[T_i \mid X_i]$ must be constant (mean independence). Zero correlation is not enough: if $X$ is symmetric about zero and $T = X^2$, then $\Cov(T, X) = 0$, and yet $T - \E[T \mid X] = 0$. Independence is more than is needed: $T = |X|\varepsilon$, with $\varepsilon$ independent of $X$ and $\E[\varepsilon] = 0$, has $\E[T \mid X] = 0$ although $T$ depends on $X$.
 
 </Theorem>
 
@@ -746,12 +746,12 @@ Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)
 
 **Interpretation**:
 
-- $\Var(\E[T_i \mid X_i])$: variation in treatment **explained** by confounders.
-- $\Var(\tilde{T}_i)$: variation in treatment **unexplained** by confounders (the part we use for identification).
+- $\Var_n(P_X T)$: variation in treatment **explained** by the regression on the confounders.
+- $\Var_n(\tilde{T})$: variation in treatment **unexplained** by it (the part we use for identification).
 
 **Why this matters**: if confounders strongly predict treatment ($X$ explains most variation in $T$), then:
 
-- $\Var(\tilde{T}_i)$ is small → less "identifying variation".
+- $\Var_n(\tilde{T})$ is small → less "identifying variation".
 - Standard errors on $\hat{\beta}_1$ are large → imprecise estimates.
 - This is the **strong confounding** problem — mitigated by larger sample sizes or stronger instruments.
 
@@ -760,7 +760,7 @@ Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)
 **Connection to $R^2$**: define the first-stage $R^2$ as
 
 $$
-R^2_{T \sim X} = \frac{\Var(\E[T_i \mid X_i])}{\Var(T_i)} = 1 - \frac{\Var(\tilde{T}_i)}{\Var(T_i)}.
+R^2_{T \sim X} = \frac{\Var_n(P_X T)}{\Var_n(T)} = 1 - \frac{\Var_n(\tilde{T})}{\Var_n(T)}.
 $$
 
 This measures the fraction of treatment variation explained by confounders. For causal inference:
@@ -1206,7 +1206,7 @@ Prove that $\Var(\tilde{T}_i) \leq \Var(T_i)$ where $\tilde{T}_i = T_i - \E[T_i 
 
 <NoteBox title="Solution 1.5">
 
-Already proven in Theorem 1.3, reproduced here for completeness.
+This is the population counterpart of Theorem 1.3; see the remark that follows it.
 
 By the law of total variance:
 
@@ -1234,7 +1234,7 @@ $$
 \Var(\tilde{T}_i) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i),
 $$
 
-since variances are non-negative. Equality holds iff $\Var(\E[T_i \mid X_i]) = 0$ iff $T_i \perp\!\!\!\perp X_i$.
+since variances are non-negative. Equality holds iff $\Var(\E[T_i \mid X_i]) = 0$, that is, iff $\E[T_i \mid X_i]$ is constant (mean independence). Independence of $T_i$ and $X_i$ implies this but is not needed: $T = |X|\varepsilon$, with $\varepsilon$ independent of $X$ and $\E[\varepsilon] = 0$, is mean-independent of $X$ and depends on it.
 
 **Interpretation**: residualization removes the variation in $T$ explained by $X$, leaving only unexplained variation. This unexplained variation is the "identifying variation" for the treatment effect.
 
@@ -1323,7 +1323,7 @@ Linear FWL will be biased because
 
 <Theorem kind="exercise" n="1.8" name="Effective sample size" id="ex-1-8">
 
-In the propensity score example, we computed effective sample sizes of $213 / 250$ for treated and $214 / 250$ for controls. Explain why weighting reduces effective sample size and when this is problematic.
+In the propensity score example, we computed effective sample sizes of $210 / 259$ for treated and $175 / 241$ for controls. Explain why weighting reduces effective sample size and when this is problematic.
 
 </Theorem>
 
@@ -1347,8 +1347,8 @@ $$
 **When problematic**:
 
 - **Near-violations**: if some $e(X_i) \approx 0.01$, weights can be $100+$, drastically reducing $n_{\text{eff}}$.
-- **Precision loss**: effective $213 / 250$ means we lost 37 units worth of information (15%).
-- **Variance inflation**: standard errors increase by $\sqrt{250 / 213} \approx 1.08$.
+- **Precision loss**: effective $175 / 241$ means the weighted controls carry the information of 175 units, 66 fewer than were observed (27%).
+- **Variance inflation**: standard errors increase by $\sqrt{241 / 175} \approx 1.17$.
 
 **Remedies**:
 

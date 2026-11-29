@@ -1,0 +1,20 @@
+=== Overlap Check ===
+Min propensity score: 0.045
+Max propensity score: 0.953
+Treatment prevalence: 0.518
+Overlap satisfied: True
+
+=== Propensity Score Estimation ===
+Logistic correlation with true e(X): 0.999
+RF correlation with true e(X): 0.906
+
+=== ATE Estimation ===
+True ATE: 3.000
+Naive (ignore confounding): 3.565
+IPW (logistic e(X)): 2.828
+
+=== Weight Diagnostics ===
+Max treated weight: 6.88
+Max control weight: 12.49
+Effective sample size (treated): 210/259
+Effective sample size (control): 175/241

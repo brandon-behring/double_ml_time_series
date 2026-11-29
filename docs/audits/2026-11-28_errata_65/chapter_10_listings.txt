@@ -1,0 +1,18 @@
+load_insurance_data in the chapter: 0 times
+CausalMonitor.check_overlap_violations: data parameters all exist; printed thresholds equal the configuration defaults
+CausalMonitor.check_treatment_shift: data parameters all exist; printed thresholds equal the configuration defaults
+CausalMonitor.check_nuisance_degradation: data parameters all exist; printed thresholds equal the configuration defaults
+CausalMonitor.check_effect_stability: data parameters all exist; printed thresholds equal the configuration defaults
+RetrainScheduler.evaluate_monitoring_results: printed parameters all exist
+  default triggers: overlap_violations    CRITICAL -> trigger overlap_violation
+  default triggers: overlap_violations    WARNING  -> no trigger
+  default triggers: treatment_shift       CRITICAL -> trigger treatment_shift
+  default triggers: treatment_shift       WARNING  -> no trigger
+  default triggers: nuisance_degradation  CRITICAL -> trigger nuisance_degradation
+  default triggers: nuisance_degradation  WARNING  -> no trigger
+  default triggers: effect_stability      CRITICAL -> no trigger
+  default triggers: effect_stability      WARNING  -> no trigger
+  default triggers: covariate_shift       CRITICAL -> no trigger
+  default triggers: covariate_shift       WARNING  -> no trigger
+TriggerType: printed members equal the package's (7 printed, 7 in the package)
+The retention-study listing as printed: exit 0

@@ -779,25 +779,25 @@ print(f"Effective sample size (control): {(weights_control.sum())**2 / (weights_
 
 \begin{verbatim}
 === Overlap Check ===
-Min propensity score: 0.076
-Max propensity score: 0.924
-Treatment prevalence: 0.500
+Min propensity score: 0.045
+Max propensity score: 0.953
+Treatment prevalence: 0.518
 Overlap satisfied: True
 
 === Propensity Score Estimation ===
-Logistic correlation with true e(X): 0.974
-RF correlation with true e(X): 0.956
+Logistic correlation with true e(X): 0.999
+RF correlation with true e(X): 0.906
 
 === ATE Estimation ===
 True ATE: 3.000
-Naive (ignore confounding): 0.234
-IPW (logistic e(X)): 2.987
+Naive (ignore confounding): 3.565
+IPW (logistic e(X)): 2.828
 
 === Weight Diagnostics ===
-Max treated weight: 13.19
-Max control weight: 13.16
-Effective sample size (treated): 213/250
-Effective sample size (control): 214/250
+Max treated weight: 6.88
+Max control weight: 12.49
+Effective sample size (treated): 210/259
+Effective sample size (control): 175/241
 \end{verbatim}
 
 \textbf{Key observations}:
@@ -805,16 +805,19 @@ Effective sample size (control): 214/250
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \item
-  \textbf{Overlap satisfied}: All units have \(0.076 < e(X) < 0.924\)
+  \textbf{Overlap satisfied}: All units have \(0.045 < e(X) < 0.953\)
 \item
   \textbf{Naive estimator biased}: Ignoring confounders yields
-  \(\hat{\text{ATE}} = 0.234\) vs. true 3.0
+  \(\hat{\text{ATE}} = 3.565\) vs. true 3.0, an error of \(+0.565\)
 \item
-  \textbf{IPW corrects bias}: Propensity score weighting recovers
-  \(\hat{\text{ATE}} = 2.987 \approx 3.0\)
+  \textbf{IPW reduces the bias}: Propensity score weighting gives
+  \(\hat{\text{ATE}} = 2.828\), an error of \(-0.172\). This is one
+  sample of 500: the weighting removes the confounding bias, and what
+  remains is sampling error, which the weights make larger
 \item
-  \textbf{Effective sample size}: Weighting reduces effective sample
-  from 250 to \textasciitilde213 (15\% loss)
+  \textbf{Effective sample size}: Weighting reduces the effective sample
+  from 259 to \textasciitilde210 among the treated (19\% less) and from
+  241 to \textasciitilde175 among the controls (27\% less)
 \end{enumerate}
 
 This demonstrates why overlap matters and how propensity scores enable
@@ -909,47 +912,57 @@ it works for causal inference.
 
 \begin{theorem}[Variance Reduction]
 \label{thm:variance_reduction}
-The residualized treatment has variance less than or equal to the original treatment:
+Let $\tilde{T} = M_X T$ be the residual of the least-squares regression of $T$ on $X$,
+where $X$ includes an intercept. Its sample variance is at most that of the treatment:
 \[
-\Var(\tilde{T}_i) \leq \Var(T_i)
+\Var_n(\tilde{T}) \leq \Var_n(T)
 \]
-with equality if and only if $T$ and $X$ are uncorrelated.
+with equality if and only if $T$ is uncorrelated, in the sample, with every column of $X$.
 \end{theorem}
 
 \begin{proof}
-By definition of residuals:
+Write $P_X = X(X'X)^{-1}X'$, so that $T = P_X T + \tilde{T}$. Because $X$ includes an
+intercept, the residual $\tilde{T}$ sums to zero and the fitted values $P_X T$ have the
+mean $\bar{T}$ of the treatment. With $\iota$ the vector of ones, $P_X T - \bar{T}\iota$
+lies in the column space of $X$ and is therefore orthogonal to $\tilde{T}$:
 \[
-\tilde{T}_i = T_i - \E[T_i \mid X_i]
+\sum_i (T_i - \bar{T})^2 = \sum_i \bigl((P_X T)_i - \bar{T}\bigr)^2 + \sum_i \tilde{T}_i^2
 \]
 
-The variance decomposition gives:
+Dividing by $n$:
 \[
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \E[\Var(T_i \mid X_i)]
+\Var_n(T) = \Var_n(P_X T) + \Var_n(\tilde{T})
 \]
 
-But $\E[T_i \mid X_i]$ and $\tilde{T}_i$ are uncorrelated (by construction of residuals), so:
-\[
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \Var(\tilde{T}_i)
-\]
-
-Rearranging:
-\[
-\Var(\tilde{T}_i) = \Var(T_i) - \Var(\E[T_i \mid X_i])
-\]
-
-Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)$.
+Since $\Var_n(P_X T) \geq 0$, we have $\Var_n(\tilde{T}) \leq \Var_n(T)$. Equality holds
+exactly when the fitted values are constant, that is, when the centred treatment is
+orthogonal to every centred column of $X$: each sample covariance of $T$ with a column
+of $X$ is zero.
 \end{proof}
+
+\begin{remark}[The conditional-mean residual]
+The inequality also holds for the residual from the conditional expectation,
+$T_i - \E[T_i \mid X_i]$, by the law of total variance:
+\[
+\Var(T_i - \E[T_i \mid X_i]) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i)
+\]
+There the condition for equality is another one: $\E[T_i \mid X_i]$ must be constant
+(mean independence). Zero correlation is not enough: if $X$ is symmetric about zero and
+$T = X^2$, then $\Cov(T, X) = 0$, and yet $T - \E[T \mid X] = 0$. Independence is more than
+is needed: $T = |X|\varepsilon$, with $\varepsilon$ independent of $X$ and
+$\E[\varepsilon] = 0$, has $\E[T \mid X] = 0$ although $T$ depends on $X$.
+\end{remark}
 
 \begin{remark}
 \textbf{Interpretation}:
 \begin{itemize}
-\item $\Var(\E[T_i \mid X_i])$: Variation in treatment \textbf{explained} by confounders
-\item $\Var(\tilde{T}_i)$: Variation in treatment \textbf{unexplained} by confounders (the part we use for identification)
+\item $\Var_n(P_X T)$: Variation in treatment \textbf{explained} by the regression on the confounders
+\item $\Var_n(\tilde{T})$: Variation in treatment \textbf{unexplained} by it (the part we use for identification)
 \end{itemize}
 
 \textbf{Why this matters}: If confounders strongly predict treatment ($X$ explains most variation in $T$), then:
 \begin{itemize}
-\item $\Var(\tilde{T}_i)$ is small $\to$ Less ``identifying variation''
+\item $\Var_n(\tilde{T})$ is small $\to$ Less ``identifying variation''
 \item Standard errors on $\hat{\beta}_1$ are large $\to$ Imprecise estimates
 \item This is the \textbf{strong confounding} problem---mitigated by larger sample sizes or stronger instruments
 \end{itemize}
@@ -957,7 +970,7 @@ Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)
 
 \textbf{Connection to \(R^2\)}: Define the first-stage \(R^2\) as:
 
-\[R^2_{T \sim X} = \frac{\text{Var}(\mathbb{E}[T_i | X_i])}{\text{Var}(T_i)} = 1 - \frac{\text{Var}(\tilde{T}_i)}{\text{Var}(T_i)}\]
+\[R^2_{T \sim X} = \frac{\Var_n(P_X T)}{\Var_n(T)} = 1 - \frac{\Var_n(\tilde{T})}{\Var_n(T)}\]
 
 This measures the fraction of treatment variation explained by
 confounders. For causal inference: * \(R^2_{T \sim X} \approx 0\): Weak
@@ -1474,8 +1487,8 @@ and low competitor prices observed). We can estimate both
 \(\text{Var}(\tilde{T}_i) \leq \text{Var}(T_i)\) where
 \(\tilde{T}_i = T_i - \mathbb{E}[T_i | X_i\).
 
-\textbf{Solution}: (Already proven in Theorem 1.3, reproduced here for
-completeness)
+\textbf{Solution}: (This is the population counterpart of Theorem 1.3; see
+the remark that follows it.)
 
 By the law of total variance:
 
@@ -1498,9 +1511,12 @@ Rearranging:
 \[\text{Var}(\tilde{T}_i) = \text{Var}(T_i) - \text{Var}(\mathbb{E}[T_i | X_i]) \leq \text{Var}(T_i)\]
 
 since variances are non-negative. Equality holds iff
-\(\text{Var}(\mathbb{E}[T_i | X_i\)) = 0 \textbackslash iff T\_i
-\textbackslash perp\textbackslash!\textbackslash!\textbackslash!\textbackslash perp
-X\_i{]}.
+\(\text{Var}(\mathbb{E}[T_i | X_i]) = 0\), that is, iff
+\(\mathbb{E}[T_i | X_i]\) is constant (mean independence). Independence of
+\(T_i\) and \(X_i\) implies this but is not needed:
+\(T = |X|\varepsilon\), with \(\varepsilon\) independent of \(X\) and
+\(\mathbb{E}[\varepsilon] = 0\), is mean-independent of \(X\) and depends
+on it.
 
 \textbf{Interpretation}: Residualization removes the variation in \(T\)
 explained by \(X\), leaving only unexplained variation. This unexplained
@@ -1566,8 +1582,8 @@ RandomForestRegressor to estimate \(\mathbb{E}[T|X]\) and
 cross-fitting framework (Chapter 2)
 
 \textbf{Exercise 1.8} (Effective Sample Size): In the propensity score
-example, we computed effective sample sizes of 213/250 for treated and
-214/250 for controls. Explain why weighting reduces effective sample
+example, we computed effective sample sizes of 210/259 for treated and
+175/241 for controls. Explain why weighting reduces effective sample
 size and when this is problematic.
 
 \textbf{Solution}:
@@ -1590,8 +1606,8 @@ Formally:
 \textbf{When problematic}:
 \begin{itemize}
 \item \textbf{Near-violations}: If some $e(X_i) \approx 0.01$, weights can be 100+, drastically reducing $n_{\text{eff}}$
-\item \textbf{Precision loss}: Effective 213/250 means we lost 37 units worth of information (15\%)
-\item \textbf{Variance inflation}: Standard errors increase by $\sqrt{250/213} \approx 1.08$
+\item \textbf{Precision loss}: Effective 175/241 means the weighted controls carry the information of 175 units, 66 fewer than were observed (27\%)
+\item \textbf{Variance inflation}: Standard errors increase by $\sqrt{241/175} \approx 1.17$
 \end{itemize}
 
 \textbf{Remedies}:

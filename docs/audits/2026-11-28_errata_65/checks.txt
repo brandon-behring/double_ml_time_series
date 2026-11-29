@@ -1,0 +1,14 @@
+1. Chapter 1, the propensity listing's design, true ATE 3
+   500 samples of 500: naive mean 3.799 (sd 0.182); IPW mean 2.996 (sd 0.252)
+2. Chapter 1, variance of the residualized treatment
+   T = X^2: corr(T, X) = -0.0023; Var(T) = 2.018; Var(T - E[T|X]) = 0.000
+            linear residual M_X T: Var = 2.018 (equal to Var(T) up to 1.1e-05, as the restated theorem says)
+   T = |X| eps: E[T|X] = 0, so Var(T - E[T|X]) = Var(T) = 1.017; corr(T^2, X^2) = +0.506 (T is not independent of X)
+   T = 0.7 X + noise: Var_n(T) - Var_n(P_X T) - Var_n(M_X T) = -2.2e-16
+3. Appendix A, the score's sensitivity to a propensity error delta (true ATE 1)
+   delta | old score (pooled E[Y|X])   | AIPW
+    0.00 | +0.9969                     | +1.0000
+    0.02 | +1.1354                     | +0.9995
+    0.04 | +1.3659                     | +0.9987
+    0.08 | +2.2066                     | +0.9976
+   The corrected class on 4,000 rows: ate_ = 0.958, se_ = 0.040

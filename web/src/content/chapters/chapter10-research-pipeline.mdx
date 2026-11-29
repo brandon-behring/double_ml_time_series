@@ -9,7 +9,7 @@ description: "Research-pipeline patterns for deployed causal inference (book-com
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_10.tex
-source_sha256: 1741e6f2dc69b06e4dc08d97a81c100f081cf3498fb692df3a261bd8dd52341c
+source_sha256: b4cfd97d1431dc5572dc44ec603ad11f59a5454630c615a7f22948d26f65584b
 provenance:
   ai_tools:
     - Claude Code
@@ -264,6 +264,8 @@ class CATEResponse:
 
 The heart of production causal inference is monitoring the *conditions for valid inference*, not prediction accuracy.
 
+The listings of this section print each rule as a function with its thresholds as arguments. In the package the same rules are methods of `CausalMonitor`, which take the data alone and read the thresholds from a `CausalMonitorConfig`.
+
 ### Overlap violations (positivity)
 
 The positivity assumption requires $0 < P(T=1 \mid X) < 1$ for all $X$. In practice, we need propensity scores bounded away from 0 and 1:
@@ -435,15 +437,15 @@ Standard ML retraining triggers focus on prediction accuracy degradation. Causal
 class RetrainScheduler:
     """Intelligent retraining scheduler for DML pipelines."""
 
-    def __init__(self, config: RetrainSchedulerConfig):
-        self.config = config
-        self.monitor = CausalMonitor()
+    def __init__(self, config=None, monitor=None):
+        self.config = config or RetrainSchedulerConfig()
+        self.monitor = monitor or CausalMonitor()
 
-    def evaluate_retrain_need(
+    def evaluate_monitoring_results(
         self,
-        monitoring_results: List[MonitoringResult],
-        n_samples: int,
-    ) -> Optional[RetrainTrigger]:
+        results: list[MonitoringResult],
+        n_samples: int | None = None,
+    ) -> RetrainTrigger | None:
         """Evaluate if retraining is needed."""
 
         # Check cooldown (avoid excessive retraining)
@@ -451,33 +453,42 @@ class RetrainScheduler:
             return None
 
         # Check minimum sample threshold
-        if n_samples < self.config.min_samples:
+        if (n_samples is not None
+                and n_samples < self.config.min_samples_for_trigger):
             return None
 
-        # Map monitoring results to triggers
-        for result in monitoring_results:
-            if result.level == AlertLevel.CRITICAL:
+        # Map monitoring results to triggers: only the enabled ones count
+        for result in results:
+            trigger_type = check_to_trigger.get(result.check_name)
+            if trigger_type not in self.config.enabled_triggers:
+                continue
+            if (result.level == AlertLevel.CRITICAL
+                    and self.config.trigger_on_critical):
                 return RetrainTrigger(
-                    trigger_type=self._result_to_trigger_type(result),
-                    severity=AlertLevel.CRITICAL,
+                    trigger_type=trigger_type,
+                    severity=result.level,
                     reason=result.message,
+                    # ...
                 )
+            # (a WARNING triggers only if config.trigger_on_warning)
 
         # Check scheduled retraining
         return self.check_scheduled_retrain()
 ```
 
+With the default configuration, a critical result of the overlap, treatment-shift or nuisance check triggers a retrain. Effect instability and covariate shift are reported but trigger nothing until they are added to `enabled_triggers`, and a warning triggers nothing unless `trigger_on_warning` is set.
+
 ### Trigger types
 
 ```python
 class TriggerType(Enum):
-    SCHEDULED = "scheduled"           # Time-based
-    OVERLAP_VIOLATION = "overlap"     # Positivity breakdown
-    TREATMENT_SHIFT = "treatment"     # Assignment mechanism
-    NUISANCE_DEGRADATION = "nuisance" # First-stage fit
-    EFFECT_INSTABILITY = "effect"     # Effect magnitude change
-    COVARIATE_SHIFT = "covariate"     # Feature distribution
-    MANUAL = "manual"                 # Human-initiated
+    SCHEDULED = "scheduled"                        # Time-based
+    OVERLAP_VIOLATION = "overlap_violation"        # Positivity breakdown
+    TREATMENT_SHIFT = "treatment_shift"            # Assignment mechanism
+    NUISANCE_DEGRADATION = "nuisance_degradation"  # First-stage fit
+    EFFECT_INSTABILITY = "effect_instability"      # Effect magnitude change
+    COVARIATE_SHIFT = "covariate_shift"            # Feature distribution
+    MANUAL = "manual"                              # Human-initiated
 ```
 
 ## End-to-end research pipeline

@@ -134,6 +134,42 @@ are the compatibility contract).
 
 ### Fixed
 
+- Five manuscript errata, in both editions where a chapter has a web edition (#65). Each
+  corrected number is the output of the listing beside it
+  (`docs/audits/2026-11-28_errata_65/`).
+  - Appendix A's reference `DoubleML` used a score that is not Neyman-orthogonal in the
+    propensity: a pooled regression of the outcome inside an inverse-propensity weight. With
+    the true nuisances and a propensity that is off by 0.04, it returns 1.37 for a true effect
+    of 1 where the AIPW score returns 1.00. Both listings (Python and Julia) now compute the
+    cross-fitted AIPW score, with one outcome regression in each treatment arm. The Python
+    listing was run; the Julia one is a translation and was not.
+  - Chapter 1's variance-reduction theorem said that the residualized treatment keeps its
+    variance if and only if the treatment and the controls are uncorrelated, and proved it
+    for the residual from the conditional mean, for which that is false (with `X` symmetric
+    and `T = X²` the two are uncorrelated and the residual is zero). It is restated and
+    proved for the least-squares residual with an intercept, where it holds. A remark gives
+    the condition for the conditional-mean residual (mean independence), and Exercise 1.5,
+    which said "if and only if independent", says the same.
+  - Chapter 1's propensity listing printed results that its code does not give. The naive
+    difference in means is 3.565 (the text said 0.234) and the IPW estimate is 2.828 (the
+    text said 2.987), for a true effect of 3; the overlap, correlation, weight and
+    effective-sample-size lines change too, and Exercise 1.8 quotes the new sizes. Over 500
+    samples of this design the IPW estimate averages 2.996 with a standard deviation of
+    0.252, so the listing's 2.828 is one draw and not a bias.
+  - Chapter 3's Experiment 3.3 did not run (`DGPGenerator` was not imported, and the result
+    was read as a dictionary). It runs now, with one seed per dataset, and reports coverage.
+    Its table is its output: with the default forest the standard deviation falls from 0.180
+    at two folds to 0.156 at ten, and the 95% interval covers in 77% to 82% of 100 datasets
+    at every fold count (the table said 93.2% to 95.2%, with standard deviations near 0.10).
+    With `model="ridge"` the same datasets give 95% at five folds. The interpretation and
+    the recommendation are rewritten to what the output supports.
+  - Chapter 10: the listing that called `load_insurance_data()` was already replaced on
+    `main`. Two printed definitions still differed from the package and are now excerpts of
+    it: `RetrainScheduler.evaluate_monitoring_results` (printed as `evaluate_retrain_need`,
+    with a `min_samples` field and a helper that do not exist) and the values of
+    `TriggerType`. The text now says which triggers are on by default, and that the
+    monitoring rules it prints as functions with thresholds are methods of `CausalMonitor`
+    that read their thresholds from `CausalMonitorConfig`.
 - `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
   errors, the effect-stability level follows the change in standard errors,
   `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical

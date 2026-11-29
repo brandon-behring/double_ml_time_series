@@ -240,27 +240,38 @@ preds = predict(mach, resampling=resampling)
 % Python DML estimator
 \begin{minted}[fontsize=\small]{python}
 # Python
+import numpy as np
+from sklearn.base import clone
+from sklearn.model_selection import KFold
+
 class DoubleML:
+    """Cross-fitted AIPW estimate of the ATE of a binary treatment."""
+
     def __init__(self, propensity_model, outcome_model, n_folds=5):
         self.prop_model = propensity_model
         self.out_model = outcome_model
         self.n_folds = n_folds
 
     def fit(self, X, T, Y):
-        cv = KFold(n_splits=self.n_folds)
-        e_hat = np.zeros(len(T))
-        m_hat = np.zeros(len(T))
+        cv = KFold(n_splits=self.n_folds, shuffle=True, random_state=0)
+        e_hat, mu1, mu0 = (np.zeros(len(T)) for _ in range(3))
 
         for train, test in cv.split(X):
-            # Fit nuisance models
+            # Fit nuisance models: the propensity, and one outcome
+            # regression in each treatment arm
             self.prop_model.fit(X[train], T[train])
-            self.out_model.fit(X[train], Y[train])
             e_hat[test] = self.prop_model.predict_proba(X[test])[:, 1]
-            m_hat[test] = self.out_model.predict(X[test])
+            treated = train[T[train] == 1]
+            control = train[T[train] == 0]
+            mu1[test] = clone(self.out_model).fit(
+                X[treated], Y[treated]).predict(X[test])
+            mu0[test] = clone(self.out_model).fit(
+                X[control], Y[control]).predict(X[test])
 
-        # Orthogonalize
-        e_clip = np.clip(e_hat, 0.01, 0.99)
-        psi = (Y - m_hat) * (T - e_hat) / (e_clip * (1 - e_clip))
+        # AIPW score: orthogonal in the propensity and in both regressions
+        e = np.clip(e_hat, 0.01, 0.99)
+        psi = (mu1 - mu0 + T * (Y - mu1) / e
+               - (1 - T) * (Y - mu0) / (1 - e))
 
         self.ate_ = np.mean(psi)
         self.se_ = np.std(psi) / np.sqrt(len(T))
@@ -270,7 +281,7 @@ class DoubleML:
 % Julia DML estimator
 \begin{minted}[fontsize=\small]{julia}
 # Julia
-using MLJ, Statistics
+using MLJ, Random, Statistics
 
 @kwdef struct DoubleML{P,O}
     propensity_model::P
@@ -280,25 +291,33 @@ end
 
 function fit!(dml::DoubleML, X, T, Y)
     n = length(T)
-    cv = CV(nfolds=dml.n_folds)
+    cv = CV(nfolds=dml.n_folds, shuffle=true, rng=MersenneTwister(0))
 
     e_hat = zeros(n)
-    m_hat = zeros(n)
+    mu1 = zeros(n)
+    mu0 = zeros(n)
 
     for (train, test) in cv_indices(X, cv)
-        # Fit nuisance models
+        # Fit nuisance models: the propensity, and one outcome
+        # regression in each treatment arm
         prop_mach = machine(dml.propensity_model, X[train,:], T[train])
-        out_mach = machine(dml.outcome_model, X[train,:], Y[train])
         fit!(prop_mach)
-        fit!(out_mach)
-
         e_hat[test] = pdf.(predict(prop_mach, X[test,:]), 1)
-        m_hat[test] = predict(out_mach, X[test,:])
+
+        treated = train[T[train] .== 1]
+        control = train[T[train] .== 0]
+        mach1 = machine(dml.outcome_model, X[treated,:], Y[treated])
+        mach0 = machine(dml.outcome_model, X[control,:], Y[control])
+        fit!(mach1)
+        fit!(mach0)
+        mu1[test] = predict(mach1, X[test,:])
+        mu0[test] = predict(mach0, X[test,:])
     end
 
-    # Orthogonalize
-    e_clip = clamp.(e_hat, 0.01, 0.99)
-    psi = (Y .- m_hat) .* (T .- e_hat) ./ (e_clip .* (1 .- e_clip))
+    # AIPW score: orthogonal in the propensity and in both regressions
+    e = clamp.(e_hat, 0.01, 0.99)
+    psi = mu1 .- mu0 .+ T .* (Y .- mu1) ./ e .-
+          (1 .- T) .* (Y .- mu0) ./ (1 .- e)
 
     ate = mean(psi)
     se = std(psi) / sqrt(n)
@@ -306,6 +325,19 @@ function fit!(dml::DoubleML, X, T, Y)
     return DMLResult(ate=ate, se=se)
 end
 \end{minted}
+
+Both listings compute the augmented inverse-propensity-weighted (AIPW) score
+\[
+\psi_i = \hat{\mu}_1(X_i) - \hat{\mu}_0(X_i)
+  + \frac{T_i\,(Y_i - \hat{\mu}_1(X_i))}{\hat{e}(X_i)}
+  - \frac{(1 - T_i)\,(Y_i - \hat{\mu}_0(X_i))}{1 - \hat{e}(X_i)} ,
+\]
+which is Neyman-orthogonal in the propensity and in both outcome regressions. A score
+that plugs one pooled regression $\hat{m}(X) \approx \E[Y \mid X]$ into an
+inverse-propensity weight, $(Y - \hat{m})(T - \hat{e}) / (\hat{e}(1 - \hat{e}))$, is
+orthogonal in that regression but not in the propensity: an error in $\hat{e}$ moves it in
+the first order whenever the effect varies with $X$ and the propensity is not one half.
+The Julia listing is a translation of the Python one and was not run.
 
 Key differences:
 \begin{itemize}
