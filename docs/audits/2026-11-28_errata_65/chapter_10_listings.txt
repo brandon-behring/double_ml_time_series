@@ -1,28 +1,91 @@
-load_insurance_data in the chapter: 0 times
-CausalMonitor.check_overlap_violations: data parameters all exist; printed thresholds equal the configuration defaults
-CausalMonitor.check_treatment_shift: data parameters all exist; printed thresholds equal the configuration defaults
-CausalMonitor.check_nuisance_degradation: data parameters all exist; printed thresholds equal the configuration defaults
-CausalMonitor.check_effect_stability: data parameters all exist; printed thresholds equal the configuration defaults
-RetrainScheduler.evaluate_monitoring_results: printed parameters all exist
-  two days after a retrain: overlap_violations    CRITICAL -> overlap_violation
-  two days after a retrain: overlap_violations    WARNING  -> None
-  two days after a retrain: treatment_shift       CRITICAL -> treatment_shift
-  two days after a retrain: treatment_shift       WARNING  -> None
-  two days after a retrain: nuisance_degradation  CRITICAL -> nuisance_degradation
-  two days after a retrain: nuisance_degradation  WARNING  -> None
-  two days after a retrain: effect_stability      CRITICAL -> None
-  two days after a retrain: effect_stability      WARNING  -> None
-  two days after a retrain: covariate_shift       CRITICAL -> None
-  two days after a retrain: covariate_shift       WARNING  -> None
-  critical overlap, a retrain one hour ago (cooldown): None
-  critical overlap, 50 rows (minimum sample 100): None
-  a warning, 31 days after a retrain (schedule of 30 days): scheduled
-  a warning, no retrain recorded yet: scheduled
-  critical effect instability, no retrain recorded yet: scheduled
-  defaults: cooldown 24 h, minimum sample 100, schedule 30 days
-  treatment shift, one sample binary and one continuous: metric: ks_statistic
-  treatment shift, both samples binary: metric: proportion_diff
-  nuisance R2 0.70 against a baseline of 0.95 (26% lower): WARNING
-  nuisance R2 0.70 against a baseline of 0.80 (12.5% lower): OK
-TriggerType: printed members equal the package's (7 printed, 7 in the package)
-The retention-study listing as printed: exit 0
+  load_insurance_data in the two editions: 0 times
+Printed monitoring rules against CausalMonitor
+Python listings of the chapter that are not valid Python (not read): ['@dataclass']
+  printed monitoring rules: ['check_effect_stability', 'check_nuisance_degradation', 'check_overlap_violations', 'check_treatment_shift']
+  CausalMonitor.check_overlap_violations: data parameters ['propensity_scores'] are the method's first ones, in order, with its defaults (the method also takes []); threshold parameters ['clip_min', 'clip_max'] default to the configuration
+  CausalMonitor.check_overlap_violations: 4 printed alert thresholds read from the listing, 4 equal to their CausalMonitorConfig default (0.01 = propensity_clip_min, 0.99 = propensity_clip_max, 0.1 = overlap_violation_rate_critical, 0.05 = overlap_violation_rate_warning)
+  CausalMonitor.check_treatment_shift: data parameters ['treatment_current', 'treatment_baseline'] are the method's first ones, in order, with its defaults (the method also takes []); threshold parameters [] default to the configuration
+  CausalMonitor.check_treatment_shift: 1 printed alert thresholds read from the listing, 1 equal to their CausalMonitorConfig default (0.1 = treatment_shift_critical)
+  CausalMonitor.check_nuisance_degradation: data parameters ['r2_propensity', 'r2_outcome'] are the method's first ones, in order, with its defaults (the method also takes ['r2_propensity_baseline', 'r2_outcome_baseline']); threshold parameters ['warning_threshold', 'critical_threshold'] default to the configuration
+  CausalMonitor.check_nuisance_degradation: 2 printed alert thresholds read from the listing, 2 equal to their CausalMonitorConfig default (0.5 = nuisance_r2_warning, 0.3 = nuisance_r2_critical)
+  CausalMonitor.check_effect_stability: data parameters ['current_effect', 'baseline_effect', 'current_se', 'baseline_se'] are the method's first ones, in order, with its defaults (the method also takes []); threshold parameters ['z_warning', 'z_critical'] default to the configuration
+  CausalMonitor.check_effect_stability: 4 printed alert thresholds read from the listing, 4 equal to their CausalMonitorConfig default (1.96 = effect_z_warning, 3.0 = effect_z_critical, 0.2 = effect_change_warning, 0.5 = effect_change_critical)
+  printed check_overlap_violations run beside the method on 123 samples of 200 scores with 0 to 40 at or beyond the clip (rates through 0.05 and 0.10): 123 give the same level and rate
+  printed check_nuisance_degradation run beside the method, no baselines, R2 values -1 to 1 in steps of 0.05: 1681 of 1681 levels agree
+  printed check_effect_stability run beside the method on 2009 cases (a zero baseline with the current effect at and around 1e-10, a baseline around 1e-10, random effects with and without standard errors): 2009 levels agree
+  the methods that the chapter says refuse a NaN or an infinity: ['check_nuisance_degradation', 'check_effect_stability']
+  check_nuisance_degradation with one input NaN, inf or -inf (6 cases): the method raises ValueError in 6, the printed rule returns a level in 6
+  check_effect_stability with one input NaN, inf or -inf (12 cases): the method raises ValueError in 12, the printed rule returns a level in 12
+What the chapter says the methods do beyond their listings
+  the sentences on check_treatment_shift, read from the chapter: ('two', '0', '1', '0', '2', 'twice')
+  treatment coded 0 and 1, shares 53% and 47%: proportion_diff = 0.0600, 1 x the difference of proportions (0.0600), level WARNING
+  treatment coded 0 and 2, shares 53% and 47%: proportion_diff = 0.1200, 2 x the difference of proportions (0.0600), level CRITICAL
+  treatment shift, 2 values in each sample: proportion_diff = 0.0100
+  treatment shift, one sample constant, the other with 2 values: proportion_diff = 0.4910
+  treatment shift, 2 values now, 3 at baseline: ks_statistic = 0.3640
+  treatment shift, 3 values now, 2 at baseline: ks_statistic = 0.3640
+  treatment shift, 2 values now, continuous at baseline: ks_statistic = 0.5070
+  the sentences on the baselines, read from the chapter: share 20%
+  nuisance baselines, default thresholds, R2 and baselines -1 to 1 in steps of 0.25 (no fall of exactly 20%): 8100 of 8100 levels as the chapter says
+  nuisance baselines, thresholds -2 and -3, so that only the baselines can warn, R2 and baselines -1 to 1 in steps of 0.25 (no fall of exactly 20%): 8100 of 8100 levels as the chapter says
+  nuisance baselines 0.95, 0.80 and -0.50 (thresholds -2 and -3), each R2 falling by 1% to 40% of the baseline's magnitude: 234 of 234 levels as the chapter says
+  nuisance baseline, outcome 0.70 against 0.95 (26% lower): WARNING
+  nuisance baseline, propensity 0.60 against 0.95: WARNING
+  nuisance baseline, outcome 0.20 against 0.95, critical already: CRITICAL
+  nuisance baseline, lowered thresholds, outcome -0.50 against a baseline of 0: OK
+  nuisance baseline, lowered thresholds, outcome -0.70 against -0.50 (40% of its magnitude): WARNING
+The scheduler listing and the sentence before it
+  the excerpt sentence names RetrainScheduler in dml_ts.production.retrain_pipeline; the listing prints class RetrainScheduler
+  RetrainScheduler.__init__(config=None, monitor=None) as printed; the package: __init__(config=None, monitor=None)
+  RetrainScheduler.evaluate_monitoring_results(results, n_samples=None) as printed; the package: evaluate_monitoring_results(results, n_samples=None)
+  configuration fields the printed body reads: ['enabled_triggers', 'min_samples_for_trigger', 'trigger_on_critical', 'trigger_on_warning']
+  left out: the helper is_in_cooldown, called by the printed body and defined on the package class only
+  left out: the helper check_scheduled_retrain, called by the printed body and defined on the package class only
+  the excerpt sentence names the helper methods
+  left out: the dictionary check_to_trigger, used by the printed body and defined in the package's method (5 entries)
+  left out: the argument triggered_at of RetrainTrigger, a field without a default that the printed call does not pass (it passes ['reason', 'severity', 'trigger_type'])
+  the listing run alone: NameError: name 'MonitoringResult' is not defined
+  the printed body, completed with the parts the sentence names, beside the package's method (check, level, trigger_on_warning, trigger_on_critical, enabled triggers, time since a retrain, n_samples): 2304 of 2304 cases decide alike
+The sentences after the scheduler listing
+  results made by CausalMonitor's checks, a critical and a warning one for each of the five checks: 10 of 10 have the intended check name and level
+  default configuration: enabled ['scheduled', 'overlap_violation', 'treatment_shift', 'nuisance_degradation'], trigger_on_critical True, trigger_on_warning False
+  two days after a retrain, 1000 rows; for each check the trigger of its (critical result, warning result):
+    default: overlap_violations (overlap_violation, None); treatment_shift (treatment_shift, None); nuisance_degradation (nuisance_degradation, None); effect_stability (None, None); covariate_shift (None, None)
+    trigger_on_warning=True: overlap_violations (overlap_violation, overlap_violation); treatment_shift (treatment_shift, treatment_shift); nuisance_degradation (nuisance_degradation, nuisance_degradation); effect_stability (None, None); covariate_shift (None, None)
+    trigger_on_critical=False: overlap_violations (None, None); treatment_shift (None, None); nuisance_degradation (None, None); effect_stability (None, None); covariate_shift (None, None)
+    EFFECT_INSTABILITY added: overlap_violations (overlap_violation, None); treatment_shift (treatment_shift, None); nuisance_degradation (nuisance_degradation, None); effect_stability (effect_instability, None); covariate_shift (None, None)
+    COVARIATE_SHIFT added: overlap_violations (overlap_violation, None); treatment_shift (treatment_shift, None); nuisance_degradation (nuisance_degradation, None); effect_stability (None, None); covariate_shift (covariate_shift, None)
+    all added, trigger_on_warning=True: overlap_violations (overlap_violation, overlap_violation); treatment_shift (treatment_shift, treatment_shift); nuisance_degradation (nuisance_degradation, nuisance_degradation); effect_stability (effect_instability, effect_instability); covariate_shift (covariate_shift, covariate_shift)
+  read from the chapter: cooldown 24 h, minimum sample 100 rows, schedule 30 days; defaults 24 h, 100 rows, 30 days
+  the chapter says the minimum applies only when n_samples is passed: True
+  critical overlap, 23.99 h after a retrain: None
+  critical overlap, 24.01 h after a retrain: overlap_violation
+  critical overlap, n_samples=0: None
+  critical overlap, n_samples=99: None
+  critical overlap, n_samples=100: overlap_violation
+  a critical result from 50 rows, n_samples=50: None
+  the same result, n_samples left out: overlap_violation
+  no results, never retrained, n_samples=50: None
+  no results, never retrained, n_samples left out: scheduled
+  a warning, 29.9 days after a retrain: None
+  a warning, 30.01 days after a retrain: scheduled
+  a warning, never retrained: scheduled
+  critical effect instability (not enabled), never retrained: scheduled
+  the chapter says evaluate_and_monitor passes n_samples: True
+  evaluate_and_monitor, 50 propensity scores, critical overlap: None
+  evaluate_and_monitor, 150 propensity scores, critical overlap: overlap_violation
+Trigger types
+  TriggerType: printed members 7, in the package 7, equal: True
+The retention-study listing against tab:ch10_retention
+  the listing fits ['slope', 'per_dollar', 'ate', 'shifted']; the table has 4 rows
+  Ten-dollar price change (slope): table 0.1184, 0.0510, [0.0184, 0.2184]; listing 0.1184, 0.0510, [0.0184, 0.2184]; scored dates 320
+  One-dollar price change (per_dollar): table 0.0118, 0.0051, [0.0018, 0.0218]; listing 0.0118, 0.0051, [0.0018, 0.0218]; scored dates 320
+  Renewal offer (ate): table 0.2325, 0.0543, [0.1261, 0.3390]; listing 0.2325, 0.0543, [0.1261, 0.3390]; scored dates 320
+  Offer, outcome plus 100 (shifted): table 0.2325, 0.0543, [0.1261, 0.3390]; listing 0.2325, 0.0543, [0.1261, 0.3390]; scored dates 320
+The two editions
+  listings read here, identical in the two editions: 7 of 7
+  retention table rows identical in the two editions: True
+  passage 'The listings of this section print...': the same words in the two editions: True
+  passage 'The listing below is an excerpt...': the same words in the two editions: True
+  passage 'By default the mapping from a monitoring result...': the same words in the two editions: True
+Differences from the chapter: 0

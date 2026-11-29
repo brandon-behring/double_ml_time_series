@@ -253,22 +253,27 @@ class DoubleML:
         self.n_folds = n_folds
 
     def fit(self, X, T, Y):
+        # X: n rows of features, T: n 0s and 1s, Y: n outcomes
+        X, T, Y = np.asarray(X), np.ravel(T), np.ravel(Y)
         cv = KFold(n_splits=self.n_folds, shuffle=True, random_state=0)
         e_hat, mu1, mu0 = (np.zeros(len(T)) for _ in range(3))
 
         for train, test in cv.split(X):
-            # Fit nuisance models: the propensity, and one outcome
-            # regression in each treatment arm
-            self.prop_model.fit(X[train], T[train])
-            e_hat[test] = self.prop_model.predict_proba(X[test])[:, 1]
             treated = train[T[train] == 1]
             control = train[T[train] == 0]
+            if len(treated) == 0 or len(control) == 0:
+                raise ValueError("a training fold lacks a treatment arm")
+            # Fit nuisance models: the propensity, and one outcome
+            # regression in each treatment arm
+            prop = clone(self.prop_model).fit(X[train], T[train])
+            e_hat[test] = prop.predict_proba(X[test])[:, 1]
             mu1[test] = clone(self.out_model).fit(
                 X[treated], Y[treated]).predict(X[test])
             mu0[test] = clone(self.out_model).fit(
                 X[control], Y[control]).predict(X[test])
 
-        # AIPW score: orthogonal in the propensity and in both regressions
+        # AIPW score: orthogonal in the propensity and in both
+        # regressions where the true propensity is in [0.01, 0.99]
         e = np.clip(e_hat, 0.01, 0.99)
         psi = (mu1 - mu0 + T * (Y - mu1) / e
                - (1 - T) * (Y - mu0) / (1 - e))
@@ -289,6 +294,13 @@ using MLJ, Random, Statistics
     n_folds::Int = 5
 end
 
+@kwdef struct DMLResult
+    ate::Float64
+    se::Float64
+    ci_lower::Float64 = ate - 1.96 * se
+    ci_upper::Float64 = ate + 1.96 * se
+end
+
 # X is a table (for example a DataFrame), T a vector of 0s and 1s, and
 # the outcome model a deterministic regressor.
 function fit_dml(dml::DoubleML, X, T, Y; rng=MersenneTwister(0))
@@ -299,14 +311,16 @@ function fit_dml(dml::DoubleML, X, T, Y; rng=MersenneTwister(0))
 
     cv = CV(nfolds=dml.n_folds, shuffle=true, rng=rng)
     for (train, test) in MLJ.MLJBase.train_test_pairs(cv, 1:n)
+        treated = train[t[train] .== 1]
+        control = train[t[train] .== 0]
+        (isempty(treated) || isempty(control)) &&
+            error("a training fold lacks a treatment arm")
         # Fit nuisance models: the propensity, and one outcome
         # regression in each treatment arm
         prop_mach = machine(dml.propensity_model, X, Tc)
         fit!(prop_mach, rows=train, verbosity=0)
         e_hat[test] = pdf.(predict(prop_mach, rows=test), 1)
 
-        treated = train[t[train] .== 1]
-        control = train[t[train] .== 0]
         mach1 = machine(dml.outcome_model, X, Y)
         mach0 = machine(dml.outcome_model, X, Y)
         fit!(mach1, rows=treated, verbosity=0)
@@ -315,7 +329,8 @@ function fit_dml(dml::DoubleML, X, T, Y; rng=MersenneTwister(0))
         mu0[test] = predict(mach0, rows=test)
     end
 
-    # AIPW score: orthogonal in the propensity and in both regressions
+    # AIPW score: orthogonal in the propensity and in both
+    # regressions where the true propensity is in [0.01, 0.99]
     e = clamp.(e_hat, 0.01, 0.99)
     psi = mu1 .- mu0 .+ t .* (Y .- mu1) ./ e .-
           (1 .- t) .* (Y .- mu0) ./ (1 .- e)
@@ -333,7 +348,10 @@ Both listings compute the augmented inverse-propensity-weighted (AIPW) score
   + \frac{T_i\,(Y_i - \hat{\mu}_1(X_i))}{\hat{e}(X_i)}
   - \frac{(1 - T_i)\,(Y_i - \hat{\mu}_0(X_i))}{1 - \hat{e}(X_i)} ,
 \]
-which is Neyman-orthogonal in the propensity and in both outcome regressions. A score
+which is Neyman-orthogonal in the propensity and in both outcome regressions. The listings
+clip $\hat{e}$ to $[0.01, 0.99]$. Where the true propensity $e_0(X)$ lies in that interval,
+the clipped score is orthogonal as well; where it lies outside, an error in an outcome
+regression moves the estimate in the first order. A score
 that plugs one pooled regression $\hat{m}(X) \approx \E[Y \mid X]$ into an
 inverse-propensity weight, $(Y - \hat{m})(T - \hat{e}) / (\hat{e}(1 - \hat{e}))$, is
 orthogonal in that regression but not in the propensity. With the true pooled regression
@@ -341,11 +359,14 @@ and a propensity $\hat{e}$ in place of the true $e_0$, its conditional expectati
 \[
 \tau(X)\,\frac{e_0(X)\,(1 - e_0(X))}{\hat{e}(X)\,(1 - \hat{e}(X))} ,
 \]
-which is the effect $\tau(X)$ only at $\hat{e} = e_0$, and moves in the first order with
-$\hat{e}$ wherever the effect is not zero and the propensity is not one half. For a constant
+which equals the effect $\tau(X)$ only where the effect is zero or $\hat{e}$ is $e_0$ or
+$1 - e_0$ (the two roots of $\hat{e}(1 - \hat{e}) = e_0(1 - e_0)$), and moves in the first
+order with $\hat{e}$ wherever the effect is not zero and the propensity is not one half. For a constant
 effect of 1 and a propensity of 0.7 that is read as 0.74, it is
 $0.21 / (0.74 \times 0.26) = 1.09$.
-Both listings run as printed (the Julia one under Julia 1.11 with MLJ 0.22).
+Each listing was run as printed, with nothing defined before it: the Python one with the
+logistic and linear regressions of scikit-learn 1.6, the Julia one under Julia 1.11 with
+MLJ 0.22, a DataFrame and the decision trees of MLJDecisionTreeInterface.
 
 Key differences:
 \begin{itemize}
@@ -411,11 +432,12 @@ Use Julia's performance from Python workflows:
 # Python
 from juliacall import Main as jl
 
-# Load Julia functions
+# Load Julia functions: the Julia DML estimator, in dml_julia.jl
 jl.include("dml_julia.jl")
 
-# Call Julia DML (fast!)
-ate, se = jl.fit_dml(X, T, Y)
+# Call Julia DML (fast!): dml a DoubleML, X a table
+res = jl.fit_dml(dml, X, T, Y)
+ate, se = res.ate, res.se
 \end{minted}
 
 \textbf{Advantages:}
@@ -562,22 +584,18 @@ Quick reference for translating this book's Python code to Julia.
 
 % Julia type annotations
 \begin{minted}[fontsize=\small]{julia}
-# Function with type annotations
+# Function with type annotations (the estimator's signature;
+# DoubleML and DMLResult are the structs of the estimator listing).
+# A restatement: evaluated after the estimator, it would add a more
+# specific method, which calls with an integer T and a real Y would reach.
 function fit_dml(
-    X::Matrix{Float64},
-    T::Vector{Int},
-    Y::Vector{Float64};
-    n_folds::Int=5
+    dml::DoubleML,
+    X,
+    T::AbstractVector{<:Integer},
+    Y::AbstractVector{<:Real};
+    rng::AbstractRNG=MersenneTwister(0)
 )::DMLResult
     # Implementation
-end
-
-# Struct with types
-@kwdef struct DMLResult
-    ate::Float64
-    se::Float64
-    ci_lower::Float64 = ate - 1.96 * se
-    ci_upper::Float64 = ate + 1.96 * se
 end
 \end{minted}
 

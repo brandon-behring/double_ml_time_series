@@ -9,7 +9,7 @@ description: "Research-pipeline patterns for deployed causal inference (book-com
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_10.tex
-source_sha256: 96a0dd125129f47dd4cc7535e9024285313e80ba98bdda2ee182313226557c25
+source_sha256: d9a3718ee156be50bc0b59d3150f7f8680f27146f50696b9cd768a06041e1562
 provenance:
   ai_tools:
     - Claude Code
@@ -264,7 +264,7 @@ class CATEResponse:
 
 The heart of production causal inference is monitoring the *conditions for valid inference*, not prediction accuracy.
 
-The listings of this section print each rule in a short form, as a function with its thresholds written as arguments or as numbers in its body. In the package the rules are methods of `CausalMonitor`, and the thresholds that the listings show are fields of a `CausalMonitorConfig`, with the printed numbers as defaults. Two methods do more than their listing shows: `check_treatment_shift` compares proportions only when both samples take at most two values, and `check_nuisance_degradation` also accepts baseline $R^2$ values and warns when one has fallen by more than 20% of its baseline.
+The listings of this section print each rule in a short form, as a function with its thresholds written as arguments or as numbers in its body. In the package the rules are methods of `CausalMonitor`, and the alert thresholds that the listings show are fields of a `CausalMonitorConfig`, with the printed numbers as defaults. The methods do more than their listings show. Three examples follow. `check_treatment_shift` compares the two sample means when both samples take at most two values, and uses the KS statistic otherwise. For a treatment coded 0 and 1 the difference of the means is the difference of proportions. For a treatment coded 0 and 2 it is twice the difference of proportions. `check_nuisance_degradation` also accepts baseline $R^2$ values. When an $R^2$ has fallen by more than 20% of the magnitude of its baseline, a result that would be OK is raised to a warning. The rule is skipped for a baseline of zero. `check_nuisance_degradation` and `check_effect_stability` raise a `ValueError` for an input that is NaN or infinite, where the printed rules do not check for one.
 
 ### Overlap violations (positivity)
 
@@ -320,7 +320,7 @@ def check_treatment_shift(
 
     # For binary treatment: proportion difference
     # For continuous: KS statistic
-    if is_binary(treatment_current):
+    if is_binary(treatment_current) and is_binary(treatment_baseline):
         p_current = np.mean(treatment_current)
         p_baseline = np.mean(treatment_baseline)
         metric = abs(p_current - p_baseline)
@@ -396,7 +396,7 @@ def check_effect_stability(
     else:
         # A standard error missing: the relative change.
         if abs(baseline_effect) < 1e-10:
-            metric = float("inf") if abs(current_effect) > 1e-10 else 0.0
+            metric = float("inf") if abs(current_effect) >= 1e-10 else 0.0
         else:
             metric = abs(current_effect - baseline_effect) / abs(baseline_effect)
         warning, critical = 0.20, 0.50
@@ -433,6 +433,8 @@ Standard ML retraining triggers focus on prediction accuracy degradation. Causal
 
 ### Scheduler design
 
+The listing below is an excerpt of the class `RetrainScheduler` in `dml_ts.production.retrain_pipeline`. Among the parts it leaves out are the imports, the helper methods `is_in_cooldown` and `check_scheduled_retrain`, the dictionary `check_to_trigger`, and the argument `triggered_at` of `RetrainTrigger`, which has no default. Copied alone, the listing does not run. To run the scheduler, import the class from the package.
+
 ```python
 class RetrainScheduler:
     """Intelligent retraining scheduler for DML pipelines."""
@@ -463,21 +465,22 @@ class RetrainScheduler:
             trigger_type = check_to_trigger.get(result.check_name)
             if trigger_type not in self.config.enabled_triggers:
                 continue
-            if (result.level == AlertLevel.CRITICAL
-                    and self.config.trigger_on_critical):
+            if ((result.level == AlertLevel.CRITICAL
+                    and self.config.trigger_on_critical)
+                    or (result.level == AlertLevel.WARNING
+                        and self.config.trigger_on_warning)):
                 return RetrainTrigger(
                     trigger_type=trigger_type,
                     severity=result.level,
                     reason=result.message,
                     # ...
                 )
-            # (a WARNING triggers only if config.trigger_on_warning)
 
         # Check scheduled retraining
         return self.check_scheduled_retrain()
 ```
 
-By default the mapping from a monitoring result to a trigger is this: a critical result of the overlap, treatment-shift or nuisance check gives a trigger of that type; effect instability and covariate shift give none until they are added to `enabled_triggers`; and a warning gives none unless `trigger_on_warning` is set. Three conditions stand around that mapping. Nothing triggers within the cooldown (24 hours after a retrain), and nothing triggers below the minimum sample (100 rows). When no result triggers, the scheduled retrain is still checked: it is due every 30 days, and at once for a scheduler that has never recorded a retrain.
+By default the mapping from a monitoring result to a trigger is this: a critical result of the overlap, treatment-shift or nuisance check gives a trigger of that type; effect instability and covariate shift give none until they are added to `enabled_triggers`; and a warning gives none unless `trigger_on_warning` is set. Three conditions stand around that mapping. Nothing triggers within the cooldown (24 hours after a retrain). Nothing triggers below the minimum sample (100 rows) when the number of rows is passed as `n_samples`. Without `n_samples` the minimum is not applied. `evaluate_and_monitor` passes it: the number of propensity scores, or else of current treatment values, or else of current control rows. When no result triggers, the scheduled retrain is still checked: it is due every 30 days, and at once for a scheduler that has never recorded a retrain.
 
 ### Trigger types
 
