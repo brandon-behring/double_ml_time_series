@@ -130,8 +130,16 @@ are the compatibility contract).
     figures of this entry are in `supplementary_checks.py` and `.txt` beside it).
   - Not changed here: Chapters 6 and 8, `scripts/mc_panel_dml_table.py` and
     `docs/CURRENT_STATUS.md`, which still describe or call the earlier estimator.
-    `validate_dgp_recovery` now fits `nuisance="cre"` with its ridge learners, whole-unit
-    folds and `min(5, n_products)` folds, so its numbers differ from earlier releases.
+- `validate_dgp_recovery` takes `nuisance` as a required keyword, as `PanelDML` does, and
+  fits it with `RidgeCV(alphas=np.logspace(-3, 3, 13))` for both learners, product effects,
+  `min(5, n_products)` whole-product folds and product-clustered standard errors. In the
+  moderate design, whose outcome also depends on the previous month's treatment, that
+  treatment is a control and each product's first month is left out (before, the lag was
+  omitted). `realism="full"` is refused: its effect differs by product and changes at a regime
+  break, so a panel fit has no single effect to recover (before, a pooled fit was scored
+  against `true_tau`). `n_sims < 1` and a configuration `PanelDML` refuses raise before any
+  simulation; `empirical_se` uses `ddof=1`; the docstring no longer promises 93-97% coverage.
+  Its numbers differ from earlier releases.
 - `Nightly Tests` (`.github/workflows/nightly.yml`): no scheduled run fired from 2026-10-20
   to 2026-11-27. Its two crons move off the top of the hour, where GitHub delays and may
   drop scheduled runs (06:17 UTC daily, 08:23 UTC on Sundays), and the commit that changes

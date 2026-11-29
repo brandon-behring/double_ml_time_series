@@ -8,7 +8,7 @@ Tests cover:
 5. Monte Carlo recovery validation (tier3)
 6. Input validation
 
-See: src/validation/insurance_dgp.py (667 lines)
+See: dml_ts/validation/insurance_dgp.py
 """
 
 from dataclasses import fields
@@ -354,13 +354,35 @@ class TestInsuranceDGPValidation:
 # ============================================================================
 
 
+def _assert_no_detectable_bias(results: dict[str, float]) -> None:
+    """The bias is within three Monte Carlo standard errors, and the metrics agree."""
+    n = results["n_successful"]
+    mc_se = results["empirical_se"] / np.sqrt(n)
+    assert abs(results["bias"]) < 3 * mc_se, f"bias {results['bias']:+.4f}, MC SE {mc_se:.4f}"
+    # rmse^2 = bias^2 + the variance of the errors with divisor n.
+    assert_allclose(
+        results["rmse"] ** 2,
+        results["bias"] ** 2 + results["empirical_se"] ** 2 * (n - 1) / n,
+        rtol=1e-10,
+    )
+    assert 0.0 <= results["coverage"] <= 1.0
+
+
 @pytest.mark.tier3
 class TestValidateDGPRecovery:
-    """Integration: DML recovers true treatment effect via Monte Carlo."""
+    """Integration: the bias of PanelDML over simulated panels, with fixed seeds.
+
+    Coverage is not asserted: with five products the interval has five clusters and normal
+    critical values. On the moderate design the supported treatment, ``basis_within``, is
+    biased (+0.40 on these 20 panels, about four Monte Carlo standard errors): its cubic
+    dictionary of the ten controls has 285 columns for 295 rows. Chapter 8 reports both
+    treatments on this design; the moderate test here runs ``cre``.
+    """
 
     def test_simple_recovery(self) -> None:
-        """Simple DGP: PanelDML recovers true tau with low bias."""
+        """Simple design, basis_within: no bias detectable over 20 panels."""
         results = validate_dgp_recovery(
+            nuisance="basis_within",
             realism="simple",
             n_sims=20,
             seed=42,
@@ -368,38 +390,29 @@ class TestValidateDGPRecovery:
             n_products=5,
         )
 
-        assert "bias" in results
-        assert "rmse" in results
-        assert "coverage" in results
-        assert "n_successful" in results
-        assert abs(results["bias"]) < 1.0, f"Bias too large: {results['bias']}"
+        assert results["n_successful"] == 20 and results["n_failed"] == 0
+        _assert_no_detectable_bias(results)
 
     def test_moderate_recovery(self) -> None:
-        """Moderate DGP: bias within 1.0 despite AR errors and product FE."""
-        results = validate_dgp_recovery(
-            realism="moderate",
-            n_sims=20,
-            seed=42,
-            n_periods=60,
-            n_products=5,
-        )
+        """Moderate design (AR errors, product effects, a lagged effect), cre: no bias
+        detectable over 20 panels, and each fit's not-validated warning reaches the caller."""
+        from dml_ts.dml import PanelNuisanceNotValidatedWarning
 
-        assert abs(results["bias"]) < 1.0, f"Bias too large: {results['bias']}"
-        assert results["n_successful"] >= 10
+        with pytest.warns(PanelNuisanceNotValidatedWarning):
+            results = validate_dgp_recovery(
+                nuisance="cre",
+                realism="moderate",
+                n_sims=20,
+                seed=42,
+                n_periods=60,
+                n_products=5,
+            )
 
-    def test_full_recovery(self) -> None:
-        """Full DGP: relaxed threshold (regime shifts + GARCH increase variance)."""
-        results = validate_dgp_recovery(
-            realism="full",
-            n_sims=30,
-            seed=42,
-            n_periods=60,
-            n_products=5,
-        )
+        assert results["n_successful"] == 20 and results["n_failed"] == 0
+        _assert_no_detectable_bias(results)
 
-        # Relaxed: regime shifts and GARCH widen the bias distribution
-        assert abs(results["bias"]) < 2.0, f"Bias too large: {results['bias']}"
-        assert results["n_successful"] >= 15
+    # realism="full" is refused (no single constant effect); the refusal is pinned in
+    # test/validation/test_validation_fail_loud.py.
 
     def test_recovery_too_many_failures_raises(self) -> None:
         """RuntimeError when >50% of simulations fail."""
@@ -410,6 +423,7 @@ class TestValidateDGPRecovery:
 
             with pytest.raises(RuntimeError, match="Too many simulation failures"):
                 validate_dgp_recovery(
+                    nuisance="basis_within",
                     realism="simple",
                     n_sims=10,
                     seed=42,

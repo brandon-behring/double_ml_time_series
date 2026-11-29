@@ -40,11 +40,14 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.linalg import LinAlgError
 from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from dml_ts.dml._panel import PanelNuisance
 
 # Type aliases
 RealismLevel = Literal["simple", "moderate", "full"]
@@ -609,6 +612,8 @@ def create_insurance_dgp(
 
 
 def validate_dgp_recovery(
+    *,
+    nuisance: PanelNuisance,
     realism: RealismLevel = "moderate",
     n_periods: int = 120,
     n_products: int = 10,
@@ -616,37 +621,88 @@ def validate_dgp_recovery(
     n_sims: int = 100,
     seed: int = 42,
 ) -> dict[str, float]:
-    """Validate DGP by checking if DML can recover true treatment effect.
+    """Measure how ``PanelDML`` recovers the contemporaneous effect over simulated panels.
 
-    Runs Monte Carlo simulation to verify:
-    1. Bias is small (< 10% of true effect)
-    2. Coverage is close to nominal (93-97% for 95% CI)
-    3. Standard errors are correctly calibrated
+    Each simulation draws a panel with ``create_insurance_dgp(seed=seed + sim)`` and fits
+    ``PanelDML`` with product effects, whole-product folds (``min(5, n_products)``),
+    product-clustered standard errors and ``RidgeCV(alphas=np.logspace(-3, 3, 13))`` for
+    both learners. The controls are the nine columns of ``X``; in the moderate design,
+    whose outcome also depends on the previous month's treatment, the treatment of the
+    previous month of the same product is added as a control, and each product's first
+    month, which has none, is not used. The estimate is compared with ``true_tau``; the
+    fit is given no other part of the simulated truth. The 95% intervals are the normal
+    ones ``PanelDML`` returns, with as many clusters as products.
+
+    The function measures and does not judge: it returns the numbers and promises no
+    coverage. In the PanelDML study, ``"basis_within"`` with a cross-validated ridge or
+    lasso is the supported treatment; it was validated with one control, six periods and
+    80 or 160 units; these panels have nine or ten controls (ten products and 120 months by
+    default) and lie outside that design. ``"cre"`` and ``"first_difference"`` warn that they are not
+    validated (``PanelNuisanceNotValidatedWarning``).
 
     Args:
-        realism: DGP complexity level
-        n_periods: Periods per simulation
-        n_products: Products per simulation
-        true_tau: True effect to recover
-        n_sims: Number of Monte Carlo simulations
-        seed: Base random seed
+        nuisance: How the learners see the controls, as in ``PanelDML``; no default.
+        realism: ``"simple"`` or ``"moderate"``. ``"full"`` is refused: its effect differs
+            by product and changes at a regime break, so there is no single effect for a
+            panel fit to recover, and no window can be chosen without the break date,
+            which a fit must not be given.
+        n_periods: Months per simulated panel.
+        n_products: Products per simulated panel.
+        true_tau: The contemporaneous effect the panels are drawn with.
+        n_sims: Number of simulated panels, at least 1.
+        seed: Seed of the first panel; panel ``sim`` uses ``seed + sim``.
 
     Returns:
-        Dict with bias, rmse, coverage, avg_se, empirical_se
+        ``bias`` and ``rmse`` of the estimates about ``true_tau``; ``coverage``, the share
+        of intervals that contain it; ``avg_se``, the mean standard error;
+        ``empirical_se``, the standard deviation of the estimates (``ddof=1``, NaN with one
+        estimate); ``n_successful`` and ``n_failed``. The metrics are over the successful
+        fits only.
 
-    Note:
-        Requires PanelDML to be available.
+    Raises:
+        ValueError: For ``realism="full"``, ``n_sims < 1``, or a configuration that
+            ``PanelDML`` refuses (raised before any simulation).
+        RuntimeError: When fewer than half of the fits succeed.
+
+    A fit that raises ``LinAlgError`` or ``ValueError`` is excluded with a
+    ``RuntimeWarning`` and counted in ``n_failed``; any other exception propagates.
     """
+    if realism == "full":
+        raise ValueError(
+            "validate_dgp_recovery does not take realism='full': its effect differs by "
+            "product and changes at a regime break, so a panel fit has no single effect to "
+            "recover. Chapter 8's rolling section (scripts/mc_insurance_pricing.py) "
+            "estimates it in windows of one product's series."
+        )
+    if n_sims <= 0:
+        raise ValueError(f"n_sims must be positive, got {n_sims}.")
+
     # Import here to avoid circular dependency
     try:
+        from sklearn.linear_model import RidgeCV
+
         from dml_ts.dml import PanelDML
     except ImportError as e:
         raise ImportError("PanelDML required for validation") from e
 
-    estimates = []
-    ses = []
-    covers = []
+    alphas = np.logspace(-3, 3, 13)
+    # Built once, so that a configuration PanelDML refuses raises here, before any fit.
+    model = PanelDML(
+        nuisance=nuisance,
+        fixed_effects="individual",
+        inference="unit_cluster",
+        model_y=RidgeCV(alphas=alphas),
+        model_t=RidgeCV(alphas=alphas),
+        n_folds=min(5, n_products),
+        random_state=0,
+    )
+    n_lags = 1 if realism == "moderate" else 0
+
+    estimates: list[float] = []
+    ses: list[float] = []
+    covers: list[bool] = []
     n_failed = 0
+    last_exc: Exception | None = None
 
     for sim in range(n_sims):
         dgp = create_insurance_dgp(
@@ -656,54 +712,47 @@ def validate_dgp_recovery(
             true_tau=true_tau,
             seed=seed + sim,
         )
-
-        # Unit effects, whole-unit folds and unit-clustered standard errors, with the ridge
-        # learners this check has always used. The nuisance treatment is correlated random
-        # effects: the panel has nine controls, and the cubic dictionary of "basis_within"
-        # (219 columns for nine controls) gave five times the error on it. The choice among
-        # the treatments in general is still open (the PanelDML study).
-        model = PanelDML(
-            nuisance="cre",
-            fixed_effects="individual",
-            inference="unit_cluster",
-            model_y="ridge",
-            model_t="ridge",
-            n_folds=min(5, n_products),
-            random_state=0,
-        )
+        kept, history = dgp.treatment_history(n_lags)
+        controls = np.column_stack([dgp.X[kept], history])
 
         try:
-            result = model.fit(dgp.Y, dgp.T, dgp.X, dgp.product_index, dgp.time_index)
-            estimates.append(result.theta)
-            ses.append(result.se)
-            covers.append(result.ci_lower <= true_tau <= result.ci_upper)
+            result = model.fit(
+                dgp.Y[kept],
+                dgp.T[kept],
+                controls,
+                dgp.product_index[kept],
+                dgp.time_index[kept],
+            )
+            estimates.append(float(result.theta))
+            ses.append(float(result.se))
+            covers.append(bool(result.ci_lower <= true_tau <= result.ci_upper))
         except (LinAlgError, ValueError) as exc:
             # A degenerate simulation (singular design / no variation) is excluded, but
             # NOT silently: the reported bias/coverage are conditional on the survivors
             # (survivorship bias), so warn and count. Narrowed from a bare `except
             # Exception` so genuine bugs (KeyError, AttributeError, ...) still surface.
             n_failed += 1
+            last_exc = exc
             warnings.warn(
                 f"validate_dgp_recovery: simulation {sim} excluded after "
-                f"{type(exc).__name__}: {exc}. Reported metrics are conditional on the "
-                f"{n_sims - n_failed} surviving simulation(s) (survivorship bias).",
+                f"{type(exc).__name__}: {exc}. Reported metrics will be conditional on "
+                f"the {len(estimates)} simulation(s) that have succeeded so far "
+                "(survivorship bias).",
                 RuntimeWarning,
                 stacklevel=2,
             )
             continue
 
     if len(estimates) < n_sims * 0.5:
-        raise RuntimeError(f"Too many simulation failures: {n_sims - len(estimates)}/{n_sims}")
+        raise RuntimeError(f"Too many simulation failures: {n_failed}/{n_sims}") from last_exc
 
-    estimates_arr: np.ndarray = np.array(estimates)
-    ses_arr: np.ndarray = np.array(ses)
-
+    errors = np.asarray(estimates) - true_tau
     return {
-        "bias": float(np.mean(estimates_arr) - true_tau),
-        "rmse": float(np.sqrt(np.mean((estimates_arr - true_tau) ** 2))),
+        "bias": float(np.mean(errors)),
+        "rmse": float(np.sqrt(np.mean(np.square(errors)))),
         "coverage": float(np.mean(covers)),
-        "avg_se": float(np.mean(ses_arr)),
-        "empirical_se": float(np.std(estimates_arr)),
-        "n_successful": len(estimates_arr),
+        "avg_se": float(np.mean(ses)),
+        "empirical_se": float(np.std(errors, ddof=1)) if len(errors) > 1 else float("nan"),
+        "n_successful": len(estimates),
         "n_failed": n_failed,
     }
