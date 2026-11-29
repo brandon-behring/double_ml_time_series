@@ -9,7 +9,7 @@ description: "Integrating FRED macroeconomic controls into time-series DML: the 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_07.tex
-source_sha256: 465c46912056f596d830578d71166d2d33930e4c42b3e6adad00117caf63d876
+source_sha256: 9dbea6e492547d88aae236ab26018402a7cff337e573eb6acc64d1da7e899594
 provenance:
   ai_tools:
     - Claude Code
@@ -261,8 +261,12 @@ result = loader.get_macro_controls(
 
 print(result.data.head())
 #             GDPC1  CPIAUCSL  UNRATE  FEDFUNDS
-# 2015-01-31   2.31      0.24    5.70      0.11
-# 2015-02-28   2.14     -0.43    5.50      0.11
+# 2015-01-31   0.90     -0.23     5.7      0.11
+# 2015-02-28   0.90     -0.09     5.5      0.11
+# 2015-03-31   0.90     -0.02     5.4      0.11
+# 2015-04-30   0.62     -0.10     5.4      0.12
+# (FRED as fetched on 2026-11-28. Quarterly GDPC1 is transformed at its own
+#  frequency: a quarter's growth appears in each of its three months.)
 # ...
 
 print(result.missing_pct)
@@ -374,12 +378,14 @@ result = loader.get_macro_controls(
 
 # Check missing data before filling
 print(result.missing_pct)
-# {'GDPC1': 66.7, 'CPIAUCSL': 0.0, ...}  # GDP is quarterly
+# {'GDPC1': 0.0, 'CPIAUCSL': 0.0, ...}
+# A quarterly value is carried over the three months of its quarter
+# before the share is taken, so it is not counted as missing there.
 ```
 
 <Theorem kind="remark">
 
-High missing percentages for quarterly series (like GDPC1) when targeting monthly frequency are expected. The 66.7% reflects forward-filling the quarterly value across three months.
+A quarterly series such as GDPC1 is not counted as missing in a monthly frame: each value is carried over the three months of its quarter before the share is taken. A share above zero means that a period in the frame has no value of its own, for example the months after the last published quarter, or a quarter whose growth has nothing to be compared with. These are the rows that `fill_method` then fills.
 
 </Theorem>
 

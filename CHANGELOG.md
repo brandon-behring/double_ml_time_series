@@ -134,6 +134,45 @@ are the compatibility contract).
 
 ### Fixed
 
+- `FREDLoader.get_macro_controls` returned no rows for its default monthly call under pandas 3.
+  Quarterly `GDPC1` was resampled to months first, which leaves two months of three empty, and
+  the percentage change of a month against an empty month is missing: pandas 3 does not
+  forward-fill before it compares (pandas 2.1 deprecated that filling; in pandas 3 `fill_method`
+  accepts only `None`). A series whose own frequency is lower than the one asked for is now
+  transformed at its own frequency, and each value is then carried over the periods it
+  describes: a quarter's growth appears in each of its three months, the last quarter included.
+  The same repairs a weekly series with a year-over-year transform in a daily frame (the frame
+  was empty) and a monthly series in a weekly frame. Two more years are fetched before
+  `start_date`, so that the first rows asked for have a value to carry and a value to be
+  compared with: on stored FRED observations the call for 2020 and 2021 returns 24 monthly rows
+  where it returned none. `missing_pct` is now the share of the frame's rows in the range that
+  have no value before filling; a carried quarterly value is not missing. A frame without one
+  complete row raises a `ValueError` that names the series without a value in the range, where
+  it returned an empty frame.
+
+  The output changes under pandas 2 as well. The GDP column held a quarter's growth in the
+  quarter's first month and a padded zero in the other two; it now holds the growth in all
+  three. `pct_change` no longer pads a missing value on any pandas version, so a missing
+  observation and the one compared with it are missing, where pandas 2 reported a change of zero
+  and then a change against the padded value. The numbers of four checked calls are identical
+  under pandas 2.2.3 and 3.0.3.
+
+  From the review of the repair by Codex, Gemini and a fresh Claude agent: a period without a
+  row is put on the series' own grid as missing before the transform, where the next observation
+  was compared across the hole and the result called one period's change; a series read from the
+  cache (which has no frequency label) is told from its dates with the missing values in place,
+  where one missing quarter sent it down the old path; a series whose frequency cannot be told
+  is converted first with a warning; a series without an observation in the range is named in
+  the `ValueError`, where the carry raised `IndexError`; a frequency alias is read whole, where
+  its first letter made `BQE` a daily frequency and `min` a monthly one.
+
+  Chapter 7's listing printed rows this call never returned (2.31 and 2.14 for the GDP column of
+  January and February 2015, and a missing share of 66.7 beside one of 0.0); both editions now
+  print the output of 2026-11-28, and the remark below it no longer promises 66.7%. Not
+  repaired: a daily frame of a series without weekend rows still repeats Friday's year-over-year
+  change on some Mondays; an unknown `series_set` still means `"basic"` without a word; a weekly
+  series dated at the end of its week stands up to six days late in a daily frame, and a
+  quarter's figure stands in months before its publication (#104). (#62)
 - `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
   errors, the effect-stability level follows the change in standard errors,
   `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical
