@@ -54,8 +54,18 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
   of the controls, and few enough controls for a linear learner to fit that dictionary (219
   columns for nine controls); `cre` needs the unit effects to depend on the controls through
   their unit means (Mundlak); `first_difference` needs only the model above, uses
-  consecutive periods and drops a row after a gap. Which of them holds up in simulation is
-  not settled.
+  consecutive periods and drops a row after a gap.
+- **Supported is `basis_within` with a cross-validated linear learner** (`RidgeCV`,
+  `LassoCV`), by the owner's decision of 2026-11-29 after the study in
+  `docs/audits/2026-11-28_paneldml_study`: with one control, six periods and 80 or 160
+  units its interval covered in 93 to 96% of 1,000 panels a cell. The study draws no verdict
+  by its own validity rule, so these are measurements and not a pass. `cre` and
+  `first_difference` are **not validated**: every fit with them warns, and the package's
+  forest and boosting are refused by name under them.
+- **No slope of the controls that differs from unit to unit.** It is outside the model, and
+  no treatment removes it: an effect of 2 was estimated 0.26 too high, with intervals that
+  covered in fewer than 1% of the panels. With feedback the interval covered in 86%, with 20
+  units in 89%.
 - Period effects are projected out exactly only under `basis_within`. Under `cre` (period
   means of the controls and the treatment among the learners' inputs) and
   `first_difference` (a dummy for each date) the learners have to model them.

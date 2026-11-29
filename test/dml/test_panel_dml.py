@@ -14,6 +14,8 @@ What is checked, and against what:
 - recovery on the generator of the frozen protocol, at a few replications.
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -40,9 +42,11 @@ from sklearn.preprocessing import (
     StandardScaler,
 )
 
-from dml_ts.dml import PanelDML, PanelDMLResult
+from dml_ts.dml import PanelDML, PanelDMLResult, PanelNuisanceNotValidatedWarning
 from dml_ts.dml._panel import (
     BASIS_DEGREE,
+    REFUSED_BY_NAME_UNLESS_SUPPORTED,
+    SUPPORTED_NUISANCE,
     absorb_twoway,
     basis_within_fold,
     cre_features,
@@ -917,3 +921,64 @@ class TestRecoveryOnTheProtocolGenerator:
     def test_quadratic_cell_with_the_dictionary_first(self):
         ridge = RidgeCV(alphas=np.logspace(-3, 3, 13))
         assert abs(self._mean_estimate("quadratic", "basis_within", ridge) - 2.0) < 0.1
+
+
+@pytest.mark.tier1
+class TestTheSupportedScope:
+    """The owner's decision of 2026-11-29 after the study: ``basis_within`` is supported.
+
+    ``cre`` and ``first_difference`` stay selectable and every fit with them warns; the
+    package's forest and boosting, which failed every gating cell of the study under them,
+    are refused by name.
+    """
+
+    @staticmethod
+    def _panel(seed=5, units=30, periods=5):
+        rng = np.random.default_rng(seed)
+        unit, date = np.indices((units, periods)).reshape(2, -1)
+        x = rng.normal(size=(len(unit), 1))
+        t = x[:, 0] + rng.normal(size=len(unit))
+        y = 2 * t + x[:, 0] ** 2 + rng.normal(size=len(unit))
+        return y, t, x, unit, date
+
+    @pytest.mark.parametrize("nuisance", ["cre", "first_difference"])
+    def test_every_fit_with_a_treatment_that_is_not_validated_warns(self, nuisance):
+        model = PanelDML(nuisance=nuisance, model_y="ridge", model_t="ridge", random_state=0)
+        for _ in range(2):
+            with pytest.warns(PanelNuisanceNotValidatedWarning, match=f"nuisance='{nuisance}'"):
+                model.fit(*self._panel())
+
+    def test_the_supported_treatment_does_not_warn(self):
+        learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
+        model = PanelDML(
+            nuisance="basis_within", model_y=learner, model_t=learner, n_folds=4, random_state=0
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", PanelNuisanceNotValidatedWarning)
+            result = model.fit(*self._panel())
+        assert abs(result.theta - 2) < 5 * result.se
+
+    @pytest.mark.parametrize("nuisance", ["cre", "first_difference"])
+    @pytest.mark.parametrize("name", ["random_forest", "gradient_boosting"])
+    @pytest.mark.parametrize("argument", ["model_y", "model_t"])
+    def test_the_package_forest_and_boosting_are_refused_by_name(self, nuisance, name, argument):
+        learners = {"model_y": "ridge", "model_t": "ridge", argument: name}
+        with pytest.raises(
+            ValueError,
+            match=rf"{argument}='{name}' is refused with nuisance='{nuisance}'.*estimator object",
+        ):
+            PanelDML(nuisance=nuisance, **learners)
+
+    @pytest.mark.parametrize("nuisance", ["cre", "first_difference"])
+    def test_a_forest_given_as_an_object_runs_and_warns(self, nuisance):
+        forest = RandomForestRegressor(n_estimators=10, max_depth=3, random_state=0)
+        model = PanelDML(nuisance=nuisance, model_y=forest, model_t=forest, random_state=0)
+        with pytest.warns(PanelNuisanceNotValidatedWarning):
+            result = model.fit(*self._panel())
+        assert np.isfinite(result.theta)
+
+    def test_the_names_that_are_refused_are_the_package_tree_learners(self):
+        assert REFUSED_BY_NAME_UNLESS_SUPPORTED == ("random_forest", "gradient_boosting")
+        assert SUPPORTED_NUISANCE == "basis_within"
+        for name in ("ridge", "lasso"):
+            PanelDML(nuisance="cre", model_y=name, model_t=name)

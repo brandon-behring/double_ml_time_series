@@ -59,6 +59,19 @@ PanelNuisance = Literal["basis_within", "cre", "first_difference"]
 _INFERENCE = ("unit_cluster", "two_way_cluster", "date_hac")
 FIXED_EFFECTS = ("individual", "time", "twoway")
 NUISANCE_TREATMENTS = ("basis_within", "cre", "first_difference")
+# The treatment that is supported after the study of 2026-11-28 (the owner's decision of
+# 2026-11-29); the other two stay selectable and every fit with them warns.
+SUPPORTED_NUISANCE = "basis_within"
+# The package's learners that are refused by name under the other two treatments: in the
+# study they failed every gating cell there, the forest with intervals that covered in no
+# panel of 1,000 in most cells.
+REFUSED_BY_NAME_UNLESS_SUPPORTED = ("random_forest", "gradient_boosting")
+STUDY = "docs/audits/2026-11-28_paneldml_study"
+
+
+class PanelNuisanceNotValidatedWarning(UserWarning):
+    """A fit with a nuisance treatment that the PanelDML study did not validate."""
+
 
 # Degree of the polynomial dictionary of ``basis_within`` (frozen protocol, section 3).
 BASIS_DEGREE = 3

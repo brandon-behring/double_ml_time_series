@@ -34,6 +34,10 @@ git archive refs/snapshots/backlog-2026-11-24 dml_ts | tar -x -C <snapshot-expor
 git archive <commit> | tar -x -C <branch-export>
 ```
 
+The runs of this report used `fdae411`. The harness gives arms A, B and C their learners
+as objects, so the refusal by name that followed the decision below does not stop a re-run
+from a later commit; the fits of B and C then emit the warning of that decision.
+
 The harness is started from the branch export, so that the tree under study cannot change
 during a run, under the memory guard of the landing (at most 16 Python processes, one thread
 each, in a 40 GiB scope):
@@ -272,3 +276,24 @@ that choice, and both are the owner's:
    tail event of a check that fails a correct study about one time in twelve is above.
 2. **Whether the interactive cell is a gate or a violation.** The protocol made it a gate. No
    estimator of this model can pass it.
+
+### The decision (2026-11-29)
+
+The owner chose the **restricted, documented scope with `basis_within`**, and for the two
+other treatments: they stay selectable, every fit with them warns
+(`PanelNuisanceNotValidatedWarning`), and the package's forest and boosting are refused by
+name under them. `PanelDML` is not held.
+
+The owner did not answer the two questions above in words. The choice implies an answer to
+each, and these two readings are the writer's:
+
+1. The study is used as information and not as a verdict. Every document that cites its
+   numbers says that it is not valid by its own rule.
+2. The interactive cell is treated as a violation of the model, like the feedback cell. The
+   documents name it as an assumption: no slope of the controls that differs from unit to
+   unit.
+
+What is supported is therefore what the study ran for arm A: `nuisance="basis_within"` with
+`RidgeCV(alphas=np.logspace(-3, 3, 13))` or `LassoCV(cv=5, n_alphas=50, max_iter=10_000)`
+given as objects, one control, six periods, 80 or 160 units. The names `"ridge"` and
+`"lasso"` are fixed-penalty learners, which the study did not run.

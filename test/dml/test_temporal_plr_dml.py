@@ -12,6 +12,7 @@ import pytest
 from numpy.testing import assert_allclose
 from scipy import stats as scipy_stats
 from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import RandomForestRegressor
 from temporalcv import TimeSeriesCrossValidator, newey_west_se
 
 from dml_ts.dml.temporal_plr_dml import (
@@ -692,10 +693,16 @@ class TestPanelDML:
         ("nuisance", "learner"),
         [
             ("basis_within", "ridge"),
-            ("cre", "random_forest"),
-            ("first_difference", "random_forest"),
+            # A forest as an object: by name it is refused under these two treatments.
+            ("cre", RandomForestRegressor(n_estimators=100, max_depth=5, random_state=73)),
+            (
+                "first_difference",
+                RandomForestRegressor(n_estimators=100, max_depth=5, random_state=73),
+            ),
         ],
+        ids=["basis_within-ridge", "cre-forest", "first_difference-forest"],
     )
+    @pytest.mark.filterwarnings("ignore::dml_ts.dml.PanelNuisanceNotValidatedWarning")
     def test_the_fit_does_not_depend_on_the_order_of_the_rows(self, nuisance, learner):
         rng = np.random.default_rng(17)
         u, d = np.indices((11, 12)).reshape(2, -1)

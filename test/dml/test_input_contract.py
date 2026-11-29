@@ -216,6 +216,7 @@ NOT_IN_THE_MATRIX = {
     "DMLResult": "a result type",
     "TemporalPLRDMLResult": "a result type",
     "PanelDMLResult": "a result type",
+    "PanelNuisanceNotValidatedWarning": "a warning category",
     "DynamicGEstimationResult": "a result type",
 }
 

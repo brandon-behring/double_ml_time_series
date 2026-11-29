@@ -63,9 +63,13 @@ from temporalcv import (
 from ._panel import (
     FIXED_EFFECTS,
     NUISANCE_TREATMENTS,
+    REFUSED_BY_NAME_UNLESS_SUPPORTED,
+    STUDY,
+    SUPPORTED_NUISANCE,
     FixedEffects,
     PanelInference,
     PanelNuisance,
+    PanelNuisanceNotValidatedWarning,
     cross_fit_panel,
     group_codes,
     panel_standard_error,
@@ -1027,10 +1031,36 @@ class PanelDML:
     A clustered interval needs many units whose treatment varies: with one such unit of
     thirty it covered the effect in 13 to 34% of 200 simulated panels, although the estimate
     was unbiased.
-    Which of the three treatments recovers the effect with intervals that cover, and with
-    which learners, is the question of the study in
-    ``docs/plans/active/2026-11-27_paneldml_protocol.md``; until it is in, none of them is
-    recommended over the others.
+
+    What is supported, by the owner's decision of 2026-11-29: ``"basis_within"`` with a
+    cross-validated linear learner (``RidgeCV`` or ``LassoCV``). The study in
+    ``docs/audits/2026-11-28_paneldml_study`` ran it on 1,000 simulated panels a cell, with
+    one control, six periods and 80 or 160 units. With linear and with quadratic
+    confounding, unit effects correlated with the control or not, period effects, and a
+    fifth of the rows missing at random, its 95% interval covered the effect in 93 to 96%
+    of the panels, and its bias stayed below 0.05 standard deviations of the estimate. By
+    its own rule the study draws no verdict (one of thirty checks of its true-nuisance arms
+    missed by one panel in a thousand), so these figures are what it measured and not a
+    pass. They do not reach beyond what it ran:
+
+    - A slope of the controls that differs from unit to unit is outside the model. There
+      the estimate of an effect of 2 was too high by 0.26 and the interval covered in
+      fewer than 1% of the panels, at 80 and at 160 units.
+    - With feedback from past outcomes to the treatment the interval covered in 86%.
+    - With 20 units it covered in 89%.
+    - With period effects the margin was thin (929 to 933 panels of 1,000, where the
+      study asked for 925), and two-way clustered intervals covered in 88 to 90%: six
+      periods are six clusters.
+    - With many controls the dictionary grows and the fit degrades (above).
+    - The names ``"ridge"`` and ``"lasso"`` stand for learners with a fixed penalty, which
+      the study did not run.
+
+    ``"cre"`` and ``"first_difference"`` are not validated, and every fit with them emits a
+    ``PanelNuisanceNotValidatedWarning``. With a cross-validated lasso on a cubic
+    dictionary they came close and did not make it: with period effects their intervals
+    covered in 90.2 to 92.1% of the panels in three of four cells, where 92.5% was asked.
+    The package's forest and boosting failed every cell under them, mostly through bias,
+    and are refused by name; an estimator object is taken as it is given.
 
     Args:
         nuisance: ``"basis_within"``, ``"cre"`` or ``"first_difference"``. Required.
@@ -1052,7 +1082,9 @@ class PanelDML:
 
     Raises:
         ValueError: For an unknown option, a combination that is not offered, a learner that
-            is not linear under ``"basis_within"``, or fewer than two folds.
+            is not linear under ``"basis_within"``, the name ``"random_forest"`` or
+            ``"gradient_boosting"`` under ``"cre"`` or ``"first_difference"``, or fewer than
+            two folds.
 
     Examples:
         >>> import numpy as np
@@ -1062,8 +1094,10 @@ class PanelDML:
         >>> X = rng.normal(size=(len(unit), 2))
         >>> T = X[:, 0] + rng.normal(size=len(unit))
         >>> Y = 2 * T + X[:, 1] + rng.normal(size=len(unit))
-        >>> result = PanelDML(nuisance="cre", model_y="ridge", model_t="ridge",
-        ...                   random_state=0).fit(Y, T, X, unit, date)
+        >>> from sklearn.linear_model import RidgeCV
+        >>> learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
+        >>> result = PanelDML(nuisance="basis_within", model_y=learner, model_t=learner,
+        ...                   n_folds=4, random_state=0).fit(Y, T, X, unit, date)
         >>> (result.n_units, result.n_dates, result.n_periods)
         (40, 5, 200)
         >>> PanelDML(model_y="ridge", model_t="ridge")
@@ -1108,6 +1142,15 @@ class PanelDML:
             learner = _panel_learner(name, spec, random_state)
             if nuisance == "basis_within":
                 refuse_nonlinear_learner(name, learner)
+            elif isinstance(spec, str) and spec in REFUSED_BY_NAME_UNLESS_SUPPORTED:
+                raise ValueError(
+                    f"{name}={spec!r} is refused with nuisance={nuisance!r}. In the PanelDML "
+                    f"study ({STUDY}) the package's forest and boosting failed every gating "
+                    "cell under 'cre' and 'first_difference', mostly through bias. Use "
+                    f"nuisance={SUPPORTED_NUISANCE!r} with a linear learner, which is the "
+                    "supported treatment, or pass a scikit-learn estimator object to answer "
+                    "for the learner yourself."
+                )
         self.nuisance = nuisance
         self.fixed_effects = fixed_effects
         self.inference = inference
@@ -1146,6 +1189,10 @@ class PanelDML:
         Returns:
             The estimate with its standard error, and the identity of every scored row.
 
+        Warns:
+            PanelNuisanceNotValidatedWarning: With ``nuisance="cre"`` or
+                ``"first_difference"``, which the study did not validate.
+
         Raises:
             ValueError: If an input is refused by the boundary; if ``Y``, ``T`` or ``X``
                 holds a NaN or an infinity; if a (unit, date) pair occurs twice; if no unit
@@ -1157,6 +1204,15 @@ class PanelDML:
                 effects cannot be removed to rounding; or if the standard error is not
                 finite and positive.
         """
+        if self.nuisance != SUPPORTED_NUISANCE:
+            warnings.warn(
+                f"nuisance={self.nuisance!r} is not validated: in the PanelDML study "
+                f"({STUDY}) it came close with a cross-validated lasso and did not pass. "
+                f"The supported treatment is nuisance={SUPPORTED_NUISANCE!r} with a "
+                "cross-validated linear learner.",
+                PanelNuisanceNotValidatedWarning,
+                stacklevel=2,
+            )
         y, t, x = as_validated_arrays(
             Y,
             T,

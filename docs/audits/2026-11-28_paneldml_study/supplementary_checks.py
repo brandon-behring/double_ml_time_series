@@ -21,6 +21,7 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 
 from dml_ts.dml import PanelDML
+from dml_ts.dml._utils import get_nuisance_model
 
 SLOPE = 2.0
 
@@ -75,11 +76,21 @@ def main() -> None:
                     continue  # refused: not linear
                 if effects == "individual" and name != "ols":
                     continue  # one row is enough to show what leaving the effect in does
+                # Since the decision of 2026-11-29 the package's forest and boosting are
+                # refused by name under "cre" and "first_difference". As objects with the
+                # seed the name would have been given, they are the same learners.
+                by_name = isinstance(learner, str) and name != "ridge"
                 fits = [
-                    PanelDML(nuisance=nuisance, fixed_effects=effects, model_y=learner,
-                             model_t=learner, n_folds=4, random_state=r).fit(*period_effect_panel(r))
+                    PanelDML(
+                        nuisance=nuisance,
+                        fixed_effects=effects,
+                        model_y=get_nuisance_model(learner, random_state=r) if by_name else learner,
+                        model_t=get_nuisance_model(learner, random_state=r) if by_name else learner,
+                        n_folds=4,
+                        random_state=r,
+                    ).fit(*period_effect_panel(r))
                     for r in range(reps)
-                ]  # fmt: skip
+                ]
                 print(
                     f"{nuisance:16s} | {effects:10s} | {name:17s} | {reps:4d} | {summarize(fits)}"
                 )

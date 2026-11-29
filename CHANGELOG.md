@@ -103,6 +103,17 @@ are the compatibility contract).
     Identifiers are compared as given and never cast: the units 1.00 to 1.29 were one unit
     and are thirty (#77). A repeated (unit, date) pair, a NaN or an infinity, and fewer units
     than folds are refused.
+  - **What is supported** (the owner's decision of 2026-11-29, after the study in
+    `docs/audits/2026-11-28_paneldml_study`): `"basis_within"` with a cross-validated linear
+    learner. With one control, six periods and 80 or 160 units its 95% interval covered in 93 to
+    96% of 1,000 panels a cell, outside the cell with a unit-specific slope of the control,
+    which no treatment of this model can pass. The study draws no verdict by its own validity
+    rule (one of thirty true-nuisance checks missed by one panel in a thousand), so these are
+    measurements and not a pass. `"cre"` and `"first_difference"` are not validated: every fit
+    with them emits a `PanelNuisanceNotValidatedWarning` (exported from `dml_ts.dml`), and the
+    names `"random_forest"` and `"gradient_boosting"` raise `ValueError` under them, because the
+    package's forest and boosting failed every gating cell there; an estimator object is taken
+    as it is given.
   - `fit` returns a `PanelDMLResult` (a `TemporalPLRDMLResult` with the nuisance treatment,
     the inference method, the input position and fold of every scored row, and the counts
     of units, dates and rows that were not scored).
