@@ -120,6 +120,27 @@ so consumers can record port provenance in the semantically correct block — an
 
 ---
 
+### Issue #235 — section map overflows the viewport at window widths 1280 to 1340 px
+
+**Status:** OPEN. Filed 2026-11-29 while bumping the consumer from `^4.25.2` to `~4.26.2` (#46).
+
+**Surfaced during:** a Playwright measurement of all ten chapter pages on `astro preview`. With 4.25.2 the page scrolled sideways on a 390 px window in six chapters (wide tables, up to 273 px) and by 124 to 228 px at 1024 to 1440 px (the section map). 4.26.2 removes all of that except a band above the 80rem breakpoint: 32 px at 1280, 22 px at 1300, 2 px at 1340, none from 1360. 4.26.3 and 4.31.0 give the same numbers.
+
+**Receipt:** at a 1280 px window (viewport 1265 px) `nav.section-map` spans 1140 to 1298. `main.layout-main` is 1041 px wide and the map needs about 1107 px.
+
+**Links:**
+- Issue: https://github.com/brandon-behring/book-scaffold-astro/issues/235
+
+**Consumer-side state:** no workaround. `web/src` holds no CSS of its own.
+
+### Consumer note — scaffold 4.27.0 and later need `numberStyle: 'per-kind'` here
+
+**Status:** not an upstream defect; a migration this consumer has not made. The dependency is held at `~4.26.2` for that reason.
+
+**Receipt:** from 4.27.0 `book-scaffold validate` compares each hand-written `<Theorem n="…">` with the number `labels.json` gives it. With the default `numberStyle: 'shared'` all kinds share one counter, so this book's per-kind numbers (taken from the LaTeX edition) fail: 36 errors in 10 chapters under 4.27.1, 4.28.0, 4.29.0, 4.30.0 and 4.31.0, for example `thm-variance-reduction` `n="1.3"` against 1.7. A caret range (`^4.26.2`) would let a fresh resolve take 4.31.0 and break `npm run build`.
+
+**Tried in a scratch copy, not on a branch:** 4.31.0 with `numberStyle: 'per-kind'` in `defineBookConfig` validates with no errors, builds 15 pages, and keeps the book's numbers (Theorem 1.3, Exercise 1.5). The pages were measured for overflow only; nothing else of 4.27 to 4.31 was reviewed. 5.x was not tried.
+
 ## Closed
 
 
