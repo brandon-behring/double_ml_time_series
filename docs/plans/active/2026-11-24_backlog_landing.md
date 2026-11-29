@@ -1381,3 +1381,57 @@ Lessons.
 - A stop rule asks what an item shows, not who caused it. The wrong OLS slope is `main`'s own
   and no line of #82 touches it; it still went to the owner, as one question with a
   recommendation.
+
+## Addendum 8, 2026-11-29: after the four merges
+
+The full text is in the session plan of 2026-11-29 (copy in the local backup folder,
+`plans/2026-11-29_addendum8_session-plan.md`). The rest of Addendum 7's record (#82, #94, the
+Part II commits, the study and its challenge, the decision of 2026-11-29 and the merges of
+#98, #99, #101 and #102) is written in the documents step of this pull request.
+
+### Decisions taken on 2026-11-29 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The working copy's move | The last step, with the editor closed on the folder; skipped and reported if anything else still works inside it |
+| Chapter 8 | Recomputed in Part III's first pull request, which also lands the PanelDML redesign (#100) |
+| Chapter 6's table | Recomputed on the chapter's own design with `basis_within` and `RidgeCV`; the chapter says that design lies outside the study's, and a scope box quotes the study's findings |
+| Chapter 8's configuration | Fixed before the runs: the listings use `basis_within` with `RidgeCV`; the Monte Carlo table reports `basis_within` and `cre` side by side; printed whatever they show |
+
+### Choices inside those decisions
+
+- **Falsification** (`validate_falsification.py`, the stress studies, the `nightly.yml` step)
+  is not in this pull request: Chapter 8 does not depend on it. It moves to the audits pull
+  request.
+- **`validate_dgp_recovery`** (commit `e438eac`): `nuisance` is a required keyword; both
+  learners are `RidgeCV(alphas=np.logspace(-3, 3, 13))`; the moderate fit gets the previous
+  month's treatment as a control; `realism="full"` is refused, because the design has no single
+  effect for a panel fit and no window can be chosen without the break date.
+- **Intervals with ten clusters:** the scripts report the package's normal intervals and,
+  beside them, intervals with `t(N - 1)` critical values computed from the estimate and its SE.
+- **Failures** stay in the draws as rows with their exception and count as intervals that do
+  not cover.
+- **The rolling section** keeps one labelled draw (seed 42) as its listing, and adds a Monte
+  Carlo over seeds 42 to 241 that scores pre- and post-break windows against each draw's truth.
+- The protocol's section 6 lists two deviations from the session plan's wording (month-of-year
+  indicators in place of month-of-quarter ones; the names of the rolling outputs), and its
+  section 3 drops Chapter 8's comparison without fixed effects.
+
+### What was seen before the protocol was frozen
+
+Step 3.1's tests and checks ran `validate_dgp_recovery` before the protocol was written, on
+seeds 42 to 61 (20 panels of 10 products and 120 months), which are among the seeds of the
+panel run. With `basis_within` on the moderate design: bias +0.1105 (3.5 Monte Carlo SEs),
+coverage 7 of 20, mean SE 0.0516 against an empirical SD of 0.1422. With `cre`: bias -0.0062
+(1.7 Monte Carlo SEs), coverage 18 of 20, mean SE 0.0149 against an empirical SD of 0.0166.
+The configuration had been fixed by the owner's decision of
+the same day before these numbers were seen, and nothing in the protocol was changed because
+of them. The pilot (seeds 9000 to 9004) is reported in the protocol's section 7.
+
+### The protocol
+
+- `docs/plans/active/2026-11-29_chapter_tables_protocol.md`, SHA-256
+  `e8161e060cfcd90706807b7ae9ec88d45f76099bc8454e6a9a6bd328163ecfb2`, committed with the two
+  scripts it governs (`scripts/mc_panel_dml_table.py`, SHA-256 `e1d64a84…815d`;
+  `scripts/mc_insurance_pricing.py`, SHA-256 `bd6e0529…12af`) and pushed before any seed of its
+  section 7 ran. The commit's ID is recorded in the next commit of this file.
