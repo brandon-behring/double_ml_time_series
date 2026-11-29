@@ -1,0 +1,16 @@
+0. the appendix's Julia blocks
+   [ok] all 8 Julia blocks parse
+   printed definitions of fit_dml (positional; keyword arguments): Any[([:dml, :X, :T, :Y], [:rng]), ([:dml, :X, :T, :Y], [:rng])]
+   [ok] every printed fit_dml has the same arguments
+   Julia 1.11.7, MLJ 0.22.0, the estimator listing evaluated alone
+1. Appendix A's Julia listing as printed, decision trees: ate = 1.031, se = 0.063 (true ATE 1)
+   [ok] fit_dml returns the listing's own DMLResult
+   [ok] the estimate is within 3 standard errors of the true ATE
+2. the PythonCall listing's call: res = jl.fit_dml(dml, X, T, Y)
+   [ok] it passes the estimator's arguments, by the listing's names
+   [ok] the fields it reads (ate, se) exist on what fit_dml returns
+3. Y = T, constant models: ate = 1.0, se = 0.0
+   [ok] the listing computes the AIPW score with one regression in each arm (ate 1, se 0)
+4. treated rows [5, 2], the first test fold: a training fold lacks a treatment arm
+   [ok] the listing refuses a training fold without treated rows
+all checks passed

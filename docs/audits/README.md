@@ -38,6 +38,12 @@ licence that grants redistribution.
 
 The [public-data experiments](2026-11-21_public_data_extensions/README.md) use bicycle demand, household electricity offers, ride counts and a repeated cooperation game to test recovery of known effects, treatment timing and inference under shared assignment. The collection includes the analysis scripts, reference estimates and input checksums.
 
+The [checks behind the manuscript errata of issue #65](2026-11-28_errata_65/README.md) run the
+corrected listings of Appendix A and of Chapters 1 and 3 as printed, check Chapter 10's
+statements against the package, and trace the coverage of Experiment 3.3 with the default
+forest (77% to 82%, against 93% to 95% with ridge) to a bias that depends on each dataset's
+coefficients.
+
 ## Superseded Audits
 
 - [2026-05-30 Repo Quality And Methodology Audit](2026-05-30_repo_quality_methodology_audit.md)

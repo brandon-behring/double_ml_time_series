@@ -282,6 +282,21 @@ Including the propensity score in CATE responses enables downstream systems to f
 
 The heart of production causal inference is monitoring the \textit{conditions for valid inference}, not prediction accuracy.
 
+The listings of this section print each rule in a short form, as a function with its
+thresholds written as arguments or as numbers in its body. In the package the rules are
+methods of \texttt{CausalMonitor}, and the alert thresholds that the listings show are
+fields of a \texttt{CausalMonitorConfig}, with the printed numbers as defaults. The
+methods do more than their listings show. Three examples follow.
+\texttt{check\_treatment\_shift} compares the two sample means when both samples take at
+most two values, and uses the KS statistic otherwise. For a treatment coded 0 and 1 the
+difference of the means is the difference of proportions. For a treatment coded 0 and 2
+it is twice the difference of proportions. \texttt{check\_nuisance\_degradation} also
+accepts baseline $R^2$ values. When an $R^2$ has fallen by more than 20\% of the
+magnitude of its baseline, a result that would be OK is raised to a warning. The rule
+is skipped for a baseline of zero. \texttt{check\_nuisance\_degradation} and
+\texttt{check\_effect\_stability} raise a \texttt{ValueError} for an input that is NaN or
+infinite, where the printed rules do not check for one.
+
 \subsection{Overlap Violations (Positivity)}
 
 The positivity assumption requires $0 < P(T=1|X) < 1$ for all $X$. In practice, we need propensity scores bounded away from 0 and 1:
@@ -340,7 +355,7 @@ def check_treatment_shift(
 
     # For binary treatment: proportion difference
     # For continuous: KS statistic
-    if is_binary(treatment_current):
+    if is_binary(treatment_current) and is_binary(treatment_baseline):
         p_current = np.mean(treatment_current)
         p_baseline = np.mean(treatment_baseline)
         metric = abs(p_current - p_baseline)
@@ -414,7 +429,7 @@ def check_effect_stability(
     else:
         # A standard error missing: the relative change.
         if abs(baseline_effect) < 1e-10:
-            metric = float("inf") if abs(current_effect) > 1e-10 else 0.0
+            metric = float("inf") if abs(current_effect) >= 1e-10 else 0.0
         else:
             metric = abs(current_effect - baseline_effect) / abs(baseline_effect)
         warning, critical = 0.20, 0.50
@@ -465,20 +480,27 @@ Scheduled & Scheduled & Preventive maintenance \\
 
 \subsection{Scheduler Design}
 
+The listing below is an excerpt of the class \texttt{RetrainScheduler} in
+\texttt{dml\_ts.production.retrain\_pipeline}. Among the parts it leaves out are the
+imports, the helper methods \texttt{is\_in\_cooldown} and
+\texttt{check\_scheduled\_retrain}, the dictionary \texttt{check\_to\_trigger}, and the
+argument \texttt{triggered\_at} of \texttt{RetrainTrigger}, which has no default. Copied
+alone, the listing does not run. To run the scheduler, import the class from the package.
+
 % Retraining scheduler
 \begin{minted}[fontsize=\small]{python}
 class RetrainScheduler:
     """Intelligent retraining scheduler for DML pipelines."""
 
-    def __init__(self, config: RetrainSchedulerConfig):
-        self.config = config
-        self.monitor = CausalMonitor()
+    def __init__(self, config=None, monitor=None):
+        self.config = config or RetrainSchedulerConfig()
+        self.monitor = monitor or CausalMonitor()
 
-    def evaluate_retrain_need(
+    def evaluate_monitoring_results(
         self,
-        monitoring_results: List[MonitoringResult],
-        n_samples: int,
-    ) -> Optional[RetrainTrigger]:
+        results: list[MonitoringResult],
+        n_samples: int | None = None,
+    ) -> RetrainTrigger | None:
         """Evaluate if retraining is needed."""
 
         # Check cooldown (avoid excessive retraining)
@@ -486,34 +508,56 @@ class RetrainScheduler:
             return None
 
         # Check minimum sample threshold
-        if n_samples < self.config.min_samples:
+        if (n_samples is not None
+                and n_samples < self.config.min_samples_for_trigger):
             return None
 
-        # Map monitoring results to triggers
-        for result in monitoring_results:
-            if result.level == AlertLevel.CRITICAL:
+        # Map monitoring results to triggers: only the enabled ones count
+        # (check_to_trigger maps a check's name to its TriggerType)
+        for result in results:
+            trigger_type = check_to_trigger.get(result.check_name)
+            if trigger_type not in self.config.enabled_triggers:
+                continue
+            if ((result.level == AlertLevel.CRITICAL
+                    and self.config.trigger_on_critical)
+                    or (result.level == AlertLevel.WARNING
+                        and self.config.trigger_on_warning)):
                 return RetrainTrigger(
-                    trigger_type=self._result_to_trigger_type(result),
-                    severity=AlertLevel.CRITICAL,
+                    trigger_type=trigger_type,
+                    severity=result.level,
                     reason=result.message,
+                    # ...
                 )
 
         # Check scheduled retraining
         return self.check_scheduled_retrain()
 \end{minted}
 
+By default the mapping from a monitoring result to a trigger is this: a critical result
+of the overlap, treatment-shift or nuisance check gives a trigger of that type; effect
+instability and covariate shift give none until they are added to
+\texttt{enabled\_triggers}; and a warning gives none unless
+\texttt{trigger\_on\_warning} is set. Three conditions stand around that mapping.
+Nothing triggers within the cooldown (24 hours after a retrain). Nothing triggers below
+the minimum sample (100 rows) when the number of rows is passed as \texttt{n\_samples}.
+Without \texttt{n\_samples} the minimum is not applied.
+\texttt{evaluate\_and\_monitor} passes it: the number of propensity scores, or else of
+current treatment values, or else of current control rows. When no result triggers, the
+scheduled retrain is still checked: it is due every 30 days, and at once for a scheduler
+that has never recorded a retrain.
+
 \subsection{Trigger Types}
 
 % Trigger type enumeration
 \begin{minted}[fontsize=\small]{python}
 class TriggerType(Enum):
-    SCHEDULED = "scheduled"           # Time-based
-    OVERLAP_VIOLATION = "overlap"     # Positivity breakdown
-    TREATMENT_SHIFT = "treatment"     # Assignment mechanism
-    NUISANCE_DEGRADATION = "nuisance" # First-stage fit
-    EFFECT_INSTABILITY = "effect"     # Effect magnitude change
-    COVARIATE_SHIFT = "covariate"     # Feature distribution
-    MANUAL = "manual"                 # Human-initiated
+    SCHEDULED = "scheduled"                        # Time-based
+    OVERLAP_VIOLATION = "overlap_violation"        # Positivity breakdown
+    TREATMENT_SHIFT = "treatment_shift"            # Assignment mechanism
+    NUISANCE_DEGRADATION = "nuisance_degradation"  # First-stage fit
+    EFFECT_INSTABILITY = "effect_instability"      # Effect magnitude change
+    COVARIATE_SHIFT = "covariate_shift"            # Feature distribution
+    MANUAL = "manual"                              # Human-initiated
 \end{minted}
 
 

@@ -779,25 +779,25 @@ print(f"Effective sample size (control): {(weights_control.sum())**2 / (weights_
 
 \begin{verbatim}
 === Overlap Check ===
-Min propensity score: 0.076
-Max propensity score: 0.924
-Treatment prevalence: 0.500
+Min propensity score: 0.045
+Max propensity score: 0.953
+Treatment prevalence: 0.518
 Overlap satisfied: True
 
 === Propensity Score Estimation ===
-Logistic correlation with true e(X): 0.974
-RF correlation with true e(X): 0.956
+Logistic correlation with true e(X): 0.999
+RF correlation with true e(X): 0.906
 
 === ATE Estimation ===
 True ATE: 3.000
-Naive (ignore confounding): 0.234
-IPW (logistic e(X)): 2.987
+Naive (ignore confounding): 3.565
+IPW (logistic e(X)): 2.828
 
 === Weight Diagnostics ===
-Max treated weight: 13.19
-Max control weight: 13.16
-Effective sample size (treated): 213/250
-Effective sample size (control): 214/250
+Max treated weight: 6.88
+Max control weight: 12.49
+Effective sample size (treated): 210/259
+Effective sample size (control): 175/241
 \end{verbatim}
 
 \textbf{Key observations}:
@@ -805,16 +805,25 @@ Effective sample size (control): 214/250
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \item
-  \textbf{Overlap satisfied}: All units have \(0.076 < e(X) < 0.924\)
+  \textbf{Overlap satisfied}: All 500 sampled units have
+  \(0.04 < e(X) < 0.96\). These bounds hold for this sample, whose
+  extremes are 0.045 and 0.953. They are not bounds of the propensity in
+  the design, where \(e(x)\) comes arbitrarily close to 0 and to 1
 \item
   \textbf{Naive estimator biased}: Ignoring confounders yields
-  \(\hat{\text{ATE}} = 0.234\) vs. true 3.0
+  \(\hat{\text{ATE}} = 3.565\) vs. true 3.0, an error of \(+0.565\)
 \item
-  \textbf{IPW corrects bias}: Propensity score weighting recovers
-  \(\hat{\text{ATE}} = 2.987 \approx 3.0\)
+  \textbf{IPW removes the bias, at a cost in precision}: Propensity score
+  weighting gives \(\hat{\text{ATE}} = 2.828\), an error of \(-0.172\).
+  Most of that error is sampling error: over 500 fresh samples of this
+  design the IPW estimate averages 2.996, with a Monte Carlo standard
+  error of 0.011, so its bias lies within \(\pm 0.03\) at 95\% confidence.
+  Its standard deviation over those samples is 0.252. The naive difference
+  averages 3.799 over the same samples
 \item
-  \textbf{Effective sample size}: Weighting reduces effective sample
-  from 250 to \textasciitilde213 (15\% loss)
+  \textbf{Effective sample size}: Weighting reduces the effective sample
+  from 259 to \textasciitilde210 among the treated (19\% less) and from
+  241 to \textasciitilde175 among the controls (27\% less)
 \end{enumerate}
 
 This demonstrates why overlap matters and how propensity scores enable
@@ -848,15 +857,19 @@ controlling for \(X_i\) in the same regression?
 \marginnote[Foundation]{FWL is the theoretical foundation for DML. The ``double'' refers to partialling out from both $Y$ and $T$.}%
 The coefficient $\hat{\beta}_1$ from regressing $Y$ on $(T, X)$ is \textbf{identical} to the coefficient from the following two-step procedure:
 \begin{enumerate}
-\item \textbf{Residualize treatment}: Regress $T_i$ on $X_i$ to obtain residuals $\tilde{T}_i = T_i - \E[T_i \mid X_i]$
-\item \textbf{Residualize outcome}: Regress $Y_i$ on $X_i$ to obtain residuals $\tilde{Y}_i = Y_i - \E[Y_i \mid X_i]$
+\item \textbf{Residualize treatment}: Regress $T_i$ on $X_i$ (with the intercept) by least squares to obtain the residuals $\tilde{T}_i$
+\item \textbf{Residualize outcome}: Regress $Y_i$ on $X_i$ in the same way to obtain the residuals $\tilde{Y}_i$
 \item \textbf{Regress residuals}: Regress $\tilde{Y}_i$ on $\tilde{T}_i$
 \end{enumerate}
 
 Formally:
 \[
-\hat{\beta}_1 = \frac{\Cov(\tilde{Y}_i, \tilde{T}_i)}{\Var(\tilde{T}_i)}
+\hat{\beta}_1 = \frac{\sum_i \tilde{T}_i \tilde{Y}_i}{\sum_i \tilde{T}_i^2}
 \]
+
+The ratio requires $\sum_i \tilde{T}_i^2 > 0$, that is, $T$ must not lie in the span of the intercept and the confounders. Otherwise neither coefficient is determined.
+
+These are residuals of linear fits. They estimate $T_i - \E[T_i \mid X_i]$ and $Y_i - \E[Y_i \mid X_i]$ only when those conditional means are linear in $X_i$.
 \end{theorem}
 
 \begin{proof}
@@ -909,47 +922,59 @@ it works for causal inference.
 
 \begin{theorem}[Variance Reduction]
 \label{thm:variance_reduction}
-The residualized treatment has variance less than or equal to the original treatment:
+Let $\tilde{T} = M_X T$ be the residual of the least-squares regression of $T$ on $X$,
+where $X$ includes an intercept and has full column rank, and write
+$\Var_n(a) = n^{-1}\sum_i (a_i - \bar{a})^2$ for the sample variance. Then
 \[
-\Var(\tilde{T}_i) \leq \Var(T_i)
+\Var_n(\tilde{T}) \leq \Var_n(T)
 \]
-with equality if and only if $T$ and $X$ are uncorrelated.
+with equality if and only if the sample covariance of $T$ with every column of $X$ is zero.
 \end{theorem}
 
 \begin{proof}
-By definition of residuals:
+Write $P_X = X(X'X)^{-1}X'$, so that $T = P_X T + \tilde{T}$. Because $X$ includes an
+intercept, the residual $\tilde{T}$ sums to zero and the fitted values $P_X T$ have the
+mean $\bar{T}$ of the treatment. With $\iota$ the vector of ones, $P_X T - \bar{T}\iota$
+lies in the column space of $X$ and is therefore orthogonal to $\tilde{T}$:
 \[
-\tilde{T}_i = T_i - \E[T_i \mid X_i]
+\sum_i (T_i - \bar{T})^2 = \sum_i \bigl((P_X T)_i - \bar{T}\bigr)^2 + \sum_i \tilde{T}_i^2
 \]
 
-The variance decomposition gives:
+Dividing by $n$:
 \[
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \E[\Var(T_i \mid X_i)]
+\Var_n(T) = \Var_n(P_X T) + \Var_n(\tilde{T})
 \]
 
-But $\E[T_i \mid X_i]$ and $\tilde{T}_i$ are uncorrelated (by construction of residuals), so:
-\[
-\Var(T_i) = \Var(\E[T_i \mid X_i]) + \Var(\tilde{T}_i)
-\]
-
-Rearranging:
-\[
-\Var(\tilde{T}_i) = \Var(T_i) - \Var(\E[T_i \mid X_i])
-\]
-
-Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)$.
+Since $\Var_n(P_X T) \geq 0$, we have $\Var_n(\tilde{T}) \leq \Var_n(T)$. Equality holds
+exactly when the fitted values are constant, that is, when the centred treatment is
+orthogonal to every centred column of $X$: each sample covariance of $T$ with a column
+of $X$ is zero.
 \end{proof}
+
+\begin{remark}[The conditional-mean residual]
+The inequality also holds for the residual from the conditional expectation,
+$T_i - \E[T_i \mid X_i]$, by the law of total variance:
+\[
+\Var(T_i - \E[T_i \mid X_i]) = \Var(T_i) - \Var(\E[T_i \mid X_i]) \leq \Var(T_i)
+\]
+There the condition for equality is another one: $\E[T_i \mid X_i]$ must be constant
+(mean independence). Zero correlation is not enough: if $X$ is standard normal and
+$T = X^2$, then $\Cov(T, X) = 0$, and yet $T - \E[T \mid X] = 0$: since $\E[T \mid X] = X^2$
+is not constant, the residual variance is 0 and not $\Var(T) = 2$. Independence is more than
+is needed: $T = |X|\varepsilon$, with $\varepsilon$ standard normal and independent of $X$,
+has $\E[T \mid X] = 0$ although $T$ depends on $X$.
+\end{remark}
 
 \begin{remark}
 \textbf{Interpretation}:
 \begin{itemize}
-\item $\Var(\E[T_i \mid X_i])$: Variation in treatment \textbf{explained} by confounders
-\item $\Var(\tilde{T}_i)$: Variation in treatment \textbf{unexplained} by confounders (the part we use for identification)
+\item $\Var_n(P_X T)$: Variation in treatment \textbf{explained} by the regression on the confounders
+\item $\Var_n(\tilde{T})$: Variation in treatment \textbf{unexplained} by it (the part we use for identification when the outcome is linear in $X$)
 \end{itemize}
 
-\textbf{Why this matters}: If confounders strongly predict treatment ($X$ explains most variation in $T$), then:
+\textbf{Why this matters}: If confounders strongly predict treatment linearly (the regression on $X$ explains most variation in $T$), then:
 \begin{itemize}
-\item $\Var(\tilde{T}_i)$ is small $\to$ Less ``identifying variation''
+\item $\Var_n(\tilde{T})$ is small $\to$ Less ``identifying variation''
 \item Standard errors on $\hat{\beta}_1$ are large $\to$ Imprecise estimates
 \item This is the \textbf{strong confounding} problem---mitigated by larger sample sizes or stronger instruments
 \end{itemize}
@@ -957,18 +982,23 @@ Since $\Var(\E[T_i \mid X_i]) \geq 0$, we have $\Var(\tilde{T}_i) \leq \Var(T_i)
 
 \textbf{Connection to \(R^2\)}: Define the first-stage \(R^2\) as:
 
-\[R^2_{T \sim X} = \frac{\text{Var}(\mathbb{E}[T_i | X_i])}{\text{Var}(T_i)} = 1 - \frac{\text{Var}(\tilde{T}_i)}{\text{Var}(T_i)}\]
+\[R^2_{T \sim X} = \frac{\Var_n(P_X T)}{\Var_n(T)} = 1 - \frac{\Var_n(\tilde{T})}{\Var_n(T)}\]
 
-This measures the fraction of treatment variation explained by
-confounders. For causal inference: * \(R^2_{T \sim X} \approx 0\): Weak
-confounding $\to$ Large identifying variation *
-\(R^2_{T \sim X} \approx 1\): Strong confounding $\to$ Small identifying
-variation $\to$ Imprecise estimates
+This measures the fraction of treatment variation explained by the
+linear regression on the confounders. The residual variance
+\(\Var_n(\tilde{T})\) is the variation from which \(\hat{\beta}_1\) is
+computed. It does not measure how much \(T\) varies for a given \(X\):
+with \(X\) standard normal and \(T = X^2\), \(X\) determines \(T\), and
+yet in a large sample \(R^2_{T \sim X}\) is near 0 and the residual variance is close to
+\(\Var_n(T)\). For causal inference: * \(R^2_{T \sim X} \approx 0\): \(X\)
+explains little of \(T\) linearly, which alone does not show weak
+confounding * \(R^2_{T \sim X} \approx 1\): \(X\) explains most of \(T\) linearly $\to$ Small
+residual variation $\to$ Larger standard errors for a given noise in \(Y\)
 
 \textbf{Example}: In our insurance pricing setup: * If VIX, sentiment,
 and rates strongly predict competitor pricing (\(R^2 = 0.85\)), only
-15\% of treatment variation is unexplained by confounders * This 15\%
-residual variation is what identifies the treatment effect * Large
+15\% of treatment variation is left by the linear regression on the confounders * This 15\%
+residual variation is what \(\hat{\beta}_1\) is computed from * Large
 \(R^2\) is good for prediction, but makes causal inference harder
 
 \subsection{Orthogonal Decomposition
@@ -978,25 +1008,26 @@ The FWL theorem is a special case of orthogonal decomposition in Hilbert
 space. Let $\mathcal{H}$ be the space of square-integrable random
 variables with inner product $\langle Y, Z \rangle = \E[YZ]$.
 
-\textbf{Decomposition}: Any $T \in \mathcal{H}$ can be uniquely
-decomposed as:
+\textbf{Decomposition}: Let $\mathcal{S}$ be a closed subspace of
+$\mathcal{H}$ and $\Pi_{\mathcal{S}}$ the orthogonal projection onto it. Any
+$T \in \mathcal{H}$ can be uniquely decomposed as:
 
-\[T = P_X T + (I - P_X) T = \E[T \mid X] + \tilde{T}\]
+\[T = \Pi_{\mathcal{S}} T + (T - \Pi_{\mathcal{S}} T)\]
 
-where:
+with the second part orthogonal to every element of $\mathcal{S}$:
+
+\[\langle T - \Pi_{\mathcal{S}} T, s \rangle = \E[(T - \Pi_{\mathcal{S}} T) \cdot s] = 0 \quad \text{for all} \quad s \in \mathcal{S}\]
+
+Two subspaces matter in this book:
 \begin{itemize}
-\item $P_X$: Projection operator onto the subspace spanned by $X$
-\item $\E[T \mid X]$: Component of $T$ in the $X$-subspace
-\item $\tilde{T}$: Component of $T$ orthogonal to $X$
+\item \textbf{The linear span of $1$ and the components of $X$}. Then $\Pi_{\mathcal{S}} T$ is the best linear predictor of $T$, the population counterpart of $P_X T$ in Theorem~\ref{thm:variance_reduction}. The residual is uncorrelated with $X$, and not in general with other functions of $X$. This is the FWL case.
+\item \textbf{All square-integrable functions of $X$}. Then $\Pi_{\mathcal{S}} T = \E[T \mid X]$, and the residual $T - \E[T \mid X]$ is uncorrelated with every function $h(X)$. This is the case of the remark after Theorem~\ref{thm:variance_reduction}, and of Double ML.
 \end{itemize}
 
-\textbf{Orthogonality}: By definition of projection:
+The projections of $T$ on the two subspaces coincide when $\E[T \mid X]$ is linear in $X$. The subspaces themselves differ in general.
 
-\[\langle \tilde{T}, h(X) \rangle = \E[\tilde{T} \cdot h(X)] = 0 \quad \text{for all} \quad h\]
-
-This says $\tilde{T}$ is uncorrelated with any function of $X$.
-
-\textbf{FWL in Hilbert space notation}:
+\textbf{FWL in Hilbert space notation}: With $\mathcal{S}$ the linear span,
+$\tilde{T} = T - \Pi_{\mathcal{S}} T$ and $\tilde{Y} = Y - \Pi_{\mathcal{S}} Y$:
 
 \begin{align}
 \beta_1 &= \frac{\langle Y, \tilde{T} \rangle}{\langle \tilde{T}, \tilde{T} \rangle} \\
@@ -1319,8 +1350,8 @@ good overlap is often necessary.
 The Frisch-Waugh-Lovell theorem shows that ``controlling for confounders''
 is mathematically equivalent to:
 \begin{enumerate}
-\item Residualizing treatment on confounders: $\tilde{T} = T - \E[T \mid X]$
-\item Residualizing outcome on confounders: $\tilde{Y} = Y - \E[Y \mid X]$
+\item Residualizing treatment on confounders: $\tilde{T}$ is the least-squares residual of $T$ on $X$ (with the intercept)
+\item Residualizing outcome on confounders: $\tilde{Y}$ is the least-squares residual of $Y$ on $X$ (with the intercept)
 \item Regressing orthogonalized outcome on orthogonalized treatment
 \end{enumerate}
 
@@ -1472,21 +1503,22 @@ and low competitor prices observed). We can estimate both
 
 \textbf{Exercise 1.5} (Variance Decomposition): Prove that
 \(\text{Var}(\tilde{T}_i) \leq \text{Var}(T_i)\) where
-\(\tilde{T}_i = T_i - \mathbb{E}[T_i | X_i\).
+\(\tilde{T}_i = T_i - \mathbb{E}[T_i | X_i]\).
 
-\textbf{Solution}: (Already proven in Theorem 1.3, reproduced here for
-completeness)
+\textbf{Solution}: (This is the statement of the remark that follows
+Theorem 1.3, for the residual from the conditional mean. The theorem itself
+concerns the least-squares residual.)
 
 By the law of total variance:
 
 \[\text{Var}(T_i) = \mathbb{E}[\text{Var}(T_i | X_i)] + \text{Var}(\mathbb{E}[T_i | X_i])\]
 
-By construction, \(\tilde{T}_i\) and \(\mathbb{E}[T_i | X_i\) are
+By construction, \(\tilde{T}_i\) and \(\mathbb{E}[T_i | X_i]\) are
 uncorrelated:
 
 \[\mathbb{E}[\tilde{T}_i \cdot \mathbb{E}[T_i | X_i]] = \mathbb{E}[\mathbb{E}[\tilde{T}_i | X_i] \cdot \mathbb{E}[T_i | X_i]] = 0\]
 
-since \(\mathbb{E}[\tilde{T}_i | X_i\) = 0{]} by definition of
+since \(\mathbb{E}[\tilde{T}_i | X_i] = 0\) by definition of
 residuals.
 
 Therefore:
@@ -1498,9 +1530,11 @@ Rearranging:
 \[\text{Var}(\tilde{T}_i) = \text{Var}(T_i) - \text{Var}(\mathbb{E}[T_i | X_i]) \leq \text{Var}(T_i)\]
 
 since variances are non-negative. Equality holds iff
-\(\text{Var}(\mathbb{E}[T_i | X_i\)) = 0 \textbackslash iff T\_i
-\textbackslash perp\textbackslash!\textbackslash!\textbackslash!\textbackslash perp
-X\_i{]}.
+\(\text{Var}(\mathbb{E}[T_i | X_i]) = 0\), that is, iff
+\(\mathbb{E}[T_i | X_i]\) is constant (mean independence). Independence of
+\(T_i\) and \(X_i\) implies this but is not needed:
+\(T = |X|\varepsilon\), with \(X\) and \(\varepsilon\) independent standard
+normal variables, is mean-independent of \(X\) and depends on it.
 
 \textbf{Interpretation}: Residualization removes the variation in \(T\)
 explained by \(X\), leaving only unexplained variation. This unexplained
@@ -1566,8 +1600,8 @@ RandomForestRegressor to estimate \(\mathbb{E}[T|X]\) and
 cross-fitting framework (Chapter 2)
 
 \textbf{Exercise 1.8} (Effective Sample Size): In the propensity score
-example, we computed effective sample sizes of 213/250 for treated and
-214/250 for controls. Explain why weighting reduces effective sample
+example, we computed effective sample sizes of 210/259 for treated and
+175/241 for controls. Explain why weighting reduces effective sample
 size and when this is problematic.
 
 \textbf{Solution}:
@@ -1590,8 +1624,8 @@ Formally:
 \textbf{When problematic}:
 \begin{itemize}
 \item \textbf{Near-violations}: If some $e(X_i) \approx 0.01$, weights can be 100+, drastically reducing $n_{\text{eff}}$
-\item \textbf{Precision loss}: Effective 213/250 means we lost 37 units worth of information (15\%)
-\item \textbf{Variance inflation}: Standard errors increase by $\sqrt{250/213} \approx 1.08$
+\item \textbf{Precision loss}: Under the fixed-weight approximation of the next item, an effective size of 175 of 241 means that the weighted controls carry the information of 175 units, 66 fewer than were observed (27\%)
+\item \textbf{Standard-error inflation}: By Kish's approximation, the standard error of the weighted mean of the controls is $\sqrt{241/175} \approx 1.17$ times that of their plain mean. The approximation assumes fixed weights and outcomes of equal variance that are unrelated to the weights. It is not the inflation of the listing's IPW estimate: there the weights are estimated and the outcomes depend on the $X$ that sets them. Over the 500 fresh samples quoted after the listing, that estimate has a standard deviation of 0.252, against 0.182 for the naive difference
 \end{itemize}
 
 \textbf{Remedies}:

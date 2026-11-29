@@ -216,6 +216,121 @@ are the compatibility contract).
 
 ### Fixed
 
+- Five manuscript errata, in both editions where a chapter has a web edition (#65). Each
+  corrected number is the output of the listing beside it, or of a script in
+  `docs/audits/2026-11-28_errata_65/`.
+  - Appendix A's reference `DoubleML` used a score that is not Neyman-orthogonal in the
+    propensity: a pooled regression of the outcome inside an inverse-propensity weight. With
+    the true pooled regression, its conditional expectation given the controls and the fitted
+    propensity `e` is the effect times `e0 (1 - e0) / (e (1 - e))`, for `e` inside the
+    listing's clip of [0.01, 0.99]: 1.09 for a constant effect of 1 and a propensity of 0.7
+    that is read as 0.74, where the AIPW score, with the true regression of each arm, stays
+    at 1. Both listings now compute the cross-fitted AIPW score, with one outcome regression in
+    each treatment arm, and the appendix says that the clipped score is orthogonal where the
+    true propensity lies inside the clip. The Python listing reads the outcome and the
+    treatment as one-dimensional arrays and fits a copy of the propensity model in each fold;
+    both listings refuse a training fold that lacks a treatment arm (the Julia one returned
+    NaN). The Julia listing did not run before (its `fit!` hid MLJ's, and it called a function
+    MLJ does not have); it is rewritten to MLJ's interface, with its result type defined in
+    the same listing, and the PythonCall example calls it with the arguments it takes. Each
+    listing was run as printed, with nothing defined before it (the Julia one under Julia 1.11
+    with MLJ 0.22); the audit scripts read the listings out of the appendix, run them, and
+    exit non-zero when one does not give the values written into the scripts.
+  - Chapter 1's variance-reduction theorem said that the residualized treatment keeps its
+    variance if and only if the treatment and the controls are uncorrelated, and proved it for
+    the residual from the conditional mean, for which that is false (with `X` standard normal
+    and `T = X²` the two are uncorrelated and the residual is zero). It is restated and proved
+    for the least-squares residual with an intercept, where it holds. A remark gives the
+    condition for the conditional-mean residual (mean independence), and Exercise 1.5, which
+    said "if and only if independent", says the same. The passages that rest on it are brought
+    into line: the FWL theorem names least-squares residuals and states that the treatment
+    must not lie in the span of the intercept and the controls; the Hilbert-space subsection
+    says that the two projections of the treatment coincide when `E[T | X]` is linear, where
+    in general the subspaces differ; the first-stage R² and its example are read as the share
+    of the linear fit, which alone does not show weak confounding; and the chapter's recap
+    defines the FWL procedure by least-squares residuals.
+  - Chapter 1's propensity listing printed results that its code does not give. The naive
+    difference in means is 3.565 (the text said 0.234) and the IPW estimate is 2.828 (the text
+    said 2.987), for a true effect of 3; the overlap, correlation, weight and
+    effective-sample-size lines change too, and Exercise 1.8 quotes the new sizes. Over 500
+    fresh samples of this design the IPW estimate averages 2.996 (Monte Carlo standard error
+    0.011, standard deviation 0.252), so most of the listing's error of -0.172 is sampling
+    error. The overlap bounds 0.04 and 0.96 are said to be those of the sample, and Exercise
+    1.8 calls `sqrt(241/175)` what it is: Kish's factor for the standard error of a weighted
+    mean with fixed weights, which is not the inflation of the listing's IPW estimate.
+    `checks.py` reads the numbers it checks out of both editions and exits non-zero on a
+    difference.
+  - Chapter 3's Experiment 3.3 did not run (`DGPGenerator` was not imported, and the result
+    was read as a dictionary). It runs now, with one seed per dataset, and reports coverage.
+    Its table is its output: with the default forest the standard deviation of the estimates
+    falls from 0.1799 at two folds to 0.1562 at ten, and the 95% interval covers in 77 to 82
+    of 100 datasets at every fold count (the table said 93.2% to 95.2%, with standard
+    deviations near 0.10). What falls with the number of folds is mostly the spread of the
+    forest's bias across designs; the mean standard error and the spread with ridge barely
+    move. The cause of the shortfall is a bias of the forest whose sign and size depend on
+    each dataset's coefficients: with the coefficients of one seed held fixed it averages 0.22
+    below the true effect, with those of another 0.29 above (seeds chosen as extremes), and in
+    20 designs taken in seed order the two errors of a design correlate at 0.67 at five folds.
+    The 100 datasets do not resolve the differences between fold counts, in bias or in
+    coverage. With `model="ridge"` the same datasets give 93 to 95 of 100. The interpretation
+    and the recommendation are rewritten to what the output supports.
+  - Chapter 10: the listing that called `load_insurance_data()` was already replaced on
+    `main`. Two printed definitions still differed from the package and are now abridged from
+    it: `RetrainScheduler.evaluate_monitoring_results` (printed as `evaluate_retrain_need`,
+    with a `min_samples` field and a helper that do not exist) and the values of
+    `TriggerType`. The text now says how a monitoring result maps to a trigger by default and
+    what stands around that mapping (cooldown, minimum sample, scheduled retrain), and how the
+    monitoring rules it prints in a short form relate to the methods of `CausalMonitor`. The
+    scheduler listing is marked as an excerpt, names what it leaves out, and prints the
+    WARNING condition (`trigger_on_warning`). The text says that the minimum sample applies
+    only when `n_samples` is passed (as `evaluate_and_monitor` does); that
+    `check_treatment_shift` compares the sample means, a difference of proportions for a
+    treatment coded 0 and 1; what the 20% baseline clause of `check_nuisance_degradation`
+    does; and that two methods raise on an input that is NaN or infinite, where the printed
+    rules do not check for one. The printed effect-stability rule now treats a current effect
+    of exactly 1e-10 as the package does, and the printed treatment-shift rule tests both
+    samples for two values, as the package does. The audit script reads the names, thresholds
+    and sentences out of the chapter, runs three of the printed rules beside the package, and
+    exits non-zero on a difference.
+- `FREDLoader.get_macro_controls` returned no rows for its default monthly call under pandas 3.
+  Quarterly `GDPC1` was resampled to months first, which leaves two months of three empty, and
+  the percentage change of a month against an empty month is missing: pandas 3 does not
+  forward-fill before it compares (pandas 2.1 deprecated that filling; in pandas 3 `fill_method`
+  accepts only `None`). A series whose own frequency is lower than the one asked for is now
+  transformed at its own frequency, and each value is then carried over the periods it
+  describes: a quarter's growth appears in each of its three months, the last quarter included.
+  The same repairs a weekly series with a year-over-year transform in a daily frame (the frame
+  was empty) and a monthly series in a weekly frame. Two more years are fetched before
+  `start_date`, so that the first rows asked for have a value to carry and a value to be
+  compared with: on stored FRED observations the call for 2020 and 2021 returns 24 monthly rows
+  where it returned none. `missing_pct` is now the share of the frame's rows in the range that
+  have no value before filling; a carried quarterly value is not missing. A frame without one
+  complete row raises a `ValueError` that names the series without a value in the range, where
+  it returned an empty frame.
+
+  The output changes under pandas 2 as well. The GDP column held a quarter's growth in the
+  quarter's first month and a padded zero in the other two; it now holds the growth in all
+  three. `pct_change` no longer pads a missing value on any pandas version, so a missing
+  observation and the one compared with it are missing, where pandas 2 reported a change of zero
+  and then a change against the padded value. The numbers of four checked calls are identical
+  under pandas 2.2.3 and 3.0.3.
+
+  From the review of the repair by Codex, Gemini and a fresh Claude agent: a period without a
+  row is put on the series' own grid as missing before the transform, where the next observation
+  was compared across the hole and the result called one period's change; a series read from the
+  cache (which has no frequency label) is told from its dates with the missing values in place,
+  where one missing quarter sent it down the old path; a series whose frequency cannot be told
+  is converted first with a warning; a series without an observation in the range is named in
+  the `ValueError`, where the carry raised `IndexError`; a frequency alias is read whole, where
+  its first letter made `BQE` a daily frequency and `min` a monthly one.
+
+  Chapter 7's listing printed rows this call never returned (2.31 and 2.14 for the GDP column of
+  January and February 2015, and a missing share of 66.7 beside one of 0.0); both editions now
+  print the output of 2026-11-28, and the remark below it no longer promises 66.7%. Not
+  repaired: a daily frame of a series without weekend rows still repeats Friday's year-over-year
+  change on some Mondays; an unknown `series_set` still means `"basic"` without a word; a weekly
+  series dated at the end of its week stands up to six days late in a daily frame, and a
+  quarter's figure stands in months before its publication (#104). (#62)
 - `CausalMonitor`'s alerts use the standard errors they are given (#64). With both standard
   errors, the effect-stability level follows the change in standard errors,
   `z = (current - baseline) / sqrt(current_se**2 + baseline_se**2)`: a warning from 1.96, critical

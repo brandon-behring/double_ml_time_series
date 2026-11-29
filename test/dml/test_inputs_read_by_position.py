@@ -31,7 +31,12 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 from dml_ts.dml import double_ml
-from dml_ts.dml._utils import as_validated_arrays, is_numerically_constant, read_as_floats
+from dml_ts.dml._utils import (
+    as_validated_arrays,
+    is_numerically_constant,
+    read_as_floats,
+    refuse_non_numeric_controls,
+)
 from dml_ts.dml.fwl import fwl_estimate
 from dml_ts.dml.robinson import robinson_estimator
 
@@ -221,6 +226,50 @@ def test_level_names_are_compared_for_every_pair_of_labelled_inputs(name):
         ValueError, match=r"levels are named \['unit', 'period'\] and \['unit', 'week'\]"
     ):
         SLOPES[name](pd.Series(y, index=by_unit), half, x)
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("name", sorted(SLOPES))
+def test_an_unnamed_input_between_two_named_ones_does_not_hide_their_clash(name):
+    """A named outcome, an unnamed treatment, and controls named the other way round.
+
+    The unnamed treatment agrees with both of its neighbours, so a comparison of each input
+    with the next one alone lets the clash of Y and X through. Read by position, the
+    controls then belong to other rows than the outcome, and the slope moves: the last
+    lines of the test compute both.
+    """
+    rng = np.random.default_rng(0)
+    units = periods = 20
+    unit, period = np.repeat(np.arange(units), periods), np.tile(np.arange(periods), units)
+    x = rng.normal(size=(units * periods, 2))
+    t = x[:, 0] + rng.normal(size=units * periods)
+    y = 2 * t + x[:, 1] + rng.normal(size=units * periods)
+    by_unit = pd.MultiIndex.from_arrays([unit, period], names=["unit", "period"])
+    outcome = pd.Series(y, index=by_unit)
+    treatment = pd.Series(t, index=by_unit.set_names([None, None]))
+    # The same units stored period by period: equal tuples under the other names.
+    controls = pd.DataFrame(x, index=by_unit).swaplevel().sort_index()
+    assert outcome.index.equals(treatment.index) and treatment.index.equals(controls.index)
+    with pytest.raises(ValueError, match=r"Y and X carry different pandas indexes: .* named"):
+        SLOPES[name](outcome, treatment, controls)
+    # With the unnamed input last, the two named ones are neighbours and are refused as before.
+    with pytest.raises(ValueError, match=r"Y and T carry different pandas indexes: .* named"):
+        SLOPES[name](
+            outcome, pd.Series(t, index=controls.index), pd.DataFrame(x, index=treatment.index)
+        )
+    # With the unnamed input first, the clash is between the second and the third.
+    with pytest.raises(ValueError, match=r"T and X carry different pandas indexes: .* named"):
+        SLOPES[name](pd.Series(y, index=treatment.index), pd.Series(t, index=by_unit), controls)
+    # Three named inputs: the first names one level only and agrees with both of the others,
+    # so a comparison of each input with the first alone lets the clash of T and X through.
+    half_named = pd.Series(y, index=by_unit.set_names(["unit", None]))
+    by_week = pd.DataFrame(x, index=by_unit.set_names(["unit", "week"]))
+    with pytest.raises(ValueError, match=r"T and X carry different pandas indexes: .* named"):
+        SLOPES[name](half_named, pd.Series(t, index=by_unit), by_week)
+    # What the refusal prevents: the controls of other rows, and another slope.
+    aligned = fwl_estimate(y, t, x).theta
+    by_position = fwl_estimate(y, t, controls.to_numpy()).theta
+    assert abs(by_position - aligned) > 0.05
 
 
 class _LabelsLikePandas:
@@ -526,6 +575,87 @@ def test_double_ml_takes_a_frame_of_controls():
     reference = double_ml(y, t, x, model="ridge").theta
     assert_allclose(double_ml(df["y"], df["t"], df[["x0", "x1"]], model="ridge").theta, reference)
     assert_allclose(double_ml(y, t, df[["x0", "x1"]], model="ridge").theta, reference, rtol=RTOL)
+
+
+class _NeverDense(sparse.csr_matrix):
+    """A sparse matrix that fails the test when its dense form is asked for.
+
+    A conversion to another sparse format returns a plain matrix, which is not watched.
+    For that route the test below relies on a matrix of a million rows and columns, whose
+    8 TB the operating system refuses to allocate (Linux does, unless it is set to
+    overcommit always).
+    """
+
+    def toarray(self, *args, **kwargs):
+        raise AssertionError("the sparse controls were made dense")
+
+    todense = toarray
+
+
+class _NeverRead(pd.DataFrame):
+    """A frame that fails the test when it is read as a whole.
+
+    It traps ``to_numpy``, ``__array__`` and ``values``. A read column by column goes
+    through plain Series and is not seen.
+    """
+
+    @property
+    def _constructor(self):
+        return _NeverRead
+
+    def to_numpy(self, *args, **kwargs):
+        raise AssertionError("the frame of controls was read")
+
+    def __array__(self, *args, **kwargs):
+        raise AssertionError("the frame of controls was read")
+
+    @property
+    def values(self):
+        raise AssertionError("the frame of controls was read")
+
+
+@pytest.mark.tier1
+def test_sparse_controls_are_judged_by_their_dtype_and_never_made_dense():
+    """The check of the controls promises not to make a sparse matrix dense.
+
+    Making it dense to check it costs its dense size: 800 MB for a 20,000 by 5,000 matrix
+    of doubles, where the check by dtype costs nothing.
+    """
+    assert refuse_non_numeric_controls("X", _NeverDense(np.eye(3))) is None
+    assert refuse_non_numeric_controls("X", _NeverDense(np.eye(3, dtype=bool))) is None
+    # 8 TB as a dense array: it cannot be allocated, and it does not need to be. The
+    # direct request for it is trapped before anything is allocated.
+    wide = _NeverDense(([1.0, 2.0], ([0, 5], [1, 7])), shape=(10**6, 10**6))
+    assert refuse_non_numeric_controls("X", wide) is None
+    with pytest.raises(ValueError, match="X is a sparse matrix of dtype complex128"):
+        refuse_non_numeric_controls("X", _NeverDense(np.eye(3, dtype=complex)))
+    # The shared boundary hands the matrix on as it was given.
+    controls = _NeverDense(np.arange(8.0).reshape(4, 2))
+    assert as_validated_arrays(np.arange(4.0), np.arange(4.0) ** 2, controls)[2] is controls
+
+
+@pytest.mark.tier1
+def test_a_frame_stored_as_numbers_is_judged_by_its_dtypes_and_not_read():
+    """Float, integer, boolean and nullable columns can hold nothing the check refuses.
+
+    Reading them anyway goes through an object array, element by element, when the columns
+    are of mixed kinds: 1.4 s for 100,000 rows of 21 columns when it was measured for #82,
+    where the dtypes cost nothing.
+    """
+    frame = _NeverRead(
+        {
+            "price": [1.0, 2.5, 3.0],
+            "count": np.arange(3),
+            "promoted": [True, False, True],
+            "visits": pd.array([1, None, 3], dtype="Int64"),
+            "share": pd.array([0.5, None, 0.25], dtype="Float64"),
+            "small": np.arange(3, dtype=np.float32),
+        }
+    )
+    assert refuse_non_numeric_controls("X", frame) is None
+    # The spy does fail when a frame is read: one column of text makes the check read it.
+    with pytest.raises(AssertionError, match="the frame of controls was read"):
+        refuse_non_numeric_controls("X", _NeverRead({"price": [1.0, 2.5], "store": ["a", "b"]}))
 
 
 @pytest.mark.tier2

@@ -1,0 +1,42 @@
+1. The listing's 100 datasets (one design each), n=1000, p=5, true effect 2
+   "default": double_ml called without `model`, as in the listing
+learner, folds                       | mean error |   SD   | mean SE | SE/SD |     coverage     | mean error / its SE
+default, K=2                         | -0.0369 | 0.1799 |  0.1021 | 0.568 |  77/100 =  77.0% |   -2.0
+default, K=3                         | -0.0424 | 0.1693 |  0.1013 | 0.599 |  79/100 =  79.0% |   -2.5
+default, K=5                         | -0.0426 | 0.1595 |  0.1007 | 0.631 |  80/100 =  80.0% |   -2.7
+default, K=10                        | -0.0454 | 0.1562 |  0.1007 | 0.644 |  82/100 =  82.0% |   -2.9
+ridge, K=2                           | +0.0026 | 0.0848 |  0.0799 | 0.942 |  93/100 =  93.0% |   +0.3
+ridge, K=3                           | +0.0039 | 0.0839 |  0.0799 | 0.952 |  94/100 =  94.0% |   +0.5
+ridge, K=5                           | +0.0039 | 0.0832 |  0.0799 | 0.960 |  95/100 =  95.0% |   +0.5
+ridge, K=10                          | +0.0042 | 0.0832 |  0.0799 | 0.960 |  95/100 =  95.0% |   +0.5
+   The default gives the same estimate and SE as model="random_forest" (seed 0, K=5): the default learner is the random forest.
+   The six pairs of fold counts on the same datasets, default forest:
+   K=2 against K=3: mean error differs by +0.0055 (paired SE 0.0046, +1.2 SE); covered at one only: 5 and 7 (exact p = 0.774)
+   K=2 against K=5: mean error differs by +0.0057 (paired SE 0.0051, +1.1 SE); covered at one only: 4 and 7 (exact p = 0.549)
+   K=2 against K=10: mean error differs by +0.0085 (paired SE 0.0052, +1.6 SE); covered at one only: 2 and 7 (exact p = 0.180)
+   K=3 against K=5: mean error differs by +0.0002 (paired SE 0.0035, +0.1 SE); covered at one only: 3 and 4 (exact p = 1.000)
+   K=3 against K=10: mean error differs by +0.0030 (paired SE 0.0040, +0.8 SE); covered at one only: 3 and 6 (exact p = 0.508)
+   K=5 against K=10: mean error differs by +0.0028 (paired SE 0.0026, +1.1 SE); covered at one only: 2 and 4 (exact p = 0.688)
+
+2. Three designs held fixed, 40 fresh datasets from each, K=5
+   (chosen by their estimate, so extreme cases and not a sample: the seeds whose default
+   estimate at K=5 was lowest, highest, and closest to the true effect)
+design, learner                      | mean error |   SD   | mean SE | SE/SD |     coverage     | mean error / its SE
+seed 82 (-0.602 above), default      | -0.2213 | 0.1044 |  0.0936 | 0.896 |   17/40 =  42.5% |  -13.2
+seed 82 (-0.602 above), ridge        | -0.0017 | 0.0844 |  0.0851 | 1.008 |   37/40 =  92.5% |   -0.1
+seed 30 (+0.393 above), default      | +0.2883 | 0.1186 |  0.1380 | 1.164 |   16/40 =  40.0% |  +15.2
+seed 30 (+0.393 above), ridge        | -0.0155 | 0.0775 |  0.0796 | 1.027 |   38/40 =  95.0% |   -1.3
+seed 85 (+0.000 above), default      | -0.0508 | 0.0780 |  0.0795 | 1.019 |   37/40 =  92.5% |   -4.1
+seed 85 (+0.000 above), ridge        | -0.0278 | 0.0652 |  0.0679 | 1.042 |   38/40 =  95.0% |   -2.7
+
+3. 20 designs taken in seed order (seeds 0 to 19, not chosen by their estimate), default forest:
+   the listing's dataset and one fresh dataset of each design. Between designs: the SD of the
+   design's mean error (root of the covariance of the two errors). Within a design: the SD of
+   an estimate around that mean (root of half the variance of the difference of the two).
+   K=2 : SD between designs 0.1438, within a design 0.0828; mean SE 0.1079; correlation of the two errors +0.761; the two estimates differ by less than 1.96 SE of their difference in 20/20 designs; covered 32/40
+   K=3 : SD between designs 0.1183, within a design 0.1024; mean SE 0.1066; correlation of the two errors +0.594; the two estimates differ by less than 1.96 SE of their difference in 20/20 designs; covered 34/40
+   K=5 : SD between designs 0.1143, within a design 0.0817; mean SE 0.1055; correlation of the two errors +0.674; the two estimates differ by less than 1.96 SE of their difference in 20/20 designs; covered 35/40
+   K=10: SD between designs 0.1087, within a design 0.0777; mean SE 0.1054; correlation of the two errors +0.675; the two estimates differ by less than 1.96 SE of their difference in 20/20 designs; covered 35/40
+   K=2 minus K=10, bootstrap over the 20 designs (2000 resamples, 95% interval):
+      variance between designs +0.00887 [+0.00128, +0.01647]; variance within a design +0.00082 [-0.00135, +0.00281]
+      for comparison, the variance of the listing's 100 default estimates falls by +0.00796

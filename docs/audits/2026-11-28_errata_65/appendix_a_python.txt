@@ -1,0 +1,30 @@
+0. the appendix's Python blocks
+   all 3 Python blocks compile
+   numpy 2.4.6, scikit-learn 1.6.1
+1. Appendix A's Python listing as printed, logistic and linear regressions: ate_ = 0.966, se_ = 0.039 (true ATE 1)
+   [ok] the estimate is within 3 standard errors of 1
+2. Y = T (effect 1), true propensity 0.7, n = 400,000, a classifier that says p for every row, outcome regressions = the arm means
+   p    | listing (AIPW): ate_, se_ | old pooled score | 0.21 / (p (1 - p))
+   0.70 | 1.000000, 0.0e+00        | 0.9988           | 1.0000
+   [ok] p = 0.70: the listing gives 1 with standard error 0
+   [ok] p = 0.70: the old score is within 0.01 of 1.0000
+   0.74 | 1.000000, 0.0e+00        | 1.0901           | 1.0915
+   [ok] p = 0.74: the listing gives 1 with standard error 0
+   [ok] p = 0.74: the old score is within 0.01 of 1.0915
+   0.30 | 1.000000, 0.0e+00        | 0.9988           | 1.0000
+   [ok] p = 0.30: the listing gives 1 with standard error 0
+   [ok] p = 0.30: the old score is within 0.01 of 1.0000
+3. Y = T, a correct constant propensity e0, outcome regressions off by +0.5 in both arms
+   e0    | listing: ate_ - 1 | by the formula with the clip | without the clip
+   0.3   | +0.0012           | +0.0000                      | +0.0012
+   [ok] e0 = 0.3: the listing moves as the clipped score does (+0.0000)
+   0.005 | +0.2447           | +0.2525                      | -0.0156
+   [ok] e0 = 0.005: the listing moves as the clipped score does (+0.2525)
+4. inputs, the propensity model, and a training fold without treated rows
+   Y of shape (n, 1): ate_ = 0.9664; X a DataFrame: ate_ = 0.9664
+   [ok] a column outcome gives the same estimate as a 1-D one
+   [ok] a DataFrame and Series give the same estimate as arrays
+   [ok] the caller's propensity model is not fitted: each fold fits a clone
+   treated rows [2, 8], the first test fold: ValueError: a training fold lacks a treatment arm
+   [ok] the listing refuses a training fold without treated rows, naming the cause
+all checks passed
