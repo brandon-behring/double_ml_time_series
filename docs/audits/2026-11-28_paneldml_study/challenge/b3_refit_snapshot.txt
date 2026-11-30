@@ -1,0 +1,30 @@
+dml_ts imported from $PANELDML_STUDY_DIR/export-snapshot/dml_ts/__init__.py
+
+[arm S: PanelDML of this export called directly]
+  S direct                           ('quadratic', 160, 0, 'S', 'boosting')         theta 3.066063 se 0.026887 |d theta| 4.4e-16 |d se| 5.6e-17 covered 0 (stored 0)
+       cv=whole_unit inference=unit_cluster folds=4 whole units=True scored 960/960
+  S direct                           ('quadratic', 160, 499, 'S', 'boosting')       theta 3.096048 se 0.031911 |d theta| 0.0e+00 |d se| 9.0e-17 covered 0 (stored 0)
+  S direct                           ('quadratic', 160, 999, 'S', 'boosting')       theta 3.034646 se 0.033858 |d theta| 0.0e+00 |d se| 6.9e-17 covered 0 (stored 0)
+  S direct                           ('unbalanced', 160, 0, 'S', 'forest')          theta 3.074126 se 0.032983 |d theta| 0.0e+00 |d se| 4.9e-17 covered 0 (stored 0)
+       cv=whole_unit inference=unit_cluster folds=4 whole units=True scored 760/760
+  S direct                           ('unbalanced', 160, 499, 'S', 'forest')        theta 3.078002 se 0.037586 |d theta| 0.0e+00 |d se| 5.6e-17 covered 0 (stored 0)
+  S direct                           ('unbalanced', 160, 999, 'S', 'forest')        theta 3.031281 se 0.026069 |d theta| 0.0e+00 |d se| 4.5e-17 covered 0 (stored 0)
+  S direct                           ('twoway', 80, 0, 'S', 'forest')               theta 3.176599 se 0.029212 |d theta| 0.0e+00 |d se| 2.1e-17 covered 0 (stored 0)
+       cv=whole_unit inference=unit_cluster folds=4 whole units=True scored 480/480
+  S direct                           ('twoway', 80, 499, 'S', 'forest')             theta 3.194424 se 0.019393 |d theta| 0.0e+00 |d se| 3.5e-18 covered 0 (stored 0)
+  S direct                           ('twoway', 80, 999, 'S', 'forest')             theta 3.128544 se 0.020490 |d theta| 0.0e+00 |d se| 2.8e-17 covered 0 (stored 0)
+  S direct                           ('linear', 80, 0, 'S', 'boosting')             theta 1.981660 se 0.059021 |d theta| 0.0e+00 |d se| 3.5e-17 covered 1 (stored 1)
+       cv=whole_unit inference=unit_cluster folds=4 whole units=True scored 480/480
+  S direct                           ('linear', 80, 499, 'S', 'boosting')           theta 1.933580 se 0.063219 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1)
+  S direct                           ('linear', 80, 999, 'S', 'boosting')           theta 1.813982 se 0.050305 |d theta| 0.0e+00 |d se| 9.7e-17 covered 0 (stored 0)
+
+[absorbed cell]
+  S:forest: ValueError; message equals the stored one: True
+  S:boosting: ValueError; message equals the stored one: True
+
+[harness order: every arm of the group on one panel, panel compared before and after]
+  twoway 80 r=7: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+  unbalanced 160 r=3: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 8.3e-17
+  feedback 160 r=11: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+
+snapshot: 12 direct comparisons; largest absolute differences: {'theta': np.float64(4.440892098500626e-16), 'se': np.float64(9.71445146547012e-17), 'ci': np.float64(4.440892098500626e-16), 'se_two_way': 0.0}; 9 s

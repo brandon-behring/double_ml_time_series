@@ -45,13 +45,38 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
 
 ## `PanelDML`
 
-- Fixed-effects transformation removes unit/time heterogeneity; strict
-  exogeneity within the demeaned equation.
-- **Cluster-robust inference** (CR1 over within-cluster influence sums, issue #9
-  fixed the ~cluster-size overstatement): requires >= 2 clusters with retained
-  observations (RAISES otherwise); clusters dropped by CV trimming are disclosed
-  via RuntimeWarning. Normal critical values — mildly anticonservative at small
-  G (chapter 6's remark covers the t_{G-1} refinement; Cameron & Miller 2015).
+- A static partially linear panel model with additive unit effects and one effect for every
+  unit and period: no feedback from past outcomes to the treatment or the controls, no
+  lagged outcome or treatment in the equations (Clarke and Polselli 2026, Assumptions 3.1 to
+  3.5). Period effects are additive when `fixed_effects="twoway"`.
+- The **nuisance treatment is a required argument**, and each one adds its own condition:
+  `basis_within` needs the nuisance functions in the span of a cubic polynomial dictionary
+  of the controls, and few enough controls for a linear learner to fit that dictionary (219
+  columns for nine controls); `cre` needs the unit effects to depend on the controls through
+  their unit means (Mundlak); `first_difference` needs only the model above, uses
+  consecutive periods and drops a row after a gap.
+- **Supported is `basis_within` with a cross-validated linear learner** (`RidgeCV`,
+  `LassoCV`), by the owner's decision of 2026-11-29 after the study in
+  `docs/audits/2026-11-28_paneldml_study`: with one control, six periods and 80 or 160
+  units its interval covered in 93 to 96% of 1,000 panels in each gating cell whose model
+  holds (all but the cell with a unit-specific slope, below). The study draws no verdict
+  by its own validity rule, so these are measurements and not a pass. `cre` and
+  `first_difference` are **not validated**: every fit with them warns, and the package's
+  forest and boosting are refused by name under them.
+- **No slope of the controls that differs from unit to unit.** It is outside the model, and
+  no treatment removes it: an effect of 2 was estimated 0.26 too high, with intervals that
+  covered in fewer than 1% of the panels. With feedback the interval covered in 86%, with 20
+  units in 89.2 to 89.5%.
+- Period effects are projected out exactly only under `basis_within`. Under `cre` (period
+  means of the controls and the treatment among the learners' inputs) and
+  `first_difference` (a dummy for each date) the learners have to model them.
+- Folds hold out whole units. **Unit-clustered inference** (CR1 over unit sums of the
+  influence values, normal critical values) needs many units whose treatment varies: with
+  one such unit of 30 the interval covered in 13 to 34% of 200 replications, with five in 80
+  to 85%, with all thirty in 90 to 92.5%
+  (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py`).
+- A treatment that the fixed effects absorb RAISES. Identifiers are compared as given and
+  never cast; a repeated (unit, date) pair RAISES.
 
 ## `DynamicGEstimationDML`
 

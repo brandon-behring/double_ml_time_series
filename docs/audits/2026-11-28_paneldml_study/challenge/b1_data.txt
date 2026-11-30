@@ -1,0 +1,61 @@
+$PANELDML_STUDY_DIR/challenge/b1_data.py:22: RuntimeWarning: invalid value encountered in divide
+  return np.bincount(codes, weights=v) / np.bincount(codes)
+R = 1000 replications per cell and generator
+
+== linear N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 7.1e-15, 'alpha_not_constant_in_unit': 6.6e-16}
+   moments compared: 36; largest |z| (harness vs my protocol generator): cov_tw_ywlag z=+1.31 (h -0.6757, mine -0.6834), mean_t z=-0.98 (h -0.0047, mine 0.0023), mean_y z=-0.97 (h -0.0145, mine 0.0072), within_cov_ty z=+0.74 (h 3.4069, mine 3.4013)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9999+-0.0014; var_eY 0.9991+-0.0015; cov_eT_eY 0.0015+-0.0010; mean_eT -0.0011+-0.0010; cov_eT_x -0.0031+-0.0016; cov_eY_x 0.0022+-0.0017; var_alpha 0.9958+-0.0035; mean_alpha -0.0020+-0.0024; cov_alpha_xbar 1.2027+-0.0045; var_xbar 1.8471+-0.0064
+== quadratic N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 1.4e-14, 'alpha_not_constant_in_unit': 1.7e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): mean_t z=+1.60 (h 2.1678, mine 2.1544), mean_y z=+1.59 (h 7.0423, mine 7.0001), between_var_x z=+1.58 (h 1.8547, mine 1.8403), var_x z=+1.32 (h 2.6874, mine 2.6751)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 1.0008+-0.0014; var_eY 0.9996+-0.0014; cov_eT_eY 0.0009+-0.0010; mean_eT 0.0004+-0.0010; cov_eT_x -0.0027+-0.0017; cov_eY_x -0.0009+-0.0017; var_alpha 0.9975+-0.0036; mean_alpha 0.0076+-0.0025; cov_alpha_xbar 1.2057+-0.0046; var_xbar 1.8547+-0.0065
+== quadratic N=80: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 2.8e-14, 'alpha_not_constant_in_unit': 1.9e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): within_cov_xt z=+2.02 (h 0.0167, mine -0.0062), mean_x z=+1.47 (h 0.0059, mine -0.0042), period_var_t z=+1.44 (h 0.0687, mine 0.0660), within_var_x z=-1.38 (h 0.8307, mine 0.8343)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9985+-0.0020; var_eY 0.9980+-0.0021; cov_eT_eY -0.0001+-0.0014; mean_eT 0.0028+-0.0014; cov_eT_x 0.0006+-0.0024; cov_eY_x -0.0009+-0.0024; var_alpha 0.9836+-0.0049; mean_alpha 0.0038+-0.0036; cov_alpha_xbar 1.1942+-0.0064; var_xbar 1.8285+-0.0092
+== interactive N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-3*m0': 0.0, 'alpha_not_constant_in_unit': 4.2e-16}
+   moments compared: 36; largest |z| (harness vs my protocol generator): cov_tw_ywlag z=+2.68 (h -0.8229, mine -0.8478), period_var_x z=-2.22 (h 0.0050, mine 0.0053), period_cov_xt z=+1.79 (h 0.0001, mine -0.0001), mean_x z=+1.73 (h 0.0005, mine -0.0080)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9988+-0.0015; var_eY 0.9986+-0.0015; cov_eT_eY 0.0000+-0.0010; mean_eT -0.0015+-0.0010; cov_eT_x -0.0006+-0.0016; cov_eY_x -0.0032+-0.0016
+== uncorrelated N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 2.8e-14, 'alpha_not_constant_in_unit': 3e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): within_var_t z=-1.59 (h 5.4796, mine 5.5250), within_cov_ty z=-1.51 (h 16.7732, mine 16.9117), var_t_p5 z=-1.47 (h 11.2482, mine 11.4404), within_var_y z=-1.44 (h 53.2805, mine 53.7082)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9992+-0.0015; var_eY 0.9994+-0.0014; cov_eT_eY 0.0007+-0.0010; mean_eT -0.0015+-0.0010; cov_eT_x -0.0024+-0.0017; cov_eY_x -0.0009+-0.0016; var_alpha 0.9882+-0.0035; mean_alpha 0.0003+-0.0026; cov_alpha_xbar -0.0006+-0.0033; var_xbar 1.8423+-0.0062
+== twoway N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 2.8e-14, 'alpha+lambda_not_additive': 1.4e-14}
+   moments compared: 36; largest |z| (harness vs my protocol generator): within_cov_xt z=-1.73 (h 0.7946, mine 0.9060), E_x3 z=-1.61 (h -0.1739, mine 0.1716), E_t2x z=-1.58 (h 37.0835, mine 41.8222), cov_xy z=-1.57 (h 5.8498, mine 6.4317)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9956+-0.0014; var_eY 1.0005+-0.0014; cov_eT_eY -0.0012+-0.0010; mean_eT -0.0018+-0.0010; cov_eT_x 0.0009+-0.0019; cov_eY_x 0.0016+-0.0020; var_lambda_ddof1 1.0121+-0.0210; var_alpha 0.9919+-0.0035
+== unbalanced N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'l0-(2m0+rest)': 2.8e-14, 'alpha_not_constant_in_unit': 1.4e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): period_cov_xt z=+1.83 (h 0.0020, mine 0.0012), var_y_p5 z=+1.44 (h 111.8738, mine 109.6296), var_t_p5 z=+1.36 (h 11.2489, mine 11.0439), var_t_p0 z=+1.30 (h 11.2321, mine 11.0437)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9964+-0.0016; var_eY 0.9992+-0.0016; cov_eT_eY -0.0010+-0.0011; mean_eT 0.0003+-0.0011; cov_eT_x 0.0001+-0.0019; cov_eY_x 0.0023+-0.0019; var_alpha nan+-nan; mean_alpha nan+-nan; cov_alpha_xbar nan+-nan; var_xbar nan+-nan
+   kept fraction of rows 0.79982 (drop rate 0.20018, binomial SE 0.00041)
+   corr(keep, [x, t, y, period, alpha, x^2]) mean over panels: [ 0.0029  0.0028  0.0031 -0.0038  0.0008  0.003 ]  SE [0.0018 0.0018 0.0018 0.0019 0.0019 0.0019]
+   units left with <= 1 row: mean 0.252 a panel, max 3; panels with any: 221/1000
+== few_units N=20: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+rest)': 1.4e-14, 'alpha_not_constant_in_unit': 1.5e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): mean_x z=-1.85 (h -0.0041, mine 0.0210), E_x3 z=-1.51 (h -0.0709, mine 0.1252), within_cov_xt z=-1.45 (h -0.0032, mine 0.0297), cov_xt z=-1.40 (h 1.0945, mine 1.2062)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9919+-0.0041; var_eY 0.9912+-0.0041; cov_eT_eY -0.0010+-0.0029; mean_eT -0.0009+-0.0029; cov_eT_x -0.0075+-0.0047; cov_eY_x -0.0012+-0.0047; var_alpha 0.9494+-0.0103; mean_alpha -0.0022+-0.0071; cov_alpha_xbar 1.2013+-0.0140; var_xbar 1.7663+-0.0192
+== feedback N=160: harness panels 0..199: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 200/200
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'l0-(2m0+a+g)': 2.8e-14, 'first_period_uses_Y=0': 0.0, 'alpha_not_constant_in_unit': 5.4e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): E_t2x z=+1.19 (h 86.0362, mine 82.5605), between_cov_xt z=+0.85 (h 2.8701, mine 2.8206), between_cov_xy z=+0.84 (h 6.9599, mine 6.8379), cov_xt z=+0.83 (h 2.8606, mine 2.8099)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.9963+-0.0014; var_eY 0.9988+-0.0015; cov_eT_eY 0.0004+-0.0010; mean_eT 0.0010+-0.0010; cov_eT_x 0.0019+-0.0018; cov_eY_x 0.0004+-0.0017
+== absorbed N=80: harness panels 0..19: byte-identical to my [H2]-ordered generator with my protocol-5 seeds (data and learner seed): 20/20
+   worst violation of each exact identity: {'unit_major': 0.0, 'periods_not_0..5': 0.0, 'not_6_rows_per_unit': 0.0, 'T_not_constant_in_unit': 1.8e-15, 'm0-t': 0.0, 'alpha_not_constant_in_unit': 4.4e-15}
+   moments compared: 36; largest |z| (harness vs my protocol generator): within_var_t z=-2.11 (h 0.0000, mine 0.0000), cov_xt z=-1.71 (h 1.0227, mine 1.3999), between_cov_xt z=-1.71 (h 1.0335, mine 1.4146), cov_xy z=-1.68 (h 3.0457, mine 4.3117)
+   number of moments with |z| > 3: 0 of 36
+   latent moments recovered from the harness's panels (mean +- MC SE): var_eT 0.0000+-0.0000; var_eY 1.0047+-0.0121; cov_eT_eY 0.0000+-0.0000; mean_eT 0.0000+-0.0000; cov_eT_x 0.0000+-0.0000; cov_eY_x -0.0113+-0.0156; var_alpha 0.9656+-0.0347; cov_alpha_T 0.9014+-0.1038; mean_T 1.3293+-0.0607; var_T 5.1841+-0.3289; cov_T_xbar2 4.2653+-0.3912
+
+== two-way cell: README [H1] ('structural') against the 'shift after' reading; my generator, 400 panels each, N=160
+   structural  : share of two-way-demeaned g not in span{X,X^2,X^3}: 0.0000; OLS within-dictionary estimate of theta: mean 2.0009 (SD 0.0367, MC SE 0.0018); var of period means X 0.84, T 1.79, Y 17.65
+   shift_after : share of two-way-demeaned g not in span{X,X^2,X^3}: 0.4755; OLS within-dictionary estimate of theta: mean 2.8828 (SD 0.1223, MC SE 0.0061); var of period means X 0.84, T 0.86, Y 1.14

@@ -1,0 +1,72 @@
+{
+ "results": [
+  {
+   "arm": "cre",
+   "R": 1000000,
+   "coverage": 0.947178,
+   "coverage_mcse": 0.00022367797458846956,
+   "bias": 1.3366779596542814e-05,
+   "sd": 0.03541448696602914,
+   "bias_over_sd": 0.00037743818255406926,
+   "mean_se_over_sd": 0.9957925051540182,
+   "mean_se_over_sd_mcse": 0.0007105681120669357,
+   "rms_se_over_sd": 0.9982772898629717,
+   "blocks": 1000,
+   "share_blocks_below_925": 0.002,
+   "share_blocks_at_most_924_exact": 0.002
+  },
+  {
+   "arm": "fd",
+   "R": 1000000,
+   "coverage": 0.946762,
+   "coverage_mcse": 0.00022450771780943302,
+   "bias": 6.159806730860106e-06,
+   "sd": 0.04187079102435705,
+   "bias_over_sd": 0.00014711464914232998,
+   "mean_se_over_sd": 0.9951206638258335,
+   "mean_se_over_sd_mcse": 0.0007368203375671669,
+   "rms_se_over_sd": 0.9981602033006721,
+   "blocks": 1000,
+   "share_blocks_below_925": 0.0,
+   "share_blocks_at_most_924_exact": 0.0
+  },
+  {
+   "arm": "tw_within",
+   "R": 1000000,
+   "coverage": 0.945201,
+   "coverage_mcse": 0.00022758749877574568,
+   "bias": 1.273154288899137e-05,
+   "sd": 0.03571873197886826,
+   "bias_over_sd": 0.0003564388258945906,
+   "mean_se_over_sd": 0.9872495899682503,
+   "mean_se_over_sd_mcse": 0.0007029989364826933,
+   "rms_se_over_sd": 0.989723332214196,
+   "blocks": 1000,
+   "share_blocks_below_925": 0.002,
+   "share_blocks_at_most_924_exact": 0.002
+  },
+  {
+   "arm": "tw_full_sample",
+   "R": 1000000,
+   "coverage": 0.946416,
+   "coverage_mcse": 0.00022519492655031102,
+   "bias": 1.3069378655320418e-05,
+   "sd": 0.035525158391110055,
+   "bias_over_sd": 0.0003678907919687403,
+   "mean_se_over_sd": 0.9926723088018795,
+   "mean_se_over_sd_mcse": 0.000706287491106544,
+   "rms_se_over_sd": 0.995153420639673,
+   "blocks": 1000,
+   "share_blocks_below_925": 0.001,
+   "share_blocks_at_most_924_exact": 0.001
+  }
+ ],
+ "joint": {
+  "N": 160,
+  "blocks": 1000,
+  "P(individual cell: any T arm < 925/1000)": 0.002,
+  "P(two-way cell: any T arm < 925/1000)": 0.003,
+  "P(two-way cell: T:within < 925/1000)": 0.002
+ },
+ "seconds": 195.2296802997589
+}

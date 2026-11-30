@@ -273,21 +273,21 @@ Part I (a box is ticked when the pull request is merged and its issues are check
 - [x] PR-2 `fix/validation-inference` (#78, merged 2026-11-25 as `dc917cf`; #41, #61, #63 stay open)
 - [x] PR-1c `fix/series-labels-and-constant-scored-rows` (#79, merged 2026-11-27 as `c84ce72`; #75, #76 closed)
 - [x] PR-3 `fix/applications-pipeline` (#80, merged 2026-11-26 as `8feb54c`; #60 closed, #44, #62, #64 stay open)
-- [ ] PR-1d `fix/one-input-boundary` (#82, open; path (a) chosen on 2026-11-28, documentation commit `7862ae8`; #77; the input rule in every estimator but `PanelDML`)
+- [x] PR-1d `fix/one-input-boundary` (#82, merged 2026-11-28 as `55073a7`, path (a), after the documentation commit `7862ae8`; #77 stays open; the input rule in every estimator but `PanelDML`)
 - [x] PR-4 `docs/november-audits` (#83, merged 2026-11-26 as `4e61710`; #65, #70, #86 stay open)
 - [x] PR-5 `audit/public-data-extensions` (#87, merged 2026-11-26 as `2415b95`)
 - [x] PR-6 `fix/monitor-alerts-64` (#89, merged 2026-11-28 as `01da1b5`; #64 closed)
 - [x] Conservation check against the manifest (2026-11-27, against `c84ce72`: 234 paths, none unlisted)
 - [x] Part III residual patch saved (2026-11-27: 179 patches, local backup folder)
-- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88; repair in #94, open)
+- [x] `Nightly Tests` re-enabled and observed once (dispatched on 2026-11-27, tier 3 passed; the schedule did not fire, #88; repaired by #94, merged 2026-11-28 as `51ef586`; both crons fired and passed on 2026-11-29, and #88 is closed)
 
 Part II
 
 - [x] Design gate (owner's choice, 2026-11-27)
 - [x] Protocol frozen and hashed (2026-11-27; SHA-256 in Addendum 6)
-- [ ] Implementation
-- [ ] Validation
-- [ ] Decision gate (owner's choice)
+- [x] Implementation (on `feat/paneldml-redesign`, #100: `eaa2a06` and the corrections of its two reviews)
+- [x] Validation (the study ran twice with identical draws; by its own rule it is not valid, 29 of 30 checks; the challenge and the reviews are in Addendum 8)
+- [x] Decision gate (the owner's choice, 2026-11-29: a restricted, documented scope)
 
 Part III
 
@@ -1381,3 +1381,196 @@ Lessons.
 - A stop rule asks what an item shows, not who caused it. The wrong OLS slope is `main`'s own
   and no line of #82 touches it; it still went to the owner, as one question with a
   recommendation.
+
+## Addendum 8, 2026-11-29: after the four merges
+
+The full text is in the session plan of 2026-11-29 (copy in the local backup folder,
+`plans/2026-11-29_addendum8_session-plan.md`).
+
+### The rest of Addendum 7's record
+
+- **#82** merged on 2026-11-28 as `55073a7`, after the documentation commit `7862ae8` (path (a)).
+- **#94** merged the same day as `51ef586`. Both crons fired on 2026-11-29 on `51ef586`, late
+  (scheduled for 06:17 and 08:23 UTC; the runs were created at 15:33 and 16:59 UTC): tier 3
+  and tier 4 passed.
+- **Part II** on `feat/paneldml-redesign` (#100): `eaa2a06` (the redesign, `nuisance`
+  required, whole-unit folds), `59e449b` and `5d7b79c` (tests; the study harness), `ecf397b`
+  and `fdae411` (the findings of the Codex review and of an independent review), `f006e1c` (the
+  study's results and its independent challenge), `95e779a` (`main` at `51ef586` merged),
+  `1bc1335`, and `eab1d18` (the supported scope).
+- **The study** ran twice on `fdae411` with byte-identical draws (180,300 rows each). By its own
+  rule it is not valid: 29 of the 30 true-nuisance checks passed, and `within` in the two-way
+  cell at 160 units covered in 924 of 1,000 replications where the rule asks for 925. The
+  challenge is in the study's `challenge/` folder.
+- **The decision of 2026-11-29 (the owner's):** `basis_within` with a cross-validated linear
+  learner is what is supported; `cre` and `first_difference` are not validated and warn on
+  every fit; the package's forest and boosting are refused by name under them.
+- **Merges of 2026-11-29:** #101 `2485160`, #102 `3416459`, #99 `ab35172`, #98 `67e2450`.
+
+### Decisions taken on 2026-11-29 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The working copy's move | The last step, with the editor closed on the folder; skipped and reported if anything else still works inside it |
+| Chapter 8 | Recomputed in Part III's first pull request, which also lands the PanelDML redesign (#100) |
+| Chapter 6's table | Recomputed on the chapter's own design with `basis_within` and `RidgeCV`; the chapter says that design lies outside the study's, and a scope box quotes the study's findings |
+| Chapter 8's configuration | Fixed before the runs: the listings use `basis_within` with `RidgeCV`; the Monte Carlo table reports `basis_within` and `cre` side by side; printed whatever they show |
+
+### Choices inside those decisions
+
+- **Falsification** (`validate_falsification.py`, the stress studies, the `nightly.yml` step)
+  is not in this pull request: Chapter 8 does not depend on it. It moves to the audits pull
+  request.
+- **`validate_dgp_recovery`** (commit `e438eac`): `nuisance` is a required keyword; both
+  learners are `RidgeCV(alphas=np.logspace(-3, 3, 13))`; the moderate fit gets the previous
+  month's treatment as a control; `realism="full"` is refused, because the design has no single
+  effect for a panel fit to recover.
+- **Intervals with ten clusters:** the scripts report the package's normal intervals and,
+  beside them, intervals with `t(N - 1)` critical values computed from the estimate and its SE.
+- **Failures** stay in the draws as rows with their exception and count as intervals that do
+  not cover.
+- **The rolling section** keeps one labelled draw (seed 42) as its listing, and adds a Monte
+  Carlo over seeds 42 to 241 that scores pre- and post-break windows against each draw's truth.
+- The protocol's section 6 lists two deviations from the session plan's wording (month-of-year
+  indicators in place of month-of-quarter ones; the names of the rolling outputs), and its
+  section 3 drops Chapter 8's comparison without fixed effects.
+
+### What was seen before the protocol was frozen
+
+Step 3.1's tests and checks ran `validate_dgp_recovery` before the protocol was written, on
+seeds 42 to 61 (20 panels of 10 products and 120 months), which are among the seeds of the
+panel run. With `basis_within` on the moderate design: bias +0.1105 (3.5 Monte Carlo SEs),
+coverage 7 of 20, mean SE 0.0516 against an empirical SD of 0.1422. With `cre`: bias -0.0062
+(1.7 Monte Carlo SEs), coverage 18 of 20, mean SE 0.0149 against an empirical SD of 0.0166.
+The configuration had been fixed by the owner's decision of
+the same day before these numbers were seen, and nothing in the protocol was changed because
+of them. The pilot (seeds 9000 to 9004) is reported in the protocol's section 7.
+
+### The protocol
+
+- `docs/plans/active/2026-11-29_chapter_tables_protocol.md`, SHA-256
+  `e8161e060cfcd90706807b7ae9ec88d45f76099bc8454e6a9a6bd328163ecfb2`, committed with the two
+  scripts it governs (`scripts/mc_panel_dml_table.py`, SHA-256 `e1d64a84…815d`;
+  `scripts/mc_insurance_pricing.py`, SHA-256 `bd6e0529…12af`) and pushed before any seed of its
+  section 7 ran, in commit `6142040`.
+
+### Record
+
+- **Step 1.** The six worktrees of the merged pull requests are retired; their branches are kept.
+- **Step 0 of #100.** `main` at `67e2450` merged in (`9619fee`). Run as printed against the
+  redesigned estimator, before the chapters were rewritten: of Chapter 6's four listings one
+  failed on the removed `cluster_se` and one is a fragment; of Chapter 8's thirteen, three
+  failed against the new API (two passed `cluster_se`, one omitted `nuisance`), eight were
+  fragments, two ran.
+- **The library** (`e438eac`): `validate_dgp_recovery` as in the choices above.
+- **The runs** (`bc27236`): both scripts from a `git archive` export of `6142040`, 14 workers,
+  one BLAS thread each, under the memory guard, twice; the nine outputs are byte-identical
+  between the runs. No fit failed and no window was skipped. Chapter 6: the fixed-effects
+  intervals cover in 89 and 88 of 100 panels. Chapter 8: with all ten controls `basis_within`
+  is biased by +0.150 and covers in 69 of 200, `cre` in 187; the rolling windows cover in
+  74.9% and 73.8%, and the break test rejects in 21.5% of draws.
+- **#106** (the gaps of #98's checks): a checker of Chapter 3's 78 quoted numbers and a run of
+  Appendix A's PythonCall listing from Python, with mutation scripts; a three-voice review and
+  a second claims check, every finding re-run. Merged on 2026-11-30 (UTC) as `d94b31c`; CI
+  green on the merge commit; #65 stays open. `main` at `d94b31c` merged into #100 (`6ef1172`).
+- **The chapters.** Both editions of Chapters 6 and 8 are rewritten from the runs;
+  `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
+  compares the output blocks with the listings' output, and the tables and 55 quoted phrases of
+  both editions with the runs.
+  Writing it found one erratum of the Chapter 6 scope note: "with 20 units in 89%", where the
+  study reports 89.2% to 89.5% (corrected there and in `ASSUMPTIONS.md`). The held publication
+  test is ported (Chapter 8 keyed by treatment and controls; the `t` columns; the rolling
+  table; a mutation test of a `cre` row; the provenance against the protocol). A test now
+  permutes the rows under each nuisance treatment, and under `basis_within` with two-way
+  effects as well, and a second checks with learners that predict zero that each residual
+  belongs to the row its index names; the one-way
+  case was already pinned by `test_temporal_plr_dml.py` (since `eaa2a06`), which this record
+  and the commit `7e8b937` wrongly said no test did.
+- **Deviations from the session plan.** The listings that continue another are run after it in
+  one process, and the three real-data handoff fragments of Chapter 8 are not run (they read a
+  DataFrame of real data). Several landed audit reports still link the held
+  `09-panel-retail-insurance.md`; only row 30 of the 2026-11-19 README was planned, and it now
+  points to the new folder.
+- **The review of #100** (step 6). A fresh Claude agent read the code and the text; Codex
+  reviewed the code, the chapters and the documents; Gemini each chapter, the generator, the
+  scripts and the documents, each call on one topic. Each finding was re-run before it was
+  corrected; the corrections are listed in the audit README's "What the review found". Two
+  findings changed what the chapters say beyond wording: the break test of Exercise 8.2 rejects
+  in 22.0% of the same draws without the break (`break_test_without_break.py`, a diagnostic
+  added after the review, not a run of the protocol), so its size is about 22% and with the break it rejects no more
+  often; and the
+  remark on two-way clustering cited `t(N - 1)` values as the refinement for few clusters,
+  which Cameron and Miller (2015) do not say. One finding was not taken: that "93 to 96%"
+  misstates a coverage of 92.9%, which rounds to 93. One correction of mine was reversed
+  before commit: `cre` does use the same folds as `basis_within` under the same
+  `random_state` (identical `fold_ids` on the listing's panel), so the chapter keeps "the same
+  learner and folds", and `checks.py` now checks it.
+  A second check of the corrections, Codex on the claims and Gemini on the documents, found
+  eighteen more (fifteen by Codex, three by Gemini): one was already corrected, one is the
+  paper's notation (`T(G - 1)`), and one concerned a sentence already removed.
+  Each was re-run; the corrections are listed in the audit README. `checks.py` then held 122
+  checks, 65 phrases and 320 of 320 changed numbers caught.
+
+## Addendum 9, 2026-11-30: a review of the whole landing, and the order to the close
+
+The full text is in the session plan of 2026-11-30 (copy in the local backup folder,
+`plans/2026-11-30_addendum9_session-plan.md`).
+
+### What the review found (checked 2026-11-30, about 14:00 UTC)
+
+- **State.** `main` at `d94b31c`, CI green. #100 the only open pull request, head `0d0904b`,
+  mergeable, eight checks green. Tiers 3 and 4 had last run on `51ef586`, five merges earlier,
+  and never on #100's head (210 of its 2,832 collected tests, apart from 227 targeted ones).
+- **What is still unlanded.** Of the snapshot's 818 files, 131 are absent from #100's head: 89
+  of the end-to-end review's folder, 12 of the second tool's audit, 17 of the 2026-11-19
+  folder held for the redesign (5 scripts, 6 artifacts, 6 reports), the falsification script,
+  7 test files, one plan document, 3 licence-held files, and `insurance-rolling.csv`, which
+  #100's renamed outputs supersede.
+- **Two outside readings**, each given the facts and not a conclusion: Gemini 4 Carbon (High)
+  and GPT-6.2-Astra. Each checkable claim was re-run. Both said: merge #100 whole, after tiers
+  3 and 4 on its final head. Refuted: that `npm run build` never ran (CI's web job runs it),
+  and that the breaking change needs 2.0.0 (`CONTRIBUTING.md`: before PyPI a minor version
+  may remove companion APIs).
+- **Corrected in this addendum's commit.**
+  - `CHANGELOG.md` said `checks.py` compares 62 phrases. It registers 65 (21 of Chapter 6, 44
+    of Chapter 8; 160 quoted numbers an edition). Three are registered only after the repeat
+    checks have run, which is how a count of 62 arises; my own first count made that error.
+  - `docs/CURRENT_STATUS.md` said under "On `main`" that every estimator reads its inputs
+    through the one boundary (`PanelDML` does so with #100), and that the drift guard shows
+    every ported chapter matches its `.tex` (it compares a recorded hash). #103 was missing
+    from its roadmap row.
+  - The checklist above showed #82 open and the nightly item undone.
+  - A read of both editions of Chapters 6 and 8 side by side, one fresh agent a chapter:
+    Chapter 6's editions say the same thing; Chapter 8's web edition kept one sentence that
+    #100's review had corrected in the LaTeX alone (the audit README records it).
+- **Filed, not corrected here.** #107: `basis_within` gives no run-time signal outside the
+  study's design, where Chapter 8 shows it failing while the warning `cre` covers. #108: no
+  test or workflow runs `checks.py` or the Chapter 3 checker. A citation of Chapter 6 that
+  prints its authors twice in the PDF is older than #100 and is left for the manuscript queue.
+
+### Decisions taken on 2026-11-30 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The merge of #100 | When the gate, CI and tiers 3 and 4 are green on its final head; a failure, or a finding that changes what a chapter states, stops it and is reported |
+| A run-time signal for `basis_within` | An issue now (#107); the rule is designed and measured in its own pull request, before a release |
+| The end-to-end review of 2026-11-22 | It lands as a dated record of the working copy it read, unchanged, with a note; its panel rows are not regenerated |
+| The second tool's audit folder | It lands byte-identical, as evidence; the audit index says what it is and where its claims are judged |
+
+### Amendments to the plan above
+
+- **Part III's remaining pull requests** are three: the falsification study with its nightly
+  step; the held audits and tests of 2026-11-19; the end-to-end review. The third replaces the
+  outline's "with its panel rows regenerated": `mutations.csv`, `kill-classes.csv` and the panel
+  rows of `second-audit-checks.csv` stay as the review wrote them, because the review pins by
+  hash the working copy it read, and its test keeps only the checks that hold on `main`.
+- **The swap** of the working copy is a script, `landing-tools/swap.sh` in the backup folder,
+  run by the owner from outside the tree with the editor and the agent closed. Its check mode
+  ran on 2026-11-30: the working copy still builds the snapshot's tree `c560e48`, the five
+  saved files equal their sums, the ignored folders equal the archive of 2026-11-27 by
+  content, and it refused, as it must, because twelve processes worked inside the tree.
+- **The manuscript and methodology issues** wait for the close.
+- **The release** is decided at the close; `CONTRIBUTING.md`'s policy allows 1.2.0.
+
+What follows this commit (tiers 3 and 4 on its head, the merge) is recorded with the next pull
+request.

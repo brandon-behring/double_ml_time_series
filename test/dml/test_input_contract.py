@@ -1,8 +1,7 @@
 """The input contract of the estimators, as one matrix (#77).
 
-The public callables of ``dml_ts.dml`` that read data against the kinds of input, with two
-left out by name and reason below (``PanelDML`` and the EconML cross-check). A cell expects
-one of two things:
+The public callables of ``dml_ts.dml`` that read data against the kinds of input, with one
+left out by name and reason below (the EconML cross-check). A cell expects one of two things:
 
 - the result that plain float arrays of the same values give;
 - a ``ValueError`` that names the argument at fault.
@@ -45,6 +44,7 @@ from sklearn.pipeline import make_pipeline
 import dml_ts.dml as dml_package
 from dml_ts.dml import (
     DynamicGEstimationDML,
+    PanelDML,
     RollingWindowDML,
     TemporalPLRDML,
     _utils,
@@ -155,6 +155,20 @@ def _g_series(Y, T, X):
     return _flat(fit.theta_t, fit.se_t)
 
 
+TIMES = np.tile(np.arange(PERIODS), UNITS)
+
+
+def _panel(nuisance: str) -> Callable[[Any, Any, Any], tuple[float, ...]]:
+    def fit(Y, T, X):
+        model = PanelDML(
+            nuisance=nuisance, model_y="ridge", model_t="ridge", n_folds=3, random_state=0
+        )
+        result = model.fit(Y, T, X, GROUPS, TIMES)
+        return _flat(result.theta, result.se)
+
+    return fit
+
+
 @dataclass(frozen=True)
 class Entry:
     """One public entry point, and what it does with its arguments."""
@@ -186,11 +200,13 @@ ENTRIES = (
     Entry("RollingWindowDML", _rolling, computes_on_controls=True),
     Entry("DynamicGEstimationDML[panel]", _g_panel, computes_on_controls=True),
     Entry("DynamicGEstimationDML[series]", _g_series, computes_on_controls=True),
+    Entry("PanelDML[basis_within]", _panel("basis_within"), computes_on_controls=True),
+    Entry("PanelDML[cre]", _panel("cre"), computes_on_controls=True),
+    Entry("PanelDML[first_difference]", _panel("first_difference"), computes_on_controls=True),
 )
 
 # Public names of the package that the matrix does not cover, each with its reason.
 NOT_IN_THE_MATRIX = {
-    "PanelDML": "held for its redesign; its identifiers are part of that work (#77)",
     "fit_econml_reference": (
         "the EconML cross-check converts its arguments itself, with np.asarray and ravel, "
         "and is outside this change (#42)"
@@ -199,6 +215,8 @@ NOT_IN_THE_MATRIX = {
     "econml_available": "reads no data",
     "DMLResult": "a result type",
     "TemporalPLRDMLResult": "a result type",
+    "PanelDMLResult": "a result type",
+    "PanelNuisanceNotValidatedWarning": "a warning category",
     "DynamicGEstimationResult": "a result type",
 }
 

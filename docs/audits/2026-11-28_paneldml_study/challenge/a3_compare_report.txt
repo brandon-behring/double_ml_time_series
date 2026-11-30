@@ -1,0 +1,31 @@
+report table rows: 195  my rows: 195
+twoway 80 B lasso -> two-way coverage: report 0.883 (missing counted as not covered, /R) vs mine 0.8839 (over 999 non-missing)
+twoway 80 T fd -> two-way coverage: report 0.892 (missing counted as not covered, /R) vs mine 0.8929 (over 999 non-missing)
+rows with any difference: 2
+largest absolute differences (rounding of the report's printed digits): {'coverage': 0.0, 'cov_mcse': 0.00049, 'bias': 5e-05, 'sd': 4.9e-05, 'bias_over_sd': 0.0005, 'rmse': 5e-05, 'se_over_sd': 0.00048}
+Draws file SHA-256: `acf36630c9c4d01eab70e623a43a7cafd71098de418fbb95a54b87a5f6e6eff7`
+
+## Validity of the study
+
+- True-nuisance arms failing a gating cell: [('twoway', 160, 'within')]
+- Arm Z in the quadratic cell (must fail): {(80, 'forest'): 'fails', (80, 'boosting'): 'fails', (160, 'forest'): 'fails', (160, 'boosting'): 'fails'}
+- **The study is NOT valid.**
+
+## Verdicts
+
+| candidate | learner | gating cells not passed | raises in the absorbed cell |
+|---|---|---|---|
+| A `basis_within` | ridge | interactive 80, interactive 160 | yes |
+| A `basis_within` | lasso | interactive 80, interactive 160 | yes |
+| B `cre` | lasso | interactive 80, interactive 160, uncorrelated 160, twoway 80, twoway 160 | yes |
+| B `cre` | boosting | linear 80, linear 160, quadratic 80, quadratic 160, interactive 80, interactive 160, uncorrelated 160, twoway 80, twoway 160, unbalanced 160 | yes |
+| B `cre` | forest | linear 80, linear 160, quadratic 80, quadratic 160, interactive 80, interactive 160, uncorrelated 160, twoway 80, twoway 160, unbalanced 160 | yes |
+| C `first_difference` | lasso | interactive 80, interactive 160, twoway 80 | yes |
+| C `first_difference` | boosting | linear 80, linear 160, quadratic 80, quadratic 160, interactive 80, interactive 160, uncorrelated 160, twoway 80, twoway 160, unbalanced 160 | yes |
+| C `first_difference` | forest | linear 80, linear 160, quadratic 80, quadratic 160, interactive 80, interactive 160, uncorrelated 160, twoway 80, twoway 160, unbalanced 160 | yes |
+
+- **A (`basis_within`): does not pass** (learners that pass every gating cell: none)
+- **B (`cre`): does not pass** (learners that pass every gating cell: none)
+- **C (`first_difference`): does not pass** (learners that pass every gating cell: none)
+
+

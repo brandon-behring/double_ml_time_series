@@ -1,0 +1,37 @@
+1. A period effect (sd 3) in T and Y that is not in X; 60 units, 6 periods, slope 2
+nuisance         | effects    | learner           | reps | mean   | sd     | mean SE | coverage
+basis_within     | twoway     | ols               |   40 | 2.0013 | 0.0468 | 0.0564 | 0.975
+basis_within     | twoway     | ridge             |   40 | 2.0014 | 0.0468 | 0.0564 | 0.975
+basis_within     | individual | ols               |   40 | 3.6950 | 0.1791 | 0.0403 | 0.000
+cre              | twoway     | ols               |   40 | 2.0280 | 0.0462 | 0.0580 | 1.000
+cre              | twoway     | ridge             |   40 | 2.0311 | 0.0447 | 0.0579 | 1.000
+cre              | twoway     | gradient_boosting |   40 | 2.0115 | 0.0770 | 0.0660 | 0.925
+cre              | twoway     | random_forest     |   12 | 2.0816 | 0.0520 | 0.0636 | 0.833
+cre              | individual | ols               |   40 | 3.6935 | 0.1785 | 0.0401 | 0.000
+first_difference | twoway     | ols               |   40 | 1.9997 | 0.0516 | 0.0665 | 0.975
+first_difference | twoway     | ridge             |   40 | 2.0068 | 0.0517 | 0.0669 | 0.975
+first_difference | twoway     | gradient_boosting |   40 | 1.9713 | 0.0732 | 0.0724 | 0.950
+first_difference | twoway     | random_forest     |   12 | 2.1504 | 0.0446 | 0.0768 | 0.333
+first_difference | individual | ols               |   40 | 3.6205 | 0.2880 | 0.0487 | 0.000
+
+2. The cubic dictionary and the number of controls; protocol linear cell, 80 units,
+   named ridge, 30 replications. Controls beyond the first enter nothing.
+controls | dictionary columns | nuisance     | mean   | sd     | mean SE | coverage
+       1 |                  3 | basis_within | 2.0030 | 0.0577 | 0.0502 | 0.933
+       1 |                  2 | cre          | 2.0024 | 0.0546 | 0.0499 | 0.933
+       5 |                 55 | basis_within | 2.0079 | 0.0693 | 0.0549 | 0.867
+       5 |                 10 | cre          | 2.0031 | 0.0558 | 0.0501 | 0.933
+       9 |                219 | basis_within | 2.0147 | 0.1232 | 0.0748 | 0.733
+       9 |                 18 | cre          | 2.0026 | 0.0536 | 0.0498 | 0.967
+      12 |                454 | basis_within | 2.1309 | 0.1383 | 0.0732 | 0.467
+      12 |                 24 | cre          | 2.0030 | 0.0560 | 0.0497 | 0.900
+
+3. Named lasso and named ridge under basis_within when Y and T are both multiplied
+   by a constant (the slope stays 2); protocol quadratic cell, 80 units, 30 replications.
+learner | Y and T multiplied by | mean   | sd     | mean SE | coverage
+ridge   |                     1 | 2.0030 | 0.0577 | 0.0501 | 0.933
+ridge   |                   0.1 | 2.0030 | 0.0577 | 0.0501 | 0.933
+ridge   |                  0.01 | 2.0030 | 0.0577 | 0.0501 | 0.933
+lasso   |                     1 | 1.9646 | 0.0713 | 0.0515 | 0.767
+lasso   |                   0.1 | 1.4718 | 0.0768 | 0.0672 | 0.000
+lasso   |                  0.01 | 3.0656 | 0.0617 | 0.0430 | 0.000

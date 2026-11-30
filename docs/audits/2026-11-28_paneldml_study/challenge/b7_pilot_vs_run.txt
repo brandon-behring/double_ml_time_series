@@ -1,0 +1,48 @@
+
+== draws.pilot.csv.gz: sha256 b9a2dc05bf5a4f28..., mtime 2026-11-28 21:59:42.550071239
+   rows 3900 ; replications per cell: [np.int64(20)]
+   pilot rows found in run 1: 3900 of 3900
+   (cell, arm) groups whose numbers or messages differ between the pilot and run 1:
+              rows  identical   max_d_theta      max_d_se  covered_changed  message_changed
+cell     arm                                                                               
+absorbed A      40          0           NaN           NaN                0               40
+         B      60          0           NaN           NaN                0               60
+         C      60          0           NaN           NaN                0               60
+twoway   A      80         27  8.675067e-10  4.331660e-11                0                0
+         B     120          0  3.945168e-02  2.378683e-02                3                0
+         T     120        104  8.881784e-16  1.040834e-16                0                0
+   arm B in the two-way cell, same 20 panels:
+                 pilot_bias  run_bias  pilot_cov  run_cov   n
+units learner                                               
+80    boosting      0.2907    0.2904          7        7  20
+      forest        0.8525    0.8526          0        0  20
+      lasso         0.0170    0.0102         20       20  20
+160   boosting      0.1899    0.1916          7        8  20
+      forest        0.6693    0.6690          0        0  20
+      lasso         0.0024    0.0032         20       20  20
+
+== draws.pilot2.csv.gz: sha256 b9a2dc05bf5a4f28..., mtime 2026-11-28 21:59:42.600072145
+   rows 3900 ; replications per cell: [np.int64(20)]
+   pilot rows found in run 1: 3900 of 3900
+   (cell, arm) groups whose numbers or messages differ between the pilot and run 1:
+              rows  identical   max_d_theta      max_d_se  covered_changed  message_changed
+cell     arm                                                                               
+absorbed A      40          0           NaN           NaN                0               40
+         B      60          0           NaN           NaN                0               60
+         C      60          0           NaN           NaN                0               60
+twoway   A      80         27  8.675067e-10  4.331660e-11                0                0
+         B     120          0  3.945168e-02  2.378683e-02                3                0
+         T     120        104  8.881784e-16  1.040834e-16                0                0
+   arm B in the two-way cell, same 20 panels:
+                 pilot_bias  run_bias  pilot_cov  run_cov   n
+units learner                                               
+80    boosting      0.2907    0.2904          7        7  20
+      forest        0.8525    0.8526          0        0  20
+      lasso         0.0170    0.0102         20       20  20
+160   boosting      0.1899    0.1916          7        8  20
+      forest        0.6693    0.6690          0        0  20
+      lasso         0.0024    0.0032         20       20  20
+
+pilot.log mtime 2026-11-28 21:59:26.663729191
+free-before.txt mtime 2026-11-28 21:57:24.683072567
+export-branch-5d7b79c mtime 2026-11-28 21:57:19.414956331 ; export-branch-fdae411 mtime 2026-11-28 23:15:34.896392584

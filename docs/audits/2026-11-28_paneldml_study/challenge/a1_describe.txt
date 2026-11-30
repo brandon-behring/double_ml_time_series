@@ -1,0 +1,129 @@
+sha256 acf36630c9c4d01eab70e623a43a7cafd71098de418fbb95a54b87a5f6e6eff7
+columns ['cell', 'units', 'replication', 'arm', 'learner', 'theta', 'se', 'ci_lower', 'ci_upper', 'covered', 'se_two_way', 'covered_two_way', 'error']
+dtypes
+ cell                   str
+units                int64
+replication          int64
+arm                    str
+learner                str
+theta              float64
+se                 float64
+ci_lower           float64
+ci_upper           float64
+covered              int64
+se_two_way         float64
+covered_two_way    float64
+error                  str
+dtype: object
+rows 180300
+
+# distinct (cell,units,arm,learner): 195
+counts of rows per group -> number of groups:
+ 1000    180
+20       15
+Name: count, dtype: int64
+
+cells x units:
+ cell          units
+linear        80       15000
+              160      15000
+quadratic     80       15000
+              160      15000
+interactive   80       15000
+              160      15000
+uncorrelated  160      15000
+twoway        80       15000
+              160      15000
+unbalanced    160      15000
+few_units     20       15000
+feedback      160      15000
+absorbed      80         300
+dtype: int64
+
+arm x learner pairs: [('A', 'lasso'), ('A', 'ridge'), ('B', 'boosting'), ('B', 'forest'), ('B', 'lasso'), ('C', 'boosting'), ('C', 'forest'), ('C', 'lasso'), ('S', 'boosting'), ('S', 'forest'), ('T', 'cre'), ('T', 'fd'), ('T', 'within'), ('Z', 'boosting'), ('Z', 'forest')]
+arm-learner pairs per cell-size:
+ cell          units
+linear        80       15
+              160      15
+quadratic     80       15
+              160      15
+interactive   80       15
+              160      15
+uncorrelated  160      15
+twoway        80       15
+              160      15
+unbalanced    160      15
+few_units     20       15
+feedback      160      15
+absorbed      80       15
+dtype: int64
+
+duplicated (cell,units,arm,learner,replication) rows: 0
+groups whose replications are exactly 0..R-1: 195 of 195
+
+missing per column:
+ cell                    0
+units                   0
+replication             0
+arm                     0
+learner                 0
+theta                 300
+se                    300
+ci_lower              300
+ci_upper              300
+covered                 0
+se_two_way         158304
+covered_two_way    158304
+error              180000
+dtype: int64
+
+rows with an error message: 300
+error rows by cell:
+ cell      units
+absorbed  80       300
+dtype: int64
+theta: missing 300, non-finite among present 0
+se: missing 300, non-finite among present 0
+ci_lower: missing 300, non-finite among present 0
+ci_upper: missing 300, non-finite among present 0
+rows with error AND a theta: 0
+rows with NO error and missing theta/se: 0
+se <= 0 among present: 0  min se 0.0056567658409185  max se 0.770001378838999
+theta range 0.2638908178460963 3.337997476107228
+covered values: {1: 92772, 0: 87528}
+covered on error rows: {0: 300}
+critical 1.96: disagreements with stored covered = 0 of 180000
+critical 1.959963984540054: disagreements with stored covered = 0 of 180000
+critical t? 2.0: disagreements with stored covered = 738 of 180000
+rows where 1.96 disagrees:
+ Empty DataFrame
+Columns: [cell, units, replication, arm, learner, theta, se, covered, zabs]
+Index: []
+stored ci vs covered disagreements: 0
+half-width/se: min 1.959963984540006 max 1.959963984540127
+max |(ci mid) - theta|: 1.1102230246251565e-15
+
+rows with se_two_way: 21996
+cell    units  arm
+twoway  80     A      2000
+               B      2999
+               C      2998
+               T      2999
+        160    A      2000
+               B      3000
+               C      3000
+               T      3000
+dtype: int64
+twoway rows by arm with/without se_two_way:
+ arm  has  
+A    True     4000
+B    False       1
+     True     5999
+C    False       2
+     True     5998
+S    False    4000
+T    False       1
+     True     5999
+Z    False    4000
+dtype: int64
+covered_two_way disagreements: 0

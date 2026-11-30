@@ -1,0 +1,11 @@
+order of cells in run.py: ['linear', 'quadratic', 'interactive', 'uncorrelated', 'twoway', 'unbalanced', 'few_units', 'feedback', 'absorbed']
+sizes and replications: [('linear', (80, 160), 1000), ('quadratic', (80, 160), 1000), ('interactive', (80, 160), 1000), ('uncorrelated', (160,), 1000), ('twoway', (80, 160), 1000), ('unbalanced', (160,), 1000), ('few_units', (20,), 1000), ('feedback', (160,), 1000), ('absorbed', (80,), 20)]
+(cell, N, replication) triples: 12020 (expected 12*1000 + 20 = 12020)
+harness seeds() differs from the protocol's construction in 0 checks
+distinct 128-bit data seeds: 12020 of 12020
+distinct 128-bit learner seeds: 12020 of 12020
+data seed equal to any learner seed: 0
+distinct 32-bit learner random_state values: 12020 of 12020 (a birthday collision of 32-bit words would be harmless: the data differ)
+learner seed range: 771749 4294655199  all < 2**32: True
+draw() is a pure function of the seed: True
+quadratic-160 r0 vs uncorrelated-160 r0 share x[0]: False ; quadratic-160 vs quadratic-80: False

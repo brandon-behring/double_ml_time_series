@@ -18,8 +18,8 @@ are the compatibility contract).
   categories. An unknown method, scores that are not a finite real vector (complex, text or
   masked among them), identifiers that are not one per observation (a string, a set, a
   mapping, a DataFrame or a masked array among them), and a standard error that is not
-  finite and positive (a zero date-HAC standard error among them) are refused. `PanelDML`
-  does not use the module yet; its redesign will. With it land three audit scripts that need
+  finite and positive (a zero date-HAC standard error among them) are refused. The redesigned
+  `PanelDML` (below) computes its standard errors with it. With it land three audit scripts that need
   only these standard errors, each reproducing its stored output: `retail_check.py` (the
   Chapter 4 retail tables, byte for byte), `external/questions/minimum_wage.py` (exactly with
   one BLAS thread; within 4e-16 with several, where the regressions round differently) and
@@ -30,9 +30,11 @@ are the compatibility contract).
   under a digest, and scores them against experimental estimates that are supplied later.
 - The November audits under `docs/audits/`, with 33 test files: the time-series DML audit and
   its replays of published experiments (2026-11-19), the evaluation-methods audit (2026-11-21),
-  the ACIC coverage study and the mathematical review (2026-11-22). 24 files of these folders
-  are not in the repository: 21 depend on the pending redesign of `PanelDML` (listed in
-  `docs/CURRENT_STATUS.md`), and 3 reproduce a provider's rows under terms that do not grant
+  the ACIC coverage study and the mathematical review (2026-11-22). 21 files of these folders
+  are not in the repository: 18 call the redesigned `PanelDML` or report numbers of the
+  November working copy (recorded file by file in
+  `docs/plans/active/2026-11-24_backlog_landing.md`; the Chapter 6 and 8 draws among them are
+  recomputed by #100), and 3 reproduce a provider's rows under terms that do not grant
   redistribution (listed in `docs/audits/DATA_SOURCES.md`, with the licences and attributions
   of the data files that are here). Four files whose sources state no licence that grants
   redistribution are in the repository by the owner's decision of 2026-11-26: three ACIC
@@ -50,17 +52,143 @@ are the compatibility contract).
 
 ### Changed
 
+- **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
+  the controls, which is biased when the confounding is not linear in them: with 40 units, 15
+  periods and a confounder `x**2`, the default forest gave a bias of +1.07 for a slope of 2
+  (#84). That procedure is no longer offered. What replaces it:
+  - `nuisance` is a required keyword argument with three values, each a way for the learners
+    to see the controls. `"basis_within"` builds a cubic polynomial dictionary of the controls
+    on levels and applies the fixed-effect transform to the outcome, the treatment and the
+    dictionary; its learners must be linear regressors (alone, or after scalers in a
+    pipeline): a tree learner, a classifier and a pipeline with any other step are refused.
+    The dictionary has 219 columns for nine controls, and the fit degrades as it grows
+    (coverage 0.73 with nine controls and 480 rows, 0.47 with twelve, where `"cre"` kept
+    0.97 and 0.90). The package's named `"lasso"` has a fixed penalty in the units of its
+    target and is not invariant to rescaling the outcome and the treatment (a slope of 2
+    came back as 1.47 with both multiplied by 0.1); use `LassoCV`.
+    `"cre"` (correlated random effects) lets any learner see the controls and their unit
+    means and takes within-unit residuals, the treatment-mean correction of Clarke and
+    Polselli (2026, Section 5.1.1). `"first_difference"` learns the differenced outcome and
+    treatment on the controls of both periods; it uses consecutive periods only. Which of
+    them recovers the effect with intervals that cover, and with which learners, is the
+    question of a simulation study under a frozen protocol
+    (`docs/plans/active/2026-11-27_paneldml_protocol.md`). The study ran twice with identical
+    draws (`docs/audits/2026-11-28_paneldml_study/README.md`). By its own validity rule it is
+    not valid, by one replication, so it draws no verdict; its draws show that every
+    candidate fails the protocol's interactive cell, whose confounder is a unit-specific
+    slope that no model with an additive unit effect removes, and that `"basis_within"` with
+    ridge or lasso covers and meets the bias rule in the eight other gating cell-sizes. What
+    is supported is the owner's decision, below.
+  - `model_y` and `model_t` are required too, and take a scikit-learn estimator as well as
+    one of the package's names.
+  - Folds hold out whole units, shuffled with `random_state`. Before, unit-major rows went
+    to a time-series split, so the first units were trained on and never scored, and the
+    result depended on the order of the rows. For a fixed `random_state` it no longer does: a
+    test permutes the rows under each nuisance treatment with one-way effects, and under
+    `basis_within` with two-way effects, and gets the same estimate, standard error, scored
+    rows, scores, residuals and folds; another, with learners that predict zero, checks that
+    each residual belongs to the row its index names and that the folds hold whole units.
+  - `inference` replaces `cluster_se`: `"unit_cluster"` (the default) or `"two_way_cluster"`
+    with `fixed_effects="twoway"`. There is no unclustered standard error any more.
+  - Two-way effects. Under `"basis_within"` they are projected out, by solving for the date
+    effects after the unit means are removed, which is exact for an unbalanced panel; one
+    pass of each mean, as before, is not. (Exact to float64 beside the largest magnitude in
+    a column: units that differ by many orders of magnitude are transformed less exactly in
+    the small ones.) Under `"cre"` the learners are given the period means of the controls
+    and of the treatment, taken over the training units (Fuhr and Papies, Section 4.5.4),
+    and under `"first_difference"` a dummy for each date: the period effects are modelled
+    by the learners and not projected out. With a period effect that is not in the controls,
+    linear learners and boosting returned 1.97 to 2.03 for a slope of 2 and the package's
+    forest 2.08 and 2.15, where leaving the effect in gives 3.6 to 3.7. Under each treatment a
+    held-out date without a training row is refused; which dates those are depends on the
+    fold assignment.
+  - A classifier given as a learner is read through its class probabilities, as in the
+    other estimators.
+  - The inputs go through the input boundary of the other estimators: `Y` and `T` are read
+    by value, pandas inputs with different indexes are refused, the identifiers included.
+    Identifiers are compared as given and never cast: the units 1.00 to 1.29 were one unit
+    and are thirty (#77). A repeated (unit, date) pair, a NaN or an infinity, and fewer units
+    than folds are refused.
+  - **What is supported** (the owner's decision of 2026-11-29, after the study in
+    `docs/audits/2026-11-28_paneldml_study`): `"basis_within"` with a cross-validated linear
+    learner. With one control, six periods and 80 or 160 units its 95% interval covered in 93 to
+    96% of 1,000 panels in each of the eight gating cell-sizes other than the two with a
+    unit-specific slope of the control; in those, which no treatment of this model can pass, it
+    covered in fewer than 1%, and in the cells that do not gate, with feedback from the
+    outcome to the treatment and with 20 units, in 86% and 89.2 to 89.5%. The study draws no verdict by its own validity
+    rule (one of thirty true-nuisance checks missed by one panel in a thousand), so these are
+    measurements and not a pass. `"cre"` and `"first_difference"` are not validated: every fit
+    with them emits a `PanelNuisanceNotValidatedWarning` (exported from `dml_ts.dml`), and the
+    names `"random_forest"` and `"gradient_boosting"` raise `ValueError` under them, because the
+    package's forest and boosting failed every gating cell there; an estimator object is taken
+    as it is given.
+  - `fit` returns a `PanelDMLResult` (a `TemporalPLRDMLResult` with the nuisance treatment,
+    the inference method, the input position and fold of every scored row, and the counts
+    of units, dates and rows that were not scored).
+  - A treatment that the fixed effects absorb is refused under each nuisance treatment, as
+    before, and so is one that the learners explain down to rounding. Under
+    `"first_difference"` both are judged against the rows that enter a difference.
+  - Rows of a unit with one row are neither scored nor used for training when there are unit
+    effects.
+  - Known limit: the unit-clustered interval needs many units whose treatment varies. On a
+    panel of 30 units of 10 periods with ridge learners, it covered the slope in 13 to 34% of
+    200 replications when one unit carried all the variation, in 80 to 85% with five such
+    units, and in 90 to 92.5% with all thirty; the estimate itself had a mean of 2.00 to 2.03
+    (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py` and `.txt`; the other
+    figures of this entry are in `supplementary_checks.py` and `.txt` beside it).
+- **Chapters 6 and 8 are recomputed with the redesigned `PanelDML`** (#84), in both editions,
+  from runs whose configuration was fixed before they were made
+  (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`, commit `6142040`), and printed as
+  they came. `scripts/mc_panel_dml_table.py` (Chapter 6's table, 100 panels) and
+  `scripts/mc_insurance_pricing.py` (Chapter 8's panel table, 200 panels under `basis_within`
+  and `cre` with four control sets; one product's rolling windows over 200 draws, with a break
+  test) write provenance files with each script's SHA-256, the configuration and each output's
+  SHA-256. The known-issue notes become scope notes that quote the PanelDML study and say that
+  the chapters' designs lie outside it.
+  - Chapter 6: the listing fits `basis_within` with `RidgeCV` beside a pooled `double_ml`; two-way
+    effects are the exact least-squares solve; the forward folds and the date-HAC remark are
+    gone with the options; the table adds coverage with `t(39)` critical values, which the
+    package does not offer. The fixed-effects intervals cover in 89 and 88 of 100 panels.
+  - Chapter 8: with all ten controls `basis_within` is biased by +0.150 and covers in 69 of
+    200 panels, and the unvalidated `cre` covers in 187; with the lag alone both are biased by
+    about eight Monte Carlo standard errors; the listing's estimate moves from -0.453 to -0.953
+    when only the fold seed changes; the rolling windows cover in 74.9% and 73.8% of windows and
+    the break test rejects in 21.5% of draws; the validation check given after the
+    pipeline fails on the pipeline's synthetic panel (an error of 43% on that one panel), and
+    the text says so. The comparison
+    without product effects is removed: in the moderate design they do not enter the
+    treatment, so leaving them out adds noise and, in expectation, no bias. Applied to the same
+    draws without the break (`break_test_without_break.py`, added after the review), the break
+    test rejects in 22.0%: its size is about 22%, and with the break it rejects no more often
+    (the paired difference is 0.5 points, SE 1.9). A code comment that read the effect of -0.8 as "0.8 units more sales" for a
+    competitor rate one basis point higher now says 0.8 fewer.
+  - `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
+    compares, in both editions, the four output blocks, every cell of the three tables and 65
+    phrases that quote numbers with the runs (122 checks; each of 320 numbers changed in a copy
+    is caught). The prose outside those phrases is not checked.
+    `test/integration/test_published_results.py` compares the tables of Chapters 4, 5, 6, 8
+    and 10 with their archives and each provenance file with the protocol.
+- `validate_dgp_recovery` takes `nuisance` as a required keyword, as `PanelDML` does, and
+  fits it with `RidgeCV(alphas=np.logspace(-3, 3, 13))` for both learners, product effects,
+  `min(5, n_products)` whole-product folds and product-clustered standard errors. In the
+  moderate design, whose outcome also depends on the previous month's treatment, that
+  treatment is a control and each product's first month is left out (before, the lag was
+  omitted). `realism="full"` is refused: its effect differs by product and changes at a regime
+  break, so a panel fit has no single effect to recover (before, a pooled fit was scored
+  against `true_tau`). `n_sims < 1` and a configuration `PanelDML` refuses raise before any
+  simulation; `empirical_se` uses `ddof=1`; the docstring no longer promises 93-97% coverage.
+  Its numbers differ from earlier releases.
 - `Nightly Tests` (`.github/workflows/nightly.yml`): no scheduled run fired from 2026-10-20
   to 2026-11-27. Its two crons move off the top of the hour, where GitHub delays and may
   drop scheduled runs (06:17 UTC daily, 08:23 UTC on Sundays), and the commit that changes
   them registers the schedule again. A `tier4` input lets a manual dispatch run the weekly
   tier 4 job, which before ran only on its schedule. (#88)
-- Chapters 6 and 8, in both editions, open with a known-issue note. Chapter 6's says that its
-  `PanelDML` demeans the controls before the learners see them and is biased under confounding
-  nonlinear in controls that differ between units (#84), and that its listing and Monte Carlo
-  table reproduce. Chapter 8's gives, for each of its four printed outputs, what the chapter
-  prints and what the package returns; none reproduces. Both chapters are recomputed with the
-  redesigned panel estimator.
+- Chapters 6 and 8, in both editions, opened with a known-issue note until #100. Chapter 6's
+  said that its `PanelDML` demeaned the controls before the learners saw them and was biased
+  under confounding nonlinear in controls that differ between units (#84), and that its
+  listing and Monte Carlo table reproduced. Chapter 8's gave, for each of its four printed
+  outputs, what the chapter printed and what the package returned; none reproduced. #100
+  recomputes both chapters and replaces the notes with scope notes (above).
 - `RollingWindowDML` fits complete windows of exactly `window_size` consecutive rows. Starts
   advance by `step_size` from row 0, and the reported center is `start + window_size // 2`.
   Before, windows were cut around centers: an odd `window_size` gave windows of
@@ -103,12 +231,12 @@ are the compatibility contract).
 - `create_insurance_dgp` returns every variable in one product-major order, so an outcome, its
   treatment and its controls belong to the same product and month, and
   `InsuranceDGPResult.treatment_history(n_lags)` returns the treatment of the same product at
-  the preceding months. Results computed from the generator's earlier output change. Chapter 8
-  is not regenerated yet: its `PanelDML` listing prints -0.8553 with a standard error of 0.0330
-  and an interval that covers the true -0.8; on the aligned rows the same call returns -0.8531
-  with 0.0175 and an interval that excludes it, and the recovery study of its exercise covers
-  the truth in 21% of 100 draws (56% on the earlier rows; the chapter prints 93.0%). The
-  chapter is recomputed with the `PanelDML` redesign.
+  the preceding months. Results computed from the generator's earlier output change. Until #100
+  Chapter 8 was not regenerated: its `PanelDML` listing printed -0.8553 with a standard error
+  of 0.0330 and an interval that covers the true -0.8; on the aligned rows the June estimator
+  returned -0.8531 with 0.0175 and an interval that excludes it, and the recovery study of its
+  exercise covered the truth in 21% of 100 draws (56% on the earlier rows; the chapter printed
+  93.0%). #100 recomputes the chapter with the redesigned estimator (above).
 - `OJDataLoader` checks its download against a pinned SHA-256 digest; a cached file that does
   not match is not served, and a failed download says so. `FREDLoader.get_macro_controls`
   computes year-over-year changes at the target frequency: 52 weeks, 12 months, 4 quarters or
@@ -383,7 +511,8 @@ are the compatibility contract).
   `robinson_estimator`, `double_ml`, `TemporalPLRDML`, `RollingWindowDML` and
   `DynamicGEstimationDML` read their inputs through one function, and `fwl_residualize`,
   which takes no treatment, through the readers that function is built from. Not covered:
-  `PanelDML`, which keeps its own reading until its redesign, and the EconML cross-check
+  `PanelDML`, which kept its own reading until its redesign (#100 puts it behind the same
+  boundary), and the EconML cross-check
   `fit_econml_reference`, which still converts and flattens its arguments itself. (#77)
   - The outcome and the treatment are read by value as floats, and what a conversion would
     misread is refused by the argument's name, as in the entry above. `TemporalPLRDML` and
@@ -462,14 +591,16 @@ are the compatibility contract).
   its interval can be far too short (one treated scored row: 7.5%; #81). `RollingWindowDML`
   reports a window whose treatment varies only in the window's own first block as skipped,
   with this reason, where it returned an estimate; when every window is skipped the fit
-  returns an empty result with that warning. `PanelDML` hands unit-major rows to the same
-  split, so its unscored block is the first units. With unit effects, a balanced panel whose
-  treatment outside those units is one constant, zero or a dose shared by all of them, is now
-  refused; with zero it returned 17.2 with a standard error of 5.7 for a slope of 2. Still
-  fitted, on rounding residue of the demeaning, are a panel in which each scored unit has a
-  constant dose of its own and an unbalanced panel with a shared non-zero dose (129 of 200
-  doses tried); and, under time or two-way effects, the zero-outside panel as well (4.50 and
-  4.43, with standard errors of 1.58 and 1.56). (#76)
+  returns an empty result with that warning. Until its redesign (#100), `PanelDML`
+  handed unit-major rows to the same split, so its unscored block was the first units. With
+  unit effects, a balanced panel whose treatment outside those units was one constant, zero or
+  a dose shared by all of them, was refused by this check; with zero it had returned 17.2 with
+  a standard error of 5.7 for a slope of 2. Still fitted, on rounding residue of the demeaning,
+  were a panel in which each scored unit has a constant dose of its own and an unbalanced panel
+  with a shared non-zero dose (129 of 200 doses tried); and, under time or two-way effects, the
+  zero-outside panel as well (4.50 and 4.43, with standard errors of 1.58 and 1.56). The
+  redesigned estimator holds out whole units and refuses an absorbed treatment itself
+  (above). (#76)
 
 ## [1.1.4] - 2026-06-14
 

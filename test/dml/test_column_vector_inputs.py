@@ -97,14 +97,15 @@ def test_a_two_column_treatment_is_refused_with_its_shape():
 @pytest.mark.tier2
 @pytest.mark.parametrize("case", sorted(COLUMN_CASES))
 def test_panel_dml_refuses_a_column_vector_and_keeps_its_flat_estimate(case):
-    """PanelDML's own code is untouched here; it must not start returning a number."""
+    """PanelDML reads its inputs through the boundary of the other estimators."""
     y, t, x = plr_draw()
     individual, period = np.repeat(np.arange(30), 10), np.tile(np.arange(10), 30)
     y_is_column, t_is_column, _ = COLUMN_CASES[case]
     y_in = y[:, None] if y_is_column else y
     t_in = t[:, None] if t_is_column else t
-    panel = PanelDML(model_y="ridge", model_t="ridge")
-    with pytest.raises(ValueError, match="one-dimensional|1-D"):
+    panel = PanelDML(nuisance="cre", model_y="ridge", model_t="ridge", random_state=0)
+    name = "Y" if y_is_column else "T"
+    with pytest.raises(ValueError, match=rf"{name} must be one-dimensional, got shape \(300, 1\)"):
         panel.fit(y_in, t_in, x, individual, period)
     assert_allclose(panel.fit(y, t, x, individual, period).theta, TRUE_SLOPE, atol=0.35)
 

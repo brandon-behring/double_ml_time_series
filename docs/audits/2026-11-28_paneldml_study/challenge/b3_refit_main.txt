@@ -1,0 +1,30 @@
+dml_ts imported from $PANELDML_STUDY_DIR/export-main-55073a7/dml_ts/__init__.py
+
+[arm Z: PanelDML of this export called directly]
+  Z direct                           ('quadratic', 80, 0, 'Z', 'forest')            theta 3.023820 se 0.043995 |d theta| 4.4e-16 |d se| 1.4e-17 covered 0 (stored 0)
+       cv=time_series_split_clustered scored 384/480 rows, dropped_initial_rows=96
+  Z direct                           ('quadratic', 80, 499, 'Z', 'forest')          theta 3.055492 se 0.043604 |d theta| 4.4e-16 |d se| 5.6e-17 covered 0 (stored 0)
+  Z direct                           ('quadratic', 80, 999, 'Z', 'forest')          theta 3.084337 se 0.045447 |d theta| 0.0e+00 |d se| 6.9e-18 covered 0 (stored 0)
+  Z direct                           ('twoway', 160, 0, 'Z', 'boosting')            theta 3.081389 se 0.026123 |d theta| 0.0e+00 |d se| 5.9e-17 covered 0 (stored 0)
+       cv=time_series_split_clustered scored 768/960 rows, dropped_initial_rows=192
+  Z direct                           ('twoway', 160, 499, 'Z', 'boosting')          theta 3.168998 se 0.022099 |d theta| 0.0e+00 |d se| 4.9e-17 covered 0 (stored 0)
+  Z direct                           ('twoway', 160, 999, 'Z', 'boosting')          theta 3.106951 se 0.024862 |d theta| 0.0e+00 |d se| 5.2e-17 covered 0 (stored 0)
+  Z direct                           ('linear', 160, 0, 'Z', 'boosting')            theta 2.012969 se 0.041332 |d theta| 0.0e+00 |d se| 5.6e-17 covered 1 (stored 1)
+       cv=time_series_split_clustered scored 768/960 rows, dropped_initial_rows=192
+  Z direct                           ('linear', 160, 499, 'Z', 'boosting')          theta 1.976091 se 0.041229 |d theta| 2.2e-16 |d se| 4.9e-17 covered 1 (stored 1)
+  Z direct                           ('linear', 160, 999, 'Z', 'boosting')          theta 2.032924 se 0.040033 |d theta| 0.0e+00 |d se| 4.2e-17 covered 1 (stored 1)
+  Z direct                           ('unbalanced', 160, 0, 'Z', 'forest')          theta 3.080682 se 0.037036 |d theta| 0.0e+00 |d se| 4.9e-17 covered 0 (stored 0)
+       cv=time_series_split_clustered scored 608/760 rows, dropped_initial_rows=152
+  Z direct                           ('unbalanced', 160, 499, 'Z', 'forest')        theta 3.071831 se 0.040410 |d theta| 4.4e-16 |d se| 7.6e-17 covered 0 (stored 0)
+  Z direct                           ('unbalanced', 160, 999, 'Z', 'forest')        theta 3.035536 se 0.025852 |d theta| 0.0e+00 |d se| 2.1e-17 covered 0 (stored 0)
+
+[absorbed cell]
+  Z:forest: ValueError; message equals the stored one: True
+  Z:boosting: ValueError; message equals the stored one: True
+
+[harness order: every arm of the group on one panel, panel compared before and after]
+  twoway 80 r=7: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+  unbalanced 160 r=3: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.9e-17
+  feedback 160 r=11: 2 arms, panel unchanged after every arm: True; largest |difference| from stored theta/se 4.4e-16
+
+main: 12 direct comparisons; largest absolute differences: {'theta': np.float64(4.440892098500626e-16), 'se': np.float64(7.632783294297951e-17), 'ci': np.float64(4.440892098500626e-16), 'se_two_way': 0.0}; 8 s

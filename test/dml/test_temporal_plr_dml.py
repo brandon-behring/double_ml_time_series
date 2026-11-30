@@ -12,10 +12,12 @@ import pytest
 from numpy.testing import assert_allclose
 from scipy import stats as scipy_stats
 from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import RandomForestRegressor
 from temporalcv import TimeSeriesCrossValidator, newey_west_se
 
 from dml_ts.dml.temporal_plr_dml import (
     PanelDML,
+    PanelDMLResult,
     RollingWindowDML,
     TemporalPLRDML,
     TemporalPLRDMLResult,
@@ -639,254 +641,237 @@ class TestRollingWindowDML:
 # ============================================================================
 
 
+# What each nuisance treatment is offered with. ``cre`` and ``first_difference`` remove unit
+# effects, so period effects alone are offered with ``basis_within`` only.
+PANEL_DESIGNS = [
+    ("basis_within", "individual"),
+    ("basis_within", "time"),
+    ("basis_within", "twoway"),
+    ("cre", "individual"),
+    ("cre", "twoway"),
+    ("first_difference", "individual"),
+    ("first_difference", "twoway"),
+]
+
+
 @pytest.mark.tier2
 class TestPanelDML:
-    """Tests for PanelDML."""
+    """The redesigned ``PanelDML``: whole-unit folds, a required nuisance treatment."""
 
-    def test_init(self):
-        """Test initialization."""
+    @pytest.mark.parametrize(("nuisance", "fixed_effects"), PANEL_DESIGNS)
+    def test_fit_recovery(self, panel_data, nuisance, fixed_effects):
+        y, t, x, u, d, truth = panel_data
+        fit = PanelDML(
+            nuisance=nuisance,
+            fixed_effects=fixed_effects,
+            model_y="ridge",
+            model_t="ridge",
+            random_state=0,
+        ).fit(y, t, x, u, d)
+        assert isinstance(fit, PanelDMLResult)
+        assert isinstance(fit, TemporalPLRDMLResult)
+        assert (fit.nuisance, fit.inference, fit.cv_strategy) == (
+            nuisance,
+            "unit_cluster",
+            "whole_unit",
+        )
+        # A first difference has no row for a unit's first period.
+        lost = 50 if nuisance == "first_difference" else 0
+        assert fit.n_units == 50
+        assert fit.n_dates == (19 if lost else 20)
+        assert fit.n_periods == len(y) - lost
+        assert (fit.dropped_initial_rows, fit.singleton_rows, fit.unseen_unit_rows) == (lost, 0, 0)
+        for group in np.unique(u):
+            assert np.unique(fit.fold_ids[u[fit.scored_row_indices] == group]).size == 1
+        assert sorted(np.unique(fit.fold_ids)) == [0, 1, 2, 3, 4]
+        if fixed_effects != "time":
+            # The unit effect is in the treatment and in the outcome: period effects alone
+            # leave it in, and the estimate is then not the effect.
+            assert abs(fit.theta - truth) < 0.2
+
+    @pytest.mark.parametrize(
+        ("nuisance", "learner"),
+        [
+            ("basis_within", "ridge"),
+            # A forest as an object: by name it is refused under these two treatments.
+            ("cre", RandomForestRegressor(n_estimators=100, max_depth=5, random_state=73)),
+            (
+                "first_difference",
+                RandomForestRegressor(n_estimators=100, max_depth=5, random_state=73),
+            ),
+        ],
+        ids=["basis_within-ridge", "cre-forest", "first_difference-forest"],
+    )
+    @pytest.mark.filterwarnings("ignore::dml_ts.dml.PanelNuisanceNotValidatedWarning")
+    def test_the_fit_does_not_depend_on_the_order_of_the_rows(self, nuisance, learner):
+        rng = np.random.default_rng(17)
+        u, d = np.indices((11, 12)).reshape(2, -1)
+        keep = (u + d) % 5 != 0
+        u, d = u[keep], d[keep]
+        x = rng.normal(size=(len(u), 2))
+        t = x[:, 0] + rng.normal(size=len(u))
+        y = t + x[:, 1] + rng.normal(size=len(u))
         model = PanelDML(
+            nuisance=nuisance, model_y=learner, model_t=learner, n_folds=3, random_state=73
+        )
+        base = model.fit(y, t, x, u, d)
+        for order in [np.lexsort((u, d)), rng.permutation(len(y))]:
+            fit = model.fit(y[order], t[order], x[order], u[order], d[order])
+            assert_allclose([base.theta, base.se], [fit.theta, fit.se], rtol=1e-12)
+            np.testing.assert_array_equal(order[fit.scored_row_indices], base.scored_row_indices)
+            np.testing.assert_array_equal(fit.fold_ids, base.fold_ids)
+            assert_allclose(fit.influence_scores, base.influence_scores, rtol=1e-12)
+
+    @pytest.mark.parametrize("method", ["unit_cluster", "two_way_cluster"])
+    def test_score_variances(self, panel_data, method):
+        y, t, x, u, d, _ = panel_data
+        keep = (u + d) % 7 != 0
+        y, t, x, u, d = (v[keep] for v in (y, t, x, u, d))
+        fit = PanelDML(
+            nuisance="cre",
             fixed_effects="twoway",
-            cluster_se=True,
-            random_state=42,
-        )
-        assert model.fixed_effects == "twoway"
-        assert model.cluster_se is True
-
-    @pytest.mark.tier2
-    def test_fit_individual_fe(self, panel_data):
-        """Test fit with individual fixed effects."""
-        Y, T, X, individual_id, time_id, true_theta = panel_data
-        model = PanelDML(
-            fixed_effects="individual",
-            cluster_se=False,
+            inference=method,
             model_y="ridge",
             model_t="ridge",
-            random_state=42,
+            random_state=0,
+        ).fit(y, t, x, u, d)
+        group, date = u[fit.scored_row_indices], d[fit.scored_row_indices]
+        psi = (
+            fit.T_residual
+            * (fit.Y_residual - fit.theta * fit.T_residual)
+            / np.mean(fit.T_residual**2)
         )
-        result = model.fit(Y, T, X, individual_id, time_id)
-
-        assert isinstance(result, TemporalPLRDMLResult)
-        # With proper FE, should get close to true effect
-        assert abs(result.theta - true_theta) < 1.5
-
-    @pytest.mark.tier2
-    def test_fit_time_fe(self, panel_data):
-        """Test fit with time fixed effects."""
-        Y, T, X, individual_id, time_id, _ = panel_data
-        model = PanelDML(
-            fixed_effects="time",
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
+        assert_allclose(psi, fit.influence_scores)
+        assert_allclose(
+            fit.theta, np.sum(fit.Y_residual * fit.T_residual) / np.sum(fit.T_residual**2)
         )
-        result = model.fit(Y, T, X, individual_id, time_id)
 
-        assert isinstance(result, TemporalPLRDMLResult)
+        def variance(labels):
+            sums = {}
+            for key, score in zip(labels, psi, strict=True):
+                sums[key] = sums.get(key, 0) + score
+            g = len(sums)
+            return (g / (g - 1)) * sum(s**2 for s in sums.values()) / len(psi) ** 2
 
-    @pytest.mark.tier2
-    def test_fit_twoway_fe(self, panel_data):
-        """Test fit with two-way fixed effects."""
-        Y, T, X, individual_id, time_id, _ = panel_data
+        expected = variance(group)
+        if method == "two_way_cluster":
+            expected += variance(date) - variance(zip(group, date, strict=True))
+        assert_allclose(fit.se, np.sqrt(expected), rtol=1e-12)
+        assert fit.hac_bandwidth == 0
+
+    def test_unbalanced_projection_and_holdout_separation(self):
+        from dml_ts.dml._panel import absorb_twoway, within_transform_fold
+
+        u = np.array([0, 0, 1, 1, 2])
+        d = np.array([0, 1, 0, 1, 0])
+        z = np.array([[1.0, 3], [2, 8], [5, 7], [8, 11], [16, 9]])
+        residual, date_effects = absorb_twoway(z, u, d)
+        dummy = np.column_stack([np.eye(3)[u], np.eye(2)[d]])
+        beta = np.linalg.lstsq(dummy, z, rcond=None)[0]
+        assert_allclose(residual, z - dummy @ beta, atol=1e-10)
+        for g in (u, d):
+            for v in np.unique(g):
+                assert_allclose(residual[g == v].mean(axis=0), 0, atol=1e-10)
+        values = np.vstack((z, [[100, 70], [105, 75]]))
+        unit = np.r_[u, 3, 3]
+        date = np.r_[d, 0, 1]
+        train = np.arange(5)
+        test = np.arange(5, 7)
+        a, b = within_transform_fold(values, unit, date, train, test, "twoway")
+        assert_allclose(a, residual)
+        expected = values[test] - date_effects[date[test]]
+        assert_allclose(b, expected - expected.mean(axis=0))
+        # The training rows' transform does not read the held-out rows.
+        values[test] += 10000
+        other_train, _ = within_transform_fold(values, unit, date, train, test, "twoway")
+        assert_allclose(a, other_train)
+
+    def test_options_that_are_refused(self):
+        linear = {"model_y": "ridge", "model_t": "ridge"}
+        with pytest.raises(TypeError, match="nuisance"):
+            PanelDML(**linear)
+        with pytest.raises(TypeError, match="model_y"):
+            PanelDML(nuisance="cre", model_t="ridge")
+        with pytest.raises(ValueError, match="Unknown nuisance treatment 'within'"):
+            PanelDML(nuisance="within", **linear)
+        with pytest.raises(ValueError, match="Unknown fixed effects 'unit'"):
+            PanelDML(nuisance="cre", fixed_effects="unit", **linear)
+        for nuisance in ("cre", "first_difference"):
+            with pytest.raises(ValueError, match="with fixed_effects='time' use"):
+                PanelDML(nuisance=nuisance, fixed_effects="time", **linear)
+        with pytest.raises(ValueError, match="offered with fixed_effects='twoway'"):
+            PanelDML(nuisance="cre", inference="two_way_cluster", **linear)
+        with pytest.raises(ValueError, match="Unknown panel inference method 'date_hac'"):
+            PanelDML(nuisance="cre", inference="date_hac", **linear)
+        with pytest.raises(ValueError, match="at least 2 folds"):
+            PanelDML(nuisance="cre", n_folds=1, **linear)
+        with pytest.raises(ValueError, match="Unknown model type"):
+            PanelDML(nuisance="cre", model_y="forest", model_t="ridge")
+        with pytest.raises(ValueError, match="model_t must be one of"):
+            PanelDML(nuisance="cre", model_y="ridge", model_t=None)
+
+    def test_panels_that_are_refused(self):
+        rng = np.random.default_rng(4)
+        u, d = np.indices((6, 4)).reshape(2, -1)
+        x = rng.normal(size=(len(u), 1))
+        t = x[:, 0] + rng.normal(size=len(u))
+        y = t + rng.normal(size=len(u))
+        model = PanelDML(nuisance="cre", model_y="ridge", model_t="ridge", n_folds=3)
+        again = np.r_[np.arange(len(u)), 5]
+        with pytest.raises(ValueError, match="1 rows repeat an .individual_id, time_id. pair"):
+            model.fit(y[again], t[again], x[again], u[again], d[again])
+        few = u < 2
+        with pytest.raises(ValueError, match="at least as many units as folds: 2 units"):
+            model.fit(y[few], t[few], x[few], u[few], d[few])
+        with pytest.raises(ValueError, match="No unit has two rows"):
+            model.fit(y[:6], t[:6], x[:6], np.arange(6), np.zeros(6))
+        apart = PanelDML(nuisance="first_difference", model_y="ridge", model_t="ridge", n_folds=3)
+        with pytest.raises(ValueError, match="No unit has two consecutive periods"):
+            apart.fit(
+                y[d != 1][::2], t[d != 1][::2], x[d != 1][::2], u[d != 1][::2], d[d != 1][::2]
+            )
+        bad = y.copy()
+        bad[3] = np.nan
+        with pytest.raises(ValueError, match="must be finite"):
+            model.fit(bad, t, x, u, d)
+
+    def test_labeled_panel_and_singleton_accounting(self, panel_data):
+        y, t, x, unit, date, _ = panel_data
+        keep = (unit != 0) | (date == 2)
+        y, t, x, unit, date = (v[keep] for v in (y, t, x, unit, date))
+        names = np.array([f"store-{i:02d}" for i in unit], dtype=object)
+        weeks = np.datetime64("2010-01-01") + date * np.timedelta64(7, "D")
         model = PanelDML(
+            nuisance="cre",
             fixed_effects="twoway",
+            inference="two_way_cluster",
             model_y="ridge",
             model_t="ridge",
-            random_state=42,
+            random_state=0,
         )
-        result = model.fit(Y, T, X, individual_id, time_id)
+        ints = model.fit(y, t, x, unit, date)
+        labeled = model.fit(y, t, x, names, weeks)
+        assert labeled.singleton_rows == 1 and labeled.dropped_initial_rows == 0
+        assert labeled.n_periods == len(y) - 1 and labeled.n_units == 49
+        assert np.all(unit[labeled.scored_row_indices] != 0)
+        assert_allclose([labeled.theta, labeled.se], [ints.theta, ints.se])
+        names[3] = None
+        with pytest.raises(ValueError, match="Missing individual_id"):
+            model.fit(y, t, x, names, weeks)
 
-        assert isinstance(result, TemporalPLRDMLResult)
+    def test_unidentified_fixed_effects(self):
+        from dml_ts.dml._panel import within_transform_fold
 
-    @pytest.mark.tier2
-    def test_cluster_se(self, panel_data):
-        """Test cluster-robust standard errors."""
-        Y, T, X, individual_id, time_id, _ = panel_data
-
-        model_no_cluster = PanelDML(
-            fixed_effects="individual",
-            cluster_se=False,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        result_no_cluster = model_no_cluster.fit(Y, T, X, individual_id, time_id)
-
-        model_cluster = PanelDML(
-            fixed_effects="individual",
-            cluster_se=True,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        result_cluster = model_cluster.fit(Y, T, X, individual_id, time_id)
-
-        # Cluster SE should typically be larger (accounting for within-cluster correlation)
-        # But not always - just check both are positive
-        assert result_no_cluster.se > 0
-        assert result_cluster.se > 0
-
-    @pytest.mark.tier2
-    def test_cluster_se_scale_on_uncorrelated_panel(self, panel_data):
-        """Cluster SE is the same order as the non-clustered SE on iid scores.
-
-        Regression test for issue #9: cluster-level influence SUMS were
-        treated as cluster means, overstating the SE by ~the effective
-        cluster size (~x17 here: n_eff/sqrt(G(G-1)) after CV trimming).
-        """
-        Y, T, X, individual_id, time_id, _ = panel_data
-
-        common = {
-            "fixed_effects": "individual",
-            "model_y": "ridge",
-            "model_t": "ridge",
-            "random_state": 42,
-        }
-        plain = PanelDML(cluster_se=False, **common).fit(Y, T, X, individual_id, time_id)
-        clustered = PanelDML(cluster_se=True, **common).fit(Y, T, X, individual_id, time_id)
-
-        # With no within-cluster correlation in the DGP noise, the cluster
-        # SE and the plain SE estimate the same quantity.
-        ratio = clustered.se / plain.se
-        assert 0.5 < ratio < 2.0, f"cluster/plain SE ratio {ratio:.2f} far from 1"
-
-    @pytest.mark.tier2
-    def test_cluster_se_matches_cr1_formula(self, panel_data):
-        """Cluster SE equals CR1: sqrt(G_eff/(G_eff-1) * sum_g S_g^2) / n_eff.
-
-        Regression guard for the sums-vs-means and /n_eff^2 scaling of
-        issue #9. Mirrors the production prefix alignment, so it does NOT
-        independently test cluster alignment (the correlated-panel test
-        below covers misalignment).
-        """
-        Y, T, X, individual_id, time_id, _ = panel_data
-
-        model = PanelDML(
-            fixed_effects="individual",
-            cluster_se=True,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        result = model.fit(Y, T, X, individual_id, time_id)
-
-        psi = result.influence_scores
-        n_eff = len(psi)
-        cv_start = result.lagged_rows_dropped + result.dropped_initial_rows
-        cluster_sums = []
-        for ind in np.unique(individual_id):
-            mask_eff = np.asarray(individual_id == ind)[cv_start:]
-            if mask_eff.any():
-                cluster_sums.append(np.sum(psi[mask_eff]))
-        cluster_sums_arr = np.array(cluster_sums)
-        g_eff = len(cluster_sums_arr)
-
-        expected_se = np.sqrt((g_eff / (g_eff - 1)) * np.sum(cluster_sums_arr**2)) / n_eff
-        assert_allclose(result.se, expected_se, rtol=1e-12)
-
-    @pytest.mark.tier2
-    def test_cluster_se_exceeds_plain_se_on_correlated_panel(self):
-        """Clustered SE materially exceeds the plain SE under within-cluster
-        correlated noise.
-
-        Functional direction check that also catches cluster MISALIGNMENT:
-        scrambling cluster assignments deflates the clustered SE back toward
-        the plain SE, failing this bound.
-        """
-        np.random.seed(99)
-        n_ind, n_per = 40, 15
-        n = n_ind * n_per
-        individual_id = np.repeat(np.arange(n_ind), n_per)
-        time_id = np.tile(np.arange(n_per), n_ind)
-
-        def ar_noise() -> np.ndarray:
-            e = np.random.randn(n_ind, n_per)
-            out = np.zeros((n_ind, n_per))
-            out[:, 0] = e[:, 0]
-            for t in range(1, n_per):
-                out[:, t] = 0.95 * out[:, t - 1] + e[:, t]
-            return out.ravel()
-
-        X = np.random.randn(n, 2)
-        T = 0.5 * X[:, 0] + ar_noise()
-        Y = 3.0 * T + X[:, 0] + ar_noise()
-
-        common = {
-            "fixed_effects": "individual",
-            "model_y": "ridge",
-            "model_t": "ridge",
-            "random_state": 42,
-        }
-        plain = PanelDML(cluster_se=False, **common).fit(Y, T, X, individual_id, time_id)
-        clustered = PanelDML(cluster_se=True, **common).fit(Y, T, X, individual_id, time_id)
-
-        ratio = clustered.se / plain.se
-        assert ratio > 1.15, f"cluster/plain SE ratio {ratio:.2f} — clustering not detected"
-
-    @pytest.mark.tier2
-    def test_cluster_se_single_cluster_raises(self):
-        """A single cluster cannot support cluster-robust SEs: fail loud."""
-        np.random.seed(7)
-        n_periods = 100
-        individual_id = np.zeros(n_periods, dtype=int)
-        time_id = np.arange(n_periods)
-        X = np.random.randn(n_periods, 2)
-        T = 0.5 * X[:, 0] + np.random.randn(n_periods)
-        Y = 2.0 * T + X[:, 0] + np.random.randn(n_periods)
-
-        model = PanelDML(
-            fixed_effects="individual",
-            cluster_se=True,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        with pytest.raises(ValueError, match="at least 2 clusters"):
-            model.fit(Y, T, X, individual_id, time_id)
-
-    @pytest.mark.tier2
-    def test_cluster_se_fully_trimmed_cluster_raises(self):
-        """A cluster swallowed whole by CV trimming must not silently yield
-        se~0, t=0, p=1.0 (review finding on issue #9): with only one cluster
-        retaining observations, fail loud."""
-        np.random.seed(11)
-        n = 120
-        # Individual-major layout: cluster 0 (12 rows) sits entirely inside
-        # the ~n/6 rows dropped by the first CV fold.
-        individual_id = np.concatenate([np.zeros(12, dtype=int), np.ones(108, dtype=int)])
-        time_id = np.concatenate([np.arange(12), np.arange(108)])
-        X = np.random.randn(n, 2)
-        T = 0.5 * X[:, 0] + np.random.randn(n)
-        Y = 2.0 * T + X[:, 0] + np.random.randn(n)
-
-        model = PanelDML(
-            fixed_effects="individual",
-            cluster_se=True,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        with pytest.raises(ValueError, match="retained after lag/temporal-CV trimming"):
-            with pytest.warns(RuntimeWarning, match="clusters have no observations"):
-                model.fit(Y, T, X, individual_id, time_id)
-
-    @pytest.mark.tier2
-    def test_cluster_se_warns_on_partially_trimmed_clusters(self, panel_data):
-        """Clusters dropped by CV trimming are disclosed, never silent.
-
-        With this fixture's individual-major layout, the first ~8 of 50
-        individuals fall entirely inside the dropped CV prefix.
-        """
-        Y, T, X, individual_id, time_id, _ = panel_data
-        model = PanelDML(
-            fixed_effects="individual",
-            cluster_se=True,
-            model_y="ridge",
-            model_t="ridge",
-            random_state=42,
-        )
-        with pytest.warns(RuntimeWarning, match="clusters have no observations"):
-            model.fit(Y, T, X, individual_id, time_id)
+        z = np.arange(18.0).reshape(6, 3)
+        unit = np.array([0, 0, 1, 1, 2, 2])
+        date = np.array([0, 1, 2, 3, 0, 2])
+        tr = np.arange(4)
+        te = np.arange(4, 6)
+        with pytest.raises(ValueError, match="disconnected"):
+            within_transform_fold(z, unit, date, tr, te, "twoway")
+        date[-1] = 4
+        with pytest.raises(ValueError, match="held-out date"):
+            within_transform_fold(z, unit, date, tr, te, "time")
 
 
 # ============================================================================

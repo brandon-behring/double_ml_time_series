@@ -3,13 +3,13 @@ week: 8
 part: synthesis
 title: "Competitor Pricing: An Insurance Application"
 status: implemented
-description: "Synthesizing the toolkit on insurance/annuity competitor pricing: a configurable synthetic DGP (simple/moderate/full), Panel DML with product fixed effects and cluster-robust SEs, FRED macro controls, rolling-window regime detection, and an end-to-end pipeline plus a real-data handoff checklist."
+description: "Synthesizing the toolkit on insurance/annuity competitor pricing: a configurable synthetic DGP (simple/moderate/full), Panel DML with product fixed effects and cluster-robust SEs, FRED macro controls, rolling windows across a regime shift, and an end-to-end pipeline plus a real-data handoff checklist."
 # LaTeX->MDX drift provenance (W3). These two keys live at the top level, not under
 # `provenance:`, because the scaffold's provenance schema is `.strict()` and rejects
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_08.tex
-source_sha256: 0783194bf0ecc7bf90e3177cd5cb63720e44d39f4b6a0226598f3b8976cd3f95
+source_sha256: 32904b1dc0e4bbf016c418de9acfa3a27e59b5d9a678708c1c8860082d4205a1
 provenance:
   ai_tools:
     - Claude Code
@@ -21,27 +21,27 @@ provenance:
 import Theorem from '@brandon_m_behring/book-scaffold-astro/components/Theorem.astro';
 import ResultBox from '@brandon_m_behring/book-scaffold-astro/components/ResultBox.astro';
 import InsightBox from '@brandon_m_behring/book-scaffold-astro/components/InsightBox.astro';
-import WarnBox from '@brandon_m_behring/book-scaffold-astro/components/WarnBox.astro';
+import NoteBox from '@brandon_m_behring/book-scaffold-astro/components/NoteBox.astro';
 
 # Competitor Pricing: An Insurance Application
 
 ## Introduction
 
-<WarnBox title="Known issue">
+<NoteBox title="Scope">
 
-The four printed outputs of this chapter do not reproduce with the current package. The `PanelDML` listing of Section 8.3 prints $-0.8553$ with a standard error of $0.0330$; the package returns $-0.8531$ with $0.0175$, an interval of $[-0.8873, -0.8189]$ that excludes the true $-0.8$. The comparison without fixed effects prints $-0.523$ and $-0.785$, and the package returns $-1.581$ and $-0.853$. The rolling-window listing of Section 8.5 prints $-0.812$, $-0.648$ and a shift of $-20.2$%, and the package returns $-1.505$, $-1.092$ and $-27.4$%. Exercise 8.1 prints a coverage of 93.0%; in the same 100 draws the package reaches 21.0%, with a mean standard error of 0.0186 against an empirical one of 0.0227. The chapter uses the panel estimator of Chapter 6, which is being redesigned (see the note at the start of that chapter), and it will be recomputed with it.
+This chapter's numbers come from runs fixed before they were made (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`) and are printed as they came; one diagnostic of Exercise 8.2, the break test on the same draws without the break, was run afterwards (`docs/audits/2026-11-29_chapters_6_8/`). Its panel fits use the `PanelDML` of Chapter 6 with the treatment the package supports, `nuisance="basis_within"` with a cross-validated ridge, and compare it with the unvalidated `nuisance="cre"`. The insurance designs lie outside the PanelDML study that the Scope note of Chapter 6 quotes. Their panel fits have up to ten controls, 120 months and ten products, where the study had one control, six periods and 80 or 160 units; in the moderate and full designs the previous month's treatment enters the outcome and the treatment, where the study's model is static; and the treatment's coefficients differ from product to product, which the study treats as outside the model. In these designs the supported treatment does badly with all ten controls, and the unvalidated one does much better. Neither result validates anything beyond the design it comes from.
 
-</WarnBox>
+</NoteBox>
 
-Chapters 5–7 developed the theoretical and computational infrastructure for time series causal inference: TemporalPLRDML, Panel DML, HAC inference, and FRED integration. This chapter synthesizes these tools into a **research application**: estimating how competitor pricing affects insurance/annuity sales in reproducible companion-code examples.
+Chapters 5–7 developed the theoretical and computational infrastructure for time series causal inference: TemporalPLRDML, Panel DML, HAC inference, and FRED integration. This chapter synthesizes these tools into a **research application**: estimating how competitor pricing affects insurance/annuity sales in reproducible companion-code examples. All estimates in this chapter use synthetic product-month data.
 
 <ResultBox>
 
 **Chapter objectives:**
 
 - Apply Panel DML to multi-product, multi-period pricing data.
-- Integrate macroeconomic controls from FRED for confounding adjustment.
-- Detect time-varying effects using rolling window methods.
+- Compare control sets and two nuisance treatments over simulated panels.
+- Score rolling-window intervals against a planted regime change.
 - Validate methodology with realistic synthetic data.
 - Provide a real-data handoff checklist.
 
@@ -59,7 +59,7 @@ Insurance and annuity products compete on price — specifically, on **credited 
 **Why causal inference matters for pricing.** A naive regression of sales on competitor rates confounds three effects:
 
 1. **Direct effect**: competitor cuts rate $\Rightarrow$ customers switch to us.
-2. **Rate confounding**: Fed raises rates $\Rightarrow$ (competitors delay cuts AND annuity demand rises).
+2. **Rate confounding**: Fed raises rates $\Rightarrow$ (competitors raise their rates AND annuity demand rises).
 3. **Macro confounding**: GDP grows $\Rightarrow$ (all firms aggressive on pricing AND more retirement savings).
 
 Without adjustment, we may drastically misestimate our competitive position.
@@ -70,8 +70,8 @@ Without adjustment, we may drastically misestimate our competitive position.
 
 - **Section 8.2**: data structure and DGP — realistic synthetic data for validation.
 - **Section 8.3**: Panel DML for pricing — fixed effects and cluster-robust inference.
-- **Section 8.4**: macro controls integration — FRED data as confounders.
-- **Section 8.5**: rolling window analysis — detecting effect non-stationarity.
+- **Section 8.4**: macro controls integration — control sets and nuisance treatments compared.
+- **Section 8.5**: rolling window analysis — one product's windows around a planted break.
 - **Section 8.6**: complete pipeline — end-to-end implementation.
 - **Section 8.7**: real data handoff checklist — configuration for real data.
 - **Section 8.8**: exercises and validation.
@@ -89,12 +89,12 @@ Insurance pricing data has natural panel structure:
 
 <Theorem kind="definition" n="8.1" name="Insurance Pricing Panel" id="def-insurance-panel">
 
-Let $i = 1, \ldots, N$ index products and $t = 1, \ldots, T$ index time periods. The data generating process is:
+Let $i = 1, \ldots, N$ index products and $t = 1, \ldots, T$ index time periods. Write a contemporaneous panel model with observed product history $H_{it}$ as
 
 $$
 \begin{aligned}
-Y_{it} &= \tau \cdot T_{it} + g(X_{it}, M_t) + \alpha_i + \gamma_t + \varepsilon_{it} \\
-T_{it} &= h(X_{it}, M_t) + \alpha_i^T + \eta_{it}
+Y_{it} &= \tau \cdot T_{it} + g(X_{it}, M_t, H_{it}) + \alpha_i + \gamma_t + \varepsilon_{it} \\
+T_{it} &= h(X_{it}, M_t, H_{it}) + \alpha_i^T + \eta_{it}
 \end{aligned}
 $$
 
@@ -105,6 +105,7 @@ where:
 - $\alpha_i$: product fixed effect (captures time-invariant product characteristics).
 - $\gamma_t$: time fixed effect (common shocks affecting all products).
 - $X_{it}$: product-specific controls (age, distribution channel).
+- $H_{it}$: the product's past treatments (in the moderate design, the previous month's).
 
 </Theorem>
 
@@ -120,7 +121,7 @@ dgp_simple = create_insurance_dgp(
     realism="simple",
     n_periods=120,
     n_products=10,
-    true_tau=-0.8,  # 1 bps competitor rate up -> 0.8 units more sales
+    true_tau=-0.8,  # 1 bps competitor rate up -> 0.8 fewer sales units
     seed=42
 )
 
@@ -184,16 +185,16 @@ The key identification challenge: macroeconomic conditions affect *both* competi
 
 When the Fed raises rates:
 
-1. **Competitor behavior**: competitors delay rate increases (lower $T$) to maintain volume.
+1. **Competitor behavior**: competitors raise their own rates (higher $T$), each product by its own sensitivity.
 2. **Our sales**: annuity demand increases (higher $Y$) as yields become attractive.
 
-Without macro controls:
+Without the macro controls, and with the previous month's treatment among the controls, as in every fit of this chapter:
 
 $$
-\text{Naive correlation} = \underbrace{\tau}_{\text{true effect}} + \underbrace{\text{omitted variable bias}}_{\text{rate confounding}} < \tau
+\text{Slope} = \underbrace{\tau}_{\text{true effect}} + \underbrace{\text{omitted variable bias}}_{\text{rate confounding}} > \tau
 $$
 
-The naive estimate is biased toward zero (or even positive), understating competitive pressure.
+A rise of the rate raises $T$ in its month and $Y$ while the rate stays high, so the bias is positive: with $\tau < 0$ the estimate is biased toward zero, understating competitive pressure. In this chapter's design the bias is small (the lag rows of the table of Section 8.4). Without the lag the bias has the other sign: the outcome also falls with the previous month's treatment, with which this month's is correlated.
 
 </Theorem>
 
@@ -203,102 +204,69 @@ The naive estimate is biased toward zero (or even positive), understating compet
 
 Panel DML (Chapter 6) handles the insurance pricing problem through:
 
-1. **Within transformation**: eliminates product fixed effects $\alpha_i$.
-2. **ML nuisance models**: flexibly estimates $\mathbb{E}[Y \mid X, M]$ and $\mathbb{E}[T \mid X, M]$.
-3. **Cluster-robust SE**: accounts for within-product correlation.
-4. **HAC adjustment**: corrects for time series autocorrelation.
+1. **Within transformation**: removes the product effects $\alpha_i$ from the outcome, the treatment and a dictionary of the controls.
+2. **Linear nuisance learners** on the transformed dictionary: estimate $\mathbb{E}[Y \mid X, M, H]$ and $\mathbb{E}[T \mid X, M, H]$ up to the product effects, with $H$ the previous month's treatment.
+3. **Cluster-robust SE** by product: allows any correlation of a product's errors over time, including the design's autocorrelated errors; ten products are ten clusters.
+
+In the moderate design the outcome is $-0.8\,T_{it} - 0.24\,T_{i,t-1}$ plus the macro series, a product intercept and autocorrelated errors. The treatment is $a_i T_{i,t-1} + 100\, s_i (r_t - r_{t-1}) + \eta_{it}$, with $r_t$ the fed funds rate and $a_i \in [0.2, 0.4]$, $s_i \in [0.3, 0.7]$ drawn for each product, and no product intercept. The previous month's treatment is therefore a confounder, and the fit takes it as a control; each product's first month, which has none, is left out, and 1,190 of the 1,200 rows remain. The slope $-0.8$ holds last month's treatment fixed. The coefficients $a_i$ differ from product to product, which the PanelDML study treats as outside the model.
 
 ### Implementation
 
 ```python
+import numpy as np
+from sklearn.linear_model import RidgeCV
 from dml_ts import PanelDML
 from dml_ts.validation import create_insurance_dgp
 
 # Generate validation data
-dgp = create_insurance_dgp(realism="moderate", n_periods=120, n_products=10, seed=42)
+dgp = create_insurance_dgp(realism="moderate", n_periods=120, n_products=10,
+                           true_tau=-0.8, seed=42)
 print(f"True tau: {dgp.true_params.tau}")
 
-# Fit Panel DML with product fixed effects
+# The outcome also depends on the previous month's treatment of the
+# product: keep the rows that have one and add it to the controls
+kept, lag = dgp.treatment_history(1)
+controls = np.column_stack([dgp.X[kept], lag])
+
+# Product effects removed from Y, T and a cubic dictionary of the
+# controls; folds of whole products; SE clustered by product
+learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
 model = PanelDML(
-    fixed_effects="individual",  # Remove product-specific means
-    cluster_se=True,             # Cluster SE by product
-    model_y="ridge",
-    model_t="ridge",
+    nuisance="basis_within",
+    fixed_effects="individual",
+    model_y=learner,
+    model_t=learner,
+    random_state=0,
 )
 
 result = model.fit(
-    dgp.Y,
-    dgp.T,
-    dgp.X,
-    individual_id=dgp.product_index,
-    time_id=dgp.time_index,
+    dgp.Y[kept],
+    dgp.T[kept],
+    controls,
+    individual_id=dgp.product_index[kept],
+    time_id=dgp.time_index[kept],
 )
 
 print(result.summary())
 ```
 
+**Output**:
+
 ```
 True tau: -0.8
-
-RuntimeWarning: 1 of 10 clusters have no observations retained after
-lag/temporal-CV trimming; cluster-robust inference uses the
-remaining 9 clusters.
-
-Temporal PLR DML Results
-========================
-Treatment Effect (θ):    -0.8553
-HAC Standard Error:      0.0330
-t-statistic:             -25.96
-p-value:                 0.0000
-95% Confidence Interval: [-0.9199, -0.7907]
-
-Sample Information:
-  Observations:          1200
-  Used observations:     1000
-  Lag rows dropped:      0
-  CV rows dropped:       200
-
-Nuisance Model Diagnostics:
-  Outcome R² (CV):       0.033
-  Treatment R² (CV):     -0.029
-
-HAC Inference:
-  Bandwidth:             9
-  CV Strategy:           time_series_split_clustered
+Panel DML (basis_within, whole_unit folds, unit_cluster)
+Effect: -0.4528  SE: 0.0179  95% CI: [-0.4880, -0.4176]
+Scored 1190/1190 observations from 10 units and 119 dates
+Rows not scored: 0 of units with one row, 0 without a preceding period
 ```
 
 <Theorem kind="remark">
 
-The estimate $\hat{\tau} = -0.855$ is close to the true $\tau = -0.8$, and the 95% CI $[-0.92, -0.79]$ correctly covers the true value. The low $R^2$ values indicate substantial noise, but DML remains approximately unbiased. Note the warning: one product's observations fall entirely inside the temporal-CV prefix, so cluster-robust inference uses the 9 retained clusters — disclosed, never silent.
+The interval excludes the true $-0.8$ by far. With ten controls, nine columns of `X` and the lag, the dictionary has 285 columns, fitted in each fold on the rows of eight of the ten products, and the estimate depends on the fit: with `random_state=42` in place of 0, which changes only the assignment of products to folds, the same panel gives $-0.953$. On this panel `nuisance="cre"`, with the same learner and folds, gives $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows little: the table of Section 8.4 reports both treatments over 200 panels.
 
 </Theorem>
 
-### Comparison: with vs. without fixed effects
-
-```python
-# Without fixed effects (BIASED)
-from dml_ts import TemporalPLRDML
-
-model_naive = TemporalPLRDML(n_lags=2, model_y="ridge", model_t="ridge")
-result_naive = model_naive.fit(dgp.Y, dgp.T, dgp.X)
-print(f"Naive (no FE): theta = {result_naive.theta:.3f}")
-
-# With fixed effects (UNBIASED)
-print(f"Panel DML:     theta = {result.theta:.3f}")
-print(f"True tau:      {dgp.true_params.tau}")
-```
-
-```
-Naive (no FE): theta = -0.523
-Panel DML:     theta = -0.785
-True tau:      -0.8
-```
-
-<InsightBox>
-
-**Key finding**: without product fixed effects, the estimate is biased by $0.277$ (35% of the true effect). Product-level unobserved heterogeneity — different baseline demand, distribution channel effects — confounds the treatment–outcome relationship. Panel DML with fixed effects eliminates this bias.
-
-</InsightBox>
+An earlier edition compared this fit with one without product effects and found the latter biased. In this design the product effects enter the outcome and not the treatment, so leaving them out adds noise and, in expectation, no bias; the comparison is not shown.
 
 ## Macro controls integration
 
@@ -319,9 +287,11 @@ Interest rate-sensitive products require careful macro control selection:
 ### Integration pattern
 
 ```python
-from dml_ts.data import FREDLoader, create_synthetic_fred_data
-from dml_ts import PanelDML
 import numpy as np
+from sklearn.linear_model import RidgeCV
+from dml_ts import PanelDML
+from dml_ts.data import FREDLoader, create_synthetic_fred_data
+from dml_ts.validation import create_insurance_dgp
 
 # For live FRED data: use FREDLoader with API key
 # loader = FREDLoader()
@@ -333,41 +303,56 @@ macro = create_synthetic_fred_data("2015-01-01", "2023-12-31", "M", seed=42)
 # Generate insurance DGP aligned with macro environment
 dgp = create_insurance_dgp(realism="moderate", n_periods=len(macro.data), seed=42)
 
-# Combine firm controls with macro
+# Combine firm controls with macro, and the previous month's treatment
 # Note: DGP already includes macro, but this shows the pattern for real data
+kept, lag = dgp.treatment_history(1)
 X_full = np.column_stack([
     dgp.X[:, :4],  # Firm-level controls
-    np.tile(macro.data.values, (10, 1))  # Expand macro to panel
+    np.tile(macro.data.values, (10, 1)),  # Macro by month; rows product-major
 ])
+X_full = np.column_stack([X_full[kept], lag])
 
 # Fit with full controls
+learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
 model = PanelDML(
+    nuisance="basis_within",
     fixed_effects="individual",
-    cluster_se=True,
-    model_y="ridge",
-    model_t="ridge"
+    model_y=learner,
+    model_t=learner,
+    random_state=0,
 )
 
-result = model.fit(dgp.Y, dgp.T, X_full, dgp.product_index, dgp.time_index)
+result = model.fit(dgp.Y[kept], dgp.T[kept], X_full,
+                   dgp.product_index[kept], dgp.time_index[kept])
 print(f"With macro controls: theta = {result.theta:.3f} ({result.ci_lower:.3f}, {result.ci_upper:.3f})")
 ```
 
-### Validating macro control importance
+The synthetic FRED series of this listing are not the macro series the insurance design was drawn from, so the fit shows how to assemble the controls and not what they recover.
 
-Monte Carlo comparison of estimates with and without macro controls:
+### Control sets under two nuisance treatments
 
-**Monte Carlo: macro controls impact** (200 simulations, moderate DGP)
+Two hundred panels of the moderate design (seeds 42 to 241) were each fitted with four control sets under two nuisance treatments. Every set holds the lag, the product's previous-month treatment, which the outcome depends on; the sets add the four firm controls, which enter neither equation of the design, the five macro series, or both. The last is the fit of the listing of Section 8.3 and of Exercise 8.1.
 
-| Specification | Bias | SE | Coverage |
-|---|---|---|---|
-| No controls (intercept only) | 0.35 | 0.15 | 42% |
-| Firm controls only | 0.18 | 0.12 | 68% |
-| Macro controls only | 0.08 | 0.11 | 89% |
-| Firm + Macro (full) | 0.03 | 0.10 | 94% |
+**Monte Carlo: control sets under two nuisance treatments** (200 panels, moderate design)
+
+| Treatment | Controls | Columns | Bias | Emp. SD | Mean SE | Covered | With $t_9$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `basis_within` | lag | 3 | +0.0087 | 0.0152 | 0.0138 | 168 | 185 |
+|  | lag, firm | 55 | −0.0084 | 0.0737 | 0.0293 | 179 | 187 |
+|  | lag, macro | 83 | −0.0023 | 0.0214 | 0.0197 | 179 | 188 |
+|  | lag, firm, macro | 285 | +0.1503 | 0.1438 | 0.0580 | 69 | 87 |
+| `cre` | lag | 2 | +0.0087 | 0.0151 | 0.0137 | 170 | 186 |
+|  | lag, firm | 10 | +0.0086 | 0.0152 | 0.0138 | 175 | 179 |
+|  | lag, macro | 12 | −0.0010 | 0.0150 | 0.0144 | 187 | 193 |
+|  | lag, firm, macro | 20 | −0.0010 | 0.0155 | 0.0148 | 187 | 193 |
+
+Every fit: product effects, five folds of whole products, a standard error clustered by product, and `RidgeCV` with 13 penalties from $10^{-3}$ to $10^{3}$ for both learners. "Columns" is what the learners see: the cubic dictionary under `basis_within`, the controls and their product means under `cre`. "Covered" counts, of 200, the package's 95% intervals, which use normal critical values, that contain $-0.8$; "With $t_9$" uses $t$ with 9 degrees of freedom, one fewer than the ten products, computed from each estimate and its standard error, since the package has no such option. No fit failed, and every `cre` fit warned that `cre` is not validated. Generated by `scripts/mc_insurance_pricing.py`; the draws are in `docs/audits/2026-11-19_time_series_dml/insurance-panel-draws.csv`.
 
 <InsightBox>
 
-**Macro controls are essential.** Without macro controls, bias is $0.35$ (44% of the true effect $-0.8$). Macro controls alone reduce bias to $0.08$. The combination of firm and macro controls achieves near-zero bias and nominal coverage. For real rate-sensitive products, **always justify macro controls** such as interest rates.
+**What the table shows.** With the lag alone both treatments are biased by $+0.0087$, about eight Monte Carlo standard errors, and with the macro series added by $-0.0023$ and $-0.0010$: the change of the fed funds rate drives the treatment, and the macro series enter the outcome. Under `cre` the bias stays within 0.009 of zero for every control set, and the macro controls bring the coverage from 170 to 187 of 200 (193 with $t_9$). Under `basis_within` the firm controls, which matter to neither equation, make the estimates' spread five times larger (0.0737 against 0.0152), and with all ten controls, 285 columns, the bias is $+0.1503$ and 69 of 200 intervals cover. In every row the normal intervals cover in fewer than 95% of the panels. With $t_9$ critical values, which allow for ten clusters, the rows cover in 89.5 to 96.5% of the panels, except the `basis_within` row with all ten controls, whose bias is 2.6 times its mean standard error (87 of 200).
+
+For real rate-sensitive products, justify the macro controls, and check how many columns the learners face before trusting a fit.
 
 </InsightBox>
 
@@ -381,53 +366,97 @@ Price sensitivity may change over time due to:
 - **Market structure**: entry/exit of competitors changes competitive dynamics.
 - **Economic regime**: sensitivity differs in low-rate vs. high-rate environments.
 
-Rolling Window DML (Chapter 6) estimates local treatment effects:
+Rolling Window DML (Chapter 6) fits the model on each window of $w$ months:
 
 $$
-\tau(t) = \text{ATE in window } [t - w/2, t + w/2]
+\hat{\tau}(t) = \text{the DML estimate on the months } [t - w/2,\ t + w/2)
 $$
+
+Where the effect varies within a window, the estimate targets a weighted average of the window's effects, each month weighted by the variance of its treatment residual; a single estimate can lie outside the range of those effects.
 
 ### Implementation
 
 ```python
+import warnings
+
+import numpy as np
 from dml_ts import RollingWindowDML
+from dml_ts.validation import create_insurance_dgp
 
-# Use full DGP with regime change
-dgp = create_insurance_dgp(realism="full", n_periods=120, n_products=10, seed=42)
-print(f"Regime shift at t={dgp.true_params.regime_shift_period}")
-print(f"Shift magnitude: {dgp.true_params.regime_shift}")  # -0.2 = 20% weaker effect
+# Full DGP: product-specific effects that weaken by 20% from month 60
+dgp = create_insurance_dgp(realism="full", n_periods=120, n_products=10,
+                           true_tau=-0.8, seed=42)
+params = dgp.true_params
+print(f"Regime shift at t={params.regime_shift_period}")
+print(f"Shift magnitude: {params.regime_shift}")
+true_pre = params.tau_by_product[0]
+true_post = true_pre * (1 + params.regime_shift)
+print(f"Product 0: {true_pre:.3f} before, {true_post:.3f} after")
 
-# Rolling window estimation
-model = RollingWindowDML(
-    window_size=40,   # 40 periods per window
-    step_size=5,      # Move 5 periods between estimates
-    model_y="ridge",
-    model_t="ridge"
-)
+# Product 0's months with three previous months (3 to 119), in order
+kept, history = dgp.treatment_history(3)
+mine = dgp.product_index[kept] == 0
+rows = kept[mine]
+months = dgp.time_index[rows]
 
-# Fit on pooled data (treating as single time series for illustration)
-# With real data, handle the panel structure explicitly
-model.fit(dgp.Y, dgp.T, dgp.X, time_index=dgp.time_index)
+# Controls: X, the three previous treatments, month-of-year indicators
+season = np.column_stack([months % 12 == k for k in range(1, 12)])
+controls = np.column_stack([dgp.X[rows], history[mine], season])
 
-# Extract time-varying effects
-time_centers, theta_series, se_series = model.get_effects()
+model = RollingWindowDML(window_size=40, step_size=5, n_folds=3,
+                         model_y="ridge", model_t="ridge", random_state=0)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    model.fit(dgp.Y[rows], dgp.T[rows], controls, time_index=months)
+centers, theta_series, se_series = model.get_effects()
+time_centers = months[centers.astype(int)]  # centers are row positions
+print(f"{len(theta_series)} windows; {len(caught)} warnings")
 
-# Check if we detect the regime shift
-pre_shift = theta_series[time_centers < 60].mean()
-post_shift = theta_series[time_centers >= 60].mean()
-print(f"Pre-shift average tau:  {pre_shift:.3f}")
-print(f"Post-shift average tau: {post_shift:.3f}")
-print(f"Estimated shift: {(post_shift - pre_shift) / pre_shift:.1%}")
+for start, theta, se in zip(range(0, len(rows) - 39, 5), theta_series, se_series):
+    first, last = months[start], months[start + 39]
+    regime = "pre" if last < 60 else "post" if first >= 60 else "mixed"
+    print(f"{first:3d}-{last:3d} {regime:5s} {theta:7.3f} "
+          f"[{theta - 1.96 * se:7.3f}, {theta + 1.96 * se:7.3f}]")
 ```
+
+**Output**:
 
 ```
 Regime shift at t=60
 Shift magnitude: -0.2
-
-Pre-shift average tau:  -0.812
-Post-shift average tau: -0.648
-Estimated shift: -20.2%
+Product 0: -1.026 before, -0.821 after
+16 windows; 16 warnings
+  3- 42 pre    -0.132 [ -0.911,   0.646]
+  8- 47 pre    -0.893 [ -2.716,   0.930]
+ 13- 52 pre    -0.841 [ -1.719,   0.038]
+ 18- 57 pre    -1.459 [ -2.213,  -0.705]
+ 23- 62 mixed   0.255 [ -0.345,   0.855]
+ 28- 67 mixed  -1.356 [ -2.169,  -0.544]
+ 33- 72 mixed   0.404 [ -1.838,   2.645]
+ 38- 77 mixed  -2.917 [ -4.176,  -1.659]
+ 43- 82 mixed  -1.469 [ -1.968,  -0.971]
+ 48- 87 mixed  -1.523 [ -2.022,  -1.023]
+ 53- 92 mixed  -0.629 [ -1.164,  -0.094]
+ 58- 97 mixed  -1.219 [ -2.166,  -0.271]
+ 63-102 post   -0.472 [ -1.341,   0.397]
+ 68-107 post    0.464 [ -0.615,   1.543]
+ 73-112 post    0.421 [ -0.276,   1.118]
+ 78-117 post    0.071 [ -0.615,   0.758]
 ```
+
+Product 0's effect is $-1.026$ before month 60 and $-0.821$ after it. Of the four windows that end before the break, three intervals contain $-1.026$; of the four that start after it, one contains $-0.821$. The mixed windows' estimates range from $-2.917$ to $0.404$. Every window warned that a nuisance model's cross-validated $R^2$ is below $-0.25$: a window of 40 months with 23 controls holds little information.
+
+One draw shows little. The same fit was made on 200 draws of the design (seeds 42 to 241), each a new panel with its own product effects, and each window that lies before or after the break was scored against product 0's effect in its regime; a window across the break has no single effect, so it is not scored: its estimate and interval are reported without a truth.
+
+**Rolling windows over 200 draws of the full design**
+
+| Windows | Count | Mean estimate | Mean SE | Mean error | Error SD | Covered |
+|---|---:|---:|---:|---:|---:|---:|
+| Before the break | 800 | −0.8677 | 0.2985 | −0.0382 | 0.5066 | 74.9% |
+| After the break | 800 | −0.6410 | 0.4262 | +0.0226 | 0.7450 | 73.8% |
+| Across it | 1600 | −0.7463 | 0.3866 | — | — | — |
+
+A window is before the break if its last month is before 60, after it if its first month is 60 or later, and across it otherwise; the break date scores the windows and is never given to the fit. The error is the estimate minus product 0's effect in the window's regime. "Covered" is the share of 95% intervals that contain that effect; its Monte Carlo standard error, taken over draws because a draw's windows overlap, is 1.9 percentage points in both rows. No window failed. Generated by `scripts/mc_insurance_pricing.py`; the windows are in `docs/audits/2026-11-19_time_series_dml/insurance-rolling-draws.csv`.
 
 ### Visualizing non-stationarity
 
@@ -437,7 +466,7 @@ import matplotlib.pyplot as plt
 fig, ax = plt.subplots(figsize=(10, 5))
 
 # Plot rolling estimates with CI
-ax.plot(time_centers, theta_series, 'b-', linewidth=2, label='Local ATE')
+ax.plot(time_centers, theta_series, 'b-', linewidth=2, label='Window estimate')
 ax.fill_between(
     time_centers,
     theta_series - 1.96 * se_series,
@@ -445,9 +474,7 @@ ax.fill_between(
     alpha=0.3, color='blue', label='95% CI'
 )
 
-# True values
-true_pre = dgp.true_params.tau
-true_post = true_pre * (1 + dgp.true_params.regime_shift)
+# Product 0's true effect in each regime (true_pre, true_post above)
 ax.axhline(true_pre, color='r', linestyle='--', label=f'True pre-shift ({true_pre:.2f})')
 ax.axhline(true_post, color='orange', linestyle='--', label=f'True post-shift ({true_post:.2f})')
 ax.axvline(60, color='gray', linestyle=':', alpha=0.7, label='Regime change')
@@ -464,7 +491,9 @@ plt.savefig('rolling_window_effect.pdf', bbox_inches='tight')
 
 <InsightBox>
 
-**Rolling windows detect structural breaks.** The rolling window correctly identifies the 20% weakening of the treatment effect at $t=60$. This might correspond to a regulatory change reducing customer switching costs, market saturation reducing price sensitivity, or entry of a new competitor fragmenting the market. For real data, monitor rolling estimates for unexpected shifts.
+**What one product's windows can show.** Over the 200 draws the windows' errors have a standard deviation of 0.51 before the break and 0.74 after it, for a break that changes each product's effect by a fifth, and the intervals cover in 74.9% and 73.8% of the windows. The break test of Exercise 8.2 rejects in 21.5% of the draws. In this design the windows do not detect the break reliably.
+
+For real data, treat a shift in rolling estimates as a prompt to look further, not as evidence of a break.
 
 </InsightBox>
 
@@ -481,12 +510,13 @@ Replace synthetic data generators with real data loaders for deployment.
 """
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, Optional
+from sklearn.linear_model import RidgeCV
 
 # DML imports
-from dml_ts import PanelDML, RollingWindowDML, TemporalPLRDML
-from dml_ts.data import FREDLoader, create_synthetic_fred_data
+from dml_ts import PanelDML, RollingWindowDML
+from dml_ts.data import FREDLoader
 from dml_ts.validation import create_insurance_dgp
 
 @dataclass
@@ -498,17 +528,20 @@ class CompetitorAnalysisConfig:
     n_products: int = 10
 
     # Model parameters
+    nuisance: str = "basis_within"
     fixed_effects: str = "individual"
-    cluster_se: bool = True
-    model_y: str = "ridge"
-    model_t: str = "ridge"
+    inference: str = "unit_cluster"
+    learner: object = field(
+        default_factory=lambda: RidgeCV(alphas=np.logspace(-3, 3, 13)))
+    rolling_model: str = "ridge"  # RollingWindowDML takes learners by name
+    fold_seed: int = 0
 
     # Rolling window parameters
     detect_regime_change: bool = True
     window_size: int = 40
     step_size: int = 5
 
-    # FRED parameters
+    # FRED parameters (the real-data path)
     fred_start: str = "2015-01-01"
     fred_end: str = "2023-12-31"
     fred_frequency: str = "M"
@@ -532,17 +565,16 @@ def load_data(config: CompetitorAnalysisConfig) -> Dict:
             n_products=config.n_products,
             seed=config.seed
         )
-        macro = create_synthetic_fred_data(
-            config.fred_start, config.fred_end,
-            config.fred_frequency, seed=config.seed
-        )
+        # The previous month's treatment is a control; each product's
+        # first month, which has none, is not used
+        kept, lag = dgp.treatment_history(1)
         return {
-            "Y": dgp.Y,
-            "T": dgp.T,
-            "X": dgp.X,
-            "X_macro": dgp.X_macro,
-            "product_ids": dgp.product_index,
-            "time_ids": dgp.time_index,
+            "Y": dgp.Y[kept],
+            "T": dgp.T[kept],
+            "X": np.column_stack([dgp.X[kept], lag]),
+            "X_macro": dgp.X_macro[kept],
+            "product_ids": dgp.product_index[kept],
+            "time_ids": dgp.time_index[kept],
             "true_tau": dgp.true_params.tau,  # Only available for synthetic
         }
     else:
@@ -556,10 +588,12 @@ def load_data(config: CompetitorAnalysisConfig) -> Dict:
 def run_panel_dml(data: Dict, config: CompetitorAnalysisConfig):
     """Run Panel DML estimation."""
     model = PanelDML(
+        nuisance=config.nuisance,
         fixed_effects=config.fixed_effects,
-        cluster_se=config.cluster_se,
-        model_y=config.model_y,
-        model_t=config.model_t
+        inference=config.inference,
+        model_y=config.learner,
+        model_t=config.learner,
+        random_state=config.fold_seed,
     )
 
     result = model.fit(
@@ -581,16 +615,23 @@ def run_rolling_window(data: Dict, config: CompetitorAnalysisConfig):
     model = RollingWindowDML(
         window_size=config.window_size,
         step_size=config.step_size,
-        model_y=config.model_y,
-        model_t=config.model_t
+        model_y=config.rolling_model,
+        model_t=config.rolling_model,
+        random_state=config.fold_seed,
     )
 
+    # One product's series: the rows must be one time series, in time order
+    mine = data["product_ids"] == data["product_ids"][0]
+    order = np.argsort(data["time_ids"][mine], kind="stable")
     model.fit(
-        data["Y"], data["T"], data["X"],
-        time_index=data["time_ids"]
+        data["Y"][mine][order], data["T"][mine][order], data["X"][mine][order],
+        time_index=data["time_ids"][mine][order]
     )
 
-    return model.get_effects()
+    # get_effects returns row positions; map them to the months
+    centers, theta_series, se_series = model.get_effects()
+    months = data["time_ids"][mine][order]
+    return months[centers.astype(int)], theta_series, se_series
 
 
 def validate_results(data: Dict, result, config: CompetitorAnalysisConfig):
@@ -636,6 +677,7 @@ def main(config: Optional[CompetitorAnalysisConfig] = None):
 
     # Rolling window
     if config.detect_regime_change:
+        # The synthetic (moderate) design has no break
         print("\n[3] Running Rolling Window Analysis...")
         time_centers, theta_series, se_series = run_rolling_window(data, config)
         print(f"    Estimated {len(theta_series)} local effects")
@@ -684,11 +726,12 @@ fred:
   frequency: "M"
 
 model:
+  nuisance: "basis_within"
   fixed_effects: "individual"
-  cluster_se: true
-  model_y: "ridge"
-  model_t: "ridge"
-  n_lags: 2
+  inference: "unit_cluster"
+  learner: "RidgeCV(alphas=logspace(-3, 3, 13))"
+  treatment_lags: 1  # the previous month's treatment as a control
+  fold_seed: 0
 
 rolling_window:
   enabled: true
@@ -732,6 +775,7 @@ assert (df["our_sales"] >= 0).all(), "Negative sales"
 # Align to end of month
 df["date"] = pd.to_datetime(df["date"]).dt.to_period("M").dt.to_timestamp("M")
 assert df["date"].min() >= pd.Timestamp(config.fred_start)
+assert df["date"].max() <= pd.Timestamp(config.fred_end)
 ```
 
 **4. Environment variables** — set live-data credentials:
@@ -745,9 +789,13 @@ export FRED_API_KEY="your_api_key"
 
 ```python
 config = CompetitorAnalysisConfig(use_synthetic=True)
-result = main(config)
-assert result.validation["bias_pct"] < 10, "Validation failed"
+data = load_data(config)
+result = run_panel_dml(data, config)
+val = validate_results(data, result, config)
+assert abs(val["bias_pct"]) < 10, "Validation failed"
 ```
+
+With the configuration of the pipeline above this check fails: on its synthetic panel, seed 42, the estimate is $-0.4528$, an error of 43% on this one panel (`bias_pct`). That is the listing of Section 8.3, and the validation step is there to stop such a run.
 
 ### Monitoring and alerts
 
@@ -804,7 +852,7 @@ Use the insurance DGP to verify that Panel DML recovers the true treatment effec
 (a) Generate data with `realism="moderate"`, $n=120$ periods, $p=10$ products, $\tau=-0.8$.
 (b) Estimate $\tau$ using Panel DML with individual fixed effects.
 (c) Run 100 simulations and compute bias, RMSE, and 95% coverage.
-(d) Repeat without fixed effects and compare.
+(d) Repeat with `nuisance="cre"` and compare.
 
 **Solution.**
 
@@ -813,12 +861,13 @@ from dml_ts.validation import validate_dgp_recovery
 
 # This runs 100 Monte Carlo simulations automatically
 results = validate_dgp_recovery(
+    nuisance="basis_within",
     realism="moderate",
     n_periods=120,
     n_products=10,
     true_tau=-0.8,
     n_sims=100,
-    seed=42
+    seed=42,
 )
 
 print(f"Bias: {results['bias']:.4f}")
@@ -826,19 +875,21 @@ print(f"RMSE: {results['rmse']:.4f}")
 print(f"Coverage: {results['coverage']:.1%}")
 print(f"Avg SE: {results['avg_se']:.4f}")
 print(f"Empirical SE: {results['empirical_se']:.4f}")
+print(f"Failed fits: {results['n_failed']}")
 ```
 
-Expected output:
+**Output**:
 
 ```
-Bias: 0.0312
-RMSE: 0.1024
-Coverage: 93.0%
-Avg SE: 0.0987
-Empirical SE: 0.0978
+Bias: 0.1322
+RMSE: 0.2010
+Coverage: 42.0%
+Avg SE: 0.0568
+Empirical SE: 0.1521
+Failed fits: 0
 ```
 
-The results show small bias (4% of the true effect), coverage close to the nominal 95%, and correctly calibrated standard errors.
+The fit is the listing of Section 8.3 on 100 panels, seeds 42 to 141: these are the table's `basis_within` fits with the lag, firm and macro controls for those seeds. The bias, 0.1322, is 17% of the effect's size, the estimates' standard deviation is 2.7 times the mean standard error, and 42 of 100 intervals cover. For (d), the same 100 panels under `cre`, which are the table's `cre` fits with the same controls for those seeds, give a bias of $-0.0021$, 1.4 Monte Carlo standard errors, and 95 of 100 intervals cover; `cre` warns that it is not validated.
 
 ### Exercise 8.2: regime detection
 
@@ -846,20 +897,22 @@ Use rolling window DML to detect a regime change in the full insurance DGP.
 
 (a) Generate data with `realism="full"` (includes a regime shift at $t=60$).
 (b) Estimate rolling window effects with window size 40.
-(c) Test for a structural break at $t=60$ using the method from Chapter 6.
+(c) Test for a structural break at $t=60$ using the method from Section 6.5.
 (d) What window size would you recommend if regime changes could happen earlier?
 
 **Solution.**
 
-(c) Using the structural break test from Chapter 6:
+(a), (b) The rolling listing of Section 8.5 does both, for product 0 of the draw with seed 42.
+
+(c) The test compares the last window before the break with the first after it, months 18 to 57 and 63 to 102, which do not overlap. In the listing's draw:
 
 $$
-z = \frac{|\hat{\tau}(65) - \hat{\tau}(55)|}{\sqrt{SE(65)^2 + SE(55)^2}} = \frac{|-0.65 - (-0.81)|}{\sqrt{0.08^2 + 0.08^2}} = \frac{0.16}{0.113} = 1.42
+z = \frac{\hat{\tau}_{63\text{--}102} - \hat{\tau}_{18\text{--}57}}{\sqrt{SE_{63\text{--}102}^2 + SE_{18\text{--}57}^2}} = \frac{-0.472 - (-1.459)}{\sqrt{0.444^2 + 0.385^2}} = 1.68
 $$
 
-This is borderline significant at $\alpha = 0.10$ (critical value 1.645). The true shift is 20%, which is detectable but requires sufficient data around the break point.
+This does not reject at the 5% level (critical value 1.96) and rejects at 10% (1.645). Over the 200 draws of the rolling table, $|z| > 1.96$ in 21.5% (Monte Carlo SE 2.9 percentage points). Applied to the same draws with the change at month 60 removed, the rule rejects in 22.0% (Monte Carlo SE 2.9 percentage points; `docs/audits/2026-11-29_chapters_6_8/break_test_without_break.py`). Its size is therefore about 22%, not 5%, and with the break it rejects no more often: draw by draw the two rates differ by 0.5 percentage points (SE 1.9). In the draws without the break, the difference of the two windows' estimates has a standard deviation of 0.83, and the standard error the statistic gives it averages 0.56. The two windows' errors are positively correlated (0.19), which makes their difference less variable, not more: the shortfall lies in the windows' standard errors, as their coverage in the rolling table shows.
 
-(d) If regime changes could happen at $t=30$, use window size 20–25 to ensure enough pre-change observations. The tradeoff: smaller windows increase variance but improve temporal resolution.
+(d) Before month 30 the rolling listing's series has 27 months, since its first three months have no three-month history, and `RollingWindowDML` fits no window of fewer than 30 rows: it skips shorter windows with a warning. A change at month 30 or earlier therefore leaves no window wholly before it, and the windows that straddle it have no single effect to compare. The tradeoff: smaller windows increase variance but improve temporal resolution.
 
 ### Exercise 8.3: macro control selection
 
@@ -888,9 +941,9 @@ Design a custom FRED control set for analyzing annuity pricing.
 This chapter applied the complete time series DML toolkit to insurance competitor pricing:
 
 1. **Insurance DGP generator**: parameterized synthetic data with three realism levels (simple/moderate/full) for validation.
-2. **Panel DML**: fixed effects eliminate product-level confounding; cluster-robust SEs handle within-product correlation.
-3. **Macro integration**: FRED controls (especially interest rates) are essential for rate-sensitive products; Ridge regularization preserves all confounders.
-4. **Rolling windows**: detect regime changes in price sensitivity; essential for markets undergoing regulatory or structural shifts.
+2. **Panel DML**: under `basis_within`, product effects removed from the outcome, the treatment and a dictionary of the controls; with all ten controls the supported `basis_within` is biased in this design, and the unvalidated `cre` has no bias that 200 panels detect; in every row the normal intervals cover in fewer than 95% of the panels.
+3. **Macro integration**: added to the lag, the macro series remove a bias of about eight Monte Carlo standard errors in this design, because the interest rate drives the treatment and the macro series enter the outcome; added to the lag and the firm controls, they enlarge a dictionary under which `basis_within` is biased.
+4. **Rolling windows**: one product's 40-month windows before and after the break cover its effect in about three windows of four, and a break test built on their standard errors rejects in about one draw in five, with the break and without it.
 5. **Research pipeline**: end-to-end companion workflow with configuration management, data quality checks, and monitoring concepts.
 
 **Key takeaways:**
@@ -898,7 +951,8 @@ This chapter applied the complete time series DML toolkit to insurance competito
 - Always validate on synthetic data before moving to real data.
 - Include macro controls for any rate-sensitive financial product.
 - Use fixed effects when products have persistent unobserved heterogeneity.
-- Monitor for regime changes using rolling windows.
+- Treat a shift in rolling estimates as a prompt to look further, not as evidence of a break.
+- Check a fit's stability: with many controls the estimate can depend on the assignment of products to folds.
 - Configuration-driven design enables an easy swap from synthetic to real data.
 
 ## Roadmap to Chapter 9

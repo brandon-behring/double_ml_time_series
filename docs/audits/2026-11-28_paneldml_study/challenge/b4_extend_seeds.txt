@@ -1,0 +1,15 @@
+(1) twoway 160: run.py's own draw + _fit_oracle on replications 1000..4999: T:within 94.45% (MC SE 0.36); T:cre 94.80% (MC SE 0.35); T:fd 94.58% (MC SE 0.36)
+(2) twoway 160, T:within, same seed scheme: replications 0..999 covered 924/1000; replications 1000..60999: 94.50% (MC SE 0.09); per block of 1000: min 931, max 964, blocks below 925: 0 of 60
+      T:cre: 0..999 covered 932; 1000..60999: 94.68%
+      T:fd: 0..999 covered 941; 1000..60999: 94.67%
+(3) t-statistics of T:within, first 1000 vs the next 60000: SD 1.0501 vs 1.0224; KS statistic 0.0259, p = 0.514; binomial P(X <= 924 | p = 0.9450) = 0.0033
+(1) twoway 80: run.py's own draw + _fit_oracle on replications 1000..4999: T:within 93.62% (MC SE 0.39); T:cre 93.88% (MC SE 0.38); T:fd 94.47% (MC SE 0.36)
+(2) twoway 80, T:within, same seed scheme: replications 0..999 covered 928/1000; replications 1000..60999: 94.26% (MC SE 0.09); per block of 1000: min 931, max 958, blocks below 925: 0 of 60
+      T:cre: 0..999 covered 938; 1000..60999: 94.61%
+      T:fd: 0..999 covered 940; 1000..60999: 94.33%
+(3) t-statistics of T:within, first 1000 vs the next 60000: SD 1.0576 vs 1.0319; KS statistic 0.0249, p = 0.567; binomial P(X <= 928 | p = 0.9426) = 0.0305
+(1) quadratic 160: run.py's own draw + _fit_oracle on replications 1000..4999: T:within 94.88% (MC SE 0.35); T:cre 94.88% (MC SE 0.35); T:fd 95.28% (MC SE 0.34)
+(2) quadratic 160, T:within, same seed scheme: replications 0..999 covered 955/1000; replications 1000..60999: 94.90% (MC SE 0.09); per block of 1000: min 935, max 963, blocks below 925: 0 of 60
+      T:cre: 0..999 covered 955; 1000..60999: 94.90%
+      T:fd: 0..999 covered 970; 1000..60999: 94.71%
+(3) t-statistics of T:within, first 1000 vs the next 60000: SD 0.9854 vs 1.0064; KS statistic 0.0191, p = 0.857; binomial P(X <= 955 | p = 0.9490) = 0.8250

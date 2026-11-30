@@ -1,0 +1,41 @@
+        cell  units    arm  covered  true_cov_%     z  one_sided_p
+      linear     80 within      943       94.44 -0.20       0.4418
+      linear     80    cre      943       94.44 -0.20       0.4418
+      linear     80     fd      951       94.31  1.08       0.1564
+      linear    160 within      951       94.72  0.54       0.3253
+      linear    160    cre      951       94.72  0.54       0.3253
+      linear    160     fd      956       94.68  1.30       0.1069
+   quadratic     80 within      946       94.44  0.22       0.4484
+   quadratic     80    cre      946       94.44  0.22       0.4484
+   quadratic     80     fd      949       94.31  0.80       0.2339
+   quadratic    160 within      955       94.72  1.11       0.1498
+   quadratic    160    cre      955       94.72  1.11       0.1498
+   quadratic    160     fd      970       94.68  3.27       0.0003
+ interactive     80 within      938       94.44 -0.89       0.2051
+ interactive     80    cre      938       94.44 -0.89       0.2051
+ interactive     80     fd      930       94.31 -1.79       0.0458
+ interactive    160 within      947       94.72 -0.03       0.5097
+ interactive    160    cre      947       94.72 -0.03       0.5097
+ interactive    160     fd      940       94.68 -0.95       0.1875
+uncorrelated    160 within      942       94.72 -0.73       0.2504
+uncorrelated    160    cre      942       94.72 -0.73       0.2504
+uncorrelated    160     fd      947       94.68  0.03       0.5231
+      twoway     80 within      928       94.03 -1.65       0.0601
+      twoway     80    cre      938       94.44 -0.89       0.2051
+      twoway     80     fd      940       94.31 -0.43       0.3540
+      twoway    160 within      924       94.52 -2.95       0.0030
+      twoway    160    cre      932       94.72 -2.15       0.0220
+      twoway    160     fd      941       94.68 -0.81       0.2264
+  unbalanced    160 within      960       94.67  1.87       0.0318
+  unbalanced    160    cre      960       94.67  1.87       0.0318
+  unbalanced    160     fd      941       94.55 -0.63       0.2826
+   few_units     20 within      924       92.81 -0.50       0.3256
+   few_units     20    cre      924       92.81 -0.50       0.3256
+   few_units     20     fd      926       92.40  0.24       0.4354
+    feedback    160 within      948       94.72  0.12       0.4903
+    feedback    160    cre      948       94.72  0.12       0.4903
+    feedback    160     fd      958       94.68  1.58       0.0614
+distinct statistics: 26  sum z^2 = 45.6  (chi-square df 26 p = 0.01 - statistics of one cell are dependent, so indicative only)
+|z| > 2.5:      cell  units    arm  covered  true_cov_%     z  one_sided_p
+quadratic    160     fd      970       94.68  3.27       0.0003
+   twoway    160 within      924       94.52 -2.95       0.0030

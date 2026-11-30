@@ -1,0 +1,487 @@
+=== FULL TABLE ===
+             cell  units arm   learner     R  raises  covered coverage cov_mcse    bias     sd bias_over_sd   rmse se_over_sd sesd_mcse cov_class  bias_ok
+0          linear     80   Z    forest  1000       0      928    0.928   0.0082 +0.0198 0.0575       +0.344 0.0608      0.969     0.022    covers    False
+1          linear     80   Z  boosting  1000       0      887    0.887   0.0100 -0.0207 0.0631       -0.328 0.0663      0.894     0.020     FAILS    False
+2          linear     80   S    forest  1000       0      919    0.919   0.0086 +0.0080 0.0527       +0.152 0.0532      0.943     0.023  marginal     True
+3          linear     80   S  boosting  1000       0      875    0.875   0.0105 -0.0225 0.0597       -0.377 0.0637      0.853     0.019     FAILS    False
+4          linear     80   A     ridge  1000       0      942    0.942   0.0074 -0.0021 0.0493       -0.042 0.0494      1.009     0.023    covers     True
+5          linear     80   A     lasso  1000       0      941    0.941   0.0075 -0.0025 0.0494       -0.050 0.0494      1.009     0.023    covers     True
+6          linear     80   B     lasso  1000       0      939    0.939   0.0076 -0.0025 0.0498       -0.050 0.0498      1.002     0.023    covers     True
+7          linear     80   B  boosting  1000       0      911    0.911   0.0090 -0.0142 0.0599       -0.237 0.0615      0.901     0.018  marginal    False
+8          linear     80   B    forest  1000       0      841    0.841   0.0116 +0.0473 0.0531       +0.892 0.0711      0.991     0.022     FAILS    False
+9          linear     80   C     lasso  1000       0      945    0.945   0.0072 -0.0046 0.0592       -0.079 0.0593      0.993     0.022    covers     True
+10         linear     80   C  boosting  1000       0      882    0.882   0.0102 -0.0259 0.0712       -0.364 0.0758      0.859     0.019     FAILS    False
+11         linear     80   C    forest  1000       0      736    0.736   0.0139 +0.0819 0.0614       +1.333 0.1023      1.011     0.022     FAILS    False
+12         linear     80   T    within  1000       0      943    0.943   0.0073 -0.0017 0.0490       -0.034 0.0490      1.015     0.023    covers     True
+13         linear     80   T       cre  1000       0      943    0.943   0.0073 -0.0017 0.0490       -0.034 0.0490      1.015     0.023    covers     True
+14         linear     80   T        fd  1000       0      951    0.951   0.0068 -0.0028 0.0577       -0.049 0.0578      1.016     0.022    covers     True
+15         linear    160   Z    forest  1000       0      934    0.934   0.0079 +0.0110 0.0403       +0.272 0.0418      0.979     0.023    covers    False
+16         linear    160   Z  boosting  1000       0      909    0.909   0.0091 -0.0173 0.0428       -0.405 0.0462      0.946     0.023  marginal    False
+17         linear    160   S    forest  1000       0      941    0.941   0.0075 +0.0069 0.0370       +0.188 0.0377      0.952     0.022    covers     True
+18         linear    160   S  boosting  1000       0      906    0.906   0.0092 -0.0141 0.0400       -0.353 0.0423      0.902     0.021  marginal    False
+19         linear    160   A     ridge  1000       0      951    0.951   0.0068 +0.0010 0.0356       +0.029 0.0356      0.991     0.022    covers     True
+20         linear    160   A     lasso  1000       0      949    0.949   0.0070 +0.0009 0.0355       +0.024 0.0355      0.993     0.022    covers     True
+21         linear    160   B     lasso  1000       0      949    0.949   0.0070 +0.0009 0.0356       +0.027 0.0356      0.992     0.022    covers     True
+22         linear    160   B  boosting  1000       0      920    0.920   0.0086 -0.0061 0.0402       -0.151 0.0407      0.929     0.020  marginal     True
+23         linear    160   B    forest  1000       0      855    0.855   0.0111 +0.0306 0.0384       +0.798 0.0491      0.954     0.020     FAILS    False
+24         linear    160   C     lasso  1000       0      951    0.951   0.0068 -0.0005 0.0418       -0.012 0.0418      0.995     0.019    covers     True
+25         linear    160   C  boosting  1000       0      900    0.900   0.0095 -0.0141 0.0484       -0.292 0.0504      0.892     0.017  marginal    False
+26         linear    160   C    forest  1000       0      778    0.778   0.0131 +0.0508 0.0446       +1.140 0.0676      0.972     0.019     FAILS    False
+27         linear    160   T    within  1000       0      951    0.951   0.0068 +0.0010 0.0354       +0.028 0.0354      0.997     0.022    covers     True
+28         linear    160   T       cre  1000       0      951    0.951   0.0068 +0.0010 0.0354       +0.028 0.0354      0.997     0.022    covers     True
+29         linear    160   T        fd  1000       0      956    0.956   0.0065 +0.0001 0.0416       +0.001 0.0416      1.000     0.019    covers     True
+30      quadratic     80   Z    forest  1000       0        0    0.000   0.0000 +1.0401 0.0483      +21.548 1.0413      0.955     0.024     FAILS    False
+31      quadratic     80   Z  boosting  1000       0        0    0.000   0.0000 +1.0560 0.0545      +19.391 1.0574      0.841     0.020     FAILS    False
+32      quadratic     80   S    forest  1000       0        0    0.000   0.0000 +1.0384 0.0456      +22.765 1.0394      0.916     0.022     FAILS    False
+33      quadratic     80   S  boosting  1000       0        0    0.000   0.0000 +1.0528 0.0560      +18.793 1.0543      0.757     0.018     FAILS    False
+34      quadratic     80   A     ridge  1000       0      952    0.952   0.0068 -0.0004 0.0506       -0.008 0.0506      0.985     0.021    covers     True
+35      quadratic     80   A     lasso  1000       0      951    0.951   0.0068 -0.0011 0.0511       -0.022 0.0511      0.977     0.021    covers     True
+36      quadratic     80   B     lasso  1000       0      954    0.954   0.0066 +0.0013 0.0513       +0.025 0.0513      0.976     0.020    covers     True
+37      quadratic     80   B  boosting  1000       0      712    0.712   0.0143 +0.1825 0.1483       +1.231 0.2351      0.770     0.018     FAILS    False
+38      quadratic     80   B    forest  1000       0        0    0.000   0.0000 +0.6792 0.1213       +5.601 0.6899      0.971     0.023     FAILS    False
+39      quadratic     80   C     lasso  1000       0      944    0.944   0.0073 -0.0007 0.0593       -0.013 0.0593      0.988     0.023    covers     True
+40      quadratic     80   C  boosting  1000       0      283    0.283   0.0142 +0.3324 0.1644       +2.021 0.3708      0.816     0.018     FAILS    False
+41      quadratic     80   C    forest  1000       0        0    0.000   0.0000 +0.8218 0.0983       +8.356 0.8276      0.972     0.022     FAILS    False
+42      quadratic     80   T    within  1000       0      946    0.946   0.0071 -0.0003 0.0498       -0.005 0.0498      1.000     0.022    covers     True
+43      quadratic     80   T       cre  1000       0      946    0.946   0.0071 -0.0003 0.0498       -0.005 0.0498      1.000     0.022    covers     True
+44      quadratic     80   T        fd  1000       0      949    0.949   0.0070 -0.0001 0.0572       -0.002 0.0571      1.023     0.024    covers     True
+45      quadratic    160   Z    forest  1000       0        0    0.000   0.0000 +1.0439 0.0325      +32.121 1.0444      1.034     0.026     FAILS    False
+46      quadratic    160   Z  boosting  1000       0        0    0.000   0.0000 +1.0580 0.0376      +28.174 1.0587      0.918     0.019     FAILS    False
+47      quadratic    160   S    forest  1000       0        0    0.000   0.0000 +1.0437 0.0312      +33.423 1.0442      0.965     0.023     FAILS    False
+48      quadratic    160   S  boosting  1000       0        0    0.000   0.0000 +1.0528 0.0373      +28.226 1.0535      0.852     0.019     FAILS    False
+49      quadratic    160   A     ridge  1000       0      953    0.953   0.0067 +0.0006 0.0348       +0.018 0.0348      1.016     0.023    covers     True
+50      quadratic    160   A     lasso  1000       0      949    0.949   0.0070 +0.0003 0.0349       +0.008 0.0349      1.015     0.023    covers     True
+51      quadratic    160   B     lasso  1000       0      951    0.951   0.0068 +0.0013 0.0350       +0.037 0.0350      1.011     0.023    covers     True
+52      quadratic    160   B  boosting  1000       0      781    0.781   0.0131 +0.1237 0.1049       +1.179 0.1621      0.789     0.023     FAILS    False
+53      quadratic    160   B    forest  1000       0        0    0.000   0.0000 +0.5284 0.1069       +4.942 0.5391      0.969     0.021     FAILS    False
+54      quadratic    160   C     lasso  1000       0      967    0.967   0.0056 -0.0002 0.0407       -0.005 0.0407      1.026     0.023    covers     True
+55      quadratic    160   C  boosting  1000       0      281    0.281   0.0142 +0.2458 0.1154       +2.130 0.2715      0.909     0.022     FAILS    False
+56      quadratic    160   C    forest  1000       0        0    0.000   0.0000 +0.7634 0.0792       +9.643 0.7675      0.968     0.021     FAILS    False
+57      quadratic    160   T    within  1000       0      955    0.955   0.0066 +0.0006 0.0347       +0.017 0.0347      1.020     0.023    covers     True
+58      quadratic    160   T       cre  1000       0      955    0.955   0.0066 +0.0006 0.0347       +0.017 0.0347      1.020     0.023    covers     True
+59      quadratic    160   T        fd  1000       0      970    0.970   0.0054 +0.0001 0.0401       +0.003 0.0401      1.041     0.023    covers     True
+60    interactive     80   Z    forest  1000       0        0    0.000   0.0000 +0.5007 0.0707       +7.079 0.5056      0.949     0.023     FAILS    False
+61    interactive     80   Z  boosting  1000       0        0    0.000   0.0000 +0.5230 0.0801       +6.529 0.5291      0.827     0.020     FAILS    False
+62    interactive     80   S    forest  1000       0        0    0.000   0.0000 +0.5012 0.0637       +7.872 0.5052      0.948     0.022     FAILS    False
+63    interactive     80   S  boosting  1000       0        0    0.000   0.0000 +0.5249 0.0778       +6.745 0.5306      0.779     0.018     FAILS    False
+64    interactive     80   A     ridge  1000       0        3    0.003   0.0017 +0.2617 0.0618       +4.233 0.2689      0.928     0.021     FAILS    False
+65    interactive     80   A     lasso  1000       0        5    0.005   0.0022 +0.2604 0.0616       +4.228 0.2676      0.938     0.020     FAILS    False
+66    interactive     80   B     lasso  1000       0       94    0.094   0.0092 +0.1918 0.0611       +3.140 0.2013      0.929     0.021     FAILS    False
+67    interactive     80   B  boosting  1000       0      118    0.118   0.0102 +0.2124 0.0774       +2.745 0.2260      0.839     0.020     FAILS    False
+68    interactive     80   B    forest  1000       0        0    0.000   0.0000 +0.3510 0.0723       +4.853 0.3584      0.924     0.023     FAILS    False
+69    interactive     80   C     lasso  1000       0       35    0.035   0.0058 +0.2603 0.0739       +3.522 0.2705      0.896     0.021     FAILS    False
+70    interactive     80   C  boosting  1000       0       80    0.080   0.0086 +0.2552 0.0857       +2.977 0.2692      0.839     0.018     FAILS    False
+71    interactive     80   C    forest  1000       0        1    0.001   0.0010 +0.3534 0.0741       +4.769 0.3610      1.001     0.022     FAILS    False
+72    interactive     80   T    within  1000       0      938    0.938   0.0076 -0.0002 0.0510       -0.004 0.0510      0.977     0.023    covers     True
+73    interactive     80   T       cre  1000       0      938    0.938   0.0076 -0.0002 0.0510       -0.004 0.0510      0.977     0.023    covers     True
+74    interactive     80   T        fd  1000       0      930    0.930   0.0081 +0.0001 0.0612       +0.002 0.0612      0.961     0.021    covers     True
+75    interactive    160   Z    forest  1000       0        0    0.000   0.0000 +0.5024 0.0521       +9.633 0.5051      0.926     0.026     FAILS    False
+76    interactive    160   Z  boosting  1000       0        0    0.000   0.0000 +0.5210 0.0576       +9.044 0.5241      0.856     0.022     FAILS    False
+77    interactive    160   S    forest  1000       0        0    0.000   0.0000 +0.5031 0.0460      +10.947 0.5052      0.945     0.024     FAILS    False
+78    interactive    160   S  boosting  1000       0        0    0.000   0.0000 +0.5162 0.0542       +9.524 0.5191      0.827     0.021     FAILS    False
+79    interactive    160   A     ridge  1000       0        0    0.000   0.0000 +0.2584 0.0425       +6.079 0.2619      0.955     0.022     FAILS    False
+80    interactive    160   A     lasso  1000       0        0    0.000   0.0000 +0.2579 0.0427       +6.036 0.2614      0.953     0.022     FAILS    False
+81    interactive    160   B     lasso  1000       0        4    0.004   0.0020 +0.1875 0.0421       +4.451 0.1922      0.945     0.023     FAILS    False
+82    interactive    160   B  boosting  1000       0        7    0.007   0.0026 +0.2091 0.0522       +4.006 0.2155      0.854     0.020     FAILS    False
+83    interactive    160   B    forest  1000       0        0    0.000   0.0000 +0.3010 0.0527       +5.708 0.3055      0.875     0.019     FAILS    False
+84    interactive    160   C     lasso  1000       0        1    0.001   0.0010 +0.2583 0.0501       +5.161 0.2631      0.929     0.020     FAILS    False
+85    interactive    160   C  boosting  1000       0        3    0.003   0.0017 +0.2574 0.0578       +4.456 0.2638      0.870     0.019     FAILS    False
+86    interactive    160   C    forest  1000       0        0    0.000   0.0000 +0.3351 0.0541       +6.191 0.3395      0.964     0.022     FAILS    False
+87    interactive    160   T    within  1000       0      947    0.947   0.0071 -0.0006 0.0348       -0.017 0.0348      1.012     0.023    covers     True
+88    interactive    160   T       cre  1000       0      947    0.947   0.0071 -0.0006 0.0348       -0.017 0.0348      1.012     0.023    covers     True
+89    interactive    160   T        fd  1000       0      940    0.940   0.0075 +0.0000 0.0432       +0.001 0.0431      0.962     0.019    covers     True
+90   uncorrelated    160   Z    forest  1000       0        0    0.000   0.0000 +1.0432 0.0352      +29.595 1.0437      0.952     0.021     FAILS    False
+91   uncorrelated    160   Z  boosting  1000       0        0    0.000   0.0000 +1.0573 0.0398      +26.571 1.0580      0.871     0.019     FAILS    False
+92   uncorrelated    160   S    forest  1000       0        0    0.000   0.0000 +1.0433 0.0323      +32.282 1.0438      0.933     0.020     FAILS    False
+93   uncorrelated    160   S  boosting  1000       0        0    0.000   0.0000 +1.0522 0.0392      +26.838 1.0529      0.810     0.019     FAILS    False
+94   uncorrelated    160   A     ridge  1000       0      936    0.936   0.0077 +0.0012 0.0355       +0.035 0.0355      0.994     0.021    covers     True
+95   uncorrelated    160   A     lasso  1000       0      937    0.937   0.0077 +0.0010 0.0356       +0.027 0.0356      0.992     0.021    covers     True
+96   uncorrelated    160   B     lasso  1000       0      936    0.936   0.0077 +0.0074 0.0363       +0.203 0.0370      0.978     0.022    covers    False
+97   uncorrelated    160   B  boosting  1000       0      592    0.592   0.0155 +0.1462 0.1062       +1.377 0.1807      0.761     0.020     FAILS    False
+98   uncorrelated    160   B    forest  1000       0        0    0.000   0.0000 +0.4815 0.1200       +4.011 0.4962      0.953     0.023     FAILS    False
+99   uncorrelated    160   C     lasso  1000       0      936    0.936   0.0077 +0.0013 0.0423       +0.030 0.0423      0.985     0.022    covers     True
+100  uncorrelated    160   C  boosting  1000       0      291    0.291   0.0144 +0.2462 0.1211       +2.034 0.2743      0.855     0.021     FAILS    False
+101  uncorrelated    160   C    forest  1000       0        0    0.000   0.0000 +0.7605 0.0804       +9.455 0.7647      0.952     0.024     FAILS    False
+102  uncorrelated    160   T    within  1000       0      942    0.942   0.0074 +0.0010 0.0352       +0.028 0.0352      1.002     0.021    covers     True
+103  uncorrelated    160   T       cre  1000       0      942    0.942   0.0074 +0.0010 0.0352       +0.028 0.0352      1.002     0.021    covers     True
+104  uncorrelated    160   T        fd  1000       0      947    0.947   0.0071 +0.0014 0.0414       +0.034 0.0414      1.006     0.022    covers     True
+105        twoway     80   Z    forest  1000       0        0    0.000   0.0000 +1.1401 0.0450      +25.341 1.1410      0.661     0.016     FAILS    False
+106        twoway     80   Z  boosting  1000       0        0    0.000   0.0000 +1.1411 0.0472      +24.177 1.1421      0.684     0.016     FAILS    False
+107        twoway     80   S    forest  1000       0        0    0.000   0.0000 +1.1404 0.0436      +26.133 1.1412      0.611     0.015     FAILS    False
+108        twoway     80   S  boosting  1000       0        0    0.000   0.0000 +1.1393 0.0480      +23.733 1.1403      0.620     0.016     FAILS    False
+109        twoway     80   A     ridge  1000       0      933    0.933   0.0079 -0.0016 0.0528       -0.030 0.0528      0.947     0.022    covers     True
+110        twoway     80   A     lasso  1000       0      929    0.929   0.0081 -0.0021 0.0531       -0.039 0.0531      0.942     0.022    covers     True
+111        twoway     80   B     lasso  1000       0      920    0.920   0.0086 +0.0052 0.0570       +0.091 0.0572      0.888     0.023  marginal     True
+112        twoway     80   B  boosting  1000       0      381    0.381   0.0154 +0.2882 0.1786       +1.613 0.3390      0.711     0.018     FAILS    False
+113        twoway     80   B    forest  1000       0        0    0.000   0.0000 +0.8439 0.1108       +7.616 0.8512      0.862     0.020     FAILS    False
+114        twoway     80   C     lasso  1000       0      902    0.902   0.0094 -0.0010 0.0679       -0.015 0.0678      0.878     0.022  marginal     True
+115        twoway     80   C  boosting  1000       0       48    0.048   0.0068 +0.4782 0.1721       +2.779 0.5082      0.778     0.017     FAILS    False
+116        twoway     80   C    forest  1000       0        0    0.000   0.0000 +0.9665 0.0840      +11.503 0.9702      0.837     0.019     FAILS    False
+117        twoway     80   T    within  1000       0      928    0.928   0.0082 -0.0012 0.0524       -0.024 0.0523      0.953     0.023    covers     True
+118        twoway     80   T       cre  1000       0      938    0.938   0.0076 -0.0008 0.0513       -0.016 0.0513      0.973     0.023    covers     True
+119        twoway     80   T        fd  1000       0      940    0.940   0.0075 -0.0015 0.0605       -0.025 0.0605      0.976     0.024    covers     True
+120        twoway    160   Z    forest  1000       0        0    0.000   0.0000 +1.1390 0.0403      +28.296 1.1397      0.534     0.011     FAILS    False
+121        twoway    160   Z  boosting  1000       0        0    0.000   0.0000 +1.1392 0.0409      +27.881 1.1400      0.591     0.013     FAILS    False
+122        twoway    160   S    forest  1000       0        0    0.000   0.0000 +1.1392 0.0386      +29.548 1.1399      0.501     0.011     FAILS    False
+123        twoway    160   S  boosting  1000       0        0    0.000   0.0000 +1.1376 0.0397      +28.670 1.1383      0.559     0.012     FAILS    False
+124        twoway    160   A     ridge  1000       0      931    0.931   0.0080 -0.0015 0.0368       -0.041 0.0368      0.958     0.024    covers     True
+125        twoway    160   A     lasso  1000       0      930    0.930   0.0081 -0.0016 0.0368       -0.043 0.0368      0.959     0.024    covers     True
+126        twoway    160   B     lasso  1000       0      921    0.921   0.0085 +0.0023 0.0371       +0.062 0.0371      0.954     0.024  marginal     True
+127        twoway    160   B  boosting  1000       0      440    0.440   0.0157 +0.1932 0.1240       +1.558 0.2295      0.737     0.019     FAILS    False
+128        twoway    160   B    forest  1000       0        0    0.000   0.0000 +0.6941 0.1112       +6.241 0.7029      0.788     0.018     FAILS    False
+129        twoway    160   C     lasso  1000       0      932    0.932   0.0080 -0.0022 0.0455       -0.049 0.0455      0.916     0.021    covers     True
+130        twoway    160   C  boosting  1000       0       31    0.031   0.0055 +0.3616 0.1331       +2.718 0.3853      0.798     0.018     FAILS    False
+131        twoway    160   C    forest  1000       0        0    0.000   0.0000 +0.9022 0.0825      +10.942 0.9060      0.712     0.016     FAILS    False
+132        twoway    160   T    within  1000       0      924    0.924   0.0084 -0.0013 0.0366       -0.036 0.0366      0.965     0.024  marginal     True
+133        twoway    160   T       cre  1000       0      932    0.932   0.0080 -0.0013 0.0363       -0.034 0.0363      0.973     0.023    covers     True
+134        twoway    160   T        fd  1000       0      941    0.941   0.0075 -0.0015 0.0432       -0.036 0.0432      0.964     0.022    covers     True
+135    unbalanced    160   Z    forest  1000       0        0    0.000   0.0000 +1.0460 0.0384      +27.264 1.0467      0.951     0.021     FAILS    False
+136    unbalanced    160   Z  boosting  1000       0        0    0.000   0.0000 +1.0615 0.0434      +24.462 1.0624      0.860     0.019     FAILS    False
+137    unbalanced    160   S    forest  1000       0        0    0.000   0.0000 +1.0469 0.0348      +30.112 1.0475      0.942     0.021     FAILS    False
+138    unbalanced    160   S  boosting  1000       0        0    0.000   0.0000 +1.0577 0.0415      +25.481 1.0585      0.827     0.018     FAILS    False
+139    unbalanced    160   A     ridge  1000       0      957    0.957   0.0064 -0.0011 0.0403       -0.027 0.0403      1.006     0.022    covers     True
+140    unbalanced    160   A     lasso  1000       0      954    0.954   0.0066 -0.0014 0.0403       -0.034 0.0403      1.006     0.022    covers     True
+141    unbalanced    160   B     lasso  1000       0      956    0.956   0.0065 -0.0002 0.0402       -0.006 0.0402      1.010     0.023    covers     True
+142    unbalanced    160   B  boosting  1000       0      751    0.751   0.0137 +0.1425 0.1183       +1.204 0.1851      0.783     0.021     FAILS    False
+143    unbalanced    160   B    forest  1000       0        0    0.000   0.0000 +0.5782 0.1162       +4.977 0.5898      0.928     0.021     FAILS    False
+144    unbalanced    160   C     lasso  1000       0      939    0.939   0.0076 -0.0037 0.0539       -0.069 0.0540      0.939     0.022    covers     True
+145    unbalanced    160   C  boosting  1000       0      241    0.241   0.0135 +0.3063 0.1399       +2.189 0.3367      0.866     0.021     FAILS    False
+146    unbalanced    160   C    forest  1000       0        0    0.000   0.0000 +0.8070 0.0857       +9.421 0.8115      0.977     0.021     FAILS    False
+147    unbalanced    160   T    within  1000       0      960    0.960   0.0062 -0.0009 0.0399       -0.023 0.0398      1.016     0.022    covers     True
+148    unbalanced    160   T       cre  1000       0      960    0.960   0.0062 -0.0009 0.0399       -0.023 0.0398      1.016     0.022    covers     True
+149    unbalanced    160   T        fd  1000       0      941    0.941   0.0075 -0.0027 0.0524       -0.052 0.0525      0.965     0.022    covers     True
+150     few_units     20   Z    forest  1000       0        0    0.000   0.0000 +1.0336 0.1031      +10.030 1.0387      0.824     0.023     FAILS    False
+151     few_units     20   Z  boosting  1000       0        0    0.000   0.0000 +1.0242 0.1157       +8.856 1.0307      0.710     0.017     FAILS    False
+152     few_units     20   S    forest  1000       0        0    0.000   0.0000 +1.0296 0.0948      +10.863 1.0340      0.817     0.020     FAILS    False
+153     few_units     20   S  boosting  1000       0        0    0.000   0.0000 +1.0376 0.1149       +9.034 1.0439      0.627     0.016     FAILS    False
+154     few_units     20   A     ridge  1000       0      895    0.895   0.0097 +0.0017 0.1207       +0.014 0.1207      0.839     0.022     FAILS     True
+155     few_units     20   A     lasso  1000       0      892    0.892   0.0098 -0.0021 0.1346       -0.016 0.1345      0.762     0.047     FAILS     True
+156     few_units     20   B     lasso  1000       0      860    0.860   0.0110 +0.0234 0.1639       +0.143 0.1655      0.683     0.026     FAILS     True
+157     few_units     20   B  boosting  1000       0      523    0.523   0.0158 +0.3718 0.2678       +1.388 0.4582      0.691     0.016     FAILS    False
+158     few_units     20   B    forest  1000       0        0    0.000   0.0000 +0.8830 0.1461       +6.045 0.8950      0.849     0.022     FAILS    False
+159     few_units     20   C     lasso  1000       0      833    0.833   0.0118 -0.0031 0.2137       -0.014 0.2136      0.616     0.026     FAILS     True
+160     few_units     20   C  boosting  1000       0      290    0.290   0.0143 +0.5182 0.2596       +1.996 0.5795      0.728     0.017     FAILS    False
+161     few_units     20   C    forest  1000       0        0    0.000   0.0000 +0.9716 0.1219       +7.969 0.9793      0.882     0.023     FAILS    False
+162     few_units     20   T    within  1000       0      924    0.924   0.0084 +0.0012 0.1025       +0.012 0.1024      0.951     0.021  marginal     True
+163     few_units     20   T       cre  1000       0      924    0.924   0.0084 +0.0012 0.1025       +0.012 0.1024      0.951     0.021  marginal     True
+164     few_units     20   T        fd  1000       0      926    0.926   0.0083 +0.0034 0.1225       +0.027 0.1224      0.945     0.021    covers     True
+165      feedback    160   Z    forest  1000       0        0    0.000   0.0000 +0.3156 0.0402       +7.845 0.3182      0.897     0.018     FAILS    False
+166      feedback    160   Z  boosting  1000       0        2    0.002   0.0014 +0.3138 0.0547       +5.740 0.3185      0.795     0.019     FAILS    False
+167      feedback    160   S    forest  1000       0        0    0.000   0.0000 +0.3143 0.0365       +8.620 0.3164      0.891     0.020     FAILS    False
+168      feedback    160   S  boosting  1000       0        2    0.002   0.0014 +0.3134 0.0496       +6.325 0.3173      0.782     0.018     FAILS    False
+169      feedback    160   A     ridge  1000       0      856    0.856   0.0111 -0.0083 0.0107       -0.777 0.0136      0.981     0.023     FAILS    False
+170      feedback    160   A     lasso  1000       0      862    0.862   0.0109 -0.0087 0.0115       -0.755 0.0144      0.935     0.037     FAILS    False
+171      feedback    160   B     lasso  1000       0      858    0.858   0.0110 -0.0088 0.0113       -0.778 0.0143      0.956     0.023     FAILS    False
+172      feedback    160   B  boosting  1000       0      884    0.884   0.0101 -0.0092 0.0323       -0.285 0.0336      0.826     0.023     FAILS    False
+173      feedback    160   B    forest  1000       0      578    0.578   0.0156 +0.0575 0.0401       +1.434 0.0701      0.814     0.020     FAILS    False
+174      feedback    160   C     lasso  1000       0      103    0.103   0.0096 -0.0858 0.0284       -3.024 0.0904      0.926     0.021     FAILS    False
+175      feedback    160   C  boosting  1000       0      790    0.790   0.0129 -0.0308 0.0772       -0.399 0.0831      0.824     0.026     FAILS    False
+176      feedback    160   C    forest  1000       0      123    0.123   0.0104 +0.2619 0.0886       +2.955 0.2765      1.019     0.025     FAILS    False
+177      feedback    160   T    within  1000       0      948    0.948   0.0070 +0.0005 0.0339       +0.014 0.0339      1.046     0.024    covers     True
+178      feedback    160   T       cre  1000       0      948    0.948   0.0070 +0.0005 0.0339       +0.014 0.0339      1.046     0.024    covers     True
+179      feedback    160   T        fd  1000       0      958    0.958   0.0063 +0.0009 0.0407       +0.023 0.0407      1.027     0.024    covers     True
+180      absorbed     80   Z    forest    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+181      absorbed     80   Z  boosting    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+182      absorbed     80   S    forest    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+183      absorbed     80   S  boosting    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+184      absorbed     80   A     ridge    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+185      absorbed     80   A     lasso    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+186      absorbed     80   B     lasso    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+187      absorbed     80   B  boosting    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+188      absorbed     80   B    forest    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+189      absorbed     80   C     lasso    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+190      absorbed     80   C  boosting    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+191      absorbed     80   C    forest    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+192      absorbed     80   T    within    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+193      absorbed     80   T       cre    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+194      absorbed     80   T        fd    20      20        0    0.000   0.0000     NaN    NaN          NaN    NaN        NaN       NaN     FAILS    False
+
+bias_ok differs between ddof=1 and ddof=0 in 0 rows
+
+=== VALIDITY CHECK 1: true-nuisance arms cover and meet bias rule in every gating cell ===
+T:within  linear         80  cov 943/1000 = 0.943 (z vs 92.5: +2.46)  bias/sd -0.034 (z vs 0.2: -5.25)  se/sd 1.015  -> ok
+T:within  linear        160  cov 951/1000 = 0.951 (z vs 92.5: +3.81)  bias/sd +0.028 (z vs 0.2: -5.45)  se/sd 0.997  -> ok
+T:within  quadratic      80  cov 946/1000 = 0.946 (z vs 92.5: +2.94)  bias/sd -0.005 (z vs 0.2: -6.16)  se/sd 1.000  -> ok
+T:within  quadratic     160  cov 955/1000 = 0.955 (z vs 92.5: +4.58)  bias/sd +0.017 (z vs 0.2: -5.80)  se/sd 1.020  -> ok
+T:within  interactive    80  cov 938/1000 = 0.938 (z vs 92.5: +1.70)  bias/sd -0.004 (z vs 0.2: -6.21)  se/sd 0.977  -> ok
+T:within  interactive   160  cov 947/1000 = 0.947 (z vs 92.5: +3.11)  bias/sd -0.017 (z vs 0.2: -5.77)  se/sd 1.012  -> ok
+T:within  uncorrelated  160  cov 942/1000 = 0.942 (z vs 92.5: +2.30)  bias/sd +0.028 (z vs 0.2: -5.43)  se/sd 1.002  -> ok
+T:within  twoway         80  cov 928/1000 = 0.928 (z vs 92.5: +0.37)  bias/sd -0.024 (z vs 0.2: -5.58)  se/sd 0.953  -> ok
+T:within  twoway        160  cov 924/1000 = 0.924 (z vs 92.5: -0.12)  bias/sd -0.036 (z vs 0.2: -5.18)  se/sd 0.965  -> MISS [coverage]
+T:within  unbalanced    160  cov 960/1000 = 0.960 (z vs 92.5: +5.65)  bias/sd -0.023 (z vs 0.2: -5.59)  se/sd 1.016  -> ok
+T:cre     linear         80  cov 943/1000 = 0.943 (z vs 92.5: +2.46)  bias/sd -0.034 (z vs 0.2: -5.25)  se/sd 1.015  -> ok
+T:cre     linear        160  cov 951/1000 = 0.951 (z vs 92.5: +3.81)  bias/sd +0.028 (z vs 0.2: -5.45)  se/sd 0.997  -> ok
+T:cre     quadratic      80  cov 946/1000 = 0.946 (z vs 92.5: +2.94)  bias/sd -0.005 (z vs 0.2: -6.16)  se/sd 1.000  -> ok
+T:cre     quadratic     160  cov 955/1000 = 0.955 (z vs 92.5: +4.58)  bias/sd +0.017 (z vs 0.2: -5.80)  se/sd 1.020  -> ok
+T:cre     interactive    80  cov 938/1000 = 0.938 (z vs 92.5: +1.70)  bias/sd -0.004 (z vs 0.2: -6.21)  se/sd 0.977  -> ok
+T:cre     interactive   160  cov 947/1000 = 0.947 (z vs 92.5: +3.11)  bias/sd -0.017 (z vs 0.2: -5.77)  se/sd 1.012  -> ok
+T:cre     uncorrelated  160  cov 942/1000 = 0.942 (z vs 92.5: +2.30)  bias/sd +0.028 (z vs 0.2: -5.43)  se/sd 1.002  -> ok
+T:cre     twoway         80  cov 938/1000 = 0.938 (z vs 92.5: +1.70)  bias/sd -0.016 (z vs 0.2: -5.83)  se/sd 0.973  -> ok
+T:cre     twoway        160  cov 932/1000 = 0.932 (z vs 92.5: +0.88)  bias/sd -0.034 (z vs 0.2: -5.23)  se/sd 0.973  -> ok
+T:cre     unbalanced    160  cov 960/1000 = 0.960 (z vs 92.5: +5.65)  bias/sd -0.023 (z vs 0.2: -5.59)  se/sd 1.016  -> ok
+T:fd      linear         80  cov 951/1000 = 0.951 (z vs 92.5: +3.81)  bias/sd -0.049 (z vs 0.2: -4.76)  se/sd 1.016  -> ok
+T:fd      linear        160  cov 956/1000 = 0.956 (z vs 92.5: +4.78)  bias/sd +0.001 (z vs 0.2: -6.28)  se/sd 1.000  -> ok
+T:fd      quadratic      80  cov 949/1000 = 0.949 (z vs 92.5: +3.45)  bias/sd -0.002 (z vs 0.2: -6.26)  se/sd 1.023  -> ok
+T:fd      quadratic     160  cov 970/1000 = 0.970 (z vs 92.5: +8.34)  bias/sd +0.003 (z vs 0.2: -6.24)  se/sd 1.041  -> ok
+T:fd      interactive    80  cov 930/1000 = 0.930 (z vs 92.5: +0.62)  bias/sd +0.002 (z vs 0.2: -6.26)  se/sd 0.961  -> ok
+T:fd      interactive   160  cov 940/1000 = 0.940 (z vs 92.5: +2.00)  bias/sd +0.001 (z vs 0.2: -6.29)  se/sd 0.962  -> ok
+T:fd      uncorrelated  160  cov 947/1000 = 0.947 (z vs 92.5: +3.11)  bias/sd +0.034 (z vs 0.2: -5.26)  se/sd 1.006  -> ok
+T:fd      twoway         80  cov 940/1000 = 0.940 (z vs 92.5: +2.00)  bias/sd -0.025 (z vs 0.2: -5.54)  se/sd 0.976  -> ok
+T:fd      twoway        160  cov 941/1000 = 0.941 (z vs 92.5: +2.15)  bias/sd -0.036 (z vs 0.2: -5.20)  se/sd 0.964  -> ok
+T:fd      unbalanced    160  cov 941/1000 = 0.941 (z vs 92.5: +2.15)  bias/sd -0.052 (z vs 0.2: -4.68)  se/sd 0.965  -> ok
+validity check 1: FAIL
+
+=== VALIDITY CHECK 2: Z fails (coverage < 90%) the quadratic cell with both learners ===
+Z:forest   quadratic 80: cov 0/1000 = 0.000  bias +1.040  -> fails (as required)
+Z:boosting quadratic 80: cov 0/1000 = 0.000  bias +1.056  -> fails (as required)
+Z:forest   quadratic 160: cov 0/1000 = 0.000  bias +1.044  -> fails (as required)
+Z:boosting quadratic 160: cov 0/1000 = 0.000  bias +1.058  -> fails (as required)
+validity check 2: PASS
+
+STUDY VALID: False
+
+=== ABSORBED CELL ===
+Z:forest   raises 20/20  types {'ValueError': 20}  returned a number: 0
+Z:boosting raises 20/20  types {'ValueError': 20}  returned a number: 0
+S:forest   raises 20/20  types {'ValueError': 20}  returned a number: 0
+S:boosting raises 20/20  types {'ValueError': 20}  returned a number: 0
+A:ridge    raises 20/20  types {'ValueError': 20}  returned a number: 0
+A:lasso    raises 20/20  types {'ValueError': 20}  returned a number: 0
+B:lasso    raises 20/20  types {'ValueError': 20}  returned a number: 0
+B:boosting raises 20/20  types {'ValueError': 20}  returned a number: 0
+B:forest   raises 20/20  types {'ValueError': 20}  returned a number: 0
+C:lasso    raises 20/20  types {'ValueError': 20}  returned a number: 0
+C:boosting raises 20/20  types {'ValueError': 20}  returned a number: 0
+C:forest   raises 20/20  types {'ValueError': 20}  returned a number: 0
+T:within   raises 20/20  types {'ValueError': 20}  returned a number: 0
+T:cre      raises 20/20  types {'ValueError': 20}  returned a number: 0
+T:fd       raises 20/20  types {'ValueError': 20}  returned a number: 0
+distinct messages by arm:
+  Z:forest: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups.
+  Z:boosting: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups.
+  S:forest: 20 x ValueError: No residual treatment variation on scored rows
+  S:boosting: 20 x ValueError: No residual treatment variation on scored rows
+  A:ridge: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform # <= bound #). If the level is large and the variation real, subtract the level first.
+  A:lasso: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform # <= bound #). If the level is large and the variation real, subtract the level first.
+  B:lasso: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform # <= bound #). If the level is large and the variation real, subtract the level first.
+  B:boosting: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform # <= bound #). If the level is large and the variation real, subtract the level first.
+  B:forest: 20 x ValueError: Treatment has no variation after removing individual fixed effects: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform # <= bound #). If the level is large and the variation real, subtract the level first.
+  C:lasso: 20 x ValueError: Treatment has no variation after removing unit effects by first differences: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform 0 <= bound #). If the level is large and the variation real, subtract the level first.
+  C:boosting: 20 x ValueError: Treatment has no variation after removing unit effects by first differences: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform 0 <= bound #). If the level is large and the variation real, subtract the level first.
+  C:forest: 20 x ValueError: Treatment has no variation after removing unit effects by first differences: it is constant within the demeaned groups, or varies by less than # of its level (norm after the transform 0 <= bound #). If the level is large and the variation real, subtract the level first.
+  T:within: 20 x ValueError: No residual treatment variation on scored rows (norm of the treatment residuals 0 <= bound #)
+  T:cre: 20 x ValueError: No residual treatment variation on scored rows (norm of the treatment residuals 0 <= bound #)
+  T:fd: 20 x ValueError: No residual treatment variation on scored rows (norm of the treatment residuals 0 <= bound #)
+
+=== CANDIDATES ===
+A:ridge    gating cell-sizes passed 8/10
+      missed: interactive-80: coverage 3/1000 [FAILS], bias/sd +4.233
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +6.079
+A:lasso    gating cell-sizes passed 8/10
+      missed: interactive-80: coverage 5/1000 [FAILS], bias/sd +4.228
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +6.036
+  -> A: a learner passes every gating cell: False; raises ValueError 20/20 with every learner: True; CANDIDATE DOES NOT PASS (conditional on validity)
+B:lasso    gating cell-sizes passed 5/10
+      missed: interactive-80: coverage 94/1000 [FAILS], bias/sd +3.140
+              interactive-160: coverage 4/1000 [FAILS], bias/sd +4.451
+              uncorrelated-160: bias/sd +0.203
+              twoway-80: coverage 920/1000 [marginal]
+              twoway-160: coverage 921/1000 [marginal]
+B:boosting gating cell-sizes passed 0/10
+      missed: linear-80: coverage 911/1000 [marginal], bias/sd -0.237
+              linear-160: coverage 920/1000 [marginal]
+              quadratic-80: coverage 712/1000 [FAILS], bias/sd +1.231
+              quadratic-160: coverage 781/1000 [FAILS], bias/sd +1.179
+              interactive-80: coverage 118/1000 [FAILS], bias/sd +2.745
+              interactive-160: coverage 7/1000 [FAILS], bias/sd +4.006
+              uncorrelated-160: coverage 592/1000 [FAILS], bias/sd +1.377
+              twoway-80: coverage 381/1000 [FAILS], bias/sd +1.613
+              twoway-160: coverage 440/1000 [FAILS], bias/sd +1.558
+              unbalanced-160: coverage 751/1000 [FAILS], bias/sd +1.204
+B:forest   gating cell-sizes passed 0/10
+      missed: linear-80: coverage 841/1000 [FAILS], bias/sd +0.892
+              linear-160: coverage 855/1000 [FAILS], bias/sd +0.798
+              quadratic-80: coverage 0/1000 [FAILS], bias/sd +5.601
+              quadratic-160: coverage 0/1000 [FAILS], bias/sd +4.942
+              interactive-80: coverage 0/1000 [FAILS], bias/sd +4.853
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +5.708
+              uncorrelated-160: coverage 0/1000 [FAILS], bias/sd +4.011
+              twoway-80: coverage 0/1000 [FAILS], bias/sd +7.616
+              twoway-160: coverage 0/1000 [FAILS], bias/sd +6.241
+              unbalanced-160: coverage 0/1000 [FAILS], bias/sd +4.977
+  -> B: a learner passes every gating cell: False; raises ValueError 20/20 with every learner: True; CANDIDATE DOES NOT PASS (conditional on validity)
+C:lasso    gating cell-sizes passed 7/10
+      missed: interactive-80: coverage 35/1000 [FAILS], bias/sd +3.522
+              interactive-160: coverage 1/1000 [FAILS], bias/sd +5.161
+              twoway-80: coverage 902/1000 [marginal]
+C:boosting gating cell-sizes passed 0/10
+      missed: linear-80: coverage 882/1000 [FAILS], bias/sd -0.364
+              linear-160: coverage 900/1000 [marginal], bias/sd -0.292
+              quadratic-80: coverage 283/1000 [FAILS], bias/sd +2.021
+              quadratic-160: coverage 281/1000 [FAILS], bias/sd +2.130
+              interactive-80: coverage 80/1000 [FAILS], bias/sd +2.977
+              interactive-160: coverage 3/1000 [FAILS], bias/sd +4.456
+              uncorrelated-160: coverage 291/1000 [FAILS], bias/sd +2.034
+              twoway-80: coverage 48/1000 [FAILS], bias/sd +2.779
+              twoway-160: coverage 31/1000 [FAILS], bias/sd +2.718
+              unbalanced-160: coverage 241/1000 [FAILS], bias/sd +2.189
+C:forest   gating cell-sizes passed 0/10
+      missed: linear-80: coverage 736/1000 [FAILS], bias/sd +1.333
+              linear-160: coverage 778/1000 [FAILS], bias/sd +1.140
+              quadratic-80: coverage 0/1000 [FAILS], bias/sd +8.356
+              quadratic-160: coverage 0/1000 [FAILS], bias/sd +9.643
+              interactive-80: coverage 1/1000 [FAILS], bias/sd +4.769
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +6.191
+              uncorrelated-160: coverage 0/1000 [FAILS], bias/sd +9.455
+              twoway-80: coverage 0/1000 [FAILS], bias/sd +11.503
+              twoway-160: coverage 0/1000 [FAILS], bias/sd +10.942
+              unbalanced-160: coverage 0/1000 [FAILS], bias/sd +9.421
+  -> C: a learner passes every gating cell: False; raises ValueError 20/20 with every learner: True; CANDIDATE DOES NOT PASS (conditional on validity)
+S:forest   gating cell-sizes passed 1/10
+      missed: linear-80: coverage 919/1000 [marginal]
+              quadratic-80: coverage 0/1000 [FAILS], bias/sd +22.765
+              quadratic-160: coverage 0/1000 [FAILS], bias/sd +33.423
+              interactive-80: coverage 0/1000 [FAILS], bias/sd +7.872
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +10.947
+              uncorrelated-160: coverage 0/1000 [FAILS], bias/sd +32.282
+              twoway-80: coverage 0/1000 [FAILS], bias/sd +26.133
+              twoway-160: coverage 0/1000 [FAILS], bias/sd +29.548
+              unbalanced-160: coverage 0/1000 [FAILS], bias/sd +30.112
+S:boosting gating cell-sizes passed 0/10
+      missed: linear-80: coverage 875/1000 [FAILS], bias/sd -0.377
+              linear-160: coverage 906/1000 [marginal], bias/sd -0.353
+              quadratic-80: coverage 0/1000 [FAILS], bias/sd +18.793
+              quadratic-160: coverage 0/1000 [FAILS], bias/sd +28.226
+              interactive-80: coverage 0/1000 [FAILS], bias/sd +6.745
+              interactive-160: coverage 0/1000 [FAILS], bias/sd +9.524
+              uncorrelated-160: coverage 0/1000 [FAILS], bias/sd +26.838
+              twoway-80: coverage 0/1000 [FAILS], bias/sd +23.733
+              twoway-160: coverage 0/1000 [FAILS], bias/sd +28.670
+              unbalanced-160: coverage 0/1000 [FAILS], bias/sd +25.481
+  -> S: a learner passes every gating cell: False; raises ValueError 20/20 with every learner: True; CANDIDATE DOES NOT PASS (conditional on validity)
+
+=== FRAGILITY: every gating/validity check within 3 MC SE of its threshold ===
+S:forest   linear         80: coverage 919/1000 is -0.70 MC SE from 92.5% (-0.6 pts; MC SE 0.86) [marginal]
+S:forest   linear         80: coverage 919/1000 is +2.20 MC SE from 90% (fails/marginal line)
+S:forest   linear         80: |bias/sd| 0.152 is -1.52 MC SE from 0.2 (MC SE 0.032, bootstrap 0.031) [ok]
+S:boosting linear         80: coverage 875/1000 is -2.39 MC SE from 90% (fails/marginal line)
+A:ridge    linear         80: coverage 942/1000 is +2.30 MC SE from 92.5% (+1.7 pts; MC SE 0.74) [covers]
+A:lasso    linear         80: coverage 941/1000 is +2.15 MC SE from 92.5% (+1.6 pts; MC SE 0.75) [covers]
+B:lasso    linear         80: coverage 939/1000 is +1.85 MC SE from 92.5% (+1.4 pts; MC SE 0.76) [covers]
+B:boosting linear         80: coverage 911/1000 is -1.55 MC SE from 92.5% (-1.4 pts; MC SE 0.90) [marginal]
+B:boosting linear         80: coverage 911/1000 is +1.22 MC SE from 90% (fails/marginal line)
+B:boosting linear         80: |bias/sd| 0.237 is +1.14 MC SE from 0.2 (MC SE 0.032, bootstrap 0.032) [MISS]
+C:lasso    linear         80: coverage 945/1000 is +2.77 MC SE from 92.5% (+2.0 pts; MC SE 0.72) [covers]
+C:boosting linear         80: coverage 882/1000 is -1.76 MC SE from 90% (fails/marginal line)
+T:within   linear         80: coverage 943/1000 is +2.46 MC SE from 92.5% (+1.8 pts; MC SE 0.73) [covers]
+T:cre      linear         80: coverage 943/1000 is +2.46 MC SE from 92.5% (+1.8 pts; MC SE 0.73) [covers]
+S:forest   linear        160: coverage 941/1000 is +2.15 MC SE from 92.5% (+1.6 pts; MC SE 0.75) [covers]
+S:forest   linear        160: |bias/sd| 0.188 is -0.39 MC SE from 0.2 (MC SE 0.032, bootstrap 0.029) [ok]
+S:boosting linear        160: coverage 906/1000 is -2.06 MC SE from 92.5% (-1.9 pts; MC SE 0.92) [marginal]
+S:boosting linear        160: coverage 906/1000 is +0.65 MC SE from 90% (fails/marginal line)
+B:boosting linear        160: coverage 920/1000 is -0.58 MC SE from 92.5% (-0.5 pts; MC SE 0.86) [marginal]
+B:boosting linear        160: coverage 920/1000 is +2.33 MC SE from 90% (fails/marginal line)
+B:boosting linear        160: |bias/sd| 0.151 is -1.55 MC SE from 0.2 (MC SE 0.032, bootstrap 0.030) [ok]
+C:boosting linear        160: coverage 900/1000 is -2.64 MC SE from 92.5% (-2.5 pts; MC SE 0.95) [marginal]
+C:boosting linear        160: coverage 900/1000 is +0.00 MC SE from 90% (fails/marginal line)
+C:boosting linear        160: |bias/sd| 0.292 is +2.86 MC SE from 0.2 (MC SE 0.032, bootstrap 0.031) [MISS]
+C:lasso    quadratic      80: coverage 944/1000 is +2.61 MC SE from 92.5% (+1.9 pts; MC SE 0.73) [covers]
+T:within   quadratic      80: coverage 946/1000 is +2.94 MC SE from 92.5% (+2.1 pts; MC SE 0.71) [covers]
+T:cre      quadratic      80: coverage 946/1000 is +2.94 MC SE from 92.5% (+2.1 pts; MC SE 0.71) [covers]
+T:within   interactive    80: coverage 938/1000 is +1.70 MC SE from 92.5% (+1.3 pts; MC SE 0.76) [covers]
+T:cre      interactive    80: coverage 938/1000 is +1.70 MC SE from 92.5% (+1.3 pts; MC SE 0.76) [covers]
+T:fd       interactive    80: coverage 930/1000 is +0.62 MC SE from 92.5% (+0.5 pts; MC SE 0.81) [covers]
+T:fd       interactive   160: coverage 940/1000 is +2.00 MC SE from 92.5% (+1.5 pts; MC SE 0.75) [covers]
+A:ridge    uncorrelated  160: coverage 936/1000 is +1.42 MC SE from 92.5% (+1.1 pts; MC SE 0.77) [covers]
+A:lasso    uncorrelated  160: coverage 937/1000 is +1.56 MC SE from 92.5% (+1.2 pts; MC SE 0.77) [covers]
+B:lasso    uncorrelated  160: coverage 936/1000 is +1.42 MC SE from 92.5% (+1.1 pts; MC SE 0.77) [covers]
+B:lasso    uncorrelated  160: |bias/sd| 0.203 is +0.10 MC SE from 0.2 (MC SE 0.032, bootstrap 0.033) [MISS]
+C:lasso    uncorrelated  160: coverage 936/1000 is +1.42 MC SE from 92.5% (+1.1 pts; MC SE 0.77) [covers]
+T:within   uncorrelated  160: coverage 942/1000 is +2.30 MC SE from 92.5% (+1.7 pts; MC SE 0.74) [covers]
+T:cre      uncorrelated  160: coverage 942/1000 is +2.30 MC SE from 92.5% (+1.7 pts; MC SE 0.74) [covers]
+A:ridge    twoway         80: coverage 933/1000 is +1.01 MC SE from 92.5% (+0.8 pts; MC SE 0.79) [covers]
+A:lasso    twoway         80: coverage 929/1000 is +0.49 MC SE from 92.5% (+0.4 pts; MC SE 0.81) [covers]
+B:lasso    twoway         80: coverage 920/1000 is -0.58 MC SE from 92.5% (-0.5 pts; MC SE 0.86) [marginal]
+B:lasso    twoway         80: coverage 920/1000 is +2.33 MC SE from 90% (fails/marginal line)
+C:lasso    twoway         80: coverage 902/1000 is -2.45 MC SE from 92.5% (-2.3 pts; MC SE 0.94) [marginal]
+C:lasso    twoway         80: coverage 902/1000 is +0.21 MC SE from 90% (fails/marginal line)
+T:within   twoway         80: coverage 928/1000 is +0.37 MC SE from 92.5% (+0.3 pts; MC SE 0.82) [covers]
+T:cre      twoway         80: coverage 938/1000 is +1.70 MC SE from 92.5% (+1.3 pts; MC SE 0.76) [covers]
+T:fd       twoway         80: coverage 940/1000 is +2.00 MC SE from 92.5% (+1.5 pts; MC SE 0.75) [covers]
+A:ridge    twoway        160: coverage 931/1000 is +0.75 MC SE from 92.5% (+0.6 pts; MC SE 0.80) [covers]
+A:lasso    twoway        160: coverage 930/1000 is +0.62 MC SE from 92.5% (+0.5 pts; MC SE 0.81) [covers]
+B:lasso    twoway        160: coverage 921/1000 is -0.47 MC SE from 92.5% (-0.4 pts; MC SE 0.85) [marginal]
+B:lasso    twoway        160: coverage 921/1000 is +2.46 MC SE from 90% (fails/marginal line)
+C:lasso    twoway        160: coverage 932/1000 is +0.88 MC SE from 92.5% (+0.7 pts; MC SE 0.80) [covers]
+T:within   twoway        160: coverage 924/1000 is -0.12 MC SE from 92.5% (-0.1 pts; MC SE 0.84) [marginal]
+T:within   twoway        160: coverage 924/1000 is +2.86 MC SE from 90% (fails/marginal line)
+T:cre      twoway        160: coverage 932/1000 is +0.88 MC SE from 92.5% (+0.7 pts; MC SE 0.80) [covers]
+T:fd       twoway        160: coverage 941/1000 is +2.15 MC SE from 92.5% (+1.6 pts; MC SE 0.75) [covers]
+C:lasso    unbalanced    160: coverage 939/1000 is +1.85 MC SE from 92.5% (+1.4 pts; MC SE 0.76) [covers]
+T:fd       unbalanced    160: coverage 941/1000 is +2.15 MC SE from 92.5% (+1.6 pts; MC SE 0.75) [covers]
+
+=== NON-GATING (reported apart) ===
+          cell  units arm   learner     R  raises  covered coverage cov_mcse    bias     sd bias_over_sd   rmse se_over_sd sesd_mcse cov_class  bias_ok
+150  few_units     20   Z    forest  1000       0        0    0.000   0.0000 +1.0336 0.1031      +10.030 1.0387      0.824     0.023     FAILS    False
+151  few_units     20   Z  boosting  1000       0        0    0.000   0.0000 +1.0242 0.1157       +8.856 1.0307      0.710     0.017     FAILS    False
+152  few_units     20   S    forest  1000       0        0    0.000   0.0000 +1.0296 0.0948      +10.863 1.0340      0.817     0.020     FAILS    False
+153  few_units     20   S  boosting  1000       0        0    0.000   0.0000 +1.0376 0.1149       +9.034 1.0439      0.627     0.016     FAILS    False
+154  few_units     20   A     ridge  1000       0      895    0.895   0.0097 +0.0017 0.1207       +0.014 0.1207      0.839     0.022     FAILS     True
+155  few_units     20   A     lasso  1000       0      892    0.892   0.0098 -0.0021 0.1346       -0.016 0.1345      0.762     0.047     FAILS     True
+156  few_units     20   B     lasso  1000       0      860    0.860   0.0110 +0.0234 0.1639       +0.143 0.1655      0.683     0.026     FAILS     True
+157  few_units     20   B  boosting  1000       0      523    0.523   0.0158 +0.3718 0.2678       +1.388 0.4582      0.691     0.016     FAILS    False
+158  few_units     20   B    forest  1000       0        0    0.000   0.0000 +0.8830 0.1461       +6.045 0.8950      0.849     0.022     FAILS    False
+159  few_units     20   C     lasso  1000       0      833    0.833   0.0118 -0.0031 0.2137       -0.014 0.2136      0.616     0.026     FAILS     True
+160  few_units     20   C  boosting  1000       0      290    0.290   0.0143 +0.5182 0.2596       +1.996 0.5795      0.728     0.017     FAILS    False
+161  few_units     20   C    forest  1000       0        0    0.000   0.0000 +0.9716 0.1219       +7.969 0.9793      0.882     0.023     FAILS    False
+162  few_units     20   T    within  1000       0      924    0.924   0.0084 +0.0012 0.1025       +0.012 0.1024      0.951     0.021  marginal     True
+163  few_units     20   T       cre  1000       0      924    0.924   0.0084 +0.0012 0.1025       +0.012 0.1024      0.951     0.021  marginal     True
+164  few_units     20   T        fd  1000       0      926    0.926   0.0083 +0.0034 0.1225       +0.027 0.1224      0.945     0.021    covers     True
+165   feedback    160   Z    forest  1000       0        0    0.000   0.0000 +0.3156 0.0402       +7.845 0.3182      0.897     0.018     FAILS    False
+166   feedback    160   Z  boosting  1000       0        2    0.002   0.0014 +0.3138 0.0547       +5.740 0.3185      0.795     0.019     FAILS    False
+167   feedback    160   S    forest  1000       0        0    0.000   0.0000 +0.3143 0.0365       +8.620 0.3164      0.891     0.020     FAILS    False
+168   feedback    160   S  boosting  1000       0        2    0.002   0.0014 +0.3134 0.0496       +6.325 0.3173      0.782     0.018     FAILS    False
+169   feedback    160   A     ridge  1000       0      856    0.856   0.0111 -0.0083 0.0107       -0.777 0.0136      0.981     0.023     FAILS    False
+170   feedback    160   A     lasso  1000       0      862    0.862   0.0109 -0.0087 0.0115       -0.755 0.0144      0.935     0.037     FAILS    False
+171   feedback    160   B     lasso  1000       0      858    0.858   0.0110 -0.0088 0.0113       -0.778 0.0143      0.956     0.023     FAILS    False
+172   feedback    160   B  boosting  1000       0      884    0.884   0.0101 -0.0092 0.0323       -0.285 0.0336      0.826     0.023     FAILS    False
+173   feedback    160   B    forest  1000       0      578    0.578   0.0156 +0.0575 0.0401       +1.434 0.0701      0.814     0.020     FAILS    False
+174   feedback    160   C     lasso  1000       0      103    0.103   0.0096 -0.0858 0.0284       -3.024 0.0904      0.926     0.021     FAILS    False
+175   feedback    160   C  boosting  1000       0      790    0.790   0.0129 -0.0308 0.0772       -0.399 0.0831      0.824     0.026     FAILS    False
+176   feedback    160   C    forest  1000       0      123    0.123   0.0104 +0.2619 0.0886       +2.955 0.2765      1.019     0.025     FAILS    False
+177   feedback    160   T    within  1000       0      948    0.948   0.0070 +0.0005 0.0339       +0.014 0.0339      1.046     0.024    covers     True
+178   feedback    160   T       cre  1000       0      948    0.948   0.0070 +0.0005 0.0339       +0.014 0.0339      1.046     0.024    covers     True
+179   feedback    160   T        fd  1000       0      958    0.958   0.0063 +0.0009 0.0407       +0.023 0.0407      1.027     0.024    covers     True
+
+=== two-way cluster coverage (twoway cell) ===
+       cell  units arm   learner  coverage  cov_two_way  n_two_way
+105  twoway     80   Z    forest     0.000          NaN          0
+106  twoway     80   Z  boosting     0.000          NaN          0
+107  twoway     80   S    forest     0.000          NaN          0
+108  twoway     80   S  boosting     0.000          NaN          0
+109  twoway     80   A     ridge     0.933     0.891000       1000
+110  twoway     80   A     lasso     0.929     0.888000       1000
+111  twoway     80   B     lasso     0.920     0.883884        999
+112  twoway     80   B  boosting     0.381     0.356000       1000
+113  twoway     80   B    forest     0.000     0.000000       1000
+114  twoway     80   C     lasso     0.902     0.884000       1000
+115  twoway     80   C  boosting     0.048     0.053106        998
+116  twoway     80   C    forest     0.000     0.000000       1000
+117  twoway     80   T    within     0.928     0.885000       1000
+118  twoway     80   T       cre     0.938     0.899000       1000
+119  twoway     80   T        fd     0.940     0.892893        999
+120  twoway    160   Z    forest     0.000          NaN          0
+121  twoway    160   Z  boosting     0.000          NaN          0
+122  twoway    160   S    forest     0.000          NaN          0
+123  twoway    160   S  boosting     0.000          NaN          0
+124  twoway    160   A     ridge     0.931     0.886000       1000
+125  twoway    160   A     lasso     0.930     0.889000       1000
+126  twoway    160   B     lasso     0.921     0.892000       1000
+127  twoway    160   B  boosting     0.440     0.420000       1000
+128  twoway    160   B    forest     0.000     0.000000       1000
+129  twoway    160   C     lasso     0.932     0.882000       1000
+130  twoway    160   C  boosting     0.031     0.035000       1000
+131  twoway    160   C    forest     0.000     0.000000       1000
+132  twoway    160   T    within     0.924     0.884000       1000
+133  twoway    160   T       cre     0.932     0.886000       1000
+134  twoway    160   T        fd     0.941     0.898000       1000
