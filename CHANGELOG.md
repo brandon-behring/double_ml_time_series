@@ -224,7 +224,7 @@ are the compatibility contract).
 
 ### Fixed
 
-- Five manuscript errata, in both editions where a chapter has a web edition (#65). Each
+- Seven manuscript errata, in both editions where a chapter has a web edition (#65). Each
   corrected number is the output of the listing beside it, or of a script in
   `docs/audits/2026-11-28_errata_65/`.
   - Appendix A's reference `DoubleML` used a score that is not Neyman-orthogonal in the
@@ -300,6 +300,20 @@ are the compatibility contract).
     samples for two values, as the package does. The audit script reads the names, thresholds
     and sentences out of the chapter, runs three of the printed rules beside the package, and
     exits non-zero on a difference.
+  - Chapter 3 said "the table's bias of -0.04", to which the bias at ten folds (-0.0454) does
+    not round; the sentence now says that the table's biases are averages over such designs.
+    `chapter_03_numbers.py` checks what Chapter 3 says about Experiment 3.3, in both
+    editions: 78 numbers (two of them, in the roadmap, in the tex edition only) and 8 words
+    against the two runs (the forest's depth against `checks.txt`, two shares of the data
+    against 100(1 - 1/K)), and 12 comparisons the text states, 11 of them computed from the
+    runs. It exits non-zero on a difference.
+  - Appendix A's PythonCall listing failed when run from Python: a pandas DataFrame reaches
+    Julia as an iterable and not as a table, and MLJ refuses it. The listing now builds a
+    Julia DataFrame from the column names and the columns, which keeps the names, as text,
+    and the element types of numeric columns. `appendix_a_juliacall.py` runs it from Python through
+    juliacall 0.9.30 on three controls (one named `copycols`, one labelled by the integer 0),
+    compares its result with the same fit made inside Julia, and exits non-zero when a check
+    fails.
 - `FREDLoader.get_macro_controls` returned no rows for its default monthly call under pandas 3.
   Quarterly `GDPC1` was resampled to months first, which leaves two months of three empty, and
   the percentage change of a month against an empty month is missing: pandas 3 does not
