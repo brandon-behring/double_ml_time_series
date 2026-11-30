@@ -65,7 +65,7 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
 - **No slope of the controls that differs from unit to unit.** It is outside the model, and
   no treatment removes it: an effect of 2 was estimated 0.26 too high, with intervals that
   covered in fewer than 1% of the panels. With feedback the interval covered in 86%, with 20
-  units in 89%.
+  units in 89.2 to 89.5%.
 - Period effects are projected out exactly only under `basis_within`. Under `cre` (period
   means of the controls and the treatment among the learners' inputs) and
   `first_difference` (a dummy for each date) the learners have to model them.
