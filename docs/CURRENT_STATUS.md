@@ -12,7 +12,7 @@ deployable production software and not a stable public package.
 
 ## Where the work stands
 
-The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I, what does not depend on the panel estimator, is landed: its last pull requests, #82 and #89, merged on 2026-11-28. Part II, the panel estimator, ends with #100: the redesigned `PanelDML`, its study under a frozen protocol, an independent challenge, and the owner's decision of 2026-11-29 on what is supported. #100 also opens Part III: Chapters 6 and 8 are recomputed with the new estimator. Beside them, the manuscript errata of #65 (#98, #106), FRED under pandas 3 (#99), the web scaffold (#101) and three pins of the input boundary (#102) are merged. What remains of Part III is held, recorded file by file in the plan.
+The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I, what does not depend on the panel estimator, is landed: its last pull requests, #82 and #89, merged on 2026-11-28. Part II, the panel estimator, ended with #100, merged on 2026-11-30: the redesigned `PanelDML`, its study under a frozen protocol, an independent challenge, and the owner's decision of 2026-11-29 on what is supported. #100 also opened Part III: Chapters 6 and 8 are recomputed with the new estimator. The paired stress study followed, run under a protocol frozen before it. Beside them, the manuscript errata of #65 (#98, #106), FRED under pandas 3 (#99), the web scaffold (#101) and three pins of the input boundary (#102) are merged. What remains of Part III is held, recorded file by file in the plan.
 
 ### On `main`
 
@@ -27,7 +27,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 | Manuscript errata (#98, #106) | Five errata of Appendix A and Chapters 1, 3 and 10, and two found while checking them; a script compares Chapter 3's quoted numbers with their runs, and Appendix A's PythonCall listing is run from Python (`docs/audits/2026-11-28_errata_65/`) |
 | FRED and the web scaffold (#99, #101) | The default monthly macro call returns its rows under pandas 3; the web companion uses scaffold 4.26.2 |
 
-### In #100 (on `main` when it merges)
+### With #100 (merged on 2026-11-30 as `d6d41c4`) and after it
 
 | Subject | State |
 |---|---|
@@ -52,11 +52,12 @@ The November 2026 work was held in one uncommitted working copy and is being lan
     because the windows' standard errors are too small;
   - with few clusters the normal intervals can be too narrow, and the package offers no `t`
     critical values (Chapter 6's 40 units: 89 and 88 of 100; the study's 20 units: 89.2 to
-    89.5%).
-- **Held for Part III**, recorded file by file in the plan: the insurance falsification study
-  (its script, the stress studies, their test and the nightly workflow's step), the audit files
-  that call the redesigned estimator or report its numbers, the end-to-end review of 2026-11-22
-  and the second audit it reviews, six test files that need a held file, and one test of the
+    89.5%; the stress study's 24 units over 16 weeks: 452 and 451 of 500);
+  - nothing says so when a fit runs: `cre` and `first_difference` warn on every fit, and
+    `basis_within` never does (#107).
+- **Held for Part III**, recorded file by file in the plan: the audit files that call the
+  redesigned estimator or report its numbers, the end-to-end review of 2026-11-22 and the
+  second audit it reviews, five test files that need a held file, and one test of the
   minimum-wage case that expects a zero date-HAC standard error to be returned rather than
   refused. #100 lands the held publication test and recomputed versions of the held Chapter 6
   and 8 draws. Several landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19
@@ -91,17 +92,17 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 ## Baseline
 
-Gate on the tree of #100 after its review (the branch with `main` at `d94b31c` merged; this
-file's text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
+Gate on the tree of the paired stress study's pull request (the branch with `main` at `d6d41c4`
+merged; this file's text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
 under a 40 GiB memory scope:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (152 files) |
+| `ruff check`, `ruff format --check` | pass (153 files) |
 | `mypy dml_ts/` | no issues in 46 source files |
-| Test collection | 2,832 collected |
-| Tier 1 | 694 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,616 passed, 6 skipped; coverage 87.11% (gate 70%) |
+| Test collection | 2,905 collected |
+| Tier 1 | 730 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,689 passed, 6 skipped; coverage 87.11% (gate 70%) |
 | Examples | 8 of 8 run |
 | Doctests | 67 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
@@ -109,17 +110,20 @@ under a 40 GiB memory scope:
 | Web (`npm run validate`) | 10 chapters, no errors |
 | Drift guard | every ported chapter's recorded hash matches its `.tex` (the guard compares hashes, not content) |
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
+| Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-Not run: tier 3 and tier 4 (nightly only; both passed on `51ef586` on 2026-11-29); the test
+Not run on this tree: tier 3 and tier 4 (nightly only; both passed on #100's head `2cae448` on
+2026-11-30 in dispatched runs, 2,764 and 2,759 tests, before the stress study's tests joined
+tier 1 and tier 2); the test
 cases that replay external archives (`DML_TS_EXTERNAL_REPLAY=1`); `npm run build`.
 
 ## Roadmap
 
 | Stage | Content | Gate |
 |---|---|---|
-| **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | the owner merges #100 |
+| **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). Next: #85, #57, #59 (the Chapter 7 parts), #49, #97, #103, #105; the comments of `main.tex` | one pull request each |
-| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed). Next: the falsification study; the held audits and tests; the end-to-end review | as planned |
+| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study, run under a protocol frozen before it. Next: the held audits and tests; the end-to-end review | as planned |
 | Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed; whether to release 1.2.0 | the owner |
 | Methodology | #51, #50; then #81 and #54, #56, #52, #53, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |

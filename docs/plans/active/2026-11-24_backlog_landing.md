@@ -1666,10 +1666,14 @@ of the three and found right.
 - **What changed.** The script (failure cells carry the exception's type; a bound of 2% on
   failed fits a row; `--compare`, which the weekly step now passes; the version of
   `temporalcv` in the provenance; the docstrings), the protocol (Amendment 1, its section 7),
-  the report, and the tests: from 21 to 61 before the archive tests rejoin, among them the
-  boundary of every threshold from both sides, each failure path, the four scenarios' data
-  rebuilt from the protocol's text, `main` end to end, and a test that the cells
-  `check_controls` does not read can hold anything.
+  the report, and the tests: from 21 to 73, among them the boundary of every threshold from
+  both sides, each failure path, the four scenarios' data rebuilt from the protocol's text,
+  `main` end to end, a replay of the archive's first replications by the live script, the
+  report's sentences rebuilt from the draws, and a test that the cells `check_controls` does
+  not read can hold anything. The reviewer's 38 mutations and 12 of the amended code were then
+  run with the provenance's hash re-recorded for each: 49 of 50 fail a test (10 of the 38 did
+  before). The one that survives reads a configuration section whose values equal the right
+  one's, and changes nothing.
 - **Seen after the run, on other seeds.** Two-way clustered fits can be refused in this
   design: 4 of 2,000 on master seed 777, re-run by me after a reviewer found it. The bound on
   failed fits is 2% for that reason, and the report says the row can fail.
@@ -1682,3 +1686,23 @@ of the three and found right.
   `ce70018d3cf338759e1898174e115f06c22851d76c82b388c565015119969658`, the amended script
   `1a9dd5888690fd4f9d0c807c87c211b9c302e95f70bcd7bfcd0fe7910ed8d6c7`. Both are committed and pushed before the
   re-run. The protocol as frozen is in `7173b36`, the first run's three files in `9cf24c0`.
+- **The re-run** (`960d248`): from a `git archive` export of `654fcb3` (pushed at 15:56 UTC, run
+  started at 15:56:38 UTC), with 12 workers and with one, 89 GiB available before each. The
+  three files of the two runs are byte-identical. The draws and the summary are the same bytes
+  as the first run's; the provenance differs in the script's hash, the configuration and the
+  versions. The checks pass, and `--compare` against the first run's archive passes.
+- **Merged meanwhile:** #100, on 2026-11-30 at 15:48 UTC as `d6d41c4`, after tier 3 (2,764
+  passed, 6 skipped) and tier 4 (2,759 passed, 6 skipped) had both succeeded on `2cae448` in
+  dispatched runs of the nightly workflow. The merge commit's four workflows are green and
+  the production site carries the merged chapters. On `main`, #84's original measurement run
+  through the redesigned estimator gives bias -0.000 and 188 of 200 intervals that cover
+  under `x**2` confounding, where it was +1.2 and none; #77's item 2 holds (float, integer
+  and string identifiers give one fit). Both are recorded on their issues, which stay open
+  for the owner. The worktree of #100 is retired.
+- **The gate** on the tree of this pull request, with `main` at `d6d41c4` merged (`18d1125`) and
+  its last files in the working tree (`gate-logs/falsification/gate-1` in the backup folder),
+  every step exit 0: 2,905 tests collected; tier 1, 730 passed and 2 skipped; tiers 1 and 2,
+  2,689 passed and 6 skipped, coverage 87.11%; 8 examples; doctests 67 passed; Sphinx `-W`;
+  the book, 201 pages; web validate. Also run: `checks.py` of Chapters 6 and 8 (122 checks
+  agree), and the weekly step's command as the workflow writes it, which recomputes the
+  archived draws and summary byte for byte.

@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import platform
 import re
 import sys
 from pathlib import Path
@@ -12,15 +13,20 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
+import scipy
+import sklearn
+import temporalcv
 from scipy.stats import beta
 from sklearn.linear_model import RidgeCV
 
+import dml_ts
 from scripts import validate_falsification as study
 from scripts.validate_falsification import (
     CONFIG,
     METHODS,
     TARGET,
     check_controls,
+    compare_with_archive,
     run_study,
     summarize,
 )
@@ -209,6 +215,43 @@ def test_lag_zero_failure_leaves_the_hac_row_as_it_was(monkeypatch):
         draws.drop(index="lag0"), clean.drop(index="lag0"), check_dtype=False, check_exact=True
     )
     assert draws.loc["hac", "failure"] == "" and draws.loc["hac", "se"] > 0
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("se", [0.0, -1.0, np.nan, np.inf])
+def test_a_temporal_fit_without_a_valid_hac_se_fails_the_hac_row_alone(monkeypatch, se):
+    class Degenerate:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, *args):
+            return SimpleNamespace(theta=TARGET, se=se, influence_scores=np.arange(5.0))
+
+    monkeypatch.setattr(study, "TemporalPLRDML", Degenerate)
+    monkeypatch.setattr(study, "newey_west_se", lambda scores, **kwargs: SimpleNamespace(se=1.0))
+    draws = study.run_study(1, 1, 123).set_index("method")
+    assert draws.loc["hac", "failure"] == "Non-finite estimate or nonpositive SE"
+    assert draws.loc["hac", ["estimate", "se", "covered"]].isna().all()
+    assert draws.loc["lag0", "failure"] == "" and draws.loc["lag0", "covered"] == 1
+
+
+@pytest.mark.tier2
+def test_the_study_runs_with_one_numerical_thread(monkeypatch):
+    limits = []
+
+    class Limit:
+        def __init__(self, *args, **kwargs):
+            limits.append((args, kwargs))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(study, "threadpool_limits", Limit)
+    study.run_study(1, 1, 123)
+    assert limits == [((), {"limits": 1})]
 
 
 @pytest.mark.tier2
@@ -562,6 +605,10 @@ def _main(monkeypatch, *argv) -> None:
 
 @pytest.mark.tier2
 def test_main_writes_the_same_bytes_twice_and_marks_another_seed_a_pilot(monkeypatch, tmp_path):
+    threads = {"OPENBLAS_NUM_THREADS": "3", "OMP_NUM_THREADS": "5", "MKL_NUM_THREADS": "7"}
+    for name, value in threads.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("DML_N_JOBS", raising=False)
     for name in ("a", "b"):
         _main(monkeypatch, "--repetitions", 2, "--seed", 9000, "--output", tmp_path / name)
     for output in OUTPUTS:
@@ -573,13 +620,25 @@ def test_main_writes_the_same_bytes_twice_and_marks_another_seed_a_pilot(monkeyp
     assert provenance["script"] == "scripts/validate_falsification.py"
     assert provenance["script_sha256"] == _sha(ROOT / provenance["script"])
     assert provenance["source_commit"] == ""
+    assert provenance["threads"] == threads | {"DML_N_JOBS": ""}
+    assert provenance["versions"] == {
+        "python": platform.python_version(),
+        "dml_ts": dml_ts.__version__,
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "scipy": scipy.__version__,
+        "scikit-learn": sklearn.__version__,
+        "temporalcv": temporalcv.__version__,
+    }
     for output, digest in provenance["outputs"].items():
         assert _sha(tmp_path / "a" / output) == digest
     draws = pd.read_csv(tmp_path / "a" / "stress-draws.csv.gz")
     assert len(draws) == 2 * N_METHODS and draws.master_seed.eq(9000).all()
     # Only one repetition count of the protocol's seed is the archived run.
-    _main(monkeypatch, "--repetitions", 2, "--output", tmp_path / "c")
-    assert json.loads((tmp_path / "c" / "stress-provenance.json").read_text())["pilot"] is True
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    _main(monkeypatch, "--repetitions", 2, "--source-commit", commit, "--output", tmp_path / "c")
+    again = json.loads((tmp_path / "c" / "stress-provenance.json").read_text())
+    assert again["pilot"] is True and again["source_commit"] == commit
 
 
 @pytest.mark.tier2
@@ -612,3 +671,242 @@ def test_main_runs_the_checks_only_when_asked_and_keeps_the_outputs_when_one_fai
     for arguments in (("--workers", 0), ("--repetitions", 0)):
         with pytest.raises(SystemExit):
             _main(monkeypatch, *arguments, "--output", tmp_path / "refused")
+
+
+def _archived_draws() -> pd.DataFrame:
+    return pd.read_csv(AUDIT / "stress-draws.csv.gz", float_precision="round_trip")
+
+
+@pytest.mark.tier2
+def test_the_script_regenerates_the_archives_first_replications():
+    """The archive is tied to the estimators and not only to the script's hash."""
+    live = run_study(3, 1, CONFIG["master_seed"])
+    stored = _archived_draws()
+    stored = stored.loc[stored.replication < 3].reset_index(drop=True)
+    assert len(live) == len(stored) == 3 * N_METHODS
+    for column in ("replication", "scenario", "method"):
+        assert live[column].tolist() == stored[column].tolist()
+    assert live.failure.eq("").all() and stored.failure.isna().all()
+    np.testing.assert_allclose(live.estimate.astype(float), stored.estimate, rtol=1e-9, atol=0)
+    np.testing.assert_allclose(live.se.astype(float), stored.se, rtol=1e-9, atol=0)
+    assert live.covered.astype(int).tolist() == stored.covered.astype(int).tolist()
+
+
+@pytest.mark.tier2
+def test_main_rewrites_the_archive_byte_for_byte_from_its_draws(monkeypatch, tmp_path):
+    """With the archived draws in place of new fits, the writer gives the archived files."""
+    stored = _archived_draws()
+    monkeypatch.setattr(
+        study, "run_study", lambda repetitions, workers, seed: stored.drop(columns="master_seed")
+    )
+    for name in study.THREAD_VARIABLES:
+        monkeypatch.setenv(name, "1")
+    provenance = json.loads((AUDIT / "stress-provenance.json").read_text())
+    _main(
+        monkeypatch,
+        "--check-controls",
+        "--compare",
+        AUDIT,
+        "--source-commit",
+        provenance["source_commit"],
+        "--output",
+        tmp_path,
+    )
+    for output in ("stress-draws.csv.gz", "stress-summary.csv"):
+        assert (tmp_path / output).read_bytes() == (AUDIT / output).read_bytes(), output
+    rewritten = json.loads((tmp_path / "stress-provenance.json").read_text())
+    assert rewritten["pilot"] is False
+    assert {k: v for k, v in rewritten.items() if k != "versions"} == {
+        k: v for k, v in provenance.items() if k != "versions"
+    }
+
+
+@pytest.mark.tier2
+def test_main_fails_when_asked_to_compare_with_a_run_it_does_not_equal(monkeypatch, tmp_path):
+    """Two replications of another seed are not the archived run; the files are kept."""
+    with pytest.raises(ValueError, match="this run gives"):
+        _main(
+            monkeypatch,
+            "--repetitions",
+            2,
+            "--seed",
+            9000,
+            "--compare",
+            AUDIT,
+            "--output",
+            tmp_path,
+        )
+    for output in OUTPUTS:
+        assert (tmp_path / output).stat().st_size > 0
+
+
+@pytest.mark.tier2
+def test_comparison_with_the_archive_refuses_a_changed_count_or_number():
+    summary = summarize(_archived_draws(), repetitions=CONFIG["repetitions"])
+    compare_with_archive(summary, AUDIT)
+    close = summary.copy()
+    close["bias"] = close["bias"] * (1 + 1e-9)
+    compare_with_archive(close, AUDIT)
+    for column, change, message in (
+        ("covered", lambda v: v + 1, "lag0, covered"),
+        ("failed", lambda v: v + 1, "lag0, failed"),
+        ("mean_se", lambda v: v * (1 + 1e-4), "lag0, mean_se"),
+        ("nominal_in_interval", lambda v: not v, "lag0, nominal_in_interval"),
+        ("paired_reference", lambda v: "hac", "lag0, paired_reference"),
+    ):
+        changed = summary.copy()
+        changed[column] = changed[column].astype(object)
+        changed.loc[0, column] = change(summary.loc[0, column])
+        changed[column] = changed[column].astype(summary[column].dtype)
+        with pytest.raises(ValueError, match=re.escape(message)):
+            compare_with_archive(changed, AUDIT)
+    last = summary.copy()
+    last.loc[len(last) - 1, "coverage"] = 0.5
+    with pytest.raises(ValueError, match="include_confounder, coverage"):
+        compare_with_archive(last, AUDIT)
+    with pytest.raises(ValueError, match="other rows or columns"):
+        compare_with_archive(summary.drop(columns="covered"), AUDIT)
+    with pytest.raises(ValueError, match="other rows or columns"):
+        compare_with_archive(summary.iloc[:-1], AUDIT)
+
+
+# --------------------------------------------------------------------------------------------
+# The archived run: its summary, the report written from it, and its provenance
+# --------------------------------------------------------------------------------------------
+
+LABELS = {
+    "lag0": "Persistent scores, lag zero",
+    "hac": "Same forward fit, Bartlett HAC",
+    "balanced": "Balanced binary assignment",
+    "weak": "Weak overlap",
+    "unit_effects": "Shared weekly shocks, unit effects",
+    "unit_week_effects": "Same panel, unit and week effects",
+    "unit_week_effects_two_way_se": "Same fit, unit and week clustering",
+    "observed_only": "Hidden common cause, observed controls",
+    "include_confounder": "Same data, common cause included",
+}
+
+
+def _report() -> str:
+    text = (AUDIT / "10-property-tests-and-falsification.md").read_text().replace("−", "-")
+    return " ".join(text.split())
+
+
+@pytest.mark.tier2
+def test_archived_stress_summary_and_report_reproduce_from_draws():
+    draws = _archived_draws()
+    assert draws.master_seed.unique().tolist() == [CONFIG["master_seed"]]
+    summary = summarize(draws, repetitions=CONFIG["repetitions"])
+    expected = pd.read_csv(AUDIT / "stress-summary.csv", float_precision="round_trip")
+    pd.testing.assert_frame_equal(summary, expected, rtol=1e-12, atol=1e-14)
+    check_controls(summary)
+    assert set(LABELS) == set(summary.method)
+    text = _report()
+    for row in summary.itertuples():
+        paired = (
+            "Reference"
+            if row.method == row.paired_reference
+            else f"{100 * row.coverage_change:+.1f} pp ({100 * row.paired_mcse:.2f})"
+        )
+        nominal = "yes" if row.nominal_in_interval else "no"
+        reference = (
+            f"| {LABELS[row.method]} | {row.bias:+.4f} | {row.empirical_sd:.4f} | "
+            f"{row.mean_se:.4f} | {row.covered}/{row.successful} ({row.coverage:.1%}) | "
+            f"{nominal} | {paired} |"
+        )
+        assert reference in text, reference
+    attempted, failed = int(summary.attempted.sum()), int(summary.failed.sum())
+    assert f"{failed} of the {attempted:,} rows record a failed fit" in text
+
+
+@pytest.mark.tier2
+def test_the_reports_sentences_quote_the_archived_run():
+    """Each number of the lead and of the four bullets is rebuilt from the draws."""
+    draws = _archived_draws()
+    rows = summarize(draws, repetitions=CONFIG["repetitions"]).set_index("method")
+    text = _report()
+    n = CONFIG["repetitions"]
+
+    def covered(method):
+        return f"{int(rows.loc[method, 'covered'])}/{n}"
+
+    def interval(method):
+        low, high = rows.loc[method, "coverage_lower"], rows.loc[method, "coverage_upper"]
+        return f"{low:.1%} to {high:.1%}"
+
+    panel = draws.loc[draws.scenario == "weekly_shocks"].pivot(
+        index="replication", columns="method", values="covered"
+    )
+    unit, two_way = panel["unit_week_effects"], panel[LAST_PANEL]
+    change = two_way - unit
+    yes = ["no", "one", "two", "three"][int(rows.nominal_in_interval.sum())]
+    phrases = [
+        f"covered the true slope in **{covered('unit_effects')}** replications with unit effects "
+        f"alone and in **{covered('unit_week_effects')}** once week effects were absorbed",
+        f"two-way clustering of that second fit covered in **{covered(LAST_PANEL)}**",
+        f"mean bias **{rows.loc['observed_only', 'bias']:+.4f}** and coverage "
+        f"**{covered('observed_only')}**",
+        f"the master seed is {CONFIG['master_seed']}",
+        f'It is "yes" in {yes} rows only.',
+        f"from a mean of {rows.loc['lag0', 'mean_se']:.4f} to {rows.loc['hac', 'mean_se']:.4f}, "
+        f"and the interval gains {100 * rows.loc['hac', 'coverage_change']:.1f} points",
+        f"covers in {rows.loc['hac', 'coverage']:.1%} of the draws (binomial interval "
+        f"{interval('hac')})",
+        f"the empirical SD of the estimates, {rows.loc['hac', 'empirical_sd']:.4f}",
+        f"({rows.loc['balanced', 'empirical_sd']:.4f} to {rows.loc['weak', 'empirical_sd']:.4f})",
+        f"Coverage fell by {-100 * rows.loc['weak', 'coverage_change']:.1f} points, which is "
+        f"{-rows.loc['weak', 'coverage_change'] / rows.loc['weak', 'paired_mcse']:.1f} of its "
+        "paired Monte Carlo standard errors",
+        f"covered in {rows.loc['weak', 'coverage']:.1%} ({interval('weak')})",
+        f"the unit-clustered SE averages {rows.loc['unit_effects', 'mean_se']:.4f} against an "
+        f"empirical SD of {rows.loc['unit_effects', 'empirical_sd']:.4f}, and "
+        f"{int(rows.loc['unit_effects', 'covered'])} intervals cover",
+        f"the empirical SD falls to {rows.loc['unit_week_effects', 'empirical_sd']:.4f}, the mean "
+        f"SE is {rows.loc['unit_week_effects', 'mean_se']:.4f}, and "
+        f"{int(rows.loc['unit_week_effects', 'covered'])} intervals cover",
+        f"raises the mean SE to {rows.loc[LAST_PANEL, 'mean_se']:.4f}",
+        f"both intervals cover in {int(((unit == 1) & (two_way == 1)).sum())} draws, the "
+        f"unit-clustered one alone in {int(((unit == 1) & (two_way == 0)).sum())} and the two-way "
+        f"one alone in {int(((unit == 0) & (two_way == 1)).sum())}",
+        f"a paired change of {100 * change.mean():+.1f} points (Monte Carlo SE "
+        f"{100 * change.std() / np.sqrt(len(change)):.2f})",
+        f"(upper limits {rows.loc['unit_week_effects', 'coverage_upper']:.1%} and "
+        f"{rows.loc[LAST_PANEL, 'coverage_upper']:.1%})",
+        f"upper limit on coverage is {100 * rows.loc['observed_only', 'coverage_upper']:.3f}%",
+    ]
+    for phrase in phrases:
+        assert text.count(phrase) == 1, phrase
+    # The two-way rows share their estimate, as the table's equal bias and SD say.
+    estimates = draws.loc[draws.scenario == "weekly_shocks"].pivot(
+        index="replication", columns="method", values="estimate"
+    )
+    assert (estimates["unit_week_effects"] == estimates[LAST_PANEL]).all()
+
+
+@pytest.mark.tier2
+def test_stress_provenance_matches_the_frozen_protocol():
+    """The archived run's configuration is the protocol's; its script and outputs are hashed."""
+    (block,) = re.findall(r"```json\n(.*?)```", PROTOCOL.read_text(), re.S)
+    assert json.loads(block) == CONFIG
+    provenance = json.loads((AUDIT / "stress-provenance.json").read_text())
+    assert provenance["config"] == CONFIG
+    assert provenance["pilot"] is False
+    assert (provenance["master_seed"], provenance["repetitions"]) == (
+        CONFIG["master_seed"],
+        CONFIG["repetitions"],
+    )
+    assert _sha(ROOT / provenance["script"]) == provenance["script_sha256"]
+    assert re.fullmatch(r"[0-9a-f]{40}", provenance["source_commit"])
+    assert set(provenance["outputs"]) == {"stress-draws.csv.gz", "stress-summary.csv"}
+    for output, digest in provenance["outputs"].items():
+        assert _sha(AUDIT / output) == digest, output
+    assert provenance["threads"] == dict.fromkeys(study.THREAD_VARIABLES, "1")
+    assert set(provenance["versions"]) == {
+        "python",
+        "dml_ts",
+        "numpy",
+        "pandas",
+        "scipy",
+        "scikit-learn",
+        "temporalcv",
+    }
