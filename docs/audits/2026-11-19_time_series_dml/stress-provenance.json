@@ -1,0 +1,116 @@
+{
+  "script": "scripts/validate_falsification.py",
+  "script_sha256": "42cd00e47c6f293b94bd22925d2fd484ed49615d99dde8373d183c244faf4057",
+  "source_commit": "7173b3698b8b294cd0e967f3cfcd15b999cf42c3",
+  "pilot": false,
+  "master_seed": 20261130,
+  "repetitions": 500,
+  "config": {
+    "target": 2.0,
+    "nominal": 0.95,
+    "master_seed": 20261130,
+    "repetitions": 500,
+    "streams": "numpy SeedSequence([master_seed, replication]).spawn(4), one stream a scenario",
+    "serial": {
+      "n": 360,
+      "ar_coefficient": 0.8,
+      "estimator": "TemporalPLRDML",
+      "n_lags": 0,
+      "n_splits": 3,
+      "learner": "ridge",
+      "random_state": 42,
+      "methods": {
+        "lag0": "newey_west_se with bandwidth 0",
+        "hac": "the fit's own HAC SE"
+      }
+    },
+    "overlap": {
+      "n": 360,
+      "estimator": "double_ml",
+      "n_folds": 3,
+      "learner": "ridge",
+      "random_state": 42,
+      "methods": {
+        "balanced": 0.5,
+        "weak": [
+          0.05,
+          0.95
+        ]
+      }
+    },
+    "weekly_shocks": {
+      "units": 24,
+      "weeks": 16,
+      "estimator": "PanelDML",
+      "nuisance": "basis_within",
+      "learner": "RidgeCV(alphas=np.logspace(-3, 3, 13)) for both nuisances",
+      "n_folds": 3,
+      "random_state": 42,
+      "methods": {
+        "unit_effects": [
+          "individual",
+          "unit_cluster"
+        ],
+        "unit_week_effects": [
+          "twoway",
+          "unit_cluster"
+        ],
+        "unit_week_effects_two_way_se": [
+          "twoway",
+          "two_way_cluster"
+        ]
+      }
+    },
+    "hidden_confounder": {
+      "n": 360,
+      "estimator": "double_ml",
+      "n_folds": 3,
+      "learner": "ridge",
+      "random_state": 42,
+      "methods": {
+        "observed_only": "controls x",
+        "include_confounder": "controls x and u"
+      }
+    },
+    "failures": "a fit that raises ValueError or LinAlgError, or returns a non-finite estimate or a standard error that is not positive, stays in the draws as a row with its message; coverage is reported over the successful fits and over all attempted fits",
+    "checks": {
+      "monte_carlo_se_multiple": 4,
+      "bias": {
+        "observed_only": 0.5,
+        "include_confounder": 0.0
+      },
+      "paired_coverage_gain": [
+        "hac",
+        "unit_week_effects",
+        "include_confounder"
+      ],
+      "coverage_near_nominal": [
+        "balanced",
+        "include_confounder"
+      ],
+      "larger_sampling_sd": [
+        "weak",
+        "balanced"
+      ]
+    }
+  },
+  "dml_ts": "dml_ts/__init__.py",
+  "versions": {
+    "python": "3.13.17",
+    "dml_ts": "1.1.4",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.6.1"
+  },
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "DML_N_JOBS": "1"
+  },
+  "outputs": {
+    "stress-draws.csv.gz": "706e46d1c95d41e4b51ae5539b061cf0bcb161cfa195df57f9990de82299ac6f",
+    "stress-summary.csv": "29fc6d085cfaeeaa61de37be6324156ff22ef82075b05ecf66b656bd1c106312"
+  }
+}
