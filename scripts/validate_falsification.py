@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 import scipy
 import sklearn
+import temporalcv
 from scipy.stats import binomtest
 from sklearn.linear_model import RidgeCV
 from temporalcv import newey_west_se
@@ -100,6 +101,7 @@ CONFIG = {
         "paired_coverage_gain": ["hac", "unit_week_effects", "include_confounder"],
         "coverage_near_nominal": ["balanced", "include_confounder"],
         "larger_sampling_sd": ["weak", "balanced"],
+        "max_failed_share": 0.02,
     },
 }
 
@@ -118,6 +120,11 @@ THREAD_VARIABLES = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"
 
 def panel_learner() -> RidgeCV:
     return RidgeCV(alphas=np.logspace(-3, 3, 13))
+
+
+def failure_text(exc: Exception) -> str:
+    """The failure cell of a fit that raised: the exception's type and message, never empty."""
+    return f"{type(exc).__name__}: {exc}"
 
 
 def run_replication(key):
@@ -140,7 +147,7 @@ def run_replication(key):
             fit = estimator(*args)
             record(scenario, name, fit.theta, fit.se)
         except (ValueError, np.linalg.LinAlgError) as exc:
-            rows.append((rep, scenario, name, None, None, None, str(exc)))
+            rows.append((rep, scenario, name, None, None, None, failure_text(exc)))
 
     serial = CONFIG["serial"]
     n = serial["n"]
@@ -163,13 +170,14 @@ def run_replication(key):
         fit = temporal.fit(y, t, x)
     except (ValueError, np.linalg.LinAlgError) as exc:
         rows.extend(
-            (rep, "serial", method, None, None, None, str(exc)) for method in ("lag0", "hac")
+            (rep, "serial", method, None, None, None, failure_text(exc))
+            for method in ("lag0", "hac")
         )
     else:
         try:
             lag_zero = newey_west_se(fit.influence_scores, bandwidth=0).se
         except (ValueError, np.linalg.LinAlgError) as exc:
-            rows.append((rep, "serial", "lag0", None, None, None, str(exc)))
+            rows.append((rep, "serial", "lag0", None, None, None, failure_text(exc)))
         else:
             record("serial", "lag0", fit.theta, lag_zero)
         record("serial", "hac", fit.theta, fit.se)
@@ -256,7 +264,7 @@ def summarize(draws, repetitions=None):
 
     ``coverage`` is over the successful fits. ``coverage_of_attempted`` counts a failed fit as an
     interval that does not cover. ``nominal_in_interval`` says whether the nominal rate lies in
-    the exact binomial 95% interval of ``coverage``.
+    the exact binomial 95% interval of ``coverage``; it is False when no fit of the row succeeded.
     """
     if "master_seed" in draws and draws.master_seed.nunique(dropna=False) != 1:
         raise ValueError("A study must have one master seed")
@@ -330,21 +338,31 @@ def summarize(draws, repetitions=None):
 
 
 def check_controls(summary):
-    """Check the directions the designs imply, each against four Monte Carlo standard errors.
+    """Check the directions the designs imply, and that few fits failed.
 
-    Checked: the two biases of the hidden-confounder design; a paired gain in coverage for
-    ``hac`` over ``lag0``, for ``unit_week_effects`` over ``unit_effects`` and for
-    ``include_confounder`` over ``observed_only``; a larger sampling SD under weak overlap; and
-    coverage near the nominal rate for the two rows whose model holds with independent rows
-    (``balanced`` and ``include_confounder``).
+    Checked against four Monte Carlo standard errors: the two biases of the hidden-confounder
+    design; a paired gain in coverage for ``hac`` over ``lag0``, for ``unit_week_effects`` over
+    ``unit_effects`` and for ``include_confounder`` over ``observed_only``; and coverage near
+    the nominal rate for ``balanced`` and ``include_confounder``, the two rows that carry no
+    stress (the choice is the protocol's: the model of ``weak`` holds as well, and its coverage
+    is not checked).
 
-    Not checked: that ``hac`` or any panel interval covers at the nominal rate. A gain over a
-    reference is not calibration; the summary's ``nominal_in_interval`` column says, row by
-    row, whether the nominal rate lies in the coverage's exact binomial interval.
+    Checked with no margin: that the sampling SD under weak overlap exceeds the balanced one,
+    and that no row has more failed fits than the configured share of its attempts.
+
+    Not checked: that ``hac``, ``weak`` or any panel interval covers at the nominal rate. A
+    gain over a reference is not calibration; the summary's ``nominal_in_interval`` column
+    says, row by row, whether the nominal rate lies in the coverage's exact binomial interval.
     """
     checks = CONFIG["checks"]
     multiple = checks["monte_carlo_se_multiple"]
     rows = summary.set_index("method")
+    too_many = rows.loc[rows.failed > checks["max_failed_share"] * rows.attempted, "failed"]
+    if len(too_many):
+        listed = ", ".join(f"{method} {int(count)}" for method, count in too_many.items())
+        raise ValueError(
+            f"More failed fits than {checks['max_failed_share']:.0%} of a row: {listed}"
+        )
     for method, expected_bias in checks["bias"].items():
         row = rows.loc[method]
         if (
@@ -369,6 +387,28 @@ def check_controls(summary):
         raise ValueError("Weak overlap should increase sampling variability in this design")
 
 
+def compare_with_archive(summary, archive: Path, rtol: float = 1e-6):
+    """Raise unless ``summary`` equals the archived one: labels and counts exactly, the other
+    numbers to a relative ``rtol`` (another processor may round a fit differently)."""
+    stored = pd.read_csv(Path(archive) / "stress-summary.csv", float_precision="round_trip")
+    if list(stored.columns) != list(summary.columns) or len(stored) != len(summary):
+        raise ValueError("The archived summary has other rows or columns than this run's")
+    for column in summary.columns:
+        new, old = summary[column], stored[column]
+        if pd.api.types.is_float_dtype(new):
+            same = np.isclose(
+                new.to_numpy(float), old.to_numpy(float), rtol=rtol, atol=1e-12, equal_nan=True
+            )
+        else:
+            same = (new.astype(str) == old.astype(str)).to_numpy()
+        if not same.all():
+            row = int(np.flatnonzero(~same)[0])
+            raise ValueError(
+                f"{summary.method[row]}, {column}: this run gives {new[row]!r}, "
+                f"the archive {old[row]!r}"
+            )
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -382,6 +422,12 @@ def main():
     parser.add_argument("--seed", type=int, default=CONFIG["master_seed"])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit", default="", help="Commit the run was exported from.")
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        default=None,
+        help="Folder of an archived run: fail unless this run's summary equals its summary.",
+    )
     parser.add_argument(
         "--check-controls",
         action="store_true",
@@ -417,12 +463,15 @@ def main():
             "pandas": pd.__version__,
             "scipy": scipy.__version__,
             "scikit-learn": sklearn.__version__,
+            "temporalcv": temporalcv.__version__,
         },
         "threads": {name: os.environ.get(name, "") for name in THREAD_VARIABLES},
         "outputs": {name: sha256(args.output / name) for name in outputs},
     }
     (args.output / "stress-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     print(summary.to_string(index=False))
+    if args.compare is not None:
+        compare_with_archive(summary, args.compare)
     if args.check_controls:
         check_controls(summary)
 

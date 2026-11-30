@@ -1,6 +1,6 @@
 # The paired stress study: its protocol (frozen)
 
-Date: 2026-11-30. Status: **frozen.** Its SHA-256 is recorded in
+Date: 2026-11-30. Status: **frozen, with one amendment (section 7).** Its SHA-256 as frozen is recorded in
 `docs/plans/active/2026-11-24_backlog_landing.md` (Addendum 10), in the commit that holds it and
 the script, which is pushed before any replication of section 5's archived run. A change after
 that is an amendment, dated, with its reason, appended to section 7; the results of every run
@@ -140,6 +140,9 @@ of those rows from the draws.
 
 ## Configuration
 
+As amended (section 7): `max_failed_share` joined the checks. The block as frozen is this file
+in commit `7173b36`.
+
 ```json
 {
   "target": 2.0,
@@ -227,11 +230,66 @@ of those rows from the draws.
     "larger_sampling_sd": [
       "weak",
       "balanced"
-    ]
+    ],
+    "max_failed_share": 0.02
   }
 }
 ```
 
 ## 7. Amendments
 
-None.
+### Amendment 1, 2026-11-30: after the archived run and its review
+
+The archived run of section 5 had been made, and its rows were known, when this amendment was
+written. Three reviews followed the run: a fresh agent on the code, a fresh agent on every
+claim of the report, and GPT-6.2-Astra on both. Each finding was re-run before it was taken.
+Sections 1 to 6 stand as frozen; only the configuration block is replaced by the amended one.
+The file as frozen is in commit `7173b36` (SHA-256
+`cf30a749e872975536b056178abcce618ee0803b884ac432f687f83bc6e6116a`).
+
+**The wording of this protocol, corrected. The code did then what it does now.**
+
+1. Section 4, item 4, says "Each check uses four Monte Carlo standard errors". The check of
+   the sampling SD under weak overlap has no margin: it asks only that this SD exceed the
+   balanced one.
+2. The same item calls `balanced` and `include_confounder` "the two rows whose model holds
+   with independent rows". The model of `weak` holds as well. The two rows are the ones that
+   carry no stress, and choosing them is this protocol's decision.
+3. Section 2 says the checks of the three unchanged scenarios "were first set after that
+   archived run". That holds for the two biases, the gains and the ordering. The coverage
+   band of item 4 is new in this protocol. It was set knowing the two rows' coverage in the
+   November run (470 and 477 of 500), on estimators whose draws under the November seed the
+   script reproduces exactly, in all 500 replications.
+4. Item 4 says the band "refuses reliably only a rate of 88% or less". In numbers: it refuses
+   a method that truly covers in 88% of draws in 98.6% of runs, one at 89% in 93.7%, one
+   at 90% in 79.2%. It also refuses over-coverage: a method at 99.5% in 95.8% of runs.
+5. Section 6 speaks of "the number of failed fits". The run has 4,500 rows, one a replication
+   and method, and 4,000 fits: the two rows of `serial` come from one fit.
+
+**The script, changed** (SHA-256 of the amended script:
+`1a9dd5888690fd4f9d0c807c87c211b9c302e95f70bcd7bfcd0fe7910ed8d6c7`).
+
+6. A fit that raises is recorded with its exception's type before the message. Before, an
+   exception with an empty message left an empty failure cell, which the summary reads as a
+   success and then refuses, after the draws are written. No fit of the archived run raised.
+7. `check_controls` refuses a run in which a row has more failed fits than 2% of its attempts
+   (`max_failed_share` in the configuration). Before, it read no count of failures, and a run
+   in which every fit of a row failed passed it. The bound is not zero because the design
+   itself produces a few refusals: in an exploratory run made after the archived one (master
+   seed 777, 2,000 replications), the estimator refused 4 of the 2,000 two-way clustered fits
+   ("two_way_cluster variance contains non-positive values") and no other fit failed. The
+   archived run has no failed fit.
+8. A new option, `--compare`, fails unless the run's summary equals an archived one: labels
+   and counts exactly, the other numbers to a relative 1e-6. The weekly job passes it, so its
+   replay of this seed is compared with the archive and not only checked for directions.
+9. The provenance file records the version of `temporalcv`.
+10. The docstrings of `check_controls` and `summarize` say what items 1 and 2 say, and that
+    `nominal_in_interval` is false when no fit of a row succeeded.
+
+**The re-run.** The amended script is run again as section 5 prescribes, from an export of the
+commit that holds this amendment. It is a run made after the results were seen. The first
+run's files are kept in commit `9cf24c0` (SHA-256 of its draws
+`706e46d1c95d41e4b51ae5539b061cf0bcb161cfa195df57f9990de82299ac6f`, of its summary
+`29fc6d085cfaeeaa61de37be6324156ff22ef82075b05ecf66b656bd1c106312`). The data-generating code
+and the fits are untouched, so the draws and the summary are expected to be the same bytes;
+what the re-run gave is recorded in Addendum 10 of the plan record.

@@ -1590,8 +1590,10 @@ request.
   the script needs #100's estimator, and #100 awaited tiers 3 and 4. This is a deviation from
   the procedure of the plan above; the branch is merged with `main` before its pull request
   opens.
-- **The port.** `scripts/validate_falsification.py` reads every parameter from one `CONFIG`,
-  fits the panel scenario with `nuisance="basis_within"` and two `RidgeCV` learners, and
+- **The port.** `scripts/validate_falsification.py` reads its sizes, seeds, folds, learner
+  names, AR coefficient, propensities and check thresholds from one `CONFIG` (the innovation
+  scale 0.6, the lag-zero bandwidth and the `RidgeCV` grid are in the code), fits the panel
+  scenario with `nuisance="basis_within"` and two `RidgeCV` learners, and
   writes a provenance file. On the November seed its three unchanged scenarios reproduce the
   archive's draws of the first 12 replications exactly (largest difference 0.0), which also
   shows that `main`'s `TemporalPLRDML` and `double_ml` give the working copy's numbers there.
@@ -1609,4 +1611,74 @@ request.
 - **Tests at this checkpoint** (`test/validation/test_paired_stress.py`): the replay across
   workers and the failure denominators, a spy on the panel fits' configuration, the gate
   refusing each of eight violated directions, and the new summary column. The two tests that
-  read the archived run join the commit that holds its outputs.
+  read the archived run land with the report, in the commit after the one that holds the
+  outputs.
+- **The archived run** (`9cf24c0`): the protocol's seed and 500 replications, from a
+  `git archive` export of `7173b36` (protocol commit pushed at 15:05 UTC, run started at 15:05:23
+  UTC), with 12 workers (4 seconds) and with one (28 seconds), 88 GiB available before each. The
+  three files of the two runs are byte-identical. None of the 4,500 rows (4,000 fits) records
+  a failed fit, and `check_controls` passed. Intervals that cover, of 500: lag zero 313 and HAC 424; balanced 471
+  and weak overlap 458; unit effects 243, unit and week effects 452, the latter with two-way
+  clustering 451; the common cause left out 0 (bias +0.5025) and included 469. The nominal
+  rate lies in the coverage's binomial interval for `balanced` and `include_confounder` only.
+- **The report** `docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`:
+  its stress section is written from this run and its Reproduction section gives this run's
+  commands; its three sections in between stay as written on 2026-11-20, with dated notes in square brackets where a later pull request changed what they
+  describe (the publication test's row count, the recomputed Chapter 6 and 8 archives, the
+  baseline of that day). Its link to the superseded `insurance-rolling.csv` points to
+  `insurance-rolling-summary.csv`. The fitted interval its fourth exact check quotes was
+  reproduced on this branch digit for digit.
+- **Two landed passages quote the run of 2026-11-20:** `adversarial/manuscript.md` of the
+  2026-11-19 folder (62.0% and 86.4% for the two serial rows) and the mathematical review's
+  README (86.4%).
+  Each gets a dated note with the figures now archived; neither file is pinned by a hash, and
+  the mathematical review's test passes.
+- **The nightly step** of the held hunk is added to the weekly tier 4 job, since the checks
+  passed (the protocol's section 5 made that the condition).
+- **Tests.** The two that read the archive rebuild every row of the report's table and its
+  sentence on failed fits from the draws, and compare the provenance with the protocol. Twelve
+  mutations of the script were run against the tests in a scratch copy: ten were caught at
+  first; a test of an interval lying wholly above 0.95 and two tests of a fit that raises or
+  returns no valid interval were added, and then all twelve were caught.
+
+### The review of the run, and Amendment 1 (2026-11-30)
+
+Three reviews followed the archived run, each given the files and not my reading of them: a
+fresh agent on the code, a fresh agent on every claim of the report, the CHANGELOG entry and
+this addendum, and GPT-6.2-Astra on both. Each finding was re-run before it was taken. None
+changes a number of the run; every number of the report was recomputed from the draws by two
+of the three and found right.
+
+- **Defects taken.** A fit that raises with an empty message left an empty failure cell,
+  which the summary read as a success (inherited from the November script). The docstring of
+  `check_controls`, the protocol and the report said each check has a margin of four Monte
+  Carlo standard errors; the check of the sampling SDs has none. The report said the November
+  run "cannot be repeated" (a reviewer repeated it from the snapshot, byte for byte), counted
+  4,500 fits where there are 4,500 rows and 4,000 fits, said the weekly job runs "on new draws"
+  (it replays the archived seed), gave a cause for the HAC row's coverage that the run cannot
+  establish, and called the two rows of the coverage band "the two rows whose model holds"
+  (the weak-overlap row's holds too).
+- **Gaps taken.** Nothing tied the archive to the code but the script's hash: with the hash
+  updated, 28 of a reviewer's 38 mutations of the script passed every test, and a mutation of
+  the estimator changed 9 of 81 archived cells unnoticed. `check_controls` read no count of
+  failed fits. No test sat at a threshold, ran `main`, reached a failed reference in the
+  pairing, or checked the data the scenarios feed their estimators.
+- **What changed.** The script (failure cells carry the exception's type; a bound of 2% on
+  failed fits a row; `--compare`, which the weekly step now passes; the version of
+  `temporalcv` in the provenance; the docstrings), the protocol (Amendment 1, its section 7),
+  the report, and the tests: from 21 to 61 before the archive tests rejoin, among them the
+  boundary of every threshold from both sides, each failure path, the four scenarios' data
+  rebuilt from the protocol's text, `main` end to end, and a test that the cells
+  `check_controls` does not read can hold anything.
+- **Seen after the run, on other seeds.** Two-way clustered fits can be refused in this
+  design: 4 of 2,000 on master seed 777, re-run by me after a reviewer found it. The bound on
+  failed fits is 2% for that reason, and the report says the row can fail.
+- **Not taken.** The provenance does not record the number of workers: the one-worker and the
+  twelve-worker files would then differ. `threadpoolctl` stays an undeclared import: scikit-learn
+  requires it. A reviewer's finding on the panel estimator itself (date effects estimated on
+  the training units leave the scores of units in different folds dependent, which unit
+  clustering cannot see) is not a finding on this study; it is re-run and filed separately.
+- **Amendment 1:** the protocol as amended has SHA-256
+  `ce70018d3cf338759e1898174e115f06c22851d76c82b388c565015119969658`, the amended script
+  `1a9dd5888690fd4f9d0c807c87c211b9c302e95f70bcd7bfcd0fe7910ed8d6c7`. Both are committed and pushed before the
+  re-run. The protocol as frozen is in `7173b36`, the first run's three files in `9cf24c0`.

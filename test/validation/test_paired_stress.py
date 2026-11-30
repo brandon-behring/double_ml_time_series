@@ -1,14 +1,21 @@
-"""Replay, failure-accounting and gate checks for the scheduled paired stress study."""
+"""Replay, failure-accounting, gate and archive checks for the scheduled paired stress study."""
 
+import hashlib
 import io
+import json
 import re
+import sys
+from pathlib import Path
+from statistics import NormalDist
 from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.stats import beta
 from sklearn.linear_model import RidgeCV
 
+from scripts import validate_falsification as study
 from scripts.validate_falsification import (
     CONFIG,
     METHODS,
@@ -18,99 +25,150 @@ from scripts.validate_falsification import (
     summarize,
 )
 
-N_METHODS = sum(len(methods) for methods in METHODS.values())
+ROOT = Path(__file__).resolve().parents[2]
+AUDIT = ROOT / "docs/audits/2026-11-19_time_series_dml"
+PROTOCOL = ROOT / "docs/plans/active/2026-11-30_falsification_protocol.md"
+METHODS_FLAT = [method for methods in METHODS.values() for method in methods]
+N_METHODS = len(METHODS_FLAT)
 LAST_PANEL = "unit_week_effects_two_way_se"
+DRAW_COLUMNS = ["replication", "scenario", "method", "estimate", "se", "covered", "failure"]
+OUTPUTS = ("stress-draws.csv.gz", "stress-summary.csv", "stress-provenance.json")
+
+
+# --------------------------------------------------------------------------------------------
+# The live study: replay, the data it feeds the estimators, and its failure paths
+# --------------------------------------------------------------------------------------------
 
 
 @pytest.mark.tier2
-def test_replay_across_workers_and_paired_failure_denominators():
-    sequential = run_study(3, 1, 20261120)
-    parallel = run_study(3, 2, 20261120)
+def test_replay_across_workers_and_seeds():
+    """Nine replications span three chunks of the pool; one and two workers agree exactly."""
+    sequential = run_study(9, 1, 20261120)
+    parallel = run_study(9, 2, 20261120)
     pd.testing.assert_frame_equal(sequential, parallel, check_exact=True)
     assert N_METHODS == 9
-    assert len(parallel) == 3 * N_METHODS
+    assert len(parallel) == 9 * N_METHODS
     assert parallel.failure.eq("").all()
-    # Only observations with both fits contribute to the paired difference.
-    bad = (parallel.replication == 0) & (parallel.method == LAST_PANEL)
-    parallel.loc[bad, ["estimate", "se", "covered"]] = float("nan")
-    parallel.loc[bad, "failure"] = "deliberate failure"
-    report = summarize(parallel).set_index("method")
-    assert tuple(report.loc[LAST_PANEL, ["attempted", "successful", "failed", "paired_n"]]) == (
-        3,
-        2,
-        1,
-        2,
-    )
-    assert report.loc["unit_effects", "successful"] == 3
-    # A failed fit counts as an interval that does not cover in the attempted rate only.
-    covered = report.loc[LAST_PANEL, "covered"]
-    assert report.loc[LAST_PANEL, "coverage"] == covered / 2
-    assert report.loc[LAST_PANEL, "coverage_of_attempted"] == covered / 3
-    recovered = pd.read_csv(io.StringIO(parallel.to_csv(index=False)))
-    shuffled = recovered.sample(frac=1, random_state=12)
-    pd.testing.assert_frame_equal(summarize(shuffled).set_index("method"), report)
-    corrupt = recovered.copy()
-    corrupt.loc[0, "covered"] = 1 - corrupt.loc[0, "covered"]
-    with pytest.raises(ValueError, match="coverage disagrees"):
-        summarize(corrupt)
-    corrupt.loc[0, "failure"] = "failed"
-    with pytest.raises(ValueError, match="failed fit"):
-        summarize(corrupt)
-    with pytest.raises(ValueError, match="Missing, duplicate"):
-        summarize(recovered.iloc[:-1])
-    with pytest.raises(ValueError, match="Missing, duplicate"):
-        summarize(pd.concat([recovered, recovered.iloc[:1]]))
-    with pytest.raises(ValueError, match="Missing, duplicate"):
-        summarize(recovered.loc[recovered.replication < 2], repetitions=3)
+    # No replication repeats another, and another master seed gives other draws.
+    estimates = parallel.pivot(index="replication", columns="method", values="estimate")
+    assert not estimates.duplicated().any()
+    other = run_study(1, 1, 20261121).set_index("method").estimate
+    assert (other != parallel.loc[parallel.replication == 0].set_index("method").estimate).all()
+
+
+def _protocol_inputs(master_seed: int, rep: int) -> dict:
+    """The four scenarios' data, written from the protocol's section 3 and not from the script."""
+    streams = np.random.SeedSequence([master_seed, rep]).spawn(4)
+    data: dict = {}
+
+    rng = np.random.default_rng(streams[0])
+    x = rng.normal(size=(360, 2))
+    shocks = rng.normal(size=(360, 2))
+    for i in range(1, 360):
+        shocks[i] = 0.8 * shocks[i - 1] + 0.6 * shocks[i]
+    t = x[:, 0] + shocks[:, 0]
+    data["serial"] = (2.0 * t + x[:, 1] + shocks[:, 1], t, x)
+
+    rng = np.random.default_rng(streams[1])
+    x = rng.choice([-1.0, 1.0], size=(360, 1))
+    uniforms, noise = rng.random(360), rng.normal(size=360)
+    for name, propensity in (
+        ("balanced", np.full(360, 0.5)),
+        ("weak", np.where(x[:, 0] > 0, 0.95, 0.05)),
+    ):
+        t = (uniforms < propensity).astype(float)
+        data[name] = (2.0 * t + x[:, 0] + noise, t, x)
+
+    rng = np.random.default_rng(streams[2])
+    unit, week = np.repeat(np.arange(24), 16), np.tile(np.arange(16), 24)
+    x = rng.normal(size=(384, 2))
+    t = x[:, 0] + rng.normal(size=16)[week] + rng.normal(size=384)
+    unit_effect = rng.normal(size=24)[unit]
+    y = 2.0 * t + x[:, 1] + unit_effect + rng.normal(size=16)[week] + rng.normal(size=384)
+    data["weekly_shocks"] = (y, t, x, unit, week)
+
+    rng = np.random.default_rng(streams[3])
+    x = rng.normal(size=(360, 2))
+    u = rng.normal(size=360)
+    t = x[:, 0] + u + rng.normal(size=360)
+    y = 2.0 * t + x[:, 1] + u + rng.normal(size=360)
+    data["observed_only"] = (y, t, x)
+    data["include_confounder"] = (y, t, np.column_stack([x, u]))
+    return data
 
 
 @pytest.mark.tier2
-def test_lag_zero_failure_retains_independent_hac_result(monkeypatch):
-    from scripts import validate_falsification as study
+@pytest.mark.parametrize("key", [(1, 0), (1, 1), (20261130, 7)])
+def test_each_estimator_receives_the_protocols_draws_and_arguments(monkeypatch, key):
+    """Every fit gets the arrays the protocol describes, with the arguments it names."""
+    calls: dict = {"temporal": [], "lag_zero": [], "plr": [], "panel": []}
+    scores = np.arange(5.0)
 
-    def fail(*args, **kwargs):
-        raise ValueError("deliberate lag-zero failure")
-
-    monkeypatch.setattr(study, "newey_west_se", fail)
-    draws = study.run_study(1, 1, 123).set_index("method")
-    assert len(draws) == N_METHODS
-    assert draws.loc["lag0", "failure"] == "deliberate lag-zero failure"
-    assert draws.loc["hac", "failure"] == ""
-    assert pd.notna(draws.loc["hac", "covered"])
-
-
-@pytest.mark.tier2
-def test_panel_fits_use_the_supported_configuration(monkeypatch):
-    """Each panel fit is ``basis_within`` with its own two cross-validated ridges."""
-    from scripts import validate_falsification as study
-
-    built = []
-
-    class Recorder:
+    class Temporal:
         def __init__(self, **kwargs):
-            built.append(kwargs)
+            calls["temporal"].append({"kwargs": kwargs})
 
-        def fit(self, y, t, x, unit, date):
-            assert len(y) == len(t) == len(x) == len(unit) == len(date) == 24 * 16
-            assert len(np.unique(unit)) == 24 and len(np.unique(date)) == 16
+        def fit(self, y, t, x):
+            calls["temporal"][-1]["data"] = (y, t, x)
+            return SimpleNamespace(theta=TARGET, se=1.0, influence_scores=scores)
+
+    def lag_zero(given, **kwargs):
+        calls["lag_zero"].append((given, kwargs))
+        return SimpleNamespace(se=1.0)
+
+    def plr(y, t, x, **kwargs):
+        calls["plr"].append({"data": (y, t, x), "kwargs": kwargs})
+        return SimpleNamespace(theta=TARGET, se=1.0)
+
+    class Panel:
+        def __init__(self, **kwargs):
+            calls["panel"].append({"kwargs": kwargs})
+
+        def fit(self, *data):
+            calls["panel"][-1]["data"] = data
             return SimpleNamespace(theta=TARGET, se=1.0)
 
-    monkeypatch.setattr(study, "PanelDML", Recorder)
-    rows = study.run_replication((1, 0))
-    assert [row[2] for row in rows if row[1] == "weekly_shocks"] == list(METHODS["weekly_shocks"])
-    assert [(kw["fixed_effects"], kw["inference"]) for kw in built] == [
+    monkeypatch.setattr(study, "TemporalPLRDML", Temporal)
+    monkeypatch.setattr(study, "newey_west_se", lag_zero)
+    monkeypatch.setattr(study, "double_ml", plr)
+    monkeypatch.setattr(study, "PanelDML", Panel)
+    rows = study.run_replication(key)
+    expected = _protocol_inputs(*key)
+
+    def same(given, wanted):
+        assert len(given) == len(wanted)
+        for a, b in zip(given, wanted, strict=True):
+            np.testing.assert_array_equal(a, b)
+
+    assert [(row[1], row[2]) for row in rows] == [
+        (scenario, method) for scenario, methods in METHODS.items() for method in methods
+    ]
+    (temporal,) = calls["temporal"]
+    assert temporal["kwargs"] == {
+        "n_lags": 0,
+        "n_splits": 3,
+        "model_y": "ridge",
+        "model_t": "ridge",
+        "random_state": 42,
+    }
+    same(temporal["data"], expected["serial"])
+    ((given, kwargs),) = calls["lag_zero"]
+    assert given is scores and kwargs == {"bandwidth": 0}
+    assert len(calls["plr"]) == 4
+    for call, name in zip(
+        calls["plr"], ["balanced", "weak", "observed_only", "include_confounder"], strict=True
+    ):
+        assert call["kwargs"] == {"n_folds": 3, "model": "ridge", "random_state": 42}
+        same(call["data"], expected[name])
+    assert [(c["kwargs"]["fixed_effects"], c["kwargs"]["inference"]) for c in calls["panel"]] == [
         ("individual", "unit_cluster"),
         ("twoway", "unit_cluster"),
         ("twoway", "two_way_cluster"),
     ]
     learners = []
-    for kwargs in built:
-        assert kwargs["nuisance"] == "basis_within"
-        assert (kwargs["n_folds"], kwargs["random_state"]) == (3, 42)
-        for name in ("model_y", "model_t"):
-            assert type(kwargs[name]) is RidgeCV
-            np.testing.assert_array_equal(kwargs[name].alphas, np.logspace(-3, 3, 13))
-            learners.append(kwargs[name])
+    for call in calls["panel"]:
+        same(call["data"], expected["weekly_shocks"])
+        kwargs = call["kwargs"]
         assert set(kwargs) == {
             "nuisance",
             "model_y",
@@ -120,28 +178,163 @@ def test_panel_fits_use_the_supported_configuration(monkeypatch):
             "n_folds",
             "random_state",
         }
+        assert kwargs["nuisance"] == "basis_within"
+        assert (kwargs["n_folds"], kwargs["random_state"]) == (3, 42)
+        for name in ("model_y", "model_t"):
+            assert type(kwargs[name]) is RidgeCV
+            np.testing.assert_array_equal(kwargs[name].alphas, np.logspace(-3, 3, 13))
+            learners.append(kwargs[name])
     assert len({id(learner) for learner in learners}) == 6
 
 
-def _draws_with_misses(misses: dict[str, int], repetitions: int = 200) -> pd.DataFrame:
-    """Draws in which every fit covers, except the first ``misses[method]`` of a method."""
+@pytest.mark.tier1
+def test_the_critical_value_is_the_two_sided_95_percent_one():
+    assert study.CRITICAL == NormalDist().inv_cdf(0.975)
+    assert study.NOMINAL == 0.95
+
+
+@pytest.mark.tier2
+def test_lag_zero_failure_leaves_the_hac_row_as_it_was(monkeypatch):
+    clean = study.run_study(1, 1, 123).set_index("method")
+
+    def fail(*args, **kwargs):
+        raise ValueError("deliberate lag-zero failure")
+
+    monkeypatch.setattr(study, "newey_west_se", fail)
+    draws = study.run_study(1, 1, 123).set_index("method")
+    assert len(draws) == N_METHODS
+    assert draws.loc["lag0", "failure"] == "ValueError: deliberate lag-zero failure"
+    assert draws.loc["lag0", ["estimate", "se", "covered"]].isna().all()
+    pd.testing.assert_frame_equal(
+        draws.drop(index="lag0"), clean.drop(index="lag0"), check_dtype=False, check_exact=True
+    )
+    assert draws.loc["hac", "failure"] == "" and draws.loc["hac", "se"] > 0
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("error", [ValueError, np.linalg.LinAlgError])
+def test_a_failed_temporal_fit_fails_both_serial_rows(monkeypatch, error):
+    class Failing:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, *args):
+            raise error("deliberate temporal failure")
+
+    monkeypatch.setattr(study, "TemporalPLRDML", Failing)
+    draws = study.run_study(1, 1, 123).set_index("method")
+    assert len(draws) == N_METHODS
+    for method in ("lag0", "hac"):
+        assert draws.loc[method, "failure"] == f"{error.__name__}: deliberate temporal failure"
+        assert draws.loc[method, ["estimate", "se", "covered"]].isna().all()
+    assert draws.drop(index=["lag0", "hac"]).failure.eq("").all()
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("error", [ValueError, np.linalg.LinAlgError])
+@pytest.mark.parametrize("message", ["deliberate fit failure", "", "NA"])
+def test_a_fit_that_raises_is_a_failed_row_and_never_a_covered_one(monkeypatch, error, message):
+    """The failure cell names the exception's type, so an empty message is still a failure."""
+
+    def fail(*args, **kwargs):
+        raise error(message)
+
+    monkeypatch.setattr(study, "double_ml", fail)
+    draws = study.run_study(2, 1, 123)
+    failed = draws.scenario.isin(["overlap", "hidden_confounder"])
+    assert failed.sum() == 2 * 4
+    assert draws.loc[failed, "failure"].eq(f"{error.__name__}: {message}").all()
+    assert draws.loc[failed, ["estimate", "se", "covered"]].isna().all().all()
+    assert draws.loc[~failed, "failure"].eq("").all()
+    # The summary reads the same before and after the draws go through a CSV file.
+    for table in (draws, pd.read_csv(io.StringIO(draws.to_csv(index=False)))):
+        rows = summarize(table).set_index("method")
+        for method in ("balanced", "weak", "observed_only", "include_confounder"):
+            assert tuple(rows.loc[method, ["attempted", "successful", "failed", "covered"]]) == (
+                2,
+                0,
+                2,
+                0,
+            )
+            assert rows.loc[method, "coverage_of_attempted"] == 0
+            assert not rows.loc[method, "nominal_in_interval"]
+        assert rows.loc["hac", "failed"] == 0
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("error", [TypeError, RuntimeError, AttributeError, KeyError])
+def test_an_error_that_is_not_a_fit_failure_stops_the_study(monkeypatch, error):
+    def fail(*args, **kwargs):
+        raise error("a programming error, not a failed fit")
+
+    monkeypatch.setattr(study, "double_ml", fail)
+    with pytest.raises(error):
+        study.run_study(1, 1, 123)
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize(
+    ("theta", "se"),
+    [
+        (TARGET, 0.0),
+        (TARGET, -1.0),
+        (TARGET, np.inf),
+        (TARGET, np.nan),
+        (np.nan, 1.0),
+        (np.inf, 1.0),
+    ],
+)
+def test_a_fit_without_a_valid_interval_is_a_failed_row(monkeypatch, theta, se):
+    class Degenerate:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, *args):
+            return SimpleNamespace(theta=theta, se=se)
+
+    monkeypatch.setattr(study, "PanelDML", Degenerate)
+    draws = study.run_study(1, 1, 123)
+    panel = draws.loc[draws.scenario == "weekly_shocks"]
+    assert len(panel) == 3
+    assert panel.failure.eq("Non-finite estimate or nonpositive SE").all()
+    assert panel[["estimate", "se", "covered"]].isna().all().all()
+    assert draws.loc[draws.scenario != "weekly_shocks", "failure"].eq("").all()
+
+
+# --------------------------------------------------------------------------------------------
+# The summary: denominators, pairing and the exact interval
+# --------------------------------------------------------------------------------------------
+
+
+def _draws(repetitions: int, misses: dict | None = None, failures: dict | None = None):
+    """Draws in which every fit covers, except the listed misses and failed fits of a method."""
+    misses, failures = misses or {}, failures or {}
     rows = []
     for rep in range(repetitions):
         for scenario, methods in METHODS.items():
             for method in methods:
-                miss = rep < misses.get(method, 0)
-                rows.append((rep, scenario, method, TARGET + (10.0 if miss else 0.0), 1.0, 0, ""))
-    draws = pd.DataFrame.from_records(
-        rows, columns=["replication", "scenario", "method", "estimate", "se", "covered", "failure"]
-    )
-    draws["covered"] = (draws.estimate == TARGET).astype(int)
-    return draws
+                if rep in failures.get(method, ()):
+                    rows.append((rep, scenario, method, None, None, None, "ValueError: failed"))
+                elif rep in misses.get(method, ()):
+                    rows.append((rep, scenario, method, TARGET + 10.0, 1.0, 0, ""))
+                else:
+                    rows.append((rep, scenario, method, TARGET, 1.0, 1, ""))
+    return pd.DataFrame.from_records(rows, columns=DRAW_COLUMNS)
+
+
+def _exact_interval(covered: int, n: int) -> tuple[float, float]:
+    """The two-sided 95% Clopper-Pearson interval, from the beta quantiles."""
+    lower = 0.0 if covered == 0 else float(beta.ppf(0.025, covered, n - covered + 1))
+    upper = 1.0 if covered == n else float(beta.ppf(0.975, covered + 1, n - covered))
+    return lower, upper
 
 
 @pytest.mark.tier1
-def test_summary_says_whether_the_nominal_rate_is_inside_the_interval():
+def test_summary_says_whether_the_nominal_rate_is_inside_the_exact_interval():
     """190 of 200 covers at the nominal rate; 160 of 200 does not, whatever it gains."""
-    summary = summarize(_draws_with_misses({"lag0": 120, "hac": 40, "balanced": 10}))
+    summary = summarize(
+        _draws(200, misses={"lag0": range(120), "hac": range(40), "balanced": range(10)})
+    )
     rows = summary.set_index("method")
     assert tuple(rows.loc["hac", ["covered", "coverage"]]) == (160, 0.8)
     assert not rows.loc["hac", "nominal_in_interval"]
@@ -149,7 +342,93 @@ def test_summary_says_whether_the_nominal_rate_is_inside_the_interval():
     assert tuple(rows.loc["balanced", ["covered", "coverage"]]) == (190, 0.95)
     assert rows.loc["balanced", "nominal_in_interval"]
     assert not rows.loc["lag0", "nominal_in_interval"]
+    # 200 of 200: the interval starts above 0.95, so the nominal rate is outside it too.
+    assert tuple(rows.loc["weak", ["covered", "coverage"]]) == (200, 1.0)
+    assert rows.loc["weak", "coverage_lower"] > 0.95
+    assert not rows.loc["weak", "nominal_in_interval"]
     assert summary.nominal_in_interval.dtype == bool
+    for method, covered in (("hac", 160), ("balanced", 190), ("lag0", 80), ("weak", 200)):
+        lower, upper = _exact_interval(covered, 200)
+        assert rows.loc[method, "coverage_lower"] == pytest.approx(lower, abs=1e-12)
+        assert rows.loc[method, "coverage_upper"] == pytest.approx(upper, abs=1e-12)
+
+
+@pytest.mark.tier1
+def test_failures_on_either_side_leave_only_complete_pairs_and_successful_denominators():
+    """lag0 fails in two replications and hac in two others: six pairs, a change of 3/6."""
+    draws = _draws(
+        10,
+        misses={"lag0": {4, 5, 6}},
+        failures={"lag0": {0, 1}, "hac": {2, 3}, LAST_PANEL: {0}},
+    )
+    rows = summarize(draws).set_index("method")
+    assert tuple(rows.loc["lag0", ["attempted", "successful", "failed", "covered"]]) == (
+        10,
+        8,
+        2,
+        5,
+    )
+    assert rows.loc["lag0", "coverage"] == 5 / 8
+    assert rows.loc["lag0", "coverage_of_attempted"] == 5 / 10
+    assert rows.loc["lag0", "coverage_mcse"] == pytest.approx(np.sqrt(5 / 8 * 3 / 8 / 8))
+    lower, upper = _exact_interval(5, 8)
+    assert rows.loc["lag0", "coverage_lower"] == pytest.approx(lower, abs=1e-12)
+    assert rows.loc["lag0", "coverage_upper"] == pytest.approx(upper, abs=1e-12)
+    assert tuple(rows.loc["hac", ["successful", "failed", "covered", "paired_n"]]) == (8, 2, 8, 6)
+    assert rows.loc["hac", "coverage_change"] == pytest.approx(3 / 6)
+    differences = np.array([1, 1, 1, 0, 0, 0])
+    assert rows.loc["hac", "paired_mcse"] == pytest.approx(differences.std(ddof=1) / np.sqrt(6))
+    assert rows.loc["hac", "paired_reference"] == "lag0"
+    assert tuple(rows.loc[LAST_PANEL, ["attempted", "successful", "failed", "paired_n"]]) == (
+        10,
+        9,
+        1,
+        9,
+    )
+    assert rows.loc[LAST_PANEL, "paired_reference"] == "unit_effects"
+    assert rows.loc[LAST_PANEL, "coverage"] == 1.0
+    assert rows.loc[LAST_PANEL, "coverage_of_attempted"] == 9 / 10
+    # The sampling SD is the sample one (n - 1).
+    assert rows.loc["lag0", "empirical_sd"] == pytest.approx(
+        np.std([TARGET] * 5 + [TARGET + 10.0] * 3, ddof=1)
+    )
+
+
+@pytest.mark.tier1
+def test_summary_refuses_draws_that_do_not_form_one_complete_study():
+    draws = _draws(3)
+    recovered = pd.read_csv(io.StringIO(draws.to_csv(index=False)))
+    report = summarize(draws).set_index("method")
+    shuffled = recovered.sample(frac=1, random_state=12)
+    pd.testing.assert_frame_equal(summarize(shuffled).set_index("method"), report)
+    corrupt = recovered.copy()
+    corrupt.loc[0, "covered"] = 1 - corrupt.loc[0, "covered"]
+    with pytest.raises(ValueError, match="coverage disagrees"):
+        summarize(corrupt)
+    corrupt["failure"] = corrupt["failure"].astype(object)
+    corrupt.loc[0, "failure"] = "failed"
+    with pytest.raises(ValueError, match="failed fit"):
+        summarize(corrupt)
+    unfinished = recovered.copy()
+    unfinished.loc[0, "se"] = -1.0
+    with pytest.raises(ValueError, match="successful fit requires"):
+        summarize(unfinished)
+    with pytest.raises(ValueError, match="Missing, duplicate"):
+        summarize(recovered.iloc[:-1])
+    with pytest.raises(ValueError, match="Missing, duplicate"):
+        summarize(pd.concat([recovered, recovered.iloc[:1]]))
+    with pytest.raises(ValueError, match="Missing, duplicate"):
+        summarize(recovered.loc[recovered.replication < 2], repetitions=3)
+    two_seeds = recovered.assign(master_seed=[1] * (len(recovered) - 1) + [2])
+    with pytest.raises(ValueError, match="one master seed"):
+        summarize(two_seeds)
+    with pytest.raises(ValueError, match="requires replication rows"):
+        summarize(recovered.iloc[:0])
+
+
+# --------------------------------------------------------------------------------------------
+# The gate: what check_controls refuses, at which values, and what it does not read
+# --------------------------------------------------------------------------------------------
 
 
 def _passing_summary() -> pd.DataFrame:
@@ -161,7 +440,9 @@ def _passing_summary() -> pd.DataFrame:
                 {
                     "scenario": scenario,
                     "method": method,
+                    "attempted": 500,
                     "successful": 500,
+                    "failed": 0,
                     "bias": 0.5 if method == "observed_only" else 0.0,
                     "empirical_sd": 0.3 if method == "weak" else 0.1,
                     "coverage": 0.95,
@@ -173,38 +454,161 @@ def _passing_summary() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+BIAS_SE = 0.1 / np.sqrt(500)
+
+REFUSED = [
+    ("observed_only", "bias", 0.0, "observed_only: estimated bias"),
+    ("include_confounder", "bias", 0.5, "include_confounder: estimated bias"),
+    ("observed_only", "bias", 0.5 + 4.1 * BIAS_SE, "observed_only: estimated bias"),
+    ("include_confounder", "bias", -4.1 * BIAS_SE, "include_confounder: estimated bias"),
+    ("observed_only", "bias", np.nan, "observed_only: estimated bias"),
+    ("observed_only", "successful", 1, "observed_only: estimated bias"),
+    ("hac", "coverage_change", 3.9 * 0.02, "hac: expected a detectable paired coverage gain"),
+    ("unit_week_effects", "coverage_change", 0.0, "unit_week_effects: expected a detectable"),
+    ("include_confounder", "coverage_change", 4.0 * 0.02, "include_confounder: expected a"),
+    ("include_confounder", "paired_n", 1, "include_confounder: expected a detectable"),
+    ("hac", "coverage_change", np.nan, "hac: expected a detectable paired coverage gain"),
+    ("balanced", "coverage", 455 / 500, "balanced: coverage"),
+    ("balanced", "coverage", 495 / 500, "balanced: coverage"),
+    ("include_confounder", "coverage", 455 / 500, "include_confounder: coverage"),
+    ("include_confounder", "coverage", 495 / 500, "include_confounder: coverage"),
+    ("balanced", "successful", 1, "balanced: coverage"),
+    ("balanced", "coverage", np.nan, "balanced: coverage"),
+    ("weak", "empirical_sd", 0.1, "Weak overlap should increase"),
+    ("weak", "empirical_sd", np.nan, "Weak overlap should increase"),
+    ("lag0", "failed", 11, "More failed fits than 2% of a row: lag0 11"),
+    (LAST_PANEL, "failed", 500, f"More failed fits than 2% of a row: {LAST_PANEL} 500"),
+]
+
+ACCEPTED = [
+    ("observed_only", "bias", 0.5 + 3.9 * BIAS_SE),
+    ("include_confounder", "bias", -3.9 * BIAS_SE),
+    ("hac", "coverage_change", 4.1 * 0.02),
+    ("unit_week_effects", "coverage_change", 4.1 * 0.02),
+    ("balanced", "coverage", 456 / 500),
+    ("balanced", "coverage", 494 / 500),
+    ("include_confounder", "coverage", 456 / 500),
+    ("include_confounder", "coverage", 494 / 500),
+    ("weak", "empirical_sd", 0.1 * (1 + 1e-12)),
+    (LAST_PANEL, "failed", 10),
+]
+
+
 @pytest.mark.tier1
-@pytest.mark.parametrize(
-    ("method", "column", "value", "message"),
-    [
-        ("observed_only", "bias", 0.0, "observed_only: estimated bias"),
-        ("include_confounder", "bias", 0.5, "include_confounder: estimated bias"),
-        ("hac", "coverage_change", 0.05, "hac: expected a detectable paired coverage gain"),
-        (
-            "unit_week_effects",
-            "coverage_change",
-            0.0,
-            "unit_week_effects: expected a detectable paired coverage gain",
-        ),
-        ("include_confounder", "paired_n", 1, "include_confounder: expected a detectable"),
-        ("balanced", "coverage", 0.90, "balanced: coverage"),
-        ("include_confounder", "coverage", 0.999, "include_confounder: coverage"),
-        ("weak", "empirical_sd", 0.1, "Weak overlap should increase"),
-    ],
-)
-def test_check_controls_refuses_each_violated_direction(method, column, value, message):
+@pytest.mark.parametrize(("method", "column", "value", "message"), REFUSED)
+def test_check_controls_refuses_each_violation_at_its_boundary(method, column, value, message):
     summary = _passing_summary()
     check_controls(summary)
+    summary[column] = summary[column].astype(float)
     summary.loc[summary.method == method, column] = value
     with pytest.raises(ValueError, match=re.escape(message)):
         check_controls(summary)
 
 
 @pytest.mark.tier1
-def test_check_controls_does_not_vouch_for_hac_or_panel_coverage():
-    """A gain over the reference passes whatever the coverage: the docstring says so."""
+@pytest.mark.parametrize(("method", "column", "value"), ACCEPTED)
+def test_check_controls_accepts_a_value_just_inside_each_boundary(method, column, value):
     summary = _passing_summary()
-    not_checked = ["lag0", "hac", "weak", *METHODS["weekly_shocks"], "observed_only"]
-    summary.loc[summary.method.isin(not_checked), "coverage"] = 0.5
+    summary[column] = summary[column].astype(float)
+    summary.loc[summary.method == method, column] = value
     check_controls(summary)
-    assert set(CONFIG["checks"]["coverage_near_nominal"]) == {"balanced", "include_confounder"}
+
+
+@pytest.mark.tier1
+def test_check_controls_reads_only_the_cells_its_docstring_lists():
+    """Every other cell can hold anything: no coverage of hac or of a panel row is vouched for."""
+    checks = CONFIG["checks"]
+    assert checks["monte_carlo_se_multiple"] == 4 and checks["max_failed_share"] == 0.02
+    assert set(checks["coverage_near_nominal"]) == {"balanced", "include_confounder"}
+    assert checks["paired_coverage_gain"] == ["hac", "unit_week_effects", "include_confounder"]
+    read = {(method, column) for method in METHODS_FLAT for column in ("attempted", "failed")}
+    for method in checks["bias"]:
+        read |= {(method, "bias"), (method, "empirical_sd"), (method, "successful")}
+    for method in checks["paired_coverage_gain"]:
+        read |= {(method, "coverage_change"), (method, "paired_mcse"), (method, "paired_n")}
+    for method in checks["coverage_near_nominal"]:
+        read |= {(method, "coverage"), (method, "successful")}
+    read |= {(method, "empirical_sd") for method in checks["larger_sampling_sd"]}
+    summary = _passing_summary()
+    numeric = [c for c in summary.columns if c not in ("scenario", "method")]
+    summary[numeric] = summary[numeric].astype(float)
+    for method in METHODS_FLAT:
+        for column in numeric:
+            if (method, column) not in read:
+                summary.loc[summary.method == method, column] = np.nan
+    assert summary.loc[summary.method == "hac", "coverage"].isna().all()
+    assert summary.loc[summary.method == LAST_PANEL, "coverage_change"].isna().all()
+    check_controls(summary)
+    # A coverage of zero in every row whose coverage is not checked changes nothing either.
+    summary = _passing_summary()
+    summary.loc[~summary.method.isin(checks["coverage_near_nominal"]), "coverage"] = 0.0
+    summary.loc[summary.method == LAST_PANEL, "coverage_change"] = -1.0
+    check_controls(summary)
+
+
+# --------------------------------------------------------------------------------------------
+# The command line: files, provenance, the comparison with an archive
+# --------------------------------------------------------------------------------------------
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _main(monkeypatch, *argv) -> None:
+    monkeypatch.setattr(sys, "argv", ["validate_falsification.py", *map(str, argv)])
+    study.main()
+
+
+@pytest.mark.tier2
+def test_main_writes_the_same_bytes_twice_and_marks_another_seed_a_pilot(monkeypatch, tmp_path):
+    for name in ("a", "b"):
+        _main(monkeypatch, "--repetitions", 2, "--seed", 9000, "--output", tmp_path / name)
+    for output in OUTPUTS:
+        assert (tmp_path / "a" / output).read_bytes() == (tmp_path / "b" / output).read_bytes()
+    provenance = json.loads((tmp_path / "a" / "stress-provenance.json").read_text())
+    assert provenance["pilot"] is True
+    assert (provenance["master_seed"], provenance["repetitions"]) == (9000, 2)
+    assert provenance["config"] == CONFIG
+    assert provenance["script"] == "scripts/validate_falsification.py"
+    assert provenance["script_sha256"] == _sha(ROOT / provenance["script"])
+    assert provenance["source_commit"] == ""
+    for output, digest in provenance["outputs"].items():
+        assert _sha(tmp_path / "a" / output) == digest
+    draws = pd.read_csv(tmp_path / "a" / "stress-draws.csv.gz")
+    assert len(draws) == 2 * N_METHODS and draws.master_seed.eq(9000).all()
+    # Only one repetition count of the protocol's seed is the archived run.
+    _main(monkeypatch, "--repetitions", 2, "--output", tmp_path / "c")
+    assert json.loads((tmp_path / "c" / "stress-provenance.json").read_text())["pilot"] is True
+
+
+@pytest.mark.tier2
+def test_main_runs_the_checks_only_when_asked_and_keeps_the_outputs_when_one_fails(
+    monkeypatch, tmp_path
+):
+    seen = []
+
+    def failing_check(summary):
+        seen.append(len(summary))
+        raise ValueError("deliberate check failure")
+
+    monkeypatch.setattr(study, "check_controls", failing_check)
+    _main(monkeypatch, "--repetitions", 2, "--seed", 9000, "--output", tmp_path / "plain")
+    assert seen == []
+    with pytest.raises(ValueError, match="deliberate check failure"):
+        _main(
+            monkeypatch,
+            "--repetitions",
+            2,
+            "--seed",
+            9000,
+            "--check-controls",
+            "--output",
+            tmp_path / "checked",
+        )
+    assert seen == [N_METHODS]
+    for output in OUTPUTS:
+        assert (tmp_path / "checked" / output).stat().st_size > 0
+    for arguments in (("--workers", 0), ("--repetitions", 0)):
+        with pytest.raises(SystemExit):
+            _main(monkeypatch, *arguments, "--output", tmp_path / "refused")
