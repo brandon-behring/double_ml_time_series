@@ -163,7 +163,7 @@ are the compatibility contract).
     (the paired difference is 0.5 points, SE 1.9). A code comment that read the effect of -0.8 as "0.8 units more sales" for a
     competitor rate one basis point higher now says 0.8 fewer.
   - `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
-    compares, in both editions, the four output blocks, every cell of the three tables and 62
+    compares, in both editions, the four output blocks, every cell of the three tables and 65
     phrases that quote numbers with the runs (122 checks; each of 320 numbers changed in a copy
     is caught). The prose outside those phrases is not checked.
     `test/integration/test_published_results.py` compares the tables of Chapters 4, 5, 6, 8

@@ -273,21 +273,21 @@ Part I (a box is ticked when the pull request is merged and its issues are check
 - [x] PR-2 `fix/validation-inference` (#78, merged 2026-11-25 as `dc917cf`; #41, #61, #63 stay open)
 - [x] PR-1c `fix/series-labels-and-constant-scored-rows` (#79, merged 2026-11-27 as `c84ce72`; #75, #76 closed)
 - [x] PR-3 `fix/applications-pipeline` (#80, merged 2026-11-26 as `8feb54c`; #60 closed, #44, #62, #64 stay open)
-- [ ] PR-1d `fix/one-input-boundary` (#82, open; path (a) chosen on 2026-11-28, documentation commit `7862ae8`; #77; the input rule in every estimator but `PanelDML`)
+- [x] PR-1d `fix/one-input-boundary` (#82, merged 2026-11-28 as `55073a7`, path (a), after the documentation commit `7862ae8`; #77 stays open; the input rule in every estimator but `PanelDML`)
 - [x] PR-4 `docs/november-audits` (#83, merged 2026-11-26 as `4e61710`; #65, #70, #86 stay open)
 - [x] PR-5 `audit/public-data-extensions` (#87, merged 2026-11-26 as `2415b95`)
 - [x] PR-6 `fix/monitor-alerts-64` (#89, merged 2026-11-28 as `01da1b5`; #64 closed)
 - [x] Conservation check against the manifest (2026-11-27, against `c84ce72`: 234 paths, none unlisted)
 - [x] Part III residual patch saved (2026-11-27: 179 patches, local backup folder)
-- [ ] `Nightly Tests` re-enabled and observed once (dispatched once on 2026-11-27, tier 3 passed; the schedule does not fire, #88; repair in #94, open)
+- [x] `Nightly Tests` re-enabled and observed once (dispatched on 2026-11-27, tier 3 passed; the schedule did not fire, #88; repaired by #94, merged 2026-11-28 as `51ef586`; both crons fired and passed on 2026-11-29, and #88 is closed)
 
 Part II
 
 - [x] Design gate (owner's choice, 2026-11-27)
 - [x] Protocol frozen and hashed (2026-11-27; SHA-256 in Addendum 6)
-- [ ] Implementation
-- [ ] Validation
-- [ ] Decision gate (owner's choice)
+- [x] Implementation (on `feat/paneldml-redesign`, #100: `eaa2a06` and the corrections of its two reviews)
+- [x] Validation (the study ran twice with identical draws; by its own rule it is not valid, 29 of 30 checks; the challenge and the reviews are in Addendum 8)
+- [x] Decision gate (the owner's choice, 2026-11-29: a restricted, documented scope)
 
 Part III
 
@@ -1510,3 +1510,67 @@ of them. The pilot (seeds 9000 to 9004) is reported in the protocol's section 7.
   paper's notation (`T(G - 1)`), and one concerned a sentence already removed.
   Each was re-run; the corrections are listed in the audit README. `checks.py` then held 122
   checks, 65 phrases and 320 of 320 changed numbers caught.
+
+## Addendum 9, 2026-11-30: a review of the whole landing, and the order to the close
+
+The full text is in the session plan of 2026-11-30 (copy in the local backup folder,
+`plans/2026-11-30_addendum9_session-plan.md`).
+
+### What the review found (checked 2026-11-30, about 14:00 UTC)
+
+- **State.** `main` at `d94b31c`, CI green. #100 the only open pull request, head `0d0904b`,
+  mergeable, eight checks green. Tiers 3 and 4 had last run on `51ef586`, five merges earlier,
+  and never on #100's head (210 of its 2,832 collected tests, apart from 227 targeted ones).
+- **What is still unlanded.** Of the snapshot's 818 files, 131 are absent from #100's head: 89
+  of the end-to-end review's folder, 12 of the second tool's audit, 17 of the 2026-11-19
+  folder held for the redesign (5 scripts, 6 artifacts, 6 reports), the falsification script,
+  7 test files, one plan document, 3 licence-held files, and `insurance-rolling.csv`, which
+  #100's renamed outputs supersede.
+- **Two outside readings**, each given the facts and not a conclusion: Gemini 4 Carbon (High)
+  and GPT-6.2-Astra. Each checkable claim was re-run. Both said: merge #100 whole, after tiers
+  3 and 4 on its final head. Refuted: that `npm run build` never ran (CI's web job runs it),
+  and that the breaking change needs 2.0.0 (`CONTRIBUTING.md`: before PyPI a minor version
+  may remove companion APIs).
+- **Corrected in this addendum's commit.**
+  - `CHANGELOG.md` said `checks.py` compares 62 phrases. It registers 65 (21 of Chapter 6, 44
+    of Chapter 8; 160 quoted numbers an edition). Three are registered only after the repeat
+    checks have run, which is how a count of 62 arises; my own first count made that error.
+  - `docs/CURRENT_STATUS.md` said under "On `main`" that every estimator reads its inputs
+    through the one boundary (`PanelDML` does so with #100), and that the drift guard shows
+    every ported chapter matches its `.tex` (it compares a recorded hash). #103 was missing
+    from its roadmap row.
+  - The checklist above showed #82 open and the nightly item undone.
+  - A read of both editions of Chapters 6 and 8 side by side, one fresh agent a chapter:
+    Chapter 6's editions say the same thing; Chapter 8's web edition kept one sentence that
+    #100's review had corrected in the LaTeX alone (the audit README records it).
+- **Filed, not corrected here.** #107: `basis_within` gives no run-time signal outside the
+  study's design, where Chapter 8 shows it failing while the warning `cre` covers. #108: no
+  test or workflow runs `checks.py` or the Chapter 3 checker. A citation of Chapter 6 that
+  prints its authors twice in the PDF is older than #100 and is left for the manuscript queue.
+
+### Decisions taken on 2026-11-30 (the owner's)
+
+| Decision | Choice |
+|---|---|
+| The merge of #100 | When the gate, CI and tiers 3 and 4 are green on its final head; a failure, or a finding that changes what a chapter states, stops it and is reported |
+| A run-time signal for `basis_within` | An issue now (#107); the rule is designed and measured in its own pull request, before a release |
+| The end-to-end review of 2026-11-22 | It lands as a dated record of the working copy it read, unchanged, with a note; its panel rows are not regenerated |
+| The second tool's audit folder | It lands byte-identical, as evidence; the audit index says what it is and where its claims are judged |
+
+### Amendments to the plan above
+
+- **Part III's remaining pull requests** are three: the falsification study with its nightly
+  step; the held audits and tests of 2026-11-19; the end-to-end review. The third replaces the
+  outline's "with its panel rows regenerated": `mutations.csv`, `kill-classes.csv` and the panel
+  rows of `second-audit-checks.csv` stay as the review wrote them, because the review pins by
+  hash the working copy it read, and its test keeps only the checks that hold on `main`.
+- **The swap** of the working copy is a script, `landing-tools/swap.sh` in the backup folder,
+  run by the owner from outside the tree with the editor and the agent closed. Its check mode
+  ran on 2026-11-30: the working copy still builds the snapshot's tree `c560e48`, the five
+  saved files equal their sums, the ignored folders equal the archive of 2026-11-27 by
+  content, and it refused, as it must, because twelve processes worked inside the tree.
+- **The manuscript and methodology issues** wait for the close.
+- **The release** is decided at the close; `CONTRIBUTING.md`'s policy allows 1.2.0.
+
+What follows this commit (tiers 3 and 4 on its head, the merge) is recorded with the next pull
+request.

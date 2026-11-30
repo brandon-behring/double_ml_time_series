@@ -3,7 +3,7 @@ week: 8
 part: synthesis
 title: "Competitor Pricing: An Insurance Application"
 status: implemented
-description: "Synthesizing the toolkit on insurance/annuity competitor pricing: a configurable synthetic DGP (simple/moderate/full), Panel DML with product fixed effects and cluster-robust SEs, FRED macro controls, rolling-window regime detection, and an end-to-end pipeline plus a real-data handoff checklist."
+description: "Synthesizing the toolkit on insurance/annuity competitor pricing: a configurable synthetic DGP (simple/moderate/full), Panel DML with product fixed effects and cluster-robust SEs, FRED macro controls, rolling windows across a regime shift, and an end-to-end pipeline plus a real-data handoff checklist."
 # LaTeX->MDX drift provenance (W3). These two keys live at the top level, not under
 # `provenance:`, because the scaffold's provenance schema is `.strict()` and rejects
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
@@ -366,7 +366,7 @@ Price sensitivity may change over time due to:
 - **Market structure**: entry/exit of competitors changes competitive dynamics.
 - **Economic regime**: sensitivity differs in low-rate vs. high-rate environments.
 
-Rolling Window DML (Chapter 6) estimates local treatment effects:
+Rolling Window DML (Chapter 6) fits the model on each window of $w$ months:
 
 $$
 \hat{\tau}(t) = \text{the DML estimate on the months } [t - w/2,\ t + w/2)
@@ -897,7 +897,7 @@ Use rolling window DML to detect a regime change in the full insurance DGP.
 
 (a) Generate data with `realism="full"` (includes a regime shift at $t=60$).
 (b) Estimate rolling window effects with window size 40.
-(c) Test for a structural break at $t=60$ using the method from Chapter 6.
+(c) Test for a structural break at $t=60$ using the method from Section 6.5.
 (d) What window size would you recommend if regime changes could happen earlier?
 
 **Solution.**

@@ -226,6 +226,19 @@ following; each was re-run before it was corrected.
   ratio is 0.40 for `basis_within`'s firm rows, 0.91 and 0.95 for `cre`'s).
 - **Mine.** Writing these corrections I rounded the SD 0.8349 to 0.84; `checks.py` caught it.
 
+A read of both editions side by side on 2026-11-30 (one fresh agent a chapter: every listing,
+output block, table cell and display equation compared after stripping markup, and the prose
+word by word) found the editions of Chapter 6 saying the same thing, and one sentence of
+Chapter 8 that the corrections above had changed in the LaTeX alone. The web edition still
+introduced the rolling windows with "estimates local treatment effects", which the next
+paragraph qualifies, and never defined the `w` of its formula; it now reads as the LaTeX
+does ("fits the model on each window of `w` months"). Exercise 8.2(c) of the web edition
+pointed to "Chapter 6" where the LaTeX points to Section 6.5, and the web chapter's
+description listed "rolling-window regime detection", which the chapter shows these windows
+do not do reliably; both are corrected. The remaining differences are of wording (articles,
+list layout, `E` against a blackboard `E` in one line) and are left. The drift guard was
+green throughout: it compares a recorded hash and does not read the two texts.
+
 ## Limits of the checks
 
 - The provenance test shows that the draws, the summaries and the protocol's JSON agree with
