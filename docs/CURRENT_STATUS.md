@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-29
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in
@@ -12,11 +12,7 @@ deployable production software and not a stable public package.
 
 ## Where the work stands
 
-The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I of that
-plan lands what does not depend on the panel estimator: nine of its pull requests and #79 are
-merged, and two are open (#82, #89). Its conservation check passed on 2026-11-27: every path in
-which the working copy differs from `main` is landed, in an open pull request, or recorded as
-held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimator, has started: its first piece, the panel standard errors (#93), is merged. Part III lands what waits for it.
+The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I, what does not depend on the panel estimator, is landed: its last pull requests, #82 and #89, merged on 2026-11-28. Part II, the panel estimator, ends with #100: the redesigned `PanelDML`, its study under a frozen protocol, an independent challenge, and the owner's decision of 2026-11-29 on what is supported. #100 also opens Part III: Chapters 6 and 8 are recomputed with the new estimator. Beside them, the manuscript errata of #65 (#98, #106), FRED under pandas 3 (#99), the web scaffold (#101) and three pins of the input boundary (#102) are merged. What remains of Part III is held, recorded file by file in the plan.
 
 ### On `main`
 
@@ -24,46 +20,45 @@ held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimato
 |---|---|
 | Core numerics (#69, #74) | The "no treatment variation" check is relative to the treatment's size; a column vector as outcome or treatment is refused by `fwl_estimate`, `robinson_estimator`, `double_ml`, `TemporalPLRDML`, `RollingWindowDML` and `PanelDML` (`DynamicGEstimationDML` flattens it); series-mode `DynamicGEstimationDML` refuses lags that are not identified |
 | Validation inference (#68, #78) | The bias test of the seven validators tests mean error across independent simulations; the six baselines also give a coverage verdict; the 401(k) comparison uses the published fivefold benchmarks |
-| Applications (#80) | The insurance pipeline scores held-out rows in the treatment's units; the insurance generator returns its rows in one product-major order; the sensitivity module's docstrings call its curve a log-gamma bias curve (its printed summary is still headed "Rosenbaum Bounds"); the orange-juice loader checks a pinned digest; the registry and the result store write atomically |
-| Input contract, first half (#79) | `fwl_estimate`, `robinson_estimator` and `double_ml` read inputs by value and pair them by position, refuse by name what a conversion would misread, and refuse two pandas inputs with different indexes (`as_validated_arrays`, `dml_ts/dml/_utils.py`) |
-| Continuous integration (#73) | Installs from `uv.lock`; a weekly job with unpinned dependencies reports drift and blocks nothing |
+| Applications (#80, #89) | The insurance pipeline scores held-out rows in the treatment's units; the insurance generator returns its rows in one product-major order; the sensitivity module's docstrings call its curve a log-gamma bias curve (its printed summary is still headed "Rosenbaum Bounds"); the orange-juice loader checks a pinned digest; the registry and the result store write atomically; `CausalMonitor`'s alerts follow the standard errors they are given (#64) |
+| Input contract (#79, #82, #102) | Every estimator reads inputs by value and pairs them by position, refuses by name what a conversion would misread, and refuses two pandas inputs with different indexes (`as_validated_arrays`, `dml_ts/dml/_utils.py`); a one-field structured array is refused, which `main` read before #82 |
+| Continuous integration (#73, #94) | Installs from `uv.lock`; a weekly job with unpinned dependencies reports drift and blocks nothing; the nightly crons run off the hour, and on 2026-11-29 both fired and passed (tier 3 and tier 4) |
 | Audits and Chapters 2 and 5 (#83, #87) | The four November audit folders with their tests, the effect-forecast module, both editions of Chapters 2 and 5, and the public-data experiments of 2026-11-21 |
-| Panel standard errors (#93) | `panel_standard_error` and `group_codes` in the private module `dml_ts/dml/_panel.py`, which `PanelDML` does not use yet, and three audit scripts that need only them, with their two test files |
-| Known-issue notes (#91) | Chapters 6 and 8 open with a note, in both editions: Chapter 6's `PanelDML` is biased under confounding nonlinear in the controls (#84), and Chapter 8's printed numbers do not reproduce |
+| Manuscript errata (#98, #106) | Five errata of Appendix A and Chapters 1, 3 and 10, and two found while checking them; a script compares Chapter 3's quoted numbers with their runs, and Appendix A's PythonCall listing is run from Python (`docs/audits/2026-11-28_errata_65/`) |
+| FRED and the web scaffold (#99, #101) | The default monthly macro call returns its rows under pandas 3; the web companion uses scaffold 4.26.2 |
+| `PanelDML` redesigned (#100) | `nuisance`, `model_y` and `model_t` are required; folds hold out whole units; unit-clustered inference by default; identifiers compared as given (#77); the result does not depend on the order of the rows. Supported: `nuisance="basis_within"` with a cross-validated linear learner. `"cre"` and `"first_difference"` warn on every fit that they are not validated |
+| Chapters 6 and 8 recomputed (#100) | Both editions, from runs under a protocol frozen before them; every complete listing runs as printed, and every quoted number is checked against the draws (`docs/audits/2026-11-29_chapters_6_8/`) |
 
 ### Open, and what follows from it
 
-- **The second half of the input contract** (#82, `fix/one-input-boundary`):
-  `fwl_residualize`, `fwl_vs_ols_comparison`, `TemporalPLRDML`, `RollingWindowDML` and
-  `DynamicGEstimationDML`. Its final review found that a one-field structured float array as Y or T, which `main` reads, is refused by the three temporal estimators; the owner decided on 2026-11-27 to document that refusal, and #82 merges once the rest of its review is judged. Until it lands, those estimators read labelled
-  inputs by position without comparing their labels: for a treatment that carries the
-  outcome's labels in another order, `TemporalPLRDML` returns -0.18 where the arrays give
-  2.09 (#75, #77).
-- **`CausalMonitor` reports a randomized binary treatment as "critical"** through the
-  pipeline, and judges an effect's change by its relative size alone (#64). The repair is #89.
-- **`PanelDML` is the estimator of June, and it is biased when confounding is nonlinear in the
-  controls.** It removes the fixed effects from the controls before a learner sees them: with
-  40 units, 15 periods and a confounder `x**2`, the default forest gives a bias of +1.07 for a
-  slope of 2 and 0% coverage in 40 replications (#84). It also casts unit and period
-  identifiers to integers and reads labelled inputs by position (#77). Part II replaces it.
-  The design was chosen on 2026-11-27
-  ([design gate](plans/active/2026-11-27_paneldml_design_gate.md)) and is tested under a
-  protocol frozen before any run ([protocol](plans/active/2026-11-27_paneldml_protocol.md)).
-  Until then:
-  - Chapter 6 and its listings describe the June estimator; a note at its start says so (#91).
-  - **Chapter 8's printed numbers do not reproduce.** They were computed before the insurance
-    generator's rows were aligned: its `PanelDML` listing prints -0.8553 with a standard error
-    of 0.0330, and `main` returns -0.8531 with 0.0175, an interval that excludes the true -0.8. A note at the chapter's start gives these numbers (#91).
-- **Held for Part III**, recorded file by file in the plan: the fold transformations of the panel module and the 21 audit files that call the redesigned estimator or report its numbers, the end-to-end review of 2026-11-22 and the second audit it reviews, seven test files that need a held file, one test of the minimum-wage case that expects a zero date-HAC standard error to be returned rather than refused, the Monte Carlo scripts
-  of Chapters 6 and 8, and the nightly workflow's November changes. The audit reports that
-  landed refer to some of them; where they say Chapters 6 and 8 report corrected panel
-  designs, that is not true of `main`.
+- **What the PanelDML study supports, and no more.** The study measured `basis_within` with a
+  cross-validated linear learner on one control, six periods and 80 or 160 units: its 95%
+  interval covered in 93 to 96% of 1,000 panels a cell. The study is not valid by its own rule
+  (one of thirty checks missed by one panel in a thousand), so these are measurements, not a
+  pass. Outside it the estimator does worse, and the chapters print what it does:
+  - with a slope of the controls that differs from unit to unit, which no treatment of this
+    model removes, the interval covered in fewer than 1% of the panels;
+  - Chapter 8's design (ten controls, 285 dictionary columns, ten products): `basis_within` is
+    biased by +0.150 and covers in 69 of 200 panels, the unvalidated `cre` in 187, and the
+    listing's estimate moves from -0.453 to -0.953 when only the fold seed changes;
+  - with few clusters the normal intervals are too narrow, and the package offers no `t`
+    critical values (Chapter 6's 40 units: 89 and 88 of 100; the study's 20 units: 89.2 to
+    89.5%).
+- **Held for Part III**, recorded file by file in the plan: the insurance falsification study
+  (its script, the stress studies, their test and the nightly workflow's step), the audit files
+  that call the redesigned estimator or report its numbers, the end-to-end review of 2026-11-22
+  and the second audit it reviews, six test files that need a held file, and one test of the
+  minimum-wage case that expects a zero date-HAC standard error to be returned rather than
+  refused. #100 lands the held publication test and recomputed versions of the held Chapter 6
+  and 8 draws. Several landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19
+  folder, a held report of the November working copy; `docs/audits/2026-11-29_chapters_6_8/`
+  supersedes it for Chapters 6 and 8.
 - **Held for their licence:** the rows of the Survey of Professional Forecasters and two
   receipts that embed them ([`DATA_SOURCES.md`](audits/DATA_SOURCES.md)).
 
 ### Known limits of what is on `main`
 
-- `PanelDML` under confounding nonlinear in the controls (#84), above.
+- `PanelDML` outside the study's design, above.
 - **The archived cricket forecast replays only on some machines:** `GroupKFold` orders groups
   of equal size with an unstable sort. The issued forecast stands; the two tests that replay
   it are held (#86).
@@ -74,46 +69,48 @@ held (snapshot `refs/snapshots/backlog-2026-11-24`). Part II, the panel estimato
   (#56).
 - Series-mode g-estimation returns direct effects, not blips, under feedback from treatment to
   state (#50).
-- `FREDLoader.get_macro_controls` returns no rows for the default monthly call under pandas 3
-  (#62). The 401(k) default control list includes post-treatment wealth (#63).
+- `FREDLoader`: in a daily frame, a series with no weekend rows repeats Friday's year-over-year
+  change on some Mondays (the case of #62 that #99 did not repair); a lower-frequency value
+  stands at FRED's date, so a week-ending series stands up to six days late and a quarter
+  months before its publication (#104). The 401(k) default control list includes
+  post-treatment wealth (#63).
 - `fwl_residualize` reports an R² of NaN for data scaled to 1e-170 or 1e155, where the right
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
-  `robinson_estimator` refuse at those scales.
-- Tier 3 and tier 4 run only in the `Nightly Tests` workflow, whose schedule has not fired since
-  2026-10-19. A run dispatched by hand on 2026-11-27 passed tier 3; tier 4 runs only on the Sunday
-  schedule and cannot be dispatched (#88).
-- Open findings on the manuscript: #49, #57, #59, #65, #85.
+  `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
+  wrong OLS slope at extreme treatment scales (#95).
+- Open findings on the manuscript: #49, #57, #59, #65, #85, #97, #103, #105.
 
 ## Baseline
 
-Gate on `708c754` (this branch with `main` at `9c20855` merged) in the locked environment
-(`uv sync --locked --all-extras`, Python 3.13), run under a 40 GiB memory scope (later commits
-of this branch change only documents):
+Gate on the tree of #100 before its review (the branch with `main` at `d94b31c` merged; this
+file's text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
+under a 40 GiB memory scope:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (149 files) |
+| `ruff check`, `ruff format --check` | pass (152 files) |
 | `mypy dml_ts/` | no issues in 46 source files |
-| Test collection | 1,759 collected |
-| Tier 1 | 645 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 1,542 passed, 6 skipped; coverage 86.05% (gate 70%) |
+| Test collection | 2,829 collected |
+| Tier 1 | 693 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,613 passed, 6 skipped; coverage 87.08% (gate 70%) |
 | Examples | 8 of 8 run |
-| Doctests | 60 passed, 12 skipped |
+| Doctests | 67 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 192 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Book (`make`) | 199 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
 | Web (`npm run validate`) | 10 chapters, no errors |
 | Drift guard | every ported chapter matches its `.tex` |
+| Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 107 checks agree |
 
-Not run: tier 3 and tier 4 (nightly only); the test cases that replay external archives
-(`DML_TS_EXTERNAL_REPLAY=1`); `npm run build`.
+Not run: tier 3 and tier 4 (nightly only; both passed on `51ef586` on 2026-11-29); the test
+cases that replay external archives (`DML_TS_EXTERNAL_REPLAY=1`); `npm run build`.
 
 ## Roadmap
 
 | Stage | Content | Gate |
 |---|---|---|
-| **Part II** | `PanelDML` rebuilt with the nuisance treatment a required argument: A (basis first), B (correlated random effects with the treatment-mean correction) and C (exact first difference); `whole_unit` folds, unit-clustered inference by default, identifiers compared as given. `panel_standard_error` lands first, on its own. The study runs under the frozen protocol, then an independent challenge and an adversarial review | the owner decides from the study |
-| Alongside Part II | The manuscript errata that do not depend on `PanelDML`: #65, then #85, #57, #59 (the Chapter 7 parts), #49; the web scaffold to `^4.26.2`, which carries the overflow fix of #46; FRED under pandas 3 (#62); the comments of `main.tex` | one pull request each |
-| **Part III** | `PanelDML` landed; the insurance panel and the falsification study; the held audits and tests; the end-to-end review; Chapters 6 and 8 recomputed | as planned |
+| **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | the owner merges #100 |
+| Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). Next: #85, #57, #59 (the Chapter 7 parts), #49, #97, #105; the comments of `main.tex` | one pull request each |
+| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed). Next: the falsification study; the held audits and tests; the end-to-end review | as planned |
 | Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed; whether to release 1.2.0 | the owner |
 | Methodology | #51, #50; then #81 and #54, #56, #52, #53, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |

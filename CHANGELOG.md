@@ -81,7 +81,8 @@ are the compatibility contract).
     one of the package's names.
   - Folds hold out whole units, shuffled with `random_state`. Before, unit-major rows went
     to a time-series split, so the first units were trained on and never scored, and the
-    result depended on the order of the rows. It no longer does.
+    result depended on the order of the rows. It no longer does (a test permutes the rows
+    under each nuisance treatment and gets the same estimate and standard error).
   - `inference` replaces `cluster_se`: `"unit_cluster"` (the default) or `"two_way_cluster"`
     with `fixed_effects="twoway"`. There is no unclustered standard error any more.
   - Two-way effects. Under `"basis_within"` they are projected out, by solving for the date
@@ -128,8 +129,33 @@ are the compatibility contract).
     units, and in 90 to 92.5% with all thirty; the estimate itself had a mean of 2.00 to 2.03
     (`docs/audits/2026-11-28_paneldml_study/few_treated_units.py` and `.txt`; the other
     figures of this entry are in `supplementary_checks.py` and `.txt` beside it).
-  - Not changed here: Chapters 6 and 8, `scripts/mc_panel_dml_table.py` and
-    `docs/CURRENT_STATUS.md`, which still describe or call the earlier estimator.
+- **Chapters 6 and 8 are recomputed with the redesigned `PanelDML`** (#84), in both editions,
+  from runs whose configuration was fixed before they were made
+  (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`, commit `6142040`), and printed as
+  they came. `scripts/mc_panel_dml_table.py` (Chapter 6's table, 100 panels) and
+  `scripts/mc_insurance_pricing.py` (Chapter 8's panel table, 200 panels under `basis_within`
+  and `cre` with four control sets; one product's rolling windows over 200 draws, with a break
+  test) write provenance files with each script's SHA-256, the configuration and each output's
+  SHA-256. The known-issue notes become scope notes that quote the PanelDML study and say that
+  the chapters' designs lie outside it.
+  - Chapter 6: the listing fits `basis_within` with `RidgeCV` beside a pooled `double_ml`; two-way
+    effects are the exact least-squares solve; the forward folds and the date-HAC remark are
+    gone with the options; the table adds coverage with `t(39)` critical values, which the
+    package does not offer. The fixed-effects intervals cover in 89 and 88 of 100 panels.
+  - Chapter 8: with all ten controls `basis_within` is biased by +0.150 and covers in 69 of
+    200 panels, and the unvalidated `cre` covers in 187; with the lag alone both are biased by
+    about eight Monte Carlo standard errors; the listing's estimate moves from -0.453 to -0.953
+    when only the fold seed changes; the rolling windows cover in 74.9% and 73.8% of windows and
+    the break test rejects in 21.5% of draws; the pipeline's validation step fails on its
+    synthetic panel (bias 43%), and the text says so. The comparison without product effects is
+    removed: in the moderate design they do not enter the treatment, so leaving them out biases
+    nothing. A code comment that read the effect of -0.8 as "0.8 units more sales" for a
+    competitor rate one basis point higher now says 0.8 fewer.
+  - `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
+    compares each output block, table cell and quoted number of both editions with the draws
+    (107 checks; each of 266 numbers changed in a copy is caught).
+    `test/integration/test_published_results.py` compares the tables of Chapters 4, 5, 6, 8
+    and 10 with their archives and each provenance file with the protocol.
 - `validate_dgp_recovery` takes `nuisance` as a required keyword, as `PanelDML` does, and
   fits it with `RidgeCV(alphas=np.logspace(-3, 3, 13))` for both learners, product effects,
   `min(5, n_products)` whole-product folds and product-clustered standard errors. In the

@@ -1385,9 +1385,27 @@ Lessons.
 ## Addendum 8, 2026-11-29: after the four merges
 
 The full text is in the session plan of 2026-11-29 (copy in the local backup folder,
-`plans/2026-11-29_addendum8_session-plan.md`). The rest of Addendum 7's record (#82, #94, the
-Part II commits, the study and its challenge, the decision of 2026-11-29 and the merges of
-#98, #99, #101 and #102) is written in the documents step of this pull request.
+`plans/2026-11-29_addendum8_session-plan.md`).
+
+### The rest of Addendum 7's record
+
+- **#82** merged on 2026-11-28 as `55073a7`, after the documentation commit `7862ae8` (path (a)).
+- **#94** merged the same day as `51ef586`. Both crons fired on 2026-11-29 on `51ef586`, late
+  (scheduled for 06:17 and 08:23 UTC; the runs were created at 15:33 and 16:59 UTC): tier 3
+  and tier 4 passed.
+- **Part II** on `feat/paneldml-redesign` (#100): `eaa2a06` (the redesign, `nuisance`
+  required, whole-unit folds), `59e449b` and `5d7b79c` (tests; the study harness), `ecf397b`
+  and `fdae411` (the findings of the Codex review and of an independent review), `f006e1c` (the
+  study's results and its independent challenge), `95e779a` (`main` at `51ef586` merged),
+  `1bc1335`, and `eab1d18` (the supported scope).
+- **The study** ran twice on `fdae411` with byte-identical draws (180,300 rows each). By its own
+  rule it is not valid: 29 of the 30 true-nuisance checks passed, and `within` in the two-way
+  cell at 160 units covered in 924 of 1,000 replications where the rule asks for 925. The
+  challenge is in the study's `challenge/` folder.
+- **The decision of 2026-11-29 (the owner's):** `basis_within` with a cross-validated linear
+  learner is what is supported; `cre` and `first_difference` are not validated and warn on
+  every fit; the package's forest and boosting are refused by name under them.
+- **Merges of 2026-11-29:** #101 `2485160`, #102 `3416459`, #99 `ab35172`, #98 `67e2450`.
 
 ### Decisions taken on 2026-11-29 (the owner's)
 
@@ -1434,4 +1452,38 @@ of them. The pilot (seeds 9000 to 9004) is reported in the protocol's section 7.
   `e8161e060cfcd90706807b7ae9ec88d45f76099bc8454e6a9a6bd328163ecfb2`, committed with the two
   scripts it governs (`scripts/mc_panel_dml_table.py`, SHA-256 `e1d64a84…815d`;
   `scripts/mc_insurance_pricing.py`, SHA-256 `bd6e0529…12af`) and pushed before any seed of its
-  section 7 ran. The commit's ID is recorded in the next commit of this file.
+  section 7 ran, in commit `6142040`.
+
+### Record
+
+- **Step 1.** The six worktrees of the merged pull requests are retired; their branches are kept.
+- **Step 0 of #100.** `main` at `67e2450` merged in (`9619fee`). Run as printed against the
+  redesigned estimator, before the chapters were rewritten: of Chapter 6's four listings one
+  failed on the removed `cluster_se` and one is a fragment; of Chapter 8's thirteen, three
+  failed against the new API (two passed `cluster_se`, one omitted `nuisance`), eight were
+  fragments, two ran.
+- **The library** (`e438eac`): `validate_dgp_recovery` as in the choices above.
+- **The runs** (`bc27236`): both scripts from a `git archive` export of `6142040`, 14 workers,
+  one BLAS thread each, under the memory guard, twice; the nine outputs are byte-identical
+  between the runs. No fit failed and no window was skipped. Chapter 6: the fixed-effects
+  intervals cover in 89 and 88 of 100 panels. Chapter 8: with all ten controls `basis_within`
+  is biased by +0.150 and covers in 69 of 200, `cre` in 187; the rolling windows cover in
+  74.9% and 73.8%, and the break test rejects in 21.5% of draws.
+- **#106** (the gaps of #98's checks): a checker of Chapter 3's 78 quoted numbers and a run of
+  Appendix A's PythonCall listing from Python, with mutation scripts; a three-voice review and
+  a second claims check, every finding re-run. Merged on 2026-11-30 (UTC) as `d94b31c`; CI
+  green on the merge commit; #65 stays open. `main` at `d94b31c` merged into #100 (`6ef1172`).
+- **The chapters.** Both editions of Chapters 6 and 8 are rewritten from the runs;
+  `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
+  compares the output blocks, the tables and 55 quoted phrases of both editions with the draws.
+  Writing it found one erratum of the Chapter 6 scope note: "with 20 units in 89%", where the
+  study reports 89.2% to 89.5% (corrected there and in `ASSUMPTIONS.md`). The held publication
+  test is ported (Chapter 8 keyed by treatment and controls; the `t` columns; the rolling
+  table; a mutation test of a `cre` row; the provenance against the protocol). The branch's
+  CHANGELOG said the estimate no longer depends on the order of the rows, which no test
+  pinned; a test now permutes the rows under each nuisance treatment.
+- **Deviations from the session plan.** The listings that continue another are run after it in
+  one process, and the three real-data handoff fragments of Chapter 8 are not run (they read a
+  DataFrame of real data). Several landed audit reports still link the held
+  `09-panel-retail-insurance.md`; only row 30 of the 2026-11-19 README was planned, and it now
+  points to the new folder.
