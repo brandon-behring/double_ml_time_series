@@ -4,6 +4,10 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-11-30 Paired stress study of the estimators](2026-11-19_time_series_dml/10-property-tests-and-falsification.md)
+  — four scenarios of 500 replications under a protocol frozen before the run and amended twice
+  after its reviews; what the weekly check of it checks, and that it does not check the
+  coverage of the HAC or the panel intervals.
 - [2026-11-29 Chapters 6 and 8 recomputed with the redesigned PanelDML](2026-11-29_chapters_6_8/README.md)
   — the runs under a protocol frozen before them, every complete listing run as printed, and
   the output blocks, the tables and 65 phrases that quote numbers compared with the runs in
@@ -30,12 +34,12 @@ priority and software readiness.
 The [public-data comparison](2026-11-19_time_series_dml/README.md#four-further-tests-with-public-research-data) adds results on retail recommendations, bracero exclusion, teacher pay and weatherization.
 
 Not every file these folders refer to is in the repository, and the reports describe the
-November working copy, not `main`. Eighteen files of these folders that call the redesigned
+November working copy, not `main`. Fifteen files of these folders that call the redesigned
 `PanelDML` or report numbers of the November working copy are held, recorded file by file in
-the [plan](../plans/active/2026-11-24_backlog_landing.md); recomputed versions of three of
-them, the Chapter 6 and 8 draws, are landed with
-[the Chapters 6 and 8 audit](2026-11-29_chapters_6_8/README.md), which supersedes the reports'
-claims about those chapters. Three files that reproduce a provider's rows
+the [plan](../plans/active/2026-11-24_backlog_landing.md); one of them,
+`insurance-rolling.csv`, is superseded by the rolling outputs of
+[the Chapters 6 and 8 audit](2026-11-29_chapters_6_8/README.md), which also supersedes the
+reports' claims about those chapters. Three files that reproduce a provider's rows
 without a licence that grants redistribution are held and are listed, with the licences and
 attributions of the files that are here, in [`DATA_SOURCES.md`](DATA_SOURCES.md). That note
 also names four files that are here by the owner's decision although their sources state no

@@ -17,6 +17,7 @@ import scipy
 import sklearn
 import temporalcv
 from scipy.stats import beta
+from scipy.stats import t as t_dist
 from sklearn.linear_model import RidgeCV
 
 import dml_ts
@@ -844,6 +845,15 @@ def test_the_reports_sentences_quote_the_archived_run():
     unit, two_way = panel["unit_week_effects"], panel[LAST_PANEL]
     change = two_way - unit
     yes = ["no", "one", "two", "three"][int(rows.nominal_in_interval.sum())]
+
+    def t_covered(method, degrees):
+        """Intervals that would cover with a t critical value on the stored estimate and SE."""
+        fits = draws.loc[draws.method == method]
+        return int((abs(fits.estimate - TARGET) <= t_dist.ppf(0.975, degrees) * fits.se).sum())
+
+    mean_se_to_sd = (
+        rows.loc["unit_week_effects", "mean_se"] / rows.loc["unit_week_effects", "empirical_sd"]
+    )
     phrases = [
         f"covered the true slope in **{covered('unit_effects')}** replications with unit effects "
         f"alone and in **{covered('unit_week_effects')}** once week effects were absorbed",
@@ -876,6 +886,10 @@ def test_the_reports_sentences_quote_the_archived_run():
         f"{100 * change.std() / np.sqrt(len(change)):.2f})",
         f"(upper limits {rows.loc['unit_week_effects', 'coverage_upper']:.1%} and "
         f"{rows.loc[LAST_PANEL, 'coverage_upper']:.1%})",
+        f"the unit-clustered interval would cover in {t_covered('unit_week_effects', 23)} of {n} "
+        f"and the two-way one in {t_covered(LAST_PANEL, 15)}, where "
+        f"{int(np.ceil(study.NOMINAL * n))} would be 95%",
+        f"the unit-clustered SE averages {mean_se_to_sd:.3f} of the empirical SD",
         f"upper limit on coverage is {100 * rows.loc['observed_only', 'coverage_upper']:.3f}%",
     ]
     for phrase in phrases:

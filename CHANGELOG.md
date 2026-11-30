@@ -33,8 +33,8 @@ are the compatibility contract).
   the ACIC coverage study and the mathematical review (2026-11-22). 18 files of these folders
   are not in the repository: 15 call the redesigned `PanelDML` or report numbers of the
   November working copy (recorded file by file in
-  `docs/plans/active/2026-11-24_backlog_landing.md`; the Chapter 6 and 8 draws among them are
-  recomputed by #100), and 3 reproduce a provider's rows under terms that do not grant
+  `docs/plans/active/2026-11-24_backlog_landing.md`; `insurance-rolling.csv` among them is
+  superseded by #100's rolling outputs), and 3 reproduce a provider's rows under terms that do not grant
   redistribution (listed in `docs/audits/DATA_SOURCES.md`, with the licences and attributions
   of the data files that are here). Four files whose sources state no licence that grants
   redistribution are in the repository by the owner's decision of 2026-11-26: three ACIC
@@ -51,8 +51,9 @@ are the compatibility contract).
   computed here; their sources and licences are in `docs/audits/DATA_SOURCES.md`.
 - `scripts/validate_falsification.py`, a paired stress study of the public estimators: four
   scenarios of 500 replications, the methods of a scenario fitted on the same draws. It lands
-  with its archived run, made under a protocol frozen before it
-  (`docs/plans/active/2026-11-30_falsification_protocol.md`), a provenance file, and
+  with its archived run, made under a protocol frozen before it and amended twice after its
+  reviews (`docs/plans/active/2026-11-30_falsification_protocol.md`; the draws and the summary
+  are the first run's bytes, the provenance file is the last run's), and
   `test/validation/test_paired_stress.py`; the weekly tier 4 job replays the archived seed with
   `--check-controls`, compares its summary with the archive (`--compare`) and uploads its draws. What the run shows: under shocks shared by all
   units in a week, `PanelDML` with unit effects alone covers in 243 of 500 panels, with unit

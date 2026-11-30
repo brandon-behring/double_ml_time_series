@@ -1599,8 +1599,9 @@ request.
   shows that `main`'s `TemporalPLRDML` and `double_ml` give the working copy's numbers there.
 - **Review row S304.** `check_controls` now says what it checks (two biases, three paired
   gains, one ordering of sampling SDs, and coverage near 0.95 for the two rows whose model
-  holds with independent rows) and what it does not (that the HAC or any panel interval
-  covers at the nominal rate). The summary gains `covered`, `coverage_of_attempted` and
+  holds with independent rows, as the docstring then put it; the review below corrects that
+  description) and what it does not (that the HAC or any panel interval covers at the nominal
+  rate). The summary gains `covered`, `coverage_of_attempted` and
   `nominal_in_interval`.
 - **The protocol:** `docs/plans/active/2026-11-30_falsification_protocol.md`, SHA-256
   `cf30a749e872975536b056178abcce618ee0803b884ac432f687f83bc6e6116a`, committed with the script it governs
@@ -1610,9 +1611,8 @@ request.
   section 5.
 - **Tests at this checkpoint** (`test/validation/test_paired_stress.py`): the replay across
   workers and the failure denominators, a spy on the panel fits' configuration, the gate
-  refusing each of eight violated directions, and the new summary column. The two tests that
-  read the archived run land with the report, in the commit after the one that holds the
-  outputs.
+  refusing each of eight violated directions, and the new summary column. The tests that
+  read the archived run (seven at the head of the branch) land with the report in `eda051f`.
 - **The archived run** (`9cf24c0`): the protocol's seed and 500 replications, from a
   `git archive` export of `7173b36` (protocol commit pushed at 15:05 UTC, run started at 15:05:23
   UTC), with 12 workers (4 seconds) and with one (28 seconds), 88 GiB available before each. The
@@ -1623,9 +1623,10 @@ request.
   rate lies in the coverage's binomial interval for `balanced` and `include_confounder` only.
 - **The report** `docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`:
   its stress section is written from this run and its Reproduction section gives this run's
-  commands; its three sections in between stay as written on 2026-11-20, with dated notes in square brackets where a later pull request changed what they
-  describe (the publication test's row count, the recomputed Chapter 6 and 8 archives, the
-  baseline of that day). Its link to the superseded `insurance-rolling.csv` points to
+  commands; its three sections in between stay as written on 2026-11-20. Four dated notes in
+  square brackets say where a later pull request changed what the report describes: under the
+  exact checks (the fixtures and the interval), on the publication test's row count, on the
+  recomputed Chapter 6 and 8 archives and, in Reproduction, on the baseline of that day. Its link to the superseded `insurance-rolling.csv` points to
   `insurance-rolling-summary.csv`. The fitted interval its fourth exact check quotes was
   reproduced on this branch digit for digit.
 - **Two landed passages quote the run of 2026-11-20:** `adversarial/manuscript.md` of the
@@ -1635,7 +1636,7 @@ request.
   the mathematical review's test passes.
 - **The nightly step** of the held hunk is added to the weekly tier 4 job, since the checks
   passed (the protocol's section 5 made that the condition).
-- **Tests.** The two that read the archive rebuild every row of the report's table and its
+- **Tests.** Two that read the archive rebuild every row of the report's table and its
   sentence on failed fits from the draws, and compare the provenance with the protocol. Twelve
   mutations of the script were run against the tests in a scratch copy: ten were caught at
   first; a test of an interval lying wholly above 0.95 and two tests of a fit that raises or
@@ -1667,12 +1668,14 @@ of the three and found right.
   failed fits a row; `--compare`, which the weekly step now passes; the version of
   `temporalcv` in the provenance; the docstrings), the protocol (Amendment 1, its section 7),
   the report, and the tests: from 21 to 73, among them the boundary of every threshold from
-  both sides, each failure path, the four scenarios' data rebuilt from the protocol's text,
+  both sides, each failure path, the four scenarios' data rebuilt from the protocol's section 3
+  (with the order of the draws and the coding of the binary control taken from the script),
   `main` end to end, a replay of the archive's first replications by the live script, the
   report's sentences rebuilt from the draws, and a test that the cells `check_controls` does
   not read can hold anything. The reviewer's 38 mutations and 12 of the amended code were then
-  run with the provenance's hash re-recorded for each: 49 of 50 fail a test (10 of the 38 did
-  before). The one that survives reads a configuration section whose values equal the right
+  run with the provenance's hash re-recorded for each but one, a comment-only change whose
+  hash is left alone on purpose: 49 of 50 fail a test, 48 of them with their hash re-recorded
+  (10 of the 38 did before, 9 with it). The one that survives reads a configuration section whose values equal the right
   one's, and changes nothing.
 - **Seen after the run, on other seeds.** Two-way clustered fits can be refused in this
   design: 4 of 2,000 on master seed 777, re-run by me after a reviewer found it. The bound on
@@ -1681,7 +1684,8 @@ of the three and found right.
   twelve-worker files would then differ. `threadpoolctl` stays an undeclared import: scikit-learn
   requires it. A reviewer's finding on the panel estimator itself (date effects estimated on
   the training units leave the scores of units in different folds dependent, which unit
-  clustering cannot see) is not a finding on this study; it is re-run and filed separately.
+  clustering cannot see) is not a finding on this study. Re-run on 2,000 other panels it holds
+  (the unit-clustered SE is 0.86 of the sampling SD in both runs), and it is filed as #110.
 - **Amendment 1:** the protocol as amended has SHA-256
   `ce70018d3cf338759e1898174e115f06c22851d76c82b388c565015119969658`, the amended script
   `1a9dd5888690fd4f9d0c807c87c211b9c302e95f70bcd7bfcd0fe7910ed8d6c7`. Both are committed and pushed before the
@@ -1689,8 +1693,8 @@ of the three and found right.
 - **The re-run** (`960d248`): from a `git archive` export of `654fcb3` (pushed at 15:56 UTC, run
   started at 15:56:38 UTC), with 12 workers and with one, 89 GiB available before each. The
   three files of the two runs are byte-identical. The draws and the summary are the same bytes
-  as the first run's; the provenance differs in the script's hash, the configuration and the
-  versions. The checks pass, and `--compare` against the first run's archive passes.
+  as the first run's; the provenance differs in the script's hash, the source commit, the
+  configuration (`max_failed_share`) and the versions (`temporalcv`). The checks pass, and `--compare` against the first run's archive passes.
 - **Merged meanwhile:** #100, on 2026-11-30 at 15:48 UTC as `d6d41c4`, after tier 3 (2,764
   passed, 6 skipped) and tier 4 (2,759 passed, 6 skipped) had both succeeded on `2cae448` in
   dispatched runs of the nightly workflow. The merge commit's four workflows are green and
@@ -1706,3 +1710,30 @@ of the three and found right.
   the book, 201 pages; web validate. Also run: `checks.py` of Chapters 6 and 8 (122 checks
   agree), and the weekly step's command as the workflow writes it, which recomputes the
   archived draws and summary byte for byte.
+- **The pull request** is #109, opened as a draft on `eda051f`.
+- **A second check of the corrected texts** (a fresh agent, on the documents as they stood in
+  `eda051f`): every number of the run and every quoted hash right; three false statements and
+  eleven overstatements, all in documents and docstrings, each re-run before it was corrected.
+  Among them: the status file's sentence that every estimator "but `PanelDML`" reads its
+  inputs through the one boundary, written for the state before #100 merged and false after
+  it; the status file's filing of the panel rows under few clusters alone (with `t` critical
+  values the two intervals would cover in 460 and 464 of 500, where 475 is 95%); "cannot be
+  repeated with the package" for a November run of which six rows of eight are reproduced
+  exactly; and the audit index's count of held files (fifteen, not eighteen).
+- **Amendment 2** (`d8ff967`), wording only: two phrases of the script's module docstring, the
+  docstring of `compare_with_archive`, and one sentence of Amendment 1 that said the frozen
+  check passed a run in which every fit of a row failed (re-run row by row, that holds for the
+  two-way clustered row alone; with a fifth of the fits of any one row failed it passed for
+  every row). The script after it has SHA-256
+  `71780928877d526b61b814315594d9daf2ada8a5e6effd0f70b6fdfd9d20842b`, the protocol
+  `5f65cf7b364d28d596f4233f7abef02871c3a4c357d93d8cc1f1b8b99050f4fc`.
+- **The third run**, from an export of `d8ff967`, with 12 workers and with one (started at
+  16:52:18 UTC, 85 GiB available): the three files of the two runs are byte-identical, the
+  draws and the summary are again the first run's bytes, and the provenance differs in the
+  script's hash and the source commit. `d8ff967` was committed before this run and pushed
+  after it, together with the provenance, because the tests that compare the provenance with
+  the script fail between the two.
+- **The gate again, on the final tree** (`gate-logs/falsification/gate-2`): every step exit 0,
+  with the counts of the first gate. In CI the pull request's five checks pass on `eda051f`,
+  and the test that regenerates the archive's first three replications passes on GitHub's
+  runner: the archive reproduces on a second machine to a relative 1e-9.
