@@ -743,24 +743,30 @@ window of the series to trace a time-varying treatment effect.</p>
 <hr class="docutils" />
 <section id="panel-dml">
 <h2><a class="toc-backref" href="#id13" role="doc-backlink">Panel DML</a><a class="headerlink" href="#panel-dml" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> with an individual fixed-effects (within) transformation and
-cluster-robust standard errors on a synthetic panel.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> in its supported configuration on a synthetic panel: unit effects removed from
+the outcome, the treatment and a cubic dictionary of the controls
+(<code class="docutils literal notranslate"><span class="pre">nuisance=&quot;basis_within&quot;</span></code>), cross-validated ridge learners, and unit-clustered standard
+errors.</p>
 <div class="literal-block-wrapper docutils container" id="id5">
 <div class="code-block-caption"><span class="caption-text">examples/example_panel_dml.py</span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">&quot;&quot;&quot;Panel DML with fixed effects and cluster-robust inference.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">&quot;&quot;&quot;Panel DML with unit effects and unit-clustered inference.</span>
 
-<span class="sd">Demonstrates ``PanelDML`` on a synthetic panel: a within (individual</span>
-<span class="sd">fixed-effects) transformation removes unit-level confounding, DML residualizes</span>
-<span class="sd">the remaining controls, and the treatment effect is reported with a</span>
-<span class="sd">cluster-robust standard error.</span>
+<span class="sd">Demonstrates ``PanelDML`` in the configuration that is supported: the nuisance treatment</span>
+<span class="sd">``&quot;basis_within&quot;`` with a cross-validated ridge. A cubic dictionary of the control is built</span>
+<span class="sd">on levels, the within transform is applied to the outcome, the treatment and the dictionary,</span>
+<span class="sd">and the ridge is fitted on the transformed dictionary. Folds hold out whole units, and the</span>
+<span class="sd">standard error is clustered by unit.</span>
+
+<span class="sd">The panel has the shape of the study behind that choice</span>
+<span class="sd">(``docs/audits/2026-11-28_paneldml_study``): 80 units, six periods, one control, a unit</span>
+<span class="sd">effect that is correlated with the control, and confounding that is quadratic in it.</span>
 
 <span class="sd">Usage:</span>
 <span class="sd">    venv/bin/python examples/example_panel_dml.py</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">RidgeCV</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelDML</span>
 
@@ -770,20 +776,24 @@ cluster-robust standard errors on a synthetic panel.</p>
     <span class="n">TRUE_THETA</span> <span class="o">=</span> <span class="mf">2.0</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Panel DML (individual fixed effects)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Panel DML (unit effects, basis first and then the within transform)&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
 
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
-    <span class="n">n_units</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">6</span>
+    <span class="n">n_units</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">6</span>
     <span class="n">n_obs</span> <span class="o">=</span> <span class="n">n_units</span> <span class="o">*</span> <span class="n">m</span>
     <span class="n">individual_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_units</span><span class="p">),</span> <span class="n">m</span><span class="p">)</span>
     <span class="n">time_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">m</span><span class="p">),</span> <span class="n">n_units</span><span class="p">)</span>
 
-    <span class="c1"># Unit-level confounder (the fixed effect) plus idiosyncratic controls.</span>
-    <span class="n">unit_effect</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_units</span><span class="p">),</span> <span class="n">m</span><span class="p">)</span>
-    <span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">n_obs</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
-    <span class="n">T</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_obs</span><span class="p">)</span>
-    <span class="n">Y</span> <span class="o">=</span> <span class="n">TRUE_THETA</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">3.0</span> <span class="o">*</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_obs</span><span class="p">)</span>
+    <span class="c1"># The unit effect confounds the treatment and moves the control&#39;s unit mean; the</span>
+    <span class="c1"># control enters the treatment and the outcome through its square.</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_units</span><span class="p">)</span>
+    <span class="n">unit_effect</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">alpha</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mf">1.2</span> <span class="o">*</span> <span class="n">alpha</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_units</span><span class="p">),</span> <span class="n">m</span><span class="p">))[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">X</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">n_obs</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">g</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_obs</span><span class="p">)</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="n">TRUE_THETA</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="n">g</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">n_obs</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  units:        </span><span class="si">{</span><span class="n">n_units</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  periods:      </span><span class="si">{</span><span class="n">m</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -791,22 +801,25 @@ cluster-robust standard errors on a synthetic panel.</p>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  True effect:  </span><span class="si">{</span><span class="n">TRUE_THETA</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">()</span>
 
+    <span class="n">learner</span> <span class="o">=</span> <span class="n">RidgeCV</span><span class="p">(</span><span class="n">alphas</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">13</span><span class="p">))</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span>
+        <span class="n">nuisance</span><span class="o">=</span><span class="s2">&quot;basis_within&quot;</span><span class="p">,</span>
         <span class="n">fixed_effects</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span>
-        <span class="n">cluster_se</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">model_y</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-        <span class="n">model_t</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-        <span class="n">n_folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">inference</span><span class="o">=</span><span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span>
+        <span class="n">model_y</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span>
+        <span class="n">model_t</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span>
+        <span class="n">n_folds</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
         <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="c1"># Short per-unit panels leave a few early temporal-CV rows uncovered.</span>
-    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Panel DML estimate: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (true: </span><span class="si">{</span><span class="n">TRUE_THETA</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Cluster-robust SE:  </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Unit-clustered SE:  </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  95% CI:             [</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;  Scored rows:        </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">n_periods</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">n_samples</span><span class="si">}</span><span class="s2">, &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;from </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">n_units</span><span class="si">}</span><span class="s2"> units&quot;</span>
+    <span class="p">)</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>

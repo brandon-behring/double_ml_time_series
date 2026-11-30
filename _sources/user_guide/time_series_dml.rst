@@ -105,33 +105,76 @@ period-specific dynamic treatment-effect estimator.
 Panel DML
 ---------
 
-``PanelDML`` applies fixed-effect transformations and then uses the same scalar
-PLR DML machinery.
+``PanelDML`` estimates one effect in a partially linear panel model with unit effects
+(and period effects with ``fixed_effects="twoway"``). Folds hold out whole units, and the
+standard error is clustered by unit. How the learners see the controls is a required
+argument, ``nuisance``:
+
+- ``"basis_within"``: a cubic polynomial dictionary of the controls is built on levels and
+  transformed together with the outcome and the treatment; the learners must be linear
+  models.
+- ``"cre"``: correlated random effects. The learners see the controls and their unit means,
+  and within-unit residuals are taken.
+- ``"first_difference"``: the learners predict the differenced outcome and treatment from
+  the controls of both periods.
+
+Demeaning the controls before a learner sees them, which ``PanelDML`` did before, is not
+offered: it is biased when the confounding is not linear in the controls.
+
+**What is supported** is ``"basis_within"`` with a cross-validated linear learner
+(``RidgeCV`` or ``LassoCV``), by a decision of 2026-11-29 that rests on the simulation study
+in ``docs/audits/2026-11-28_paneldml_study``. On 1,000 panels a cell with one control, six
+periods and 80 or 160 units, its 95% interval covered the effect in 93 to 96% of the panels
+with linear and with quadratic confounding, with unit effects correlated with the control or
+not, with period effects, and with a fifth of the rows missing at random. The study draws no
+verdict by its own validity rule (one of thirty checks of its true-nuisance arms missed by
+one panel in a thousand), so these are its measurements and not a pass. Outside what it ran:
+
+- a slope of the controls that differs from unit to unit is outside the model (an effect
+  of 2 was estimated 0.26 too high, and the interval covered in fewer than 1% of the panels);
+- with feedback from past outcomes to the treatment the interval covered in 86%;
+- with 20 units it covered in 89%;
+- with period effects the margin was thin, and two-way clustered intervals covered in 88
+  to 90% with six periods;
+- with many controls the cubic dictionary grows (219 columns for nine controls) and the
+  fit degrades;
+- the names ``"ridge"`` and ``"lasso"`` are learners with a fixed penalty, which the study
+  did not run.
+
+``"cre"`` and ``"first_difference"`` are not validated. Every fit with them emits a
+``PanelNuisanceNotValidatedWarning``, and the package's forest and boosting, which failed
+every cell of the study under them, are refused by name (``ValueError``); an estimator
+object is taken as it is given.
 
 .. code-block:: python
 
    import numpy as np
+   from sklearn.linear_model import RidgeCV
 
    from dml_ts import PanelDML
 
-   n_products = 10
-   n_periods = 24
-   product_id = np.repeat(np.arange(n_products), n_periods)
-   time_id = np.tile(np.arange(n_periods), n_products)
-   X_panel = np.random.default_rng(42).normal(size=(n_products * n_periods, 3))
-   T_panel = X_panel[:, 0] + np.random.default_rng(43).normal(size=n_products * n_periods)
-   Y_panel = 1.2 * T_panel + X_panel[:, 1] + np.random.default_rng(44).normal(
-       size=n_products * n_periods
+   rng = np.random.default_rng(42)
+   n_units, n_periods = 80, 6
+   unit_id = np.repeat(np.arange(n_units), n_periods)
+   time_id = np.tile(np.arange(n_periods), n_units)
+   unit_effect = np.repeat(rng.normal(size=n_units), n_periods)
+   X_panel = (1.2 * unit_effect + rng.normal(size=n_units * n_periods))[:, None]
+   T_panel = unit_effect + 0.8 * X_panel[:, 0] ** 2 + rng.normal(size=n_units * n_periods)
+   Y_panel = 1.2 * T_panel + unit_effect + X_panel[:, 0] ** 2 + rng.normal(
+       size=n_units * n_periods
    )
 
+   learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
    panel = PanelDML(
+       nuisance="basis_within",
        fixed_effects="individual",
-       cluster_se=True,
-       model_y="ridge",
-       model_t="ridge",
+       inference="unit_cluster",
+       model_y=learner,
+       model_t=learner,
+       n_folds=4,
        random_state=42,
    )
-   result = panel.fit(Y_panel, T_panel, X_panel, product_id, time_id)
+   result = panel.fit(Y_panel, T_panel, X_panel, unit_id, time_id)
 
 Methodology Checklist
 ---------------------

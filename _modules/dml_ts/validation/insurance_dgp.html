@@ -353,11 +353,14 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Literal</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinAlgError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml._panel</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelNuisance</span>
 
 <span class="c1"># Type aliases</span>
 <span class="n">RealismLevel</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;simple&quot;</span><span class="p">,</span> <span class="s2">&quot;moderate&quot;</span><span class="p">,</span> <span class="s2">&quot;full&quot;</span><span class="p">]</span>
@@ -936,6 +939,8 @@
 <div class="viewcode-block" id="validate_dgp_recovery">
 <a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.insurance_dgp.validate_dgp_recovery">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">validate_dgp_recovery</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">nuisance</span><span class="p">:</span> <span class="n">PanelNuisance</span><span class="p">,</span>
     <span class="n">realism</span><span class="p">:</span> <span class="n">RealismLevel</span> <span class="o">=</span> <span class="s2">&quot;moderate&quot;</span><span class="p">,</span>
     <span class="n">n_periods</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">120</span><span class="p">,</span>
     <span class="n">n_products</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
@@ -943,37 +948,86 @@
     <span class="n">n_sims</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
     <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Validate DGP by checking if DML can recover true treatment effect.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Measure how ``PanelDML`` recovers the contemporaneous effect over simulated panels.</span>
 
-<span class="sd">    Runs Monte Carlo simulation to verify:</span>
-<span class="sd">    1. Bias is small (&lt; 10% of true effect)</span>
-<span class="sd">    2. Coverage is close to nominal (93-97% for 95% CI)</span>
-<span class="sd">    3. Standard errors are correctly calibrated</span>
+<span class="sd">    Each simulation draws a panel with ``create_insurance_dgp(seed=seed + sim)`` and fits</span>
+<span class="sd">    ``PanelDML`` with product effects, whole-product folds (``min(5, n_products)``),</span>
+<span class="sd">    product-clustered standard errors and ``RidgeCV(alphas=np.logspace(-3, 3, 13))`` for</span>
+<span class="sd">    both learners. The controls are the nine columns of ``X``; in the moderate design,</span>
+<span class="sd">    whose outcome also depends on the previous month&#39;s treatment, the treatment of the</span>
+<span class="sd">    previous month of the same product is added as a control, and each product&#39;s first</span>
+<span class="sd">    month, which has none, is not used. The estimate is compared with ``true_tau``; the</span>
+<span class="sd">    fit is given no other part of the simulated truth. The 95% intervals are the normal</span>
+<span class="sd">    ones ``PanelDML`` returns, with as many clusters as products.</span>
+
+<span class="sd">    The function measures and does not judge: it returns the numbers and promises no</span>
+<span class="sd">    coverage. What the package supports, by the owner&#39;s decision after the PanelDML study,</span>
+<span class="sd">    is ``&quot;basis_within&quot;`` with a cross-validated ridge or lasso. The study measured it with</span>
+<span class="sd">    one control, six periods and 80 or 160 units, and by its own rule draws no verdict;</span>
+<span class="sd">    these panels have nine or ten controls (ten products and 120 months by default) and lie</span>
+<span class="sd">    outside that design. ``&quot;cre&quot;`` and ``&quot;first_difference&quot;`` warn that they are not</span>
+<span class="sd">    validated (``PanelNuisanceNotValidatedWarning``).</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        realism: DGP complexity level</span>
-<span class="sd">        n_periods: Periods per simulation</span>
-<span class="sd">        n_products: Products per simulation</span>
-<span class="sd">        true_tau: True effect to recover</span>
-<span class="sd">        n_sims: Number of Monte Carlo simulations</span>
-<span class="sd">        seed: Base random seed</span>
+<span class="sd">        nuisance: How the learners see the controls, as in ``PanelDML``; no default.</span>
+<span class="sd">        realism: ``&quot;simple&quot;`` or ``&quot;moderate&quot;``. ``&quot;full&quot;`` is refused: its effect differs</span>
+<span class="sd">            by product and changes at a regime break, so there is no single effect for a</span>
+<span class="sd">            panel fit to recover. Chapter 8&#39;s rolling section scores windows against each</span>
+<span class="sd">            regime&#39;s effect instead.</span>
+<span class="sd">        n_periods: Months per simulated panel.</span>
+<span class="sd">        n_products: Products per simulated panel.</span>
+<span class="sd">        true_tau: The contemporaneous effect the panels are drawn with.</span>
+<span class="sd">        n_sims: Number of simulated panels, at least 1.</span>
+<span class="sd">        seed: Seed of the first panel; panel ``sim`` uses ``seed + sim``.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Dict with bias, rmse, coverage, avg_se, empirical_se</span>
+<span class="sd">        ``bias`` and ``rmse`` of the estimates about ``true_tau``; ``coverage``, the share</span>
+<span class="sd">        of intervals that contain it; ``avg_se``, the mean standard error;</span>
+<span class="sd">        ``empirical_se``, the standard deviation of the estimates (``ddof=1``, NaN with one</span>
+<span class="sd">        estimate); ``n_successful`` and ``n_failed``. The metrics are over the successful</span>
+<span class="sd">        fits only.</span>
 
-<span class="sd">    Note:</span>
-<span class="sd">        Requires PanelDML to be available.</span>
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: For ``realism=&quot;full&quot;``, ``n_sims &lt; 1``, or a configuration that</span>
+<span class="sd">            ``PanelDML`` refuses (raised before any simulation).</span>
+<span class="sd">        RuntimeError: When fewer than half of the fits succeed.</span>
+
+<span class="sd">    A fit that raises ``LinAlgError`` or ``ValueError`` is excluded with a</span>
+<span class="sd">    ``RuntimeWarning`` and counted in ``n_failed``; any other exception propagates.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="c1"># Import here to avoid circular dependency</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelDML</span>
-    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">&quot;PanelDML required for validation&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+    <span class="k">if</span> <span class="n">realism</span> <span class="o">==</span> <span class="s2">&quot;full&quot;</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">&quot;validate_dgp_recovery does not take realism=&#39;full&#39;: its effect differs by &quot;</span>
+            <span class="s2">&quot;product and changes at a regime break, so a panel fit has no single effect to &quot;</span>
+            <span class="s2">&quot;recover. Chapter 8&#39;s rolling section (scripts/mc_insurance_pricing.py) &quot;</span>
+            <span class="s2">&quot;estimates it in windows of one product&#39;s series.&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_sims</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;n_sims must be positive, got </span><span class="si">{</span><span class="n">n_sims</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
 
-    <span class="n">estimates</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">ses</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">covers</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Imported here to avoid a circular import; an ImportError names the missing module.</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">RidgeCV</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelDML</span>
+
+    <span class="n">alphas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+    <span class="c1"># Built once, so that a configuration PanelDML refuses raises here, before any fit.</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span>
+        <span class="n">nuisance</span><span class="o">=</span><span class="n">nuisance</span><span class="p">,</span>
+        <span class="n">fixed_effects</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span>
+        <span class="n">inference</span><span class="o">=</span><span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span>
+        <span class="n">model_y</span><span class="o">=</span><span class="n">RidgeCV</span><span class="p">(</span><span class="n">alphas</span><span class="o">=</span><span class="n">alphas</span><span class="p">),</span>
+        <span class="n">model_t</span><span class="o">=</span><span class="n">RidgeCV</span><span class="p">(</span><span class="n">alphas</span><span class="o">=</span><span class="n">alphas</span><span class="p">),</span>
+        <span class="n">n_folds</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">n_products</span><span class="p">),</span>
+        <span class="n">random_state</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">n_lags</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">realism</span> <span class="o">==</span> <span class="s2">&quot;moderate&quot;</span> <span class="k">else</span> <span class="mi">0</span>
+
+    <span class="n">estimates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">ses</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">covers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">n_failed</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">last_exc</span><span class="p">:</span> <span class="ne">Exception</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">for</span> <span class="n">sim</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_sims</span><span class="p">):</span>
         <span class="n">dgp</span> <span class="o">=</span> <span class="n">create_insurance_dgp</span><span class="p">(</span>
@@ -983,48 +1037,47 @@
             <span class="n">true_tau</span><span class="o">=</span><span class="n">true_tau</span><span class="p">,</span>
             <span class="n">seed</span><span class="o">=</span><span class="n">seed</span> <span class="o">+</span> <span class="n">sim</span><span class="p">,</span>
         <span class="p">)</span>
-
-        <span class="c1"># Use PanelDML with fixed effects</span>
-        <span class="n">model</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span>
-            <span class="n">fixed_effects</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span>
-            <span class="n">cluster_se</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">model_y</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-            <span class="n">model_t</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="n">kept</span><span class="p">,</span> <span class="n">history</span> <span class="o">=</span> <span class="n">dgp</span><span class="o">.</span><span class="n">treatment_history</span><span class="p">(</span><span class="n">n_lags</span><span class="p">)</span>
+        <span class="n">controls</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">dgp</span><span class="o">.</span><span class="n">X</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span> <span class="n">history</span><span class="p">])</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">dgp</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">dgp</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">dgp</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">dgp</span><span class="o">.</span><span class="n">product_index</span><span class="p">,</span> <span class="n">dgp</span><span class="o">.</span><span class="n">time_index</span><span class="p">)</span>
-            <span class="n">estimates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span>
-            <span class="n">ses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="p">)</span>
-            <span class="n">covers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">ci_lower</span> <span class="o">&lt;=</span> <span class="n">true_tau</span> <span class="o">&lt;=</span> <span class="n">result</span><span class="o">.</span><span class="n">ci_upper</span><span class="p">)</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
+                <span class="n">dgp</span><span class="o">.</span><span class="n">Y</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span>
+                <span class="n">dgp</span><span class="o">.</span><span class="n">T</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span>
+                <span class="n">controls</span><span class="p">,</span>
+                <span class="n">dgp</span><span class="o">.</span><span class="n">product_index</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span>
+                <span class="n">dgp</span><span class="o">.</span><span class="n">time_index</span><span class="p">[</span><span class="n">kept</span><span class="p">],</span>
+            <span class="p">)</span>
+            <span class="n">estimates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="p">))</span>
+            <span class="n">ses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="p">))</span>
+            <span class="n">covers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">ci_lower</span> <span class="o">&lt;=</span> <span class="n">true_tau</span> <span class="o">&lt;=</span> <span class="n">result</span><span class="o">.</span><span class="n">ci_upper</span><span class="p">))</span>
         <span class="k">except</span> <span class="p">(</span><span class="n">LinAlgError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
             <span class="c1"># A degenerate simulation (singular design / no variation) is excluded, but</span>
             <span class="c1"># NOT silently: the reported bias/coverage are conditional on the survivors</span>
             <span class="c1"># (survivorship bias), so warn and count. Narrowed from a bare `except</span>
             <span class="c1"># Exception` so genuine bugs (KeyError, AttributeError, ...) still surface.</span>
             <span class="n">n_failed</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">last_exc</span> <span class="o">=</span> <span class="n">exc</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">&quot;validate_dgp_recovery: simulation </span><span class="si">{</span><span class="n">sim</span><span class="si">}</span><span class="s2"> excluded after &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">. Reported metrics are conditional on the &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">n_sims</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> surviving simulation(s) (survivorship bias).&quot;</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">. The reported metrics are over the &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;simulations that succeed, not all </span><span class="si">{</span><span class="n">n_sims</span><span class="si">}</span><span class="s2"> (survivorship bias).&quot;</span><span class="p">,</span>
                 <span class="ne">RuntimeWarning</span><span class="p">,</span>
                 <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">continue</span>
 
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">n_sims</span> <span class="o">*</span> <span class="mf">0.5</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Too many simulation failures: </span><span class="si">{</span><span class="n">n_sims</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">n_sims</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Too many simulation failures: </span><span class="si">{</span><span class="n">n_failed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">n_sims</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">last_exc</span>
 
-    <span class="n">estimates_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span>
-    <span class="n">ses_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ses</span><span class="p">)</span>
-
+    <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span> <span class="o">-</span> <span class="n">true_tau</span>
     <span class="k">return</span> <span class="p">{</span>
-        <span class="s2">&quot;bias&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">estimates_arr</span><span class="p">)</span> <span class="o">-</span> <span class="n">true_tau</span><span class="p">),</span>
-        <span class="s2">&quot;rmse&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">estimates_arr</span> <span class="o">-</span> <span class="n">true_tau</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))),</span>
+        <span class="s2">&quot;bias&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">errors</span><span class="p">)),</span>
+        <span class="s2">&quot;rmse&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">square</span><span class="p">(</span><span class="n">errors</span><span class="p">)))),</span>
         <span class="s2">&quot;coverage&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">covers</span><span class="p">)),</span>
-        <span class="s2">&quot;avg_se&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">ses_arr</span><span class="p">)),</span>
-        <span class="s2">&quot;empirical_se&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">estimates_arr</span><span class="p">)),</span>
-        <span class="s2">&quot;n_successful&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">estimates_arr</span><span class="p">),</span>
+        <span class="s2">&quot;avg_se&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">ses</span><span class="p">)),</span>
+        <span class="s2">&quot;empirical_se&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">errors</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">&quot;nan&quot;</span><span class="p">),</span>
+        <span class="s2">&quot;n_successful&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">estimates</span><span class="p">),</span>
         <span class="s2">&quot;n_failed&quot;</span><span class="p">:</span> <span class="n">n_failed</span><span class="p">,</span>
     <span class="p">}</span></div>
 

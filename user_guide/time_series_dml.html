@@ -423,30 +423,72 @@ period-specific dynamic treatment-effect estimator.</p>
 </section>
 <section id="panel-dml">
 <h2>Panel DML<a class="headerlink" href="#panel-dml" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> applies fixed-effect transformations and then uses the same scalar
-PLR DML machinery.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> estimates one effect in a partially linear panel model with unit effects
+(and period effects with <code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;twoway&quot;</span></code>). Folds hold out whole units, and the
+standard error is clustered by unit. How the learners see the controls is a required
+argument, <code class="docutils literal notranslate"><span class="pre">nuisance</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>: a cubic polynomial dictionary of the controls is built on levels and
+transformed together with the outcome and the treatment; the learners must be linear
+models.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code>: correlated random effects. The learners see the controls and their unit means,
+and within-unit residuals are taken.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>: the learners predict the differenced outcome and treatment from
+the controls of both periods.</p></li>
+</ul>
+<p>Demeaning the controls before a learner sees them, which <code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> did before, is not
+offered: it is biased when the confounding is not linear in the controls.</p>
+<p><strong>What is supported</strong> is <code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code> with a cross-validated linear learner
+(<code class="docutils literal notranslate"><span class="pre">RidgeCV</span></code> or <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code>), by a decision of 2026-11-29 that rests on the simulation study
+in <code class="docutils literal notranslate"><span class="pre">docs/audits/2026-11-28_paneldml_study</span></code>. On 1,000 panels a cell with one control, six
+periods and 80 or 160 units, its 95% interval covered the effect in 93 to 96% of the panels
+with linear and with quadratic confounding, with unit effects correlated with the control or
+not, with period effects, and with a fifth of the rows missing at random. The study draws no
+verdict by its own validity rule (one of thirty checks of its true-nuisance arms missed by
+one panel in a thousand), so these are its measurements and not a pass. Outside what it ran:</p>
+<ul class="simple">
+<li><p>a slope of the controls that differs from unit to unit is outside the model (an effect
+of 2 was estimated 0.26 too high, and the interval covered in fewer than 1% of the panels);</p></li>
+<li><p>with feedback from past outcomes to the treatment the interval covered in 86%;</p></li>
+<li><p>with 20 units it covered in 89%;</p></li>
+<li><p>with period effects the margin was thin, and two-way clustered intervals covered in 88
+to 90% with six periods;</p></li>
+<li><p>with many controls the cubic dictionary grows (219 columns for nine controls) and the
+fit degrades;</p></li>
+<li><p>the names <code class="docutils literal notranslate"><span class="pre">&quot;ridge&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;lasso&quot;</span></code> are learners with a fixed penalty, which the study
+did not run.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code> are not validated. Every fit with them emits a
+<code class="docutils literal notranslate"><span class="pre">PanelNuisanceNotValidatedWarning</span></code>, and the package’s forest and boosting, which failed
+every cell of the study under them, are refused by name (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>); an estimator
+object is taken as it is given.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">RidgeCV</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelDML</span>
 
-<span class="n">n_products</span> <span class="o">=</span> <span class="mi">10</span>
-<span class="n">n_periods</span> <span class="o">=</span> <span class="mi">24</span>
-<span class="n">product_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_products</span><span class="p">),</span> <span class="n">n_periods</span><span class="p">)</span>
-<span class="n">time_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_periods</span><span class="p">),</span> <span class="n">n_products</span><span class="p">)</span>
-<span class="n">X_panel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_products</span> <span class="o">*</span> <span class="n">n_periods</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-<span class="n">T_panel</span> <span class="o">=</span> <span class="n">X_panel</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">43</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n_products</span> <span class="o">*</span> <span class="n">n_periods</span><span class="p">)</span>
-<span class="n">Y_panel</span> <span class="o">=</span> <span class="mf">1.2</span> <span class="o">*</span> <span class="n">T_panel</span> <span class="o">+</span> <span class="n">X_panel</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">44</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span>
-    <span class="n">size</span><span class="o">=</span><span class="n">n_products</span> <span class="o">*</span> <span class="n">n_periods</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">n_units</span><span class="p">,</span> <span class="n">n_periods</span> <span class="o">=</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">6</span>
+<span class="n">unit_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_units</span><span class="p">),</span> <span class="n">n_periods</span><span class="p">)</span>
+<span class="n">time_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_periods</span><span class="p">),</span> <span class="n">n_units</span><span class="p">)</span>
+<span class="n">unit_effect</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n_units</span><span class="p">),</span> <span class="n">n_periods</span><span class="p">)</span>
+<span class="n">X_panel</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.2</span> <span class="o">*</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n_units</span> <span class="o">*</span> <span class="n">n_periods</span><span class="p">))[:,</span> <span class="kc">None</span><span class="p">]</span>
+<span class="n">T_panel</span> <span class="o">=</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">X_panel</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n_units</span> <span class="o">*</span> <span class="n">n_periods</span><span class="p">)</span>
+<span class="n">Y_panel</span> <span class="o">=</span> <span class="mf">1.2</span> <span class="o">*</span> <span class="n">T_panel</span> <span class="o">+</span> <span class="n">unit_effect</span> <span class="o">+</span> <span class="n">X_panel</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span>
+    <span class="n">size</span><span class="o">=</span><span class="n">n_units</span> <span class="o">*</span> <span class="n">n_periods</span>
 <span class="p">)</span>
 
+<span class="n">learner</span> <span class="o">=</span> <span class="n">RidgeCV</span><span class="p">(</span><span class="n">alphas</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">13</span><span class="p">))</span>
 <span class="n">panel</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span>
+    <span class="n">nuisance</span><span class="o">=</span><span class="s2">&quot;basis_within&quot;</span><span class="p">,</span>
     <span class="n">fixed_effects</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span>
-    <span class="n">cluster_se</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">model_y</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-    <span class="n">model_t</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
+    <span class="n">inference</span><span class="o">=</span><span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span>
+    <span class="n">model_y</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span>
+    <span class="n">model_t</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span>
+    <span class="n">n_folds</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
     <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y_panel</span><span class="p">,</span> <span class="n">T_panel</span><span class="p">,</span> <span class="n">X_panel</span><span class="p">,</span> <span class="n">product_id</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y_panel</span><span class="p">,</span> <span class="n">T_panel</span><span class="p">,</span> <span class="n">X_panel</span><span class="p">,</span> <span class="n">unit_id</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

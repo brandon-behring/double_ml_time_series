@@ -357,12 +357,12 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">clone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">temporalcv</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BlockedTimeSeriesCV</span><span class="p">,</span>
     <span class="n">PurgedWalkForward</span><span class="p">,</span>
@@ -373,17 +373,32 @@
     <span class="n">newey_west_se</span><span class="p">,</span>
 <span class="p">)</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._panel</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FIXED_EFFECTS</span><span class="p">,</span>
+    <span class="n">NUISANCE_TREATMENTS</span><span class="p">,</span>
+    <span class="n">REFUSED_BY_NAME_UNLESS_SUPPORTED</span><span class="p">,</span>
+    <span class="n">STUDY</span><span class="p">,</span>
+    <span class="n">SUPPORTED_NUISANCE</span><span class="p">,</span>
+    <span class="n">FixedEffects</span><span class="p">,</span>
+    <span class="n">PanelInference</span><span class="p">,</span>
+    <span class="n">PanelNuisance</span><span class="p">,</span>
+    <span class="n">PanelNuisanceNotValidatedWarning</span><span class="p">,</span>
+    <span class="n">cross_fit_panel</span><span class="p">,</span>
+    <span class="n">group_codes</span><span class="p">,</span>
+    <span class="n">panel_standard_error</span><span class="p">,</span>
+    <span class="n">refuse_nonlinear_learner</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._results</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResultBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ModelType</span><span class="p">,</span>
     <span class="n">as_validated_arrays</span><span class="p">,</span>
     <span class="n">cross_fit_predictions</span><span class="p">,</span>
     <span class="n">is_numerically_constant</span><span class="p">,</span>
-    <span class="n">no_variation_tolerance</span><span class="p">,</span>
     <span class="n">theta_via_fwl</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_r2</span> <span class="k">as</span> <span class="n">_compute_r2</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_nuisance_model</span> <span class="k">as</span> <span class="n">_get_nuisance_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.double_ml</span><span class="w"> </span><span class="kn">import</span> <span class="n">_influence_function_se</span>
 
 <span class="c1"># Type aliases</span>
 <span class="n">ArrayLike</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
@@ -1239,257 +1254,406 @@
 
 
 
+<div class="viewcode-block" id="PanelDMLResult">
+<a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PanelDMLResult</span><span class="p">(</span><span class="n">TemporalPLRDMLResult</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Result of a ``PanelDML`` fit, with the identity of every scored row.</span>
+
+<span class="sd">    ``Y_residual``, ``T_residual``, ``influence_scores``, ``scored_row_indices`` and</span>
+<span class="sd">    ``fold_ids`` are aligned: entry ``k`` of each belongs to input row</span>
+<span class="sd">    ``scored_row_indices[k]``. Under ``nuisance=&quot;first_difference&quot;`` a scored row is the later</span>
+<span class="sd">    row of a pair of consecutive periods, and the residuals are residuals of differences.</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        nuisance: The nuisance treatment that was fitted.</span>
+<span class="sd">        inference: The inference method of the standard error.</span>
+<span class="sd">        scored_row_indices: Positions, in the input, of the scored rows.</span>
+<span class="sd">        fold_ids: The fold in which each scored row was held out.</span>
+<span class="sd">        n_units: Number of units with a scored row.</span>
+<span class="sd">        n_dates: Number of distinct dates among the scored rows.</span>
+<span class="sd">        unseen_unit_rows: Always 0: the folds hold out whole units, and no row is dropped</span>
+<span class="sd">            for belonging to a unit the training rows lack.</span>
+<span class="sd">        singleton_rows: Rows of units that have one row, which unit effects leave without a</span>
+<span class="sd">            contrast. They are neither scored nor used to train a learner. With</span>
+<span class="sd">            ``fixed_effects=&quot;time&quot;`` there are no unit effects: such rows are used like any</span>
+<span class="sd">            other, and this count is 0.</span>
+
+<span class="sd">    ``n_periods`` keeps the meaning it has in the parent class: the number of scored rows.</span>
+<span class="sd">    ``dropped_initial_rows`` counts the other rows that are not scored: under</span>
+<span class="sd">    ``first_difference``, a unit&#39;s first row and every row after a gap.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">nuisance</span><span class="p">:</span> <span class="n">PanelNuisance</span>
+    <span class="n">inference</span><span class="p">:</span> <span class="n">PanelInference</span>
+    <span class="n">scored_row_indices</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">]</span>
+    <span class="n">fold_ids</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">]</span>
+    <span class="n">n_units</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">n_dates</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">unseen_unit_rows</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">singleton_rows</span><span class="p">:</span> <span class="nb">int</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;PanelDMLResult(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="si">}</span><span class="s2">, θ=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, SE=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;95% CI=[</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">], p=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">p_value</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;scored </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_periods</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_samples</span><span class="si">}</span><span class="s2"> rows of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_units</span><span class="si">}</span><span class="s2"> units)&quot;</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="PanelDMLResult.summary">
+<a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the fold design, the nuisance treatment, the inference and the sample.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Panel DML (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span><span class="si">}</span><span class="s2"> folds, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">inference</span><span class="si">}</span><span class="s2">)</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;Effect: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  SE: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;95% CI: [</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;Scored </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_periods</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_samples</span><span class="si">}</span><span class="s2"> observations from &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_units</span><span class="si">}</span><span class="s2"> units and </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_dates</span><span class="si">}</span><span class="s2"> dates</span><span class="se">\n</span><span class="s2">&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;Rows not scored: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">singleton_rows</span><span class="si">}</span><span class="s2"> of units with one row, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dropped_initial_rows</span><span class="si">}</span><span class="s2"> without a preceding period&quot;</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_panel_learner</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Resolve a learner given by name or as an estimator object into an unfitted estimator.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">BaseEstimator</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">clone</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="c1"># An unknown name is refused there, with the list of names.</span>
+        <span class="k">return</span> <span class="n">_get_nuisance_model</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="n">ModelType</span><span class="p">,</span> <span class="n">spec</span><span class="p">),</span> <span class="n">random_state</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be one of &#39;ridge&#39;, &#39;lasso&#39;, &#39;random_forest&#39;, &#39;gradient_boosting&#39; or a &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;scikit-learn estimator, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+
+
 <div class="viewcode-block" id="PanelDML">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PanelDML</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Panel DML with fixed effects.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Scalar partially linear DML for a panel with fixed effects.</span>
 
-<span class="sd">    Implements DML for panel data with:</span>
-<span class="sd">    - Individual fixed effects (within transformation)</span>
-<span class="sd">    - Time fixed effects</span>
-<span class="sd">    - Two-way fixed effects</span>
-<span class="sd">    - Cluster-robust standard errors</span>
+<span class="sd">    The model is ``Y = theta * T + g(X) + alpha_i + U`` and ``T = m(X) + gamma_i + V``, with</span>
+<span class="sd">    unit effects that may be correlated with the controls (and period effects with</span>
+<span class="sd">    ``fixed_effects=&quot;twoway&quot;``). It is static: no feedback from past outcomes to the treatment</span>
+<span class="sd">    or the controls, and one effect ``theta`` for every unit and period.</span>
 
-<span class="sd">    The algorithm:</span>
-<span class="sd">    1. Demean data by individual/time (fixed effects transformation)</span>
-<span class="sd">    2. Run DML on transformed data</span>
-<span class="sd">    3. Compute cluster-robust standard errors</span>
+<span class="sd">    ``nuisance`` says how the learners see the controls, and it has no default, because the</span>
+<span class="sd">    choice decides what the estimate assumes:</span>
+
+<span class="sd">    - ``&quot;basis_within&quot;``: a cubic polynomial dictionary of the controls is built on levels,</span>
+<span class="sd">      and the fixed-effect transform is applied to ``Y``, ``T`` and the dictionary. The</span>
+<span class="sd">      learners must be linear regressors (``&quot;ridge&quot;``, or a scikit-learn one such as</span>
+<span class="sd">      ``RidgeCV`` or ``LassoCV``). The transform is exact when ``g`` and ``m`` lie in the</span>
+<span class="sd">      span of the dictionary; the estimate then still depends on the fit. For ``p`` controls</span>
+<span class="sd">      the dictionary has ``C(p + 3, 3) - 1`` columns, 3 for one control and 219 for nine,</span>
+<span class="sd">      and with many controls the fit degrades: with nine controls and 480 rows the interval</span>
+<span class="sd">      covered in 73% of 30 simulated panels, where ``&quot;cre&quot;`` kept 97%.</span>
+<span class="sd">    - ``&quot;cre&quot;``: correlated random effects. Any learner sees ``(X_it, mean_i X)`` on levels,</span>
+<span class="sd">      and within-unit residuals are taken. Needs the unit effects to depend on the controls</span>
+<span class="sd">      through their unit means.</span>
+<span class="sd">    - ``&quot;first_difference&quot;``: any learner predicts the differenced outcome and treatment</span>
+<span class="sd">      from ``(X_it, X_i,t-1)``. Uses consecutive periods only: a unit&#39;s first row and a row</span>
+<span class="sd">      after a gap are not scored.</span>
+
+<span class="sd">    Period effects (``fixed_effects=&quot;twoway&quot;``) are projected out exactly only under</span>
+<span class="sd">    ``&quot;basis_within&quot;``. Under ``&quot;cre&quot;`` the learners are given the period means of the</span>
+<span class="sd">    controls and of the treatment, taken over the training units, and under</span>
+<span class="sd">    ``&quot;first_difference&quot;`` a dummy for each date: the period effects are then something the</span>
+<span class="sd">    learners have to model. Linear learners and boosting did so in simulation (a slope of 2</span>
+<span class="sd">    came back as 1.97 to 2.03 where leaving the period effect in gave 3.6 to 3.7); the package&#39;s</span>
+<span class="sd">    forest did less well (2.08 and 2.15 in 12 panels). In every case a held-out date without</span>
+<span class="sd">    a training row is refused, and which dates those are depends on the fold assignment.</span>
+
+<span class="sd">    The name ``&quot;lasso&quot;`` stands for a lasso with a fixed penalty of 0.1 in the units of its</span>
+<span class="sd">    target, so its fit changes when the outcome and the treatment are rescaled: under</span>
+<span class="sd">    ``&quot;basis_within&quot;`` a slope of 2 came back as 1.96, as 1.47 with both multiplied by 0.1,</span>
+<span class="sd">    and as 3.07 with both multiplied by 0.01. Use ``LassoCV`` instead.</span>
+<span class="sd">    (``docs/audits/2026-11-28_paneldml_study/supplementary_checks.py`` and its output hold</span>
+<span class="sd">    these figures.)</span>
+
+<span class="sd">    Demeaning the controls before the learners see them, which this class did before, is not</span>
+<span class="sd">    offered: it is biased when ``g`` or ``m`` is not linear in the controls.</span>
+
+<span class="sd">    Folds hold out whole units, so a unit&#39;s rows are never split between training and</span>
+<span class="sd">    scoring; the units are shuffled with ``random_state``. For a given ``random_state`` the</span>
+<span class="sd">    estimate does not depend on the order of the input rows; with ``random_state=None`` the</span>
+<span class="sd">    folds, and with them the estimate, differ from call to call. Standard errors are</span>
+<span class="sd">    clustered by unit, or by unit and date.</span>
+<span class="sd">    A clustered interval needs many units whose treatment varies: with one such unit of</span>
+<span class="sd">    thirty it covered the effect in 13 to 34% of 200 simulated panels, although the estimate</span>
+<span class="sd">    was unbiased.</span>
+
+<span class="sd">    What is supported, by the owner&#39;s decision of 2026-11-29: ``&quot;basis_within&quot;`` with a</span>
+<span class="sd">    cross-validated linear learner (``RidgeCV`` or ``LassoCV``). The study in</span>
+<span class="sd">    ``docs/audits/2026-11-28_paneldml_study`` ran it on 1,000 simulated panels a cell, with</span>
+<span class="sd">    one control, six periods and 80 or 160 units. With linear and with quadratic</span>
+<span class="sd">    confounding, unit effects correlated with the control or not, period effects, and a</span>
+<span class="sd">    fifth of the rows missing at random, its 95% interval covered the effect in 93 to 96%</span>
+<span class="sd">    of the panels, and its bias stayed below 0.05 standard deviations of the estimate. By</span>
+<span class="sd">    its own rule the study draws no verdict (one of thirty checks of its true-nuisance arms</span>
+<span class="sd">    missed by one panel in a thousand), so these figures are what it measured and not a</span>
+<span class="sd">    pass. They do not reach beyond what it ran:</span>
+
+<span class="sd">    - A slope of the controls that differs from unit to unit is outside the model. There</span>
+<span class="sd">      the estimate of an effect of 2 was too high by 0.26 and the interval covered in</span>
+<span class="sd">      fewer than 1% of the panels, at 80 and at 160 units.</span>
+<span class="sd">    - With feedback from past outcomes to the treatment the interval covered in 86%.</span>
+<span class="sd">    - With 20 units it covered in 89%.</span>
+<span class="sd">    - With period effects the margin was thin (929 to 933 panels of 1,000, where the</span>
+<span class="sd">      study asked for 925), and two-way clustered intervals covered in 88 to 90%: six</span>
+<span class="sd">      periods are six clusters.</span>
+<span class="sd">    - With many controls the dictionary grows and the fit degrades (above).</span>
+<span class="sd">    - The names ``&quot;ridge&quot;`` and ``&quot;lasso&quot;`` stand for learners with a fixed penalty, which</span>
+<span class="sd">      the study did not run.</span>
+
+<span class="sd">    ``&quot;cre&quot;`` and ``&quot;first_difference&quot;`` are not validated, and every fit with them emits a</span>
+<span class="sd">    ``PanelNuisanceNotValidatedWarning``. With a cross-validated lasso on a cubic</span>
+<span class="sd">    dictionary they came close and did not make it: with period effects their intervals</span>
+<span class="sd">    covered in 90.2 to 92.1% of the panels in three of four cells, where 92.5% was asked.</span>
+<span class="sd">    The package&#39;s forest and boosting failed every cell under them, mostly through bias,</span>
+<span class="sd">    and are refused by name; an estimator object is taken as it is given.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        fixed_effects: Type of fixed effects</span>
-<span class="sd">        cluster_se: Whether to use cluster-robust SE</span>
-<span class="sd">        model_y: ML model for outcome nuisance function</span>
-<span class="sd">        model_t: ML model for treatment nuisance function</span>
-<span class="sd">        n_folds: Number of CV folds</span>
-<span class="sd">        random_state: Random seed</span>
+<span class="sd">        nuisance: ``&quot;basis_within&quot;``, ``&quot;cre&quot;`` or ``&quot;first_difference&quot;``. Required.</span>
+<span class="sd">        fixed_effects: ``&quot;individual&quot;`` (unit effects), ``&quot;twoway&quot;`` (unit and period</span>
+<span class="sd">            effects) or ``&quot;time&quot;`` (period effects only, with ``&quot;basis_within&quot;``).</span>
+<span class="sd">        inference: ``&quot;unit_cluster&quot;``, or ``&quot;two_way_cluster&quot;`` with</span>
+<span class="sd">            ``fixed_effects=&quot;twoway&quot;``.</span>
+<span class="sd">        model_y: Learner of the outcome nuisance: one of the package&#39;s names (``&quot;ridge&quot;``,</span>
+<span class="sd">            ``&quot;lasso&quot;``, ``&quot;random_forest&quot;``, ``&quot;gradient_boosting&quot;``) or a scikit-learn</span>
+<span class="sd">            estimator, which is cloned. Required. A name stands for the package&#39;s learner</span>
+<span class="sd">            with fixed settings (``Ridge(alpha=1.0)``, ``Lasso(alpha=0.1)``, a forest of 100</span>
+<span class="sd">            trees of depth 5, boosting with 100 trees of depth 3), fitted on the inputs as</span>
+<span class="sd">            they are. The learners of the study are other objects: cross-validated ridge and</span>
+<span class="sd">            lasso, the latter two on a standardized cubic dictionary of their inputs.</span>
+<span class="sd">        model_t: Learner of the treatment nuisance, likewise. Required.</span>
+<span class="sd">        n_folds: Number of whole-unit folds.</span>
+<span class="sd">        random_state: Seed of the fold shuffle and of a learner given by name. A learner</span>
+<span class="sd">            given as an object keeps its own seed.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: For an unknown option, a combination that is not offered, a learner that</span>
+<span class="sd">            is not linear under ``&quot;basis_within&quot;``, the name ``&quot;random_forest&quot;`` or</span>
+<span class="sd">            ``&quot;gradient_boosting&quot;`` under ``&quot;cre&quot;`` or ``&quot;first_difference&quot;``, or fewer than</span>
+<span class="sd">            two folds.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
 <span class="sd">        &gt;&gt;&gt; from dml_ts.dml import PanelDML</span>
-<span class="sd">        &gt;&gt;&gt; np.random.seed(0)</span>
-<span class="sd">        &gt;&gt;&gt; n_units, m = 40, 5</span>
-<span class="sd">        &gt;&gt;&gt; individual_id = np.repeat(np.arange(n_units), m)</span>
-<span class="sd">        &gt;&gt;&gt; time_id = np.tile(np.arange(m), n_units)</span>
-<span class="sd">        &gt;&gt;&gt; N = n_units * m</span>
-<span class="sd">        &gt;&gt;&gt; X = np.random.randn(N, 2)</span>
-<span class="sd">        &gt;&gt;&gt; T = 0.5 * X[:, 0] + np.random.randn(N)</span>
-<span class="sd">        &gt;&gt;&gt; Y = 2.0 * T + X[:, 1] + np.random.randn(N)</span>
-<span class="sd">        &gt;&gt;&gt; import warnings</span>
-<span class="sd">        &gt;&gt;&gt; model = PanelDML(fixed_effects=&quot;individual&quot;, model_y=&quot;ridge&quot;,</span>
-<span class="sd">        ...                  model_t=&quot;ridge&quot;, n_folds=3)</span>
-<span class="sd">        &gt;&gt;&gt; with warnings.catch_warnings():  # early temporal-CV rows are uncovered</span>
-<span class="sd">        ...     warnings.simplefilter(&quot;ignore&quot;, RuntimeWarning)</span>
-<span class="sd">        ...     result = model.fit(Y, T, X, individual_id, time_id)</span>
-<span class="sd">        &gt;&gt;&gt; isinstance(result.theta, float)</span>
-<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; unit, date = np.indices((40, 5)).reshape(2, -1)</span>
+<span class="sd">        &gt;&gt;&gt; X = rng.normal(size=(len(unit), 2))</span>
+<span class="sd">        &gt;&gt;&gt; T = X[:, 0] + rng.normal(size=len(unit))</span>
+<span class="sd">        &gt;&gt;&gt; Y = 2 * T + X[:, 1] + rng.normal(size=len(unit))</span>
+<span class="sd">        &gt;&gt;&gt; from sklearn.linear_model import RidgeCV</span>
+<span class="sd">        &gt;&gt;&gt; learner = RidgeCV(alphas=np.logspace(-3, 3, 13))</span>
+<span class="sd">        &gt;&gt;&gt; result = PanelDML(nuisance=&quot;basis_within&quot;, model_y=learner, model_t=learner,</span>
+<span class="sd">        ...                   n_folds=4, random_state=0).fit(Y, T, X, unit, date)</span>
+<span class="sd">        &gt;&gt;&gt; (result.n_units, result.n_dates, result.n_periods)</span>
+<span class="sd">        (40, 5, 200)</span>
+<span class="sd">        &gt;&gt;&gt; PanelDML(model_y=&quot;ridge&quot;, model_t=&quot;ridge&quot;)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">            ...</span>
+<span class="sd">        TypeError: PanelDML.__init__() missing 1 required keyword-only argument: &#39;nuisance&#39;</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
 <div class="viewcode-block" id="PanelDML.__init__">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">fixed_effects</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span> <span class="s2">&quot;time&quot;</span><span class="p">,</span> <span class="s2">&quot;twoway&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;individual&quot;</span><span class="p">,</span>
-        <span class="n">cluster_se</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
-        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">nuisance</span><span class="p">:</span> <span class="n">PanelNuisance</span><span class="p">,</span>
+        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span><span class="p">,</span>
+        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span><span class="p">,</span>
+        <span class="n">fixed_effects</span><span class="p">:</span> <span class="n">FixedEffects</span> <span class="o">=</span> <span class="s2">&quot;individual&quot;</span><span class="p">,</span>
+        <span class="n">inference</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span> <span class="s2">&quot;two_way_cluster&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span>
         <span class="n">n_folds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
         <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize PanelDML.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">nuisance</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">NUISANCE_TREATMENTS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Unknown nuisance treatment </span><span class="si">{</span><span class="n">nuisance</span><span class="si">!r}</span><span class="s2">: choose &#39;basis_within&#39;, &#39;cre&#39; or &quot;</span>
+                <span class="s2">&quot;&#39;first_difference&#39;&quot;</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">fixed_effects</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">FIXED_EFFECTS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown fixed effects </span><span class="si">{</span><span class="n">fixed_effects</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">nuisance</span> <span class="o">!=</span> <span class="s2">&quot;basis_within&quot;</span> <span class="ow">and</span> <span class="n">fixed_effects</span> <span class="o">==</span> <span class="s2">&quot;time&quot;</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;nuisance=</span><span class="si">{</span><span class="n">nuisance</span><span class="si">!r}</span><span class="s2"> removes unit effects; with fixed_effects=&#39;time&#39; use &quot;</span>
+                <span class="s2">&quot;nuisance=&#39;basis_within&#39;&quot;</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">inference</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;unit_cluster&quot;</span><span class="p">,</span> <span class="s2">&quot;two_way_cluster&quot;</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Unknown panel inference method </span><span class="si">{</span><span class="n">inference</span><span class="si">!r}</span><span class="s2">: choose &#39;unit_cluster&#39; or &quot;</span>
+                <span class="s2">&quot;&#39;two_way_cluster&#39;&quot;</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">inference</span> <span class="o">==</span> <span class="s2">&quot;two_way_cluster&quot;</span> <span class="ow">and</span> <span class="n">fixed_effects</span> <span class="o">!=</span> <span class="s2">&quot;twoway&quot;</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;inference=&#39;two_way_cluster&#39; is offered with fixed_effects=&#39;twoway&#39;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">n_folds</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PanelDML requires at least 2 folds&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">spec</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="n">model_y</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="n">model_t</span><span class="p">)):</span>
+            <span class="n">learner</span> <span class="o">=</span> <span class="n">_panel_learner</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">random_state</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">nuisance</span> <span class="o">==</span> <span class="s2">&quot;basis_within&quot;</span><span class="p">:</span>
+                <span class="n">refuse_nonlinear_learner</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">learner</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">REFUSED_BY_NAME_UNLESS_SUPPORTED</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2"> is refused with nuisance=</span><span class="si">{</span><span class="n">nuisance</span><span class="si">!r}</span><span class="s2">. In the PanelDML &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;study (</span><span class="si">{</span><span class="n">STUDY</span><span class="si">}</span><span class="s2">) the package&#39;s forest and boosting failed every gating &quot;</span>
+                    <span class="s2">&quot;cell under &#39;cre&#39; and &#39;first_difference&#39;, mostly through bias. Use &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;nuisance=</span><span class="si">{</span><span class="n">SUPPORTED_NUISANCE</span><span class="si">!r}</span><span class="s2"> with a cross-validated linear learner &quot;</span>
+                    <span class="s2">&quot;(RidgeCV or LassoCV), which is the supported configuration, or pass a &quot;</span>
+                    <span class="s2">&quot;scikit-learn estimator object to answer for the learner yourself.&quot;</span>
+                <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span> <span class="o">=</span> <span class="n">nuisance</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span> <span class="o">=</span> <span class="n">fixed_effects</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">cluster_se</span> <span class="o">=</span> <span class="n">cluster_se</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">inference</span> <span class="o">=</span> <span class="n">inference</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span> <span class="o">=</span> <span class="n">model_y</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span> <span class="o">=</span> <span class="n">model_t</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span> <span class="o">=</span> <span class="n">n_folds</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span> <span class="o">=</span> <span class="n">random_state</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span> <span class="o">=</span> <span class="n">random_state</span></div>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_result</span><span class="p">:</span> <span class="n">TemporalPLRDMLResult</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_is_fitted</span> <span class="o">=</span> <span class="kc">False</span></div>
-
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_demean_by_group</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">data</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
-        <span class="n">groups</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Demean data by group (within transformation).&quot;&quot;&quot;</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-        <span class="n">unique_groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">unique_groups</span><span class="p">:</span>
-            <span class="n">mask</span> <span class="o">=</span> <span class="n">groups</span> <span class="o">==</span> <span class="n">g</span>
-            <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="n">result</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">mask</span><span class="p">])</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">result</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">result</span>
 
 <div class="viewcode-block" id="PanelDML.fit">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML.fit">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">Y</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-        <span class="n">T</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-        <span class="n">X</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-        <span class="n">individual_id</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-        <span class="n">time_id</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TemporalPLRDMLResult</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Fit panel DML model.</span>
+        <span class="n">Y</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
+        <span class="n">T</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
+        <span class="n">X</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="n">individual_id</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="n">time_id</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PanelDMLResult</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Fit the effect on a panel given as stacked rows.</span>
+
+<span class="sd">        The inputs go through the input boundary of the other estimators</span>
+<span class="sd">        (``as_validated_arrays``): ``Y`` and ``T`` are read by value as floats, ``X`` is</span>
+<span class="sd">        converted to floats, rows are paired by position, and pandas inputs with different</span>
+<span class="sd">        indexes are refused, the two identifiers included. Identifiers are compared as given</span>
+<span class="sd">        and never cast (``group_codes``): the units 1.00 to 1.29 are thirty units. The rows</span>
+<span class="sd">        may be in any order.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            Y: Outcome variable (n_samples,)</span>
-<span class="sd">            T: Treatment variable (n_samples,)</span>
-<span class="sd">            X: Confounders (n_samples, n_features)</span>
-<span class="sd">            individual_id: Individual identifiers</span>
-<span class="sd">            time_id: Time period identifiers</span>
+<span class="sd">            Y: Outcome, one value per row.</span>
+<span class="sd">            T: Treatment, one value per row.</span>
+<span class="sd">            X: Controls, one row per observation.</span>
+<span class="sd">            individual_id: Unit identifier per row.</span>
+<span class="sd">            time_id: Date identifier per row. Its sorted distinct values are the periods:</span>
+<span class="sd">                two dates are consecutive when no other date of the panel lies between them.</span>
+<span class="sd">                A period that no unit has is therefore not known to be missing, and</span>
+<span class="sd">                ``&quot;first_difference&quot;`` differences across it.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            TemporalPLRDMLResult with treatment effect and cluster-robust SE</span>
+<span class="sd">            The estimate with its standard error, and the identity of every scored row.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            PanelNuisanceNotValidatedWarning: With ``nuisance=&quot;cre&quot;`` or</span>
+<span class="sd">                ``&quot;first_difference&quot;``, which are outside the supported scope.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If an input is refused by the boundary; if ``Y``, ``T`` or ``X``</span>
+<span class="sd">                holds a NaN or an infinity; if a (unit, date) pair occurs twice; if no unit</span>
+<span class="sd">                has two rows, or, under ``&quot;first_difference&quot;``, two consecutive periods; if</span>
+<span class="sd">                the fixed effects absorb the treatment, or the learners leave it no residual</span>
+<span class="sd">                variation; if fewer units than folds have rows to score; with period</span>
+<span class="sd">                effects, if a held-out date has no training row, if a held-out unit&#39;s dates</span>
+<span class="sd">                lie in parts of the training panel that share no unit, or if the two-way</span>
+<span class="sd">                effects cannot be removed to rounding; or if the standard error is not</span>
+<span class="sd">                finite and positive.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-        <span class="n">individual_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">individual_id</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
-        <span class="n">time_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">time_id</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">X</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="n">X</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-
-        <span class="c1"># Apply fixed effects transformation</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span> <span class="o">==</span> <span class="s2">&quot;individual&quot;</span><span class="p">:</span>
-            <span class="n">Y_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">T_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">X_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span> <span class="o">==</span> <span class="s2">&quot;time&quot;</span><span class="p">:</span>
-            <span class="n">Y_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-            <span class="n">T_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-            <span class="n">X_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span> <span class="o">==</span> <span class="s2">&quot;twoway&quot;</span><span class="p">:</span>
-            <span class="c1"># Two-way: demean by both individual and time</span>
-            <span class="n">Y_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">Y_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">Y_fe</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-            <span class="n">T_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">T_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">T_fe</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-            <span class="n">X_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">X_fe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demean_by_group</span><span class="p">(</span><span class="n">X_fe</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown fixed_effects: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-
-        <span class="c1"># A treatment that the fixed effects absorb leaves only rounding</span>
-        <span class="c1"># residue. Its size can be judged against the treatment before</span>
-        <span class="c1"># demeaning only: after demeaning there is no level left to compare with.</span>
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T_fe</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">no_variation_tolerance</span><span class="p">(</span><span class="n">T</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;Treatment has no variation after removing </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span><span class="si">}</span><span class="s2"> &quot;</span>
-                <span class="s2">&quot;fixed effects: it is constant within the demeaned groups.&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span> <span class="o">!=</span> <span class="n">SUPPORTED_NUISANCE</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;nuisance=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="si">!r}</span><span class="s2"> is not validated: in the PanelDML study &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">STUDY</span><span class="si">}</span><span class="s2">) it came close with a cross-validated lasso and did not pass. &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;The supported treatment is nuisance=</span><span class="si">{</span><span class="n">SUPPORTED_NUISANCE</span><span class="si">!r}</span><span class="s2"> with a &quot;</span>
+                <span class="s2">&quot;cross-validated linear learner.&quot;</span><span class="p">,</span>
+                <span class="n">PanelNuisanceNotValidatedWarning</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
             <span class="p">)</span>
-
-        <span class="c1"># Run TemporalPLRDML on transformed data</span>
-        <span class="n">dml</span> <span class="o">=</span> <span class="n">TemporalPLRDML</span><span class="p">(</span>
-            <span class="n">n_lags</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-            <span class="n">model_y</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span>
-            <span class="n">model_t</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span>
-            <span class="n">cv_strategy</span><span class="o">=</span><span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span>
-            <span class="n">n_splits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span><span class="p">,</span>
+        <span class="n">y</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="n">as_validated_arrays</span><span class="p">(</span>
+            <span class="n">Y</span><span class="p">,</span>
+            <span class="n">T</span><span class="p">,</span>
+            <span class="n">X</span><span class="p">,</span>
+            <span class="n">numeric_controls</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">also_labelled</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;individual_id&quot;</span><span class="p">:</span> <span class="n">individual_id</span><span class="p">,</span> <span class="s2">&quot;time_id&quot;</span><span class="p">:</span> <span class="n">time_id</span><span class="p">},</span>
+        <span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;Y&quot;</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">x</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;Panel Y, T and X must be finite: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> holds a NaN or an infinity&quot;</span>
+                <span class="p">)</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="n">group_codes</span><span class="p">(</span><span class="n">individual_id</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="s2">&quot;individual_id&quot;</span><span class="p">)</span>
+        <span class="n">date</span> <span class="o">=</span> <span class="n">group_codes</span><span class="p">(</span><span class="n">time_id</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="s2">&quot;time_id&quot;</span><span class="p">)</span>
+        <span class="c1"># Sorting makes the fit independent of the input order: folds are drawn over sorted</span>
+        <span class="c1"># unit codes, and a forest&#39;s bootstrap sees the rows in one order.</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">lexsort</span><span class="p">((</span><span class="n">date</span><span class="p">,</span> <span class="n">unit</span><span class="p">))</span>
+        <span class="n">y</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">date</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">t</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">unit</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">date</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+        <span class="n">repeated</span> <span class="o">=</span> <span class="p">(</span><span class="n">unit</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="n">unit</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">date</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="n">date</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">repeated</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">repeated</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> rows repeat an (individual_id, time_id) pair: a panel &quot;</span>
+                <span class="s2">&quot;holds one row per unit and date&quot;</span>
+            <span class="p">)</span>
+        <span class="n">cross_fit</span> <span class="o">=</span> <span class="n">cross_fit_panel</span><span class="p">(</span>
+            <span class="n">y</span><span class="p">,</span>
+            <span class="n">t</span><span class="p">,</span>
+            <span class="n">x</span><span class="p">,</span>
+            <span class="n">unit</span><span class="p">,</span>
+            <span class="n">date</span><span class="p">,</span>
+            <span class="n">nuisance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="p">,</span>
+            <span class="n">fixed_effects</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span><span class="p">,</span>
+            <span class="n">model_y</span><span class="o">=</span><span class="n">_panel_learner</span><span class="p">(</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
+            <span class="n">model_t</span><span class="o">=</span><span class="n">_panel_learner</span><span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
+            <span class="n">n_folds</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span><span class="p">,</span>
             <span class="n">random_state</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">,</span>
         <span class="p">)</span>
-
-        <span class="c1"># time_index is accepted for API compatibility only — splitting is</span>
-        <span class="c1"># positional, so rows must already be in temporal order per unit</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">dml</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y_fe</span><span class="p">,</span> <span class="n">T_fe</span><span class="p">,</span> <span class="n">X_fe</span><span class="p">,</span> <span class="n">time_index</span><span class="o">=</span><span class="n">time_id</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
-
-        <span class="c1"># If cluster SE requested, recompute with clustering</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cluster_se</span> <span class="ow">and</span> <span class="n">result</span><span class="o">.</span><span class="n">influence_scores</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="c1"># Cluster by individual for standard errors</span>
-            <span class="n">unique_individuals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">individual_id</span><span class="p">)</span>
-            <span class="n">n_clusters</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">unique_individuals</span><span class="p">)</span>
-
-            <span class="k">if</span> <span class="n">n_clusters</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Cluster-robust SEs require at least 2 clusters, got </span><span class="si">{</span><span class="n">n_clusters</span><span class="si">}</span><span class="s2">. &quot;</span>
-                    <span class="s2">&quot;Use cluster_se=False for a single cross-sectional unit.&quot;</span>
-                <span class="p">)</span>
-
-            <span class="c1"># Compute cluster-level influence sums. The rows dropped by lag</span>
-            <span class="c1"># construction and temporal-CV filtering form a contiguous prefix</span>
-            <span class="c1"># under the hardcoded time_series_split strategy, so clusters</span>
-            <span class="c1"># align as mask[cv_start:]. (Explicit retained-row indices on the</span>
-            <span class="c1"># result will replace this bookkeeping in the B1 result refactor.)</span>
-            <span class="n">n_eff</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">influence_scores</span><span class="p">)</span>
-            <span class="n">cv_start</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">lagged_rows_dropped</span> <span class="o">+</span> <span class="n">result</span><span class="o">.</span><span class="n">dropped_initial_rows</span>
-            <span class="n">cluster_sums</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">n_empty_clusters</span> <span class="o">=</span> <span class="mi">0</span>
-            <span class="k">for</span> <span class="n">ind</span> <span class="ow">in</span> <span class="n">unique_individuals</span><span class="p">:</span>
-                <span class="n">mask_eff</span> <span class="o">=</span> <span class="p">(</span><span class="n">individual_id</span> <span class="o">==</span> <span class="n">ind</span><span class="p">)[</span><span class="n">cv_start</span><span class="p">:]</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">mask_eff</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-                    <span class="c1"># Cluster fell entirely inside the dropped prefix: it</span>
-                    <span class="c1"># contributes nothing to theta-hat and must not count</span>
-                    <span class="c1"># toward the cluster degrees of freedom.</span>
-                    <span class="n">n_empty_clusters</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="k">continue</span>
-                <span class="n">cluster_sums</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">influence_scores</span><span class="p">[</span><span class="n">mask_eff</span><span class="p">])))</span>
-
-            <span class="n">n_clusters_eff</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cluster_sums</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">n_empty_clusters</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">n_empty_clusters</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">n_clusters</span><span class="si">}</span><span class="s2"> clusters have no observations &quot;</span>
-                    <span class="s2">&quot;retained after lag/temporal-CV trimming; cluster-robust inference &quot;</span>
-                    <span class="sa">f</span><span class="s2">&quot;uses the remaining </span><span class="si">{</span><span class="n">n_clusters_eff</span><span class="si">}</span><span class="s2"> clusters.&quot;</span><span class="p">,</span>
-                    <span class="ne">RuntimeWarning</span><span class="p">,</span>
-                    <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="k">if</span> <span class="n">n_clusters_eff</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s2">&quot;Cluster-robust SEs require at least 2 clusters with observations &quot;</span>
-                    <span class="sa">f</span><span class="s2">&quot;retained after lag/temporal-CV trimming, got </span><span class="si">{</span><span class="n">n_clusters_eff</span><span class="si">}</span><span class="s2"> &quot;</span>
-                    <span class="sa">f</span><span class="s2">&quot;(of </span><span class="si">{</span><span class="n">n_clusters</span><span class="si">}</span><span class="s2"> nominal). Use cluster_se=False or reduce n_folds.&quot;</span>
-                <span class="p">)</span>
-
-            <span class="c1"># Cluster-robust (CR1) variance of theta-hat: theta_hat - theta</span>
-            <span class="c1"># ~= mean(psi) over the n_eff fitted observations, so</span>
-            <span class="c1"># Var = G/(G-1) * sum_g S_g^2 / n_eff^2 where S_g are the</span>
-            <span class="c1"># within-cluster SUMS of psi (already centered: sum_i psi_i = 0</span>
-            <span class="c1"># by FWL construction) and G counts retained clusters. Treating</span>
-            <span class="c1"># the sums as cluster means overstated the SE by ~the effective</span>
-            <span class="c1"># cluster size (issue #9).</span>
-            <span class="n">cluster_psi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">cluster_sums</span><span class="p">)</span>
-            <span class="n">cluster_var</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="p">(</span><span class="n">n_clusters_eff</span> <span class="o">/</span> <span class="p">(</span><span class="n">n_clusters_eff</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">cluster_psi</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">n_eff</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">rows</span>
+        <span class="n">yr</span><span class="p">,</span> <span class="n">tr</span> <span class="o">=</span> <span class="p">(</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">targets</span> <span class="o">-</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">fitted</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">no_variation</span> <span class="o">=</span> <span class="s2">&quot;No residual treatment variation on scored rows&quot;</span>
+        <span class="c1"># A difference carries the rounding of the two levels it is taken from. Residuals</span>
+        <span class="c1"># below that rounding are not variation, however small the differences themselves.</span>
+        <span class="n">rounding</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span><span class="p">))</span> <span class="o">*</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">level_norm</span>
+        <span class="n">residual_norm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">tr</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">residual_norm</span> <span class="o">&lt;=</span> <span class="n">rounding</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">no_variation</span><span class="si">}</span><span class="s2"> (norm of the treatment residuals </span><span class="si">{</span><span class="n">residual_norm</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> &lt;= &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;bound </span><span class="si">{</span><span class="n">rounding</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">, the rounding of the treatment&#39;s level)&quot;</span>
             <span class="p">)</span>
-            <span class="n">finite_se</span><span class="p">(</span><span class="n">cluster_var</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;cluster-robust variance&quot;</span><span class="p">)</span>
-            <span class="n">cluster_se</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">cluster_var</span><span class="p">))</span>
-
-            <span class="c1"># Degenerate cluster SEs must raise, never fabricate t=0/p=1.0</span>
-            <span class="c1"># (issue #11; the &lt;2-retained-clusters guard above catches the</span>
-            <span class="c1"># all-trimmed case, this catches degenerate-by-value).</span>
-            <span class="n">finite_se</span><span class="p">(</span><span class="n">cluster_se</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;cluster-robust standard error&quot;</span><span class="p">)</span>
-
-            <span class="c1"># Update result with cluster SE</span>
-            <span class="n">z_crit</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mf">0.975</span><span class="p">)</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">TemporalPLRDMLResult</span><span class="p">(</span>
-                <span class="n">theta</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span>
-                <span class="n">se</span><span class="o">=</span><span class="n">cluster_se</span><span class="p">,</span>
-                <span class="n">t_stat</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span> <span class="o">/</span> <span class="n">cluster_se</span><span class="p">,</span>
-                <span class="n">ci_lower</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span> <span class="o">-</span> <span class="n">z_crit</span> <span class="o">*</span> <span class="n">cluster_se</span><span class="p">,</span>
-                <span class="n">ci_upper</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span> <span class="o">+</span> <span class="n">z_crit</span> <span class="o">*</span> <span class="n">cluster_se</span><span class="p">,</span>
-                <span class="n">p_value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">cdf</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span> <span class="o">/</span> <span class="n">cluster_se</span><span class="p">)))),</span>
-                <span class="n">n_samples</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">n_samples</span><span class="p">,</span>
-                <span class="n">n_periods</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">n_periods</span><span class="p">,</span>
-                <span class="n">outcome_r2_cv</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">outcome_r2_cv</span><span class="p">,</span>
-                <span class="n">treatment_r2_cv</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">treatment_r2_cv</span><span class="p">,</span>
-                <span class="n">hac_bandwidth</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">hac_bandwidth</span><span class="p">,</span>
-                <span class="n">cv_strategy</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">cv_strategy</span><span class="si">}</span><span class="s2">_clustered&quot;</span><span class="p">,</span>
-                <span class="n">Y_residual</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">Y_residual</span><span class="p">,</span>
-                <span class="n">T_residual</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">T_residual</span><span class="p">,</span>
-                <span class="n">influence_scores</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">influence_scores</span><span class="p">,</span>
-                <span class="n">dropped_initial_rows</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">dropped_initial_rows</span><span class="p">,</span>
-                <span class="n">lagged_rows_dropped</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">lagged_rows_dropped</span><span class="p">,</span>
-            <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">_result</span> <span class="o">=</span> <span class="n">result</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_is_fitted</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="n">result</span></div>
+        <span class="n">theta</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">theta_via_fwl</span><span class="p">(</span>
+            <span class="n">yr</span><span class="p">,</span> <span class="n">tr</span><span class="p">,</span> <span class="n">treatment</span><span class="o">=</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">reference</span><span class="p">,</span> <span class="n">no_variation_msg</span><span class="o">=</span><span class="n">no_variation</span>
+        <span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">psi</span> <span class="o">=</span> <span class="n">_influence_function_se</span><span class="p">(</span><span class="n">yr</span><span class="p">,</span> <span class="n">tr</span><span class="p">,</span> <span class="n">theta</span><span class="p">)</span>
+        <span class="n">se</span><span class="p">,</span> <span class="n">bandwidth</span> <span class="o">=</span> <span class="n">panel_standard_error</span><span class="p">(</span><span class="n">psi</span><span class="p">,</span> <span class="n">unit</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">date</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">inference</span><span class="p">)</span>
+        <span class="n">critical</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mf">0.975</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">PanelDMLResult</span><span class="p">(</span>
+            <span class="n">theta</span><span class="o">=</span><span class="n">theta</span><span class="p">,</span>
+            <span class="n">se</span><span class="o">=</span><span class="n">se</span><span class="p">,</span>
+            <span class="n">t_stat</span><span class="o">=</span><span class="n">theta</span> <span class="o">/</span> <span class="n">se</span><span class="p">,</span>
+            <span class="n">p_value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">sf</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">theta</span> <span class="o">/</span> <span class="n">se</span><span class="p">))),</span>
+            <span class="n">ci_lower</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">theta</span> <span class="o">-</span> <span class="n">critical</span> <span class="o">*</span> <span class="n">se</span><span class="p">),</span>
+            <span class="n">ci_upper</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">theta</span> <span class="o">+</span> <span class="n">critical</span> <span class="o">*</span> <span class="n">se</span><span class="p">),</span>
+            <span class="n">n_samples</span><span class="o">=</span><span class="n">n</span><span class="p">,</span>
+            <span class="n">n_periods</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+            <span class="n">n_units</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">unit</span><span class="p">[</span><span class="n">rows</span><span class="p">])</span><span class="o">.</span><span class="n">size</span><span class="p">),</span>
+            <span class="n">n_dates</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">date</span><span class="p">[</span><span class="n">rows</span><span class="p">])</span><span class="o">.</span><span class="n">size</span><span class="p">),</span>
+            <span class="n">scored_row_indices</span><span class="o">=</span><span class="n">order</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span>
+            <span class="n">fold_ids</span><span class="o">=</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">fold_ids</span><span class="p">,</span>
+            <span class="n">outcome_r2_cv</span><span class="o">=</span><span class="n">_compute_r2</span><span class="p">(</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">targets</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">fitted</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span>
+            <span class="n">treatment_r2_cv</span><span class="o">=</span><span class="n">_compute_r2</span><span class="p">(</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">targets</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">fitted</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]),</span>
+            <span class="n">Y_residual</span><span class="o">=</span><span class="n">yr</span><span class="p">,</span>
+            <span class="n">T_residual</span><span class="o">=</span><span class="n">tr</span><span class="p">,</span>
+            <span class="n">influence_scores</span><span class="o">=</span><span class="n">psi</span><span class="p">,</span>
+            <span class="n">hac_bandwidth</span><span class="o">=</span><span class="n">bandwidth</span><span class="p">,</span>
+            <span class="n">cv_strategy</span><span class="o">=</span><span class="s2">&quot;whole_unit&quot;</span><span class="p">,</span>
+            <span class="n">nuisance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="p">,</span>
+            <span class="n">inference</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">inference</span><span class="p">,</span>
+            <span class="n">dropped_initial_rows</span><span class="o">=</span><span class="n">n</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">-</span> <span class="n">cross_fit</span><span class="o">.</span><span class="n">singleton_rows</span><span class="p">,</span>
+            <span class="n">unseen_unit_rows</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+            <span class="n">singleton_rows</span><span class="o">=</span><span class="n">cross_fit</span><span class="o">.</span><span class="n">singleton_rows</span><span class="p">,</span>
+        <span class="p">)</span></div>
 </div>
 
 

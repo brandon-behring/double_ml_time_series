@@ -62,8 +62,10 @@ window of the series to trace a time-varying treatment effect.
 Panel DML
 ---------
 
-``PanelDML`` with an individual fixed-effects (within) transformation and
-cluster-robust standard errors on a synthetic panel.
+``PanelDML`` in its supported configuration on a synthetic panel: unit effects removed from
+the outcome, the treatment and a cubic dictionary of the controls
+(``nuisance="basis_within"``), cross-validated ridge learners, and unit-clustered standard
+errors.
 
 .. literalinclude:: ../../../examples/example_panel_dml.py
    :language: python

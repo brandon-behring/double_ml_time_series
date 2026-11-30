@@ -411,6 +411,19 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.RollingWindowDML.get_effects"><code class="docutils literal notranslate"><span class="pre">RollingWindowDML.get_effects()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.nuisance"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.nuisance</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.inference"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.inference</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.scored_row_indices"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.scored_row_indices</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.fold_ids"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.fold_ids</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_units"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.n_units</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_dates"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.n_dates</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.unseen_unit_rows"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.unseen_unit_rows</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.singleton_rows"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.singleton_rows</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.summary()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.__init__"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.__init__()</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDML"><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDML.__init__"><code class="docutils literal notranslate"><span class="pre">PanelDML.__init__()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDML.fit"><code class="docutils literal notranslate"><span class="pre">PanelDML.fit()</span></code></a></li>
@@ -1765,79 +1778,271 @@ are positions in the input, including when labels are supplied.</p></li>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dml_ts.dml.temporal_plr_dml.</span></span><span class="sig-name descname"><span class="pre">PanelDMLResult</span></span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDMLResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult" title="dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalPLRDMLResult</span></code></a></p>
+<p>Result of a <code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> fit, with the identity of every scored row.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Y_residual</span></code>, <code class="docutils literal notranslate"><span class="pre">T_residual</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_scores</span></code>, <code class="docutils literal notranslate"><span class="pre">scored_row_indices</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fold_ids</span></code> are aligned: entry <code class="docutils literal notranslate"><span class="pre">k</span></code> of each belongs to input row
+<code class="docutils literal notranslate"><span class="pre">scored_row_indices[k]</span></code>. Under <code class="docutils literal notranslate"><span class="pre">nuisance=&quot;first_difference&quot;</span></code> a scored row is the later
+row of a pair of consecutive periods, and the residuals are residuals of differences.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Variables<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>nuisance</strong> – The nuisance treatment that was fitted.</p></li>
+<li><p><strong>inference</strong> – The inference method of the standard error.</p></li>
+<li><p><strong>scored_row_indices</strong> – Positions, in the input, of the scored rows.</p></li>
+<li><p><strong>fold_ids</strong> – The fold in which each scored row was held out.</p></li>
+<li><p><strong>n_units</strong> – Number of units with a scored row.</p></li>
+<li><p><strong>n_dates</strong> – Number of distinct dates among the scored rows.</p></li>
+<li><p><strong>unseen_unit_rows</strong> – Always 0: the folds hold out whole units, and no row is dropped
+for belonging to a unit the training rows lack.</p></li>
+<li><p><strong>singleton_rows</strong> – Rows of units that have one row, which unit effects leave without a
+contrast. They are neither scored nor used to train a learner. With
+<code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;time&quot;</span></code> there are no unit effects: such rows are used like any
+other, and this count is 0.</p></li>
+</ul>
+</dd>
+</dl>
+<p><code class="docutils literal notranslate"><span class="pre">n_periods</span></code> keeps the meaning it has in the parent class: the number of scored rows.
+<code class="docutils literal notranslate"><span class="pre">dropped_initial_rows</span></code> counts the other rows that are not scored: under
+<code class="docutils literal notranslate"><span class="pre">first_difference</span></code>, a unit’s first row and every row after a gap.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.nuisance">
+<span class="sig-name descname"><span class="pre">nuisance</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'basis_within'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'cre'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'first_difference'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.nuisance" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.inference">
+<span class="sig-name descname"><span class="pre">inference</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'unit_cluster'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'two_way_cluster'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'date_hac'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.inference" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.scored_row_indices">
+<span class="sig-name descname"><span class="pre">scored_row_indices</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">ndarray</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.scored_row_indices" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.fold_ids">
+<span class="sig-name descname"><span class="pre">fold_ids</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">ndarray</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.fold_ids" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_units">
+<span class="sig-name descname"><span class="pre">n_units</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_units" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_dates">
+<span class="sig-name descname"><span class="pre">n_dates</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_dates" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.unseen_unit_rows">
+<span class="sig-name descname"><span class="pre">unseen_unit_rows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.unseen_unit_rows" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.singleton_rows">
+<span class="sig-name descname"><span class="pre">singleton_rows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.singleton_rows" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary">
+<span class="sig-name descname"><span class="pre">summary</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDMLResult.summary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary" title="Link to this definition">#</a></dt>
+<dd><p>Return the fold design, the nuisance treatment, the inference and the sample.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDMLResult.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">theta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">se</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_stat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci_lower</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci_upper</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p_value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_periods</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outcome_r2_cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">treatment_r2_cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hac_bandwidth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cv_strategy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Y_residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">influence_scores</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dropped_initial_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lagged_rows_dropped</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scored_row_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fold_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_dates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unseen_unit_rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">singleton_rows</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.__init__" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDML">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dml_ts.dml.temporal_plr_dml.</span></span><span class="sig-name descname"><span class="pre">PanelDML</span></span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDML"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDML" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Panel DML with fixed effects.</p>
-<p>Implements DML for panel data with:
-- Individual fixed effects (within transformation)
-- Time fixed effects
-- Two-way fixed effects
-- Cluster-robust standard errors</p>
-<p>The algorithm:
-1. Demean data by individual/time (fixed effects transformation)
-2. Run DML on transformed data
-3. Compute cluster-robust standard errors</p>
+<p>Scalar partially linear DML for a panel with fixed effects.</p>
+<p>The model is <code class="docutils literal notranslate"><span class="pre">Y</span> <span class="pre">=</span> <span class="pre">theta</span> <span class="pre">*</span> <span class="pre">T</span> <span class="pre">+</span> <span class="pre">g(X)</span> <span class="pre">+</span> <span class="pre">alpha_i</span> <span class="pre">+</span> <span class="pre">U</span></code> and <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">=</span> <span class="pre">m(X)</span> <span class="pre">+</span> <span class="pre">gamma_i</span> <span class="pre">+</span> <span class="pre">V</span></code>, with
+unit effects that may be correlated with the controls (and period effects with
+<code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;twoway&quot;</span></code>). It is static: no feedback from past outcomes to the treatment
+or the controls, and one effect <code class="docutils literal notranslate"><span class="pre">theta</span></code> for every unit and period.</p>
+<p><code class="docutils literal notranslate"><span class="pre">nuisance</span></code> says how the learners see the controls, and it has no default, because the
+choice decides what the estimate assumes:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>: a cubic polynomial dictionary of the controls is built on levels,
+and the fixed-effect transform is applied to <code class="docutils literal notranslate"><span class="pre">Y</span></code>, <code class="docutils literal notranslate"><span class="pre">T</span></code> and the dictionary. The
+learners must be linear regressors (<code class="docutils literal notranslate"><span class="pre">&quot;ridge&quot;</span></code>, or a scikit-learn one such as
+<code class="docutils literal notranslate"><span class="pre">RidgeCV</span></code> or <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code>). The transform is exact when <code class="docutils literal notranslate"><span class="pre">g</span></code> and <code class="docutils literal notranslate"><span class="pre">m</span></code> lie in the
+span of the dictionary; the estimate then still depends on the fit. For <code class="docutils literal notranslate"><span class="pre">p</span></code> controls
+the dictionary has <code class="docutils literal notranslate"><span class="pre">C(p</span> <span class="pre">+</span> <span class="pre">3,</span> <span class="pre">3)</span> <span class="pre">-</span> <span class="pre">1</span></code> columns, 3 for one control and 219 for nine,
+and with many controls the fit degrades: with nine controls and 480 rows the interval
+covered in 73% of 30 simulated panels, where <code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> kept 97%.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code>: correlated random effects. Any learner sees <code class="docutils literal notranslate"><span class="pre">(X_it,</span> <span class="pre">mean_i</span> <span class="pre">X)</span></code> on levels,
+and within-unit residuals are taken. Needs the unit effects to depend on the controls
+through their unit means.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>: any learner predicts the differenced outcome and treatment
+from <code class="docutils literal notranslate"><span class="pre">(X_it,</span> <span class="pre">X_i,t-1)</span></code>. Uses consecutive periods only: a unit’s first row and a row
+after a gap are not scored.</p></li>
+</ul>
+<p>Period effects (<code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;twoway&quot;</span></code>) are projected out exactly only under
+<code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>. Under <code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> the learners are given the period means of the
+controls and of the treatment, taken over the training units, and under
+<code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code> a dummy for each date: the period effects are then something the
+learners have to model. Linear learners and boosting did so in simulation (a slope of 2
+came back as 1.97 to 2.03 where leaving the period effect in gave 3.6 to 3.7); the package’s
+forest did less well (2.08 and 2.15 in 12 panels). In every case a held-out date without
+a training row is refused, and which dates those are depends on the fold assignment.</p>
+<p>The name <code class="docutils literal notranslate"><span class="pre">&quot;lasso&quot;</span></code> stands for a lasso with a fixed penalty of 0.1 in the units of its
+target, so its fit changes when the outcome and the treatment are rescaled: under
+<code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code> a slope of 2 came back as 1.96, as 1.47 with both multiplied by 0.1,
+and as 3.07 with both multiplied by 0.01. Use <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code> instead.
+(<code class="docutils literal notranslate"><span class="pre">docs/audits/2026-11-28_paneldml_study/supplementary_checks.py</span></code> and its output hold
+these figures.)</p>
+<p>Demeaning the controls before the learners see them, which this class did before, is not
+offered: it is biased when <code class="docutils literal notranslate"><span class="pre">g</span></code> or <code class="docutils literal notranslate"><span class="pre">m</span></code> is not linear in the controls.</p>
+<p>Folds hold out whole units, so a unit’s rows are never split between training and
+scoring; the units are shuffled with <code class="docutils literal notranslate"><span class="pre">random_state</span></code>. For a given <code class="docutils literal notranslate"><span class="pre">random_state</span></code> the
+estimate does not depend on the order of the input rows; with <code class="docutils literal notranslate"><span class="pre">random_state=None</span></code> the
+folds, and with them the estimate, differ from call to call. Standard errors are
+clustered by unit, or by unit and date.
+A clustered interval needs many units whose treatment varies: with one such unit of
+thirty it covered the effect in 13 to 34% of 200 simulated panels, although the estimate
+was unbiased.</p>
+<p>What is supported, by the owner’s decision of 2026-11-29: <code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code> with a
+cross-validated linear learner (<code class="docutils literal notranslate"><span class="pre">RidgeCV</span></code> or <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code>). The study in
+<code class="docutils literal notranslate"><span class="pre">docs/audits/2026-11-28_paneldml_study</span></code> ran it on 1,000 simulated panels a cell, with
+one control, six periods and 80 or 160 units. With linear and with quadratic
+confounding, unit effects correlated with the control or not, period effects, and a
+fifth of the rows missing at random, its 95% interval covered the effect in 93 to 96%
+of the panels, and its bias stayed below 0.05 standard deviations of the estimate. By
+its own rule the study draws no verdict (one of thirty checks of its true-nuisance arms
+missed by one panel in a thousand), so these figures are what it measured and not a
+pass. They do not reach beyond what it ran:</p>
+<ul class="simple">
+<li><p>A slope of the controls that differs from unit to unit is outside the model. There
+the estimate of an effect of 2 was too high by 0.26 and the interval covered in
+fewer than 1% of the panels, at 80 and at 160 units.</p></li>
+<li><p>With feedback from past outcomes to the treatment the interval covered in 86%.</p></li>
+<li><p>With 20 units it covered in 89%.</p></li>
+<li><p>With period effects the margin was thin (929 to 933 panels of 1,000, where the
+study asked for 925), and two-way clustered intervals covered in 88 to 90%: six
+periods are six clusters.</p></li>
+<li><p>With many controls the dictionary grows and the fit degrades (above).</p></li>
+<li><p>The names <code class="docutils literal notranslate"><span class="pre">&quot;ridge&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;lasso&quot;</span></code> stand for learners with a fixed penalty, which
+the study did not run.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code> are not validated, and every fit with them emits a
+<code class="docutils literal notranslate"><span class="pre">PanelNuisanceNotValidatedWarning</span></code>. With a cross-validated lasso on a cubic
+dictionary they came close and did not make it: with period effects their intervals
+covered in 90.2 to 92.1% of the panels in three of four cells, where 92.5% was asked.
+The package’s forest and boosting failed every cell under them, mostly through bias,
+and are refused by name; an estimator object is taken as it is given.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>fixed_effects</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'individual'</span></code>, <code class="docutils literal notranslate"><span class="pre">'time'</span></code>, <code class="docutils literal notranslate"><span class="pre">'twoway'</span></code>]</span>) – Type of fixed effects</p></li>
-<li><p><strong>cluster_se</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether to use cluster-robust SE</p></li>
-<li><p><strong>model_y</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'ridge'</span></code>, <code class="docutils literal notranslate"><span class="pre">'lasso'</span></code>, <code class="docutils literal notranslate"><span class="pre">'random_forest'</span></code>, <code class="docutils literal notranslate"><span class="pre">'gradient_boosting'</span></code>]</span>) – ML model for outcome nuisance function</p></li>
-<li><p><strong>model_t</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'ridge'</span></code>, <code class="docutils literal notranslate"><span class="pre">'lasso'</span></code>, <code class="docutils literal notranslate"><span class="pre">'random_forest'</span></code>, <code class="docutils literal notranslate"><span class="pre">'gradient_boosting'</span></code>]</span>) – ML model for treatment nuisance function</p></li>
-<li><p><strong>n_folds</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Number of CV folds</p></li>
-<li><p><strong>random_state</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></span>) – Random seed</p></li>
+<li><p><strong>nuisance</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'basis_within'</span></code>, <code class="docutils literal notranslate"><span class="pre">'cre'</span></code>, <code class="docutils literal notranslate"><span class="pre">'first_difference'</span></code>]</span>) – <code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>. Required.</p></li>
+<li><p><strong>fixed_effects</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'individual'</span></code>, <code class="docutils literal notranslate"><span class="pre">'time'</span></code>, <code class="docutils literal notranslate"><span class="pre">'twoway'</span></code>]</span>) – <code class="docutils literal notranslate"><span class="pre">&quot;individual&quot;</span></code> (unit effects), <code class="docutils literal notranslate"><span class="pre">&quot;twoway&quot;</span></code> (unit and period
+effects) or <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> (period effects only, with <code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>).</p></li>
+<li><p><strong>inference</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'unit_cluster'</span></code>, <code class="docutils literal notranslate"><span class="pre">'two_way_cluster'</span></code>]</span>) – <code class="docutils literal notranslate"><span class="pre">&quot;unit_cluster&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;two_way_cluster&quot;</span></code> with
+<code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;twoway&quot;</span></code>.</p></li>
+<li><p><strong>model_y</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'ridge'</span></code>, <code class="docutils literal notranslate"><span class="pre">'lasso'</span></code>, <code class="docutils literal notranslate"><span class="pre">'random_forest'</span></code>, <code class="docutils literal notranslate"><span class="pre">'gradient_boosting'</span></code>], <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.base.BaseEstimator.html#sklearn.base.BaseEstimator" title="(in scikit-learn v1.9)"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a>]</span>) – Learner of the outcome nuisance: one of the package’s names (<code class="docutils literal notranslate"><span class="pre">&quot;ridge&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;lasso&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;random_forest&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;gradient_boosting&quot;</span></code>) or a scikit-learn
+estimator, which is cloned. Required. A name stands for the package’s learner
+with fixed settings (<code class="docutils literal notranslate"><span class="pre">Ridge(alpha=1.0)</span></code>, <code class="docutils literal notranslate"><span class="pre">Lasso(alpha=0.1)</span></code>, a forest of 100
+trees of depth 5, boosting with 100 trees of depth 3), fitted on the inputs as
+they are. The learners of the study are other objects: cross-validated ridge and
+lasso, the latter two on a standardized cubic dictionary of their inputs.</p></li>
+<li><p><strong>model_t</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<code class="docutils literal notranslate"><span class="pre">'ridge'</span></code>, <code class="docutils literal notranslate"><span class="pre">'lasso'</span></code>, <code class="docutils literal notranslate"><span class="pre">'random_forest'</span></code>, <code class="docutils literal notranslate"><span class="pre">'gradient_boosting'</span></code>], <a class="reference external" href="https://scikit-learn.org/stable/modules/generated/sklearn.base.BaseEstimator.html#sklearn.base.BaseEstimator" title="(in scikit-learn v1.9)"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></a>]</span>) – Learner of the treatment nuisance, likewise. Required.</p></li>
+<li><p><strong>n_folds</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Number of whole-unit folds.</p></li>
+<li><p><strong>random_state</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a></span>) – Seed of the fold shuffle and of a learner given by name. A learner
+given as an object keeps its own seed.</p></li>
 </ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For an unknown option, a combination that is not offered, a learner that
+    is not linear under <code class="docutils literal notranslate"><span class="pre">&quot;basis_within&quot;</span></code>, the name <code class="docutils literal notranslate"><span class="pre">&quot;random_forest&quot;</span></code> or
+    <code class="docutils literal notranslate"><span class="pre">&quot;gradient_boosting&quot;</span></code> under <code class="docutils literal notranslate"><span class="pre">&quot;cre&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>, or fewer than
+    two folds.</p>
 </dd>
 </dl>
 <div class="admonition-examples admonition">
 <p class="admonition-title">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">PanelDML</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">n_units</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">5</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">individual_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_units</span><span class="p">),</span> <span class="n">m</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">time_id</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">m</span><span class="p">),</span> <span class="n">n_units</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">N</span> <span class="o">=</span> <span class="n">n_units</span> <span class="o">*</span> <span class="n">m</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">Y</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span><span class="n">fixed_effects</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span> <span class="n">model_y</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
-<span class="gp">... </span>                 <span class="n">model_t</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>  <span class="c1"># early temporal-CV rows are uncovered</span>
-<span class="gp">... </span>    <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
-<span class="gp">... </span>    <span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">individual_id</span><span class="p">,</span> <span class="n">time_id</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
-<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">unit</span><span class="p">,</span> <span class="n">date</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">indices</span><span class="p">((</span><span class="mi">40</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">unit</span><span class="p">),</span> <span class="mi">2</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">unit</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Y</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">unit</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">RidgeCV</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">learner</span> <span class="o">=</span> <span class="n">RidgeCV</span><span class="p">(</span><span class="n">alphas</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">13</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">PanelDML</span><span class="p">(</span><span class="n">nuisance</span><span class="o">=</span><span class="s2">&quot;basis_within&quot;</span><span class="p">,</span> <span class="n">model_y</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span> <span class="n">model_t</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span>
+<span class="gp">... </span>                  <span class="n">n_folds</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">date</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">n_units</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">n_dates</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">n_periods</span><span class="p">)</span>
+<span class="go">(40, 5, 200)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">PanelDML</span><span class="p">(</span><span class="n">model_y</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span> <span class="n">model_t</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">    </span><span class="o">...</span>
+<span class="gr">TypeError</span>: <span class="n">PanelDML.__init__() missing 1 required keyword-only argument: &#39;nuisance&#39;</span>
 </pre></div>
 </div>
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDML.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fixed_effects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'individual'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cluster_se</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random_forest'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_t</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random_forest'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_folds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDML.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDML.__init__" title="Link to this definition">#</a></dt>
-<dd><p>Initialize PanelDML.</p>
-</dd></dl>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nuisance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_t</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fixed_effects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'individual'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inference</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'unit_cluster'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_folds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDML.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDML.__init__" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dml_ts.dml.temporal_plr_dml.PanelDML.fit">
 <span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">individual_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dml_ts/dml/temporal_plr_dml.html#PanelDML.fit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dml_ts.dml.temporal_plr_dml.PanelDML.fit" title="Link to this definition">#</a></dt>
-<dd><p>Fit panel DML model.</p>
+<dd><p>Fit the effect on a panel given as stacked rows.</p>
+<p>The inputs go through the input boundary of the other estimators
+(<code class="docutils literal notranslate"><span class="pre">as_validated_arrays</span></code>): <code class="docutils literal notranslate"><span class="pre">Y</span></code> and <code class="docutils literal notranslate"><span class="pre">T</span></code> are read by value as floats, <code class="docutils literal notranslate"><span class="pre">X</span></code> is
+converted to floats, rows are paired by position, and pandas inputs with different
+indexes are refused, the two identifiers included. Identifiers are compared as given
+and never cast (<code class="docutils literal notranslate"><span class="pre">group_codes</span></code>): the units 1.00 to 1.29 are thirty units. The rows
+may be in any order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>Y</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Outcome variable (n_samples,)</p></li>
-<li><p><strong>T</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Treatment variable (n_samples,)</p></li>
-<li><p><strong>X</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Confounders (n_samples, n_features)</p></li>
-<li><p><strong>individual_id</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Individual identifiers</p></li>
-<li><p><strong>time_id</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Time period identifiers</p></li>
+<li><p><strong>Y</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></span>) – Outcome, one value per row.</p></li>
+<li><p><strong>T</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></span>) – Treatment, one value per row.</p></li>
+<li><p><strong>X</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Controls, one row per observation.</p></li>
+<li><p><strong>individual_id</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Unit identifier per row.</p></li>
+<li><p><strong>time_id</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Date identifier per row. Its sorted distinct values are the periods:
+two dates are consecutive when no other date of the panel lies between them.
+A period that no unit has is therefore not known to be missing, and
+<code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code> differences across it.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult" title="dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalPLRDMLResult</span></code></a></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult" title="dml_ts.dml.temporal_plr_dml.PanelDMLResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">PanelDMLResult</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>TemporalPLRDMLResult with treatment effect and cluster-robust SE</p>
+<dd class="field-odd"><p>The estimate with its standard error, and the identity of every scored row.</p>
+</dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>PanelNuisanceNotValidatedWarning</strong> – With <code class="docutils literal notranslate"><span class="pre">nuisance=&quot;cre&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>, which are outside the supported scope.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an input is refused by the boundary; if <code class="docutils literal notranslate"><span class="pre">Y</span></code>, <code class="docutils literal notranslate"><span class="pre">T</span></code> or <code class="docutils literal notranslate"><span class="pre">X</span></code>
+    holds a NaN or an infinity; if a (unit, date) pair occurs twice; if no unit
+    has two rows, or, under <code class="docutils literal notranslate"><span class="pre">&quot;first_difference&quot;</span></code>, two consecutive periods; if
+    the fixed effects absorb the treatment, or the learners leave it no residual
+    variation; if fewer units than folds have rows to score; with period
+    effects, if a held-out date has no training row, if a held-out unit’s dates
+    lie in parts of the training panel that share no unit, or if the two-way
+    effects cannot be removed to rounding; or if the standard error is not
+    finite and positive.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2417,6 +2622,19 @@ and W are read by value as floats, and <code class="docutils literal notranslate
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.RollingWindowDML.__init__"><code class="docutils literal notranslate"><span class="pre">RollingWindowDML.__init__()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.RollingWindowDML.fit"><code class="docutils literal notranslate"><span class="pre">RollingWindowDML.fit()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.RollingWindowDML.get_effects"><code class="docutils literal notranslate"><span class="pre">RollingWindowDML.get_effects()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.nuisance"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.nuisance</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.inference"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.inference</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.scored_row_indices"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.scored_row_indices</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.fold_ids"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.fold_ids</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_units"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.n_units</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_dates"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.n_dates</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.unseen_unit_rows"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.unseen_unit_rows</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.singleton_rows"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.singleton_rows</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.summary()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDMLResult.__init__"><code class="docutils literal notranslate"><span class="pre">PanelDMLResult.__init__()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dml_ts.dml.temporal_plr_dml.PanelDML"><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code></a><ul class="nav section-nav flex-column">
