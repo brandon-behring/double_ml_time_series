@@ -634,18 +634,19 @@ def validate_dgp_recovery(
     ones ``PanelDML`` returns, with as many clusters as products.
 
     The function measures and does not judge: it returns the numbers and promises no
-    coverage. In the PanelDML study, ``"basis_within"`` with a cross-validated ridge or
-    lasso is the supported treatment; it was validated with one control, six periods and
-    80 or 160 units; these panels have nine or ten controls (ten products and 120 months by
-    default) and lie outside that design. ``"cre"`` and ``"first_difference"`` warn that they are not
+    coverage. What the package supports, by the owner's decision after the PanelDML study,
+    is ``"basis_within"`` with a cross-validated ridge or lasso. The study measured it with
+    one control, six periods and 80 or 160 units, and by its own rule draws no verdict;
+    these panels have nine or ten controls (ten products and 120 months by default) and lie
+    outside that design. ``"cre"`` and ``"first_difference"`` warn that they are not
     validated (``PanelNuisanceNotValidatedWarning``).
 
     Args:
         nuisance: How the learners see the controls, as in ``PanelDML``; no default.
         realism: ``"simple"`` or ``"moderate"``. ``"full"`` is refused: its effect differs
             by product and changes at a regime break, so there is no single effect for a
-            panel fit to recover, and no window can be chosen without the break date,
-            which a fit must not be given.
+            panel fit to recover. Chapter 8's rolling section scores windows against each
+            regime's effect instead.
         n_periods: Months per simulated panel.
         n_products: Products per simulated panel.
         true_tau: The contemporaneous effect the panels are drawn with.
@@ -677,13 +678,10 @@ def validate_dgp_recovery(
     if n_sims <= 0:
         raise ValueError(f"n_sims must be positive, got {n_sims}.")
 
-    # Import here to avoid circular dependency
-    try:
-        from sklearn.linear_model import RidgeCV
+    # Imported here to avoid a circular import; an ImportError names the missing module.
+    from sklearn.linear_model import RidgeCV
 
-        from dml_ts.dml import PanelDML
-    except ImportError as e:
-        raise ImportError("PanelDML required for validation") from e
+    from dml_ts.dml import PanelDML
 
     alphas = np.logspace(-3, 3, 13)
     # Built once, so that a configuration PanelDML refuses raises here, before any fit.
@@ -735,9 +733,8 @@ def validate_dgp_recovery(
             last_exc = exc
             warnings.warn(
                 f"validate_dgp_recovery: simulation {sim} excluded after "
-                f"{type(exc).__name__}: {exc}. Reported metrics will be conditional on "
-                f"the {len(estimates)} simulation(s) that have succeeded so far "
-                "(survivorship bias).",
+                f"{type(exc).__name__}: {exc}. The reported metrics are over the "
+                f"simulations that succeed, not all {n_sims} (survivorship bias).",
                 RuntimeWarning,
                 stacklevel=2,
             )

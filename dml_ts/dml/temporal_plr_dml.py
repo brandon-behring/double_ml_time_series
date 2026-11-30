@@ -1147,9 +1147,9 @@ class PanelDML:
                     f"{name}={spec!r} is refused with nuisance={nuisance!r}. In the PanelDML "
                     f"study ({STUDY}) the package's forest and boosting failed every gating "
                     "cell under 'cre' and 'first_difference', mostly through bias. Use "
-                    f"nuisance={SUPPORTED_NUISANCE!r} with a linear learner, which is the "
-                    "supported treatment, or pass a scikit-learn estimator object to answer "
-                    "for the learner yourself."
+                    f"nuisance={SUPPORTED_NUISANCE!r} with a cross-validated linear learner "
+                    "(RidgeCV or LassoCV), which is the supported configuration, or pass a "
+                    "scikit-learn estimator object to answer for the learner yourself."
                 )
         self.nuisance = nuisance
         self.fixed_effects = fixed_effects
@@ -1191,7 +1191,7 @@ class PanelDML:
 
         Warns:
             PanelNuisanceNotValidatedWarning: With ``nuisance="cre"`` or
-                ``"first_difference"``, which the study did not validate.
+                ``"first_difference"``, which are outside the supported scope.
 
         Raises:
             ValueError: If an input is refused by the boundary; if ``Y``, ``T`` or ``X``

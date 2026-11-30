@@ -398,7 +398,7 @@ class TestValidateDGPRecovery:
         detectable over 20 panels, and each fit's not-validated warning reaches the caller."""
         from dml_ts.dml import PanelNuisanceNotValidatedWarning
 
-        with pytest.warns(PanelNuisanceNotValidatedWarning):
+        with pytest.warns(PanelNuisanceNotValidatedWarning) as record:
             results = validate_dgp_recovery(
                 nuisance="cre",
                 realism="moderate",
@@ -408,6 +408,7 @@ class TestValidateDGPRecovery:
                 n_products=5,
             )
 
+        assert sum(w.category is PanelNuisanceNotValidatedWarning for w in record) == 20
         assert results["n_successful"] == 20 and results["n_failed"] == 0
         _assert_no_detectable_bias(results)
 

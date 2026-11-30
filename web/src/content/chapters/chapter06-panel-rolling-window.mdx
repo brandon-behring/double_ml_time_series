@@ -9,7 +9,7 @@ description: "DML for panel data: the within (fixed-effects) transformation, Pan
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_06.tex
-source_sha256: d4a316705ece09039aae1789bc6e7c31b04745da7763350885f26c17c3ebf0a2
+source_sha256: 0de3e457c01b902c473f08112144661c84ff6cd08c5f7f7b13409e18c34ead0c
 provenance:
   ai_tools:
     - Claude Code
@@ -80,7 +80,8 @@ where:
 - **Section 6.4**: cluster-robust inference — accounting for within-unit correlation.
 - **Section 6.5**: Rolling Window DML — time-varying treatment effects.
 - **Section 6.6**: applications.
-- **Section 6.7**: exercises.
+- **Section 6.7**: recursive dynamic g-estimation — period-specific effects.
+- **Section 6.8**: exercises.
 
 ## Panel data fundamentals
 
@@ -165,7 +166,7 @@ Ensure: Treatment effect τ̂ with cluster-robust SE
 3. Estimate τ̂ = Σ T̃_it Ỹ_it / Σ T̃_it² on the scored rows.
 4. Compute cluster-robust standard errors:
    for each individual i:
-       cluster-level influence:  Ψ_i = Σ_t ψ_it
+       cluster-level influence:  Ψ_i = Σ_t ψ_it   (ψ_it: the influence score of Definition 6.2)
    cluster variance:  V̂_cluster = N/(N-1) · (1/n²) Σ_i Ψ_i²   (n = number of scored rows)
    standard error:    SE = sqrt(V̂_cluster)
 return τ̂, SE
@@ -228,7 +229,7 @@ Panel DML: theta = 1.994 (SE 0.021)
 95% CI: [1.953, 2.035]
 ```
 
-The outcome's $X_0^2$ lies in the span of the 19 columns of the dictionary, so the fixed-effects fit approximates nothing in this design. Its interval contains the true slope of 2. The pooled estimate keeps the unit effect, which the treatment carries with a coefficient of 0.3, in its residuals. Its standard error treats the 2,000 rows as independent.
+Once the unit means are removed, the outcome's $X_0^2$ lies in the span of the 19 columns of the dictionary, so the learners need approximate no function in this design; they still estimate its coefficients, with a cross-validated penalty. Its interval contains the true slope of 2. The pooled estimate keeps the unit effect, which the treatment carries with a coefficient of 0.3, in its residuals. Its standard error treats the 2,000 rows as independent.
 
 ### Monte Carlo comparison
 
@@ -242,7 +243,7 @@ One hundred panels (seeds 1000 to 1099) each hold 40 units observed on 15 dates,
 | Individual FE | +0.0081 | 0.0477 | 0.0420 | 89/100 | 91/100 |
 | Two-way FE | +0.0076 | 0.0470 | 0.0419 | 88/100 | 90/100 |
 
-"Covered" counts the package's 95% intervals, which use normal critical values, that contain 2. "With $t_{39}$" uses the critical value of $t$ with 39 degrees of freedom, one fewer than the 40 units; the package has no such option, and the count is computed from each estimate and its standard error. The design lies outside the study of the Scope note: two controls, 15 periods, 40 units. The pooled row differs from the others in its folds (rows, not units) and its standard error (not clustered), as well as in its fixed effects. The design has no period effects, so the two-way row removes no more than the individual row needs.
+"Covered" counts the package's 95% intervals, which use normal critical values, that contain 2. "With $t_{39}$" uses the critical value of $t$ with 39 degrees of freedom, one fewer than the 40 units; the package has no such option, and the count is computed from each estimate and its standard error. The design lies outside the study of the Scope note: two controls, 15 periods, 40 units. The pooled row differs from the others in its folds (rows, not units), its standard error (not clustered) and its learner's inputs (the two controls, not their cubic dictionary), as well as in its fixed effects. The design has no period effects: the date effects that the two-way row also removes are zero in it.
 
 The pooled slope averages 2.481 because treatment and the omitted unit effect are positively associated. With individual effects the average slope is 2.008, and adding date effects changes the average by less than 0.001. The fixed-effects intervals cover 89 and 88 times in 100 panels, with coverage Monte Carlo standard errors of 3.1 and 3.2 percentage points. Their mean standard errors, 0.0420 and 0.0419, are below the standard deviations of the estimates, 0.0477 and 0.0470. The pooled fit's 0 of 100 has an exact two-sided 95% binomial upper limit of 3.6%.
 
@@ -262,13 +263,13 @@ The variance of the slope depends on covariance between influence scores. A unit
 
 <Theorem kind="definition" n="6.2" name="Cluster-Robust Variance" id="def-cluster-variance">
 
-Since $\hat{\tau} - \tau_0 \approx \frac{1}{n}\sum_i \Psi_i$ with $n$ the number of scored rows, the cluster-robust (CR1) variance of $\hat{\tau}$ with $N$ clusters is:
+With the influence score of a scored row $\psi_{it}(\tau) = \tilde{T}_{it}(\tilde{Y}_{it} - \tau\tilde{T}_{it}) \big/ \big(\frac{1}{n}\sum_{js} \tilde{T}_{js}^2\big)$ and $n$ the number of scored rows, $\hat{\tau} - \tau_0 = \frac{1}{n}\sum_{it} \psi_{it}(\tau_0)$, and the cluster-robust (CR1) variance of $\hat{\tau}$ with $N$ clusters is:
 
 $$
 \hat{V}_{\text{CR}} = \frac{N}{N-1} \cdot \frac{1}{n^2} \sum_{i=1}^{N} \Psi_i^2
 $$
 
-where $\Psi_i = \sum_{t=1}^{T_i} \psi_{it}$ is the sum of influence scores within cluster $i$. No centering term appears because $\sum_i \Psi_i = \sum_{it} \psi_{it} = 0$ exactly, by the first-order condition of the FWL estimator; $N$ counts the units with a scored row.
+where $\psi_{it} = \psi_{it}(\hat{\tau})$ is the estimated score and $\Psi_i = \sum_{t=1}^{T_i} \psi_{it}$ the sum of the estimated scores within cluster $i$. No centering term appears because $\sum_i \Psi_i = \sum_{it} \psi_{it} = 0$ exactly, by the first-order condition of the FWL estimator; $N$ counts the units with a scored row.
 
 </Theorem>
 
@@ -286,7 +287,7 @@ where $\widehat{SE}_{\text{CR}} = \sqrt{\hat{V}_{\text{CR}}}$ ($\hat{V}_{\text{C
 
 <Theorem kind="remark">
 
-Clustering by unit allows any correlation of a unit's scores over time, and none between units. For shocks shared by the units of a date as well, `PanelDML(fixed_effects="twoway", inference="two_way_cluster")` computes the CR1 variance for units and for dates, adds them, and subtracts the CR1 variance of unit–date cells (Cameron, Gelbach and Miller). The intervals use normal critical values. With few clusters they are too narrow: $t_{N-1}$ critical values are the standard refinement (Cameron and Miller 2015), which the package does not offer. In the PanelDML study, two-way clustered intervals over six periods, six date clusters, covered in 88 to 90% of the panels.
+Clustering by unit allows any correlation of a unit's scores over time, and none between units. For shocks shared by the units of a date as well, `fixed_effects="twoway", inference="two_way_cluster"` computes the CR1 variance for units and for dates, adds them, and subtracts the CR1 variance of unit–date cells (Cameron, Gelbach and Miller). The intervals use normal critical values, and with few clusters they can be too narrow. For unit-clustered intervals $t_{N-1}$ critical values are the minimum refinement (Cameron and Miller 2015, Section VI), which the package does not offer. A two-way clustered variance needs many clusters in both dimensions: its theory is asymptotic in the dimension with fewer clusters (Section V.A), and for few clusters in one of them Cameron and Miller know no ideal approach (Section VI.E). In the PanelDML study's two-way cell, two-way clustered intervals over six periods, six date clusters, covered in 88 to 90% of the panels for the true nuisances and the candidates with linear learners.
 </Theorem>
 
 ### Implementation details
@@ -338,15 +339,17 @@ In many applications, treatment effects change over time:
 Rolling window DML estimates local treatment effects:
 
 $$
-\tau(t) = \text{ATE in window } [t - w/2, t + w/2]
+\hat{\tau}(t) = \text{the DML estimate on the } w \text{ rows from } t - \lfloor w/2 \rfloor
 $$
+
+Where the effect varies within a window, the estimate targets a weighted average of the window's effects, each row weighted by the variance of its treatment residual; a single estimate can lie outside the range of those effects.
 
 <Theorem kind="definition" n="6.3" name="Rolling Window DML" id="def-rolling-window-dml">
 
 For window size $w$ and step size $s$:
 
-1. For each center $t = w/2, w/2 + s, w/2 + 2s, \ldots$
-2. Select observations in $[t - w/2, t + w/2]$.
+1. For each start $a = 0, s, 2s, \ldots$ with $a + w$ at most the number of rows
+2. Select the rows $a, \ldots, a + w - 1$; the window's center is $t = a + \lfloor w/2 \rfloor$.
 3. Estimate DML on window data.
 4. Store $\hat{\tau}(t)$ and $\widehat{SE}(t)$.
 
@@ -374,7 +377,7 @@ time_centers, theta_series, se_series = model.get_effects()
 import matplotlib.pyplot as plt
 
 plt.figure(figsize=(10, 5))
-plt.plot(time_centers, theta_series, 'b-', label='Local ATE')
+plt.plot(time_centers, theta_series, 'b-', label='Window estimate')
 plt.fill_between(
     time_centers,
     theta_series - 1.96 * se_series,
@@ -398,16 +401,16 @@ Rolling window DML naturally detects structural breaks — points where treatmen
 A structural break at time $t^*$ is detected if:
 
 $$
-\frac{|\hat{\tau}(t^* + s) - \hat{\tau}(t^* - s)|}{\sqrt{\widehat{SE}(t^*+s)^2 + \widehat{SE}(t^*-s)^2}} > z_{1-\alpha/2}
+\frac{|\hat{\tau}(t^* + h) - \hat{\tau}(t^* - h)|}{\sqrt{\widehat{SE}(t^*+h)^2 + \widehat{SE}(t^*-h)^2}} > z_{1-\alpha/2}
 $$
 
-where $z_{1-\alpha/2}$ is the critical value.
+where $z_{1-\alpha/2}$ is the critical value and $t^* \pm h$ are the centers of two windows on either side of $t^*$.
 
 </Theorem>
 
 <Theorem kind="remark">
 
-For formal structural break testing, use the Chow test or Bai–Perron procedure. Rolling window DML provides visual diagnostics and approximate break detection.
+For formal structural break testing, use the Chow test or Bai–Perron procedure. Rolling window DML provides visual diagnostics and approximate break detection. The statistic treats the two estimates as independent, which they are not when the windows share rows, and it is only as good as the windows' standard errors: applied in Chapter 8's full insurance design to the last window before the break and the first after it, which share no month, it rejects in about one draw in five with the break and without it (Exercise 8.2).
 
 </Theorem>
 
@@ -436,55 +439,6 @@ For formal structural break testing, use the Chow test or Bai–Perron procedure
 - Two-way FE needed to avoid confounding.
 
 **Rolling window**: test if policy effectiveness changed after the 2008 financial crisis.
-
-## Exercises
-
-### Exercise 6.1: within transformation
-
-Consider panel data with $N=3$ individuals and $T=2$ periods:
-
-| $i$ | $t$ | $Y_{it}$ | $T_{it}$ | $\alpha_i$ |
-|---|---|---|---|---|
-| 1 | 1 | 5 | 1 | 2 |
-| 1 | 2 | 7 | 2 | 2 |
-| 2 | 1 | 3 | 1 | 1 |
-| 2 | 2 | 4 | 1 | 1 |
-| 3 | 1 | 8 | 2 | 3 |
-| 3 | 2 | 12 | 4 | 3 |
-
-(a) Compute the within-transformed variables $\ddot{Y}_{it}$ and $\ddot{T}_{it}$.
-(b) Estimate $\tau$ using OLS on the transformed data.
-(c) What is the true $\tau$ in this DGP?
-
-**Solution.**
-
-(a) Individual means: $\bar{Y}_1 = 6$, $\bar{Y}_2 = 3.5$, $\bar{Y}_3 = 10$. Within-transformed $Y$: $\ddot{Y} = (-1, 1, -0.5, 0.5, -2, 2)'$. Similarly for $T$: $\bar{T}_1 = 1.5$, $\bar{T}_2 = 1$, $\bar{T}_3 = 3$, giving $\ddot{T} = (-0.5, 0.5, 0, 0, -1, 1)'$.
-
-(b) OLS on the transformed data: $\hat{\tau} = \frac{\sum \ddot{Y} \ddot{T}}{\sum \ddot{T}^2} = \frac{0.5 + 0.5 + 0 + 0 + 2 + 2}{0.25 + 0.25 + 0 + 0 + 1 + 1} = \frac{5}{2.5} = 2.0$.
-
-(c) The true $\tau = 2.0$ (coefficient on $T$ in the DGP).
-
-### Exercise 6.2: cluster-robust SE
-
-You estimate $\hat{\tau} = 1.5$ from $n = 40$ observations in $N=4$ clusters, with cluster-level influence sums
-
-$$
-\Psi_1 = 0.2, \quad \Psi_2 = -0.1, \quad \Psi_3 = 0.3, \quad \Psi_4 = -0.4
-$$
-
-(they sum to zero, as FWL guarantees).
-
-(a) Compute the cluster variance $\hat{V}_{\text{CR}}$.
-(b) Compute the cluster-robust standard error.
-(c) Construct a 95% confidence interval.
-
-**Solution.**
-
-(a) $\sum_i \Psi_i^2 = 0.04 + 0.01 + 0.09 + 0.16 = 0.30$. $\hat{V}_{\text{CR}} = \frac{4}{3} \cdot \frac{0.30}{40^2} = \frac{0.40}{1600} = 0.00025$.
-
-(b) $\widehat{SE} = \sqrt{0.00025} = 0.0158$.
-
-(c) $1.5 \pm 1.96 \times 0.0158 = [1.469, 1.531]$.
 
 ## Recursive Dynamic G-Estimation
 
@@ -534,7 +488,7 @@ dgp = DynamicTreatmentDGP(
     n_periods=3, theta_t=[1.0, 0.5, 1.5], n_units=1500, p=3,
     state_feedback=True, treatment_state_coef=0.8, random_state=7,
 )
-data = dgp.generate()  # data.theta_t == [1.96, 2.90, 1.50] (total blips)
+data = dgp.generate()  # data.theta_t == [2.2, 2.9, 1.5] (total blips)
 
 # Linear confounding here, so ridge nuisances are correctly specified
 est = DynamicGEstimationDML(model_y="ridge", model_t="ridge", random_state=0)
@@ -542,7 +496,7 @@ result = est.fit(data.Y, data.T, data.X, groups=data.groups)
 print(result.summary())
 ```
 
-The estimator recovers the true _total_ blips $(1.96, 2.90, 1.50)$ — the direct coefficients plus the indirect path through the treatment-dependent state — to within Monte Carlo error, whereas a naive pooled regression that ignores the sequential structure is badly biased. A reference path, `fit_econml_reference`, wraps EconML's `DynamicDML` (the reference Lewis–Syrgkanis implementation, optional via the `full` extra) and agrees with the native estimator to within sampling error — a custom-versus-reference numerical cross-check.
+The estimator recovers the true _total_ blips $(2.20, 2.90, 1.50)$ — the direct coefficients plus the indirect path through the treatment-dependent state — to within Monte Carlo error, whereas a naive pooled regression that ignores the sequential structure is badly biased. A reference path, `fit_econml_reference`, wraps EconML's `DynamicDML` (the reference Lewis–Syrgkanis implementation, optional via the `full` extra) and agrees with the native estimator to within sampling error — a custom-versus-reference numerical cross-check.
 
 <ResultBox>
 
@@ -551,6 +505,55 @@ The estimator recovers the true _total_ blips $(1.96, 2.90, 1.50)$ — the direc
 </ResultBox>
 
 A single long, stationary series is also supported (the `series` mode), where the blips become distributed-lag effects $Y_t = \sum_k \theta_{k+1}\, T_{t-k} + g(X_t) + U_t$ estimated with HAC inference.
+
+## Exercises
+
+### Exercise 6.1: within transformation
+
+Consider panel data with $N=3$ individuals and $T=2$ periods:
+
+| $i$ | $t$ | $Y_{it}$ | $T_{it}$ | $\alpha_i$ |
+|---|---|---|---|---|
+| 1 | 1 | 5 | 1 | 2 |
+| 1 | 2 | 7 | 2 | 2 |
+| 2 | 1 | 3 | 1 | 1 |
+| 2 | 2 | 4 | 1 | 1 |
+| 3 | 1 | 8 | 2 | 3 |
+| 3 | 2 | 12 | 4 | 3 |
+
+(a) Compute the within-transformed variables $\ddot{Y}_{it}$ and $\ddot{T}_{it}$.
+(b) Estimate $\tau$ using OLS on the transformed data.
+(c) Is 2.0 the true $\tau$?
+
+**Solution.**
+
+(a) Individual means: $\bar{Y}_1 = 6$, $\bar{Y}_2 = 3.5$, $\bar{Y}_3 = 10$. Within-transformed $Y$: $\ddot{Y} = (-1, 1, -0.5, 0.5, -2, 2)'$. Similarly for $T$: $\bar{T}_1 = 1.5$, $\bar{T}_2 = 1$, $\bar{T}_3 = 3$, giving $\ddot{T} = (-0.5, 0.5, 0, 0, -1, 1)'$.
+
+(b) OLS on the transformed data: $\hat{\tau} = \frac{\sum \ddot{Y} \ddot{T}}{\sum \ddot{T}^2} = \frac{0.5 + 0.5 + 0 + 0 + 2 + 2}{0.25 + 0.25 + 0 + 0 + 1 + 1} = \frac{5}{2.5} = 2.0$.
+
+(c) The table states no model that generated it, so it cannot say: 2.0 is the within estimate. The rows are not exactly $2T_{it} + \alpha_i$; the first is $5 = 2 \cdot 1 + 2 + 1$.
+
+### Exercise 6.2: cluster-robust SE
+
+You estimate $\hat{\tau} = 1.5$ from $n = 40$ observations in $N=4$ clusters, with cluster-level influence sums
+
+$$
+\Psi_1 = 0.2, \quad \Psi_2 = -0.1, \quad \Psi_3 = 0.3, \quad \Psi_4 = -0.4
+$$
+
+(they sum to zero, as FWL guarantees).
+
+(a) Compute the cluster variance $\hat{V}_{\text{CR}}$.
+(b) Compute the cluster-robust standard error.
+(c) Construct a 95% confidence interval.
+
+**Solution.**
+
+(a) $\sum_i \Psi_i^2 = 0.04 + 0.01 + 0.09 + 0.16 = 0.30$. $\hat{V}_{\text{CR}} = \frac{4}{3} \cdot \frac{0.30}{40^2} = \frac{0.40}{1600} = 0.00025$.
+
+(b) $\widehat{SE} = \sqrt{0.00025} = 0.0158$.
+
+(c) $1.5 \pm 1.96 \times 0.0158 = [1.469, 1.531]$.
 
 ## Summary
 

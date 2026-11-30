@@ -18,7 +18,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 | Subject | State |
 |---|---|
-| Core numerics (#69, #74) | The "no treatment variation" check is relative to the treatment's size; a column vector as outcome or treatment is refused by `fwl_estimate`, `robinson_estimator`, `double_ml`, `TemporalPLRDML`, `RollingWindowDML` and `PanelDML` (`DynamicGEstimationDML` flattens it); series-mode `DynamicGEstimationDML` refuses lags that are not identified |
+| Core numerics (#69, #74) | The "no treatment variation" check is relative to the treatment's size; a column vector as outcome or treatment is refused by `fwl_estimate`, `robinson_estimator`, `double_ml`, `TemporalPLRDML`, `RollingWindowDML`, `PanelDML` and `DynamicGEstimationDML`; series-mode `DynamicGEstimationDML` refuses lags that are not identified |
 | Validation inference (#68, #78) | The bias test of the seven validators tests mean error across independent simulations; the six baselines also give a coverage verdict; the 401(k) comparison uses the published fivefold benchmarks |
 | Applications (#80, #89) | The insurance pipeline scores held-out rows in the treatment's units; the insurance generator returns its rows in one product-major order; the sensitivity module's docstrings call its curve a log-gamma bias curve (its printed summary is still headed "Rosenbaum Bounds"); the orange-juice loader checks a pinned digest; the registry and the result store write atomically; `CausalMonitor`'s alerts follow the standard errors they are given (#64) |
 | Input contract (#79, #82, #102) | Every estimator reads inputs by value and pairs them by position, refuses by name what a conversion would misread, and refuses two pandas inputs with different indexes (`as_validated_arrays`, `dml_ts/dml/_utils.py`); a one-field structured array is refused, which `main` read before #82 |
@@ -26,14 +26,20 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 | Audits and Chapters 2 and 5 (#83, #87) | The four November audit folders with their tests, the effect-forecast module, both editions of Chapters 2 and 5, and the public-data experiments of 2026-11-21 |
 | Manuscript errata (#98, #106) | Five errata of Appendix A and Chapters 1, 3 and 10, and two found while checking them; a script compares Chapter 3's quoted numbers with their runs, and Appendix A's PythonCall listing is run from Python (`docs/audits/2026-11-28_errata_65/`) |
 | FRED and the web scaffold (#99, #101) | The default monthly macro call returns its rows under pandas 3; the web companion uses scaffold 4.26.2 |
-| `PanelDML` redesigned (#100) | `nuisance`, `model_y` and `model_t` are required; folds hold out whole units; unit-clustered inference by default; identifiers compared as given (#77); the result does not depend on the order of the rows. Supported: `nuisance="basis_within"` with a cross-validated linear learner. `"cre"` and `"first_difference"` warn on every fit that they are not validated |
-| Chapters 6 and 8 recomputed (#100) | Both editions, from runs under a protocol frozen before them; every complete listing runs as printed, and every quoted number is checked against the draws (`docs/audits/2026-11-29_chapters_6_8/`) |
+
+### In #100 (on `main` when it merges)
+
+| Subject | State |
+|---|---|
+| `PanelDML` redesigned | `nuisance`, `model_y` and `model_t` are required; folds hold out whole units; unit-clustered inference by default; identifiers compared as given (#77); for a fixed `random_state` the result does not depend on the order of the rows. Supported: `nuisance="basis_within"` with a cross-validated linear learner. `"cre"` and `"first_difference"` warn on every fit that they are not validated |
+| Chapters 6 and 8 recomputed | Both editions, from runs under a protocol frozen before them; every complete listing runs as printed, and the output blocks, the three tables and 65 phrases that quote numbers are checked against the runs (`docs/audits/2026-11-29_chapters_6_8/`; the prose outside those phrases is not) |
 
 ### Open, and what follows from it
 
 - **What the PanelDML study supports, and no more.** The study measured `basis_within` with a
   cross-validated linear learner on one control, six periods and 80 or 160 units: its 95%
-  interval covered in 93 to 96% of 1,000 panels a cell. The study is not valid by its own rule
+  interval covered in 93 to 96% of 1,000 panels in each gating cell whose model holds (all but
+  the cell with a unit-specific slope, below). The study is not valid by its own rule
   (one of thirty checks missed by one panel in a thousand), so these are measurements, not a
   pass. Outside it the estimator does worse, and the chapters print what it does:
   - with a slope of the controls that differs from unit to unit, which no treatment of this
@@ -41,7 +47,10 @@ The November 2026 work was held in one uncommitted working copy and is being lan
   - Chapter 8's design (ten controls, 285 dictionary columns, ten products): `basis_within` is
     biased by +0.150 and covers in 69 of 200 panels, the unvalidated `cre` in 187, and the
     listing's estimate moves from -0.453 to -0.953 when only the fold seed changes;
-  - with few clusters the normal intervals are too narrow, and the package offers no `t`
+  - Chapter 8's break test between two rolling windows rejects in about one draw in five with
+    the break and without it (21.5% and 22.0% of 200 draws): its size is about 22%, not 5%,
+    because the windows' standard errors are too small;
+  - with few clusters the normal intervals can be too narrow, and the package offers no `t`
     critical values (Chapter 6's 40 units: 89 and 88 of 100; the study's 20 units: 89.2 to
     89.5%).
 - **Held for Part III**, recorded file by file in the plan: the insurance falsification study
@@ -58,7 +67,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 ### Known limits of what is on `main`
 
-- `PanelDML` outside the study's design, above.
+- `PanelDML` outside the study's design, above (with #100).
 - **The archived cricket forecast replays only on some machines:** `GroupKFold` orders groups
   of equal size with an unstable sort. The issued forecast stands; the two tests that replay
   it are held (#86).
@@ -82,7 +91,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 ## Baseline
 
-Gate on the tree of #100 before its review (the branch with `main` at `d94b31c` merged; this
+Gate on the tree of #100 after its review (the branch with `main` at `d94b31c` merged; this
 file's text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
 under a 40 GiB memory scope:
 
@@ -90,16 +99,16 @@ under a 40 GiB memory scope:
 | --- | --- |
 | `ruff check`, `ruff format --check` | pass (152 files) |
 | `mypy dml_ts/` | no issues in 46 source files |
-| Test collection | 2,829 collected |
-| Tier 1 | 693 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,613 passed, 6 skipped; coverage 87.08% (gate 70%) |
+| Test collection | 2,832 collected |
+| Tier 1 | 694 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,616 passed, 6 skipped; coverage 87.11% (gate 70%) |
 | Examples | 8 of 8 run |
 | Doctests | 67 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 199 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Book (`make`) | 201 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
 | Web (`npm run validate`) | 10 chapters, no errors |
 | Drift guard | every ported chapter matches its `.tex` |
-| Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 107 checks agree |
+| Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 
 Not run: tier 3 and tier 4 (nightly only; both passed on `51ef586` on 2026-11-29); the test
 cases that replay external archives (`DML_TS_EXTERNAL_REPLAY=1`); `npm run build`.

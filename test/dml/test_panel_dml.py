@@ -23,6 +23,7 @@ import statsmodels.api as sm
 from numpy.testing import assert_allclose
 from scipy import stats as scipy_stats
 from sklearn.base import BaseEstimator, RegressorMixin
+from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import (
     LassoCV,
@@ -539,7 +540,11 @@ class TestTheWholeFit:
     def test_the_result_does_not_depend_on_the_order_of_the_rows(
         self, nuisance, fixed_effects, inference
     ):
-        """The June estimator split unit-major rows in time order; the folds now hold out units."""
+        """Rows in any order give the same fit, row for row.
+
+        ``test_temporal_plr_dml.py`` pins this with one-way effects on a small unbalanced panel;
+        this test adds two-way effects with two-way clustering, on the study's quadratic panel.
+        """
         y, t, x, unit, date = _protocol_panel(8, 30, "quadratic")
         fits = []
         for order in (
@@ -563,10 +568,57 @@ class TestTheWholeFit:
         (first, identity), *others = fits
         for fit, order in others:
             assert_allclose([fit.theta, fit.se], [first.theta, first.se], rtol=1e-12)
-            # The same rows are scored: their positions map back to the unpermuted panel.
+            # The same rows are scored, in the same order, with the same scores.
             np.testing.assert_array_equal(
-                np.sort(order[fit.scored_row_indices]), np.sort(identity[first.scored_row_indices])
+                order[fit.scored_row_indices], identity[first.scored_row_indices]
             )
+            assert_allclose(fit.influence_scores, first.influence_scores, rtol=1e-12)
+            assert_allclose(fit.Y_residual, first.Y_residual, rtol=1e-12, atol=1e-12)
+            assert_allclose(fit.T_residual, first.T_residual, rtol=1e-12, atol=1e-12)
+            np.testing.assert_array_equal(fit.fold_ids, first.fold_ids)
+
+    @pytest.mark.parametrize("nuisance", ["cre", "first_difference"])
+    def test_the_residuals_belong_to_the_rows_the_indices_name(self, nuisance):
+        """With learners that predict zero, each residual is known from its own input row.
+
+        Under ``cre`` the residual of a scored row is its value less its unit's mean; under
+        ``first_difference`` it is its value less the unit's value one date earlier. The rows
+        are given out of order, on an unbalanced panel, so a residual returned in another
+        order, or an index into the sorted rows, fails. The folds hold whole units.
+        """
+        rng = np.random.default_rng(3)
+        sizes = rng.integers(3, 7, 9)
+        unit = np.repeat(np.arange(9), sizes)
+        date = np.concatenate([np.arange(size) for size in sizes])
+        x = rng.normal(size=(len(unit), 2))
+        t = x[:, 0] + rng.normal(size=len(unit))
+        y = 2 * t + rng.normal(size=len(unit))
+        order = rng.permutation(len(unit))
+        y, t, x, unit, date = (v[order] for v in (y, t, x, unit, date))
+        zero = DummyRegressor(strategy="constant", constant=0.0)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", PanelNuisanceNotValidatedWarning)
+            fit = PanelDML(
+                nuisance=nuisance, model_y=zero, model_t=zero, n_folds=3, random_state=0
+            ).fit(y, t, x, unit, date)
+        rows = fit.scored_row_indices
+        if nuisance == "cre":
+            means = {u: (y[unit == u].mean(), t[unit == u].mean()) for u in np.unique(unit)}
+            expected_y = y[rows] - [means[u][0] for u in unit[rows]]
+            expected_t = t[rows] - [means[u][1] for u in unit[rows]]
+            assert len(rows) == len(y)
+        else:
+            position = {(u, d): i for i, (u, d) in enumerate(zip(unit, date, strict=True))}
+            before = np.array([position[(unit[i], date[i] - 1)] for i in rows])
+            expected_y, expected_t = y[rows] - y[before], t[rows] - t[before]
+            assert len(rows) == len(y) - 9
+        assert_allclose(fit.Y_residual, expected_y, rtol=1e-12, atol=1e-12)
+        assert_allclose(fit.T_residual, expected_t, rtol=1e-12, atol=1e-12)
+        folds = {}
+        for fold, row in zip(fit.fold_ids, rows, strict=True):
+            folds.setdefault(unit[row], set()).add(int(fold))
+        assert all(len(f) == 1 for f in folds.values())
+        assert {f for (f,) in folds.values()} == {0, 1, 2}
 
     def test_the_p_value_is_two_sided_and_the_summary_counts_the_rows(self):
         """No effect in the data, so the p-value is not zero and its two sides can be told."""

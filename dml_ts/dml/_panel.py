@@ -70,7 +70,7 @@ STUDY = "docs/audits/2026-11-28_paneldml_study"
 
 
 class PanelNuisanceNotValidatedWarning(UserWarning):
-    """A fit with a nuisance treatment that the PanelDML study did not validate."""
+    """A fit with a nuisance treatment outside the supported scope (``"cre"``, ``"first_difference"``)."""
 
 
 # Degree of the polynomial dictionary of ``basis_within`` (frozen protocol, section 3).
@@ -378,17 +378,21 @@ def refuse_nonlinear_learner(name: str, model: BaseEstimator) -> None:
     The dictionary is transformed before the fit. That is exact only when the prediction is
     linear in the dictionary: ``Q(B) @ beta`` is then ``Q(B @ beta)``. A scikit-learn linear
     regressor passes, and so does a ``Pipeline`` of scalers that ends in one
-    (``StandardScaler``, ``MinMaxScaler``, ``MaxAbsScaler``, ``RobustScaler``). A classifier
+    (``StandardScaler``, ``MinMaxScaler``, ``MaxAbsScaler``, ``RobustScaler``). The check is
+    by type: a subclass of one of them whose ``transform`` is not affine passes it. A classifier
     is refused, since its predictions are class labels, and so is a pipeline with any other
     step: ``PolynomialFeatures`` after the transform is the nonlinearity this refusal is for.
 
     Raises:
-        ValueError: Naming the argument and the two other nuisance treatments.
+        ValueError: Naming the argument, the supported learners and the two other nuisance
+            treatments.
     """
     advice = (
         " The dictionary is transformed before the fit, which is exact only for a prediction "
-        "that is linear in it. Use 'ridge' or 'lasso', a scikit-learn linear regressor, or "
-        "nuisance='cre' or 'first_difference'."
+        "that is linear in it. Use RidgeCV or LassoCV, the supported configuration, or another "
+        "scikit-learn linear regressor. For a nonlinear learner object use nuisance='cre' or "
+        "'first_difference', which are not validated and refuse the names 'random_forest' and "
+        "'gradient_boosting'."
     )
     steps = [step for _, step in model.steps] if isinstance(model, Pipeline) else [model]
     final = steps[-1]

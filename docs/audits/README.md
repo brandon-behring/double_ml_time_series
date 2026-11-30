@@ -5,8 +5,9 @@ This directory holds current evidence-based audits for the repository.
 ## Current audits
 
 - [2026-11-29 Chapters 6 and 8 recomputed with the redesigned PanelDML](2026-11-29_chapters_6_8/README.md)
-  — the runs under a protocol frozen before them, every listing run as printed, and every
-  quoted number of both editions compared with the draws.
+  — the runs under a protocol frozen before them, every complete listing run as printed, and
+  the output blocks, the tables and 65 phrases that quote numbers compared with the runs in
+  both editions; the break test of Exercise 8.2 run again without the break.
 - [2026-11-28 PanelDML study: three nuisance treatments against a frozen protocol](2026-11-28_paneldml_study/README.md)
   — two byte-identical runs (180,300 rows each) and an independent challenge. Not valid by the
   protocol's own rule, by one replication; no candidate would pass in any case. On
@@ -29,10 +30,12 @@ priority and software readiness.
 The [public-data comparison](2026-11-19_time_series_dml/README.md#four-further-tests-with-public-research-data) adds results on retail recommendations, bracero exclusion, teacher pay and weatherization.
 
 Not every file these folders refer to is in the repository, and the reports describe the
-November working copy, not `main`. Twenty-one files of these folders that depend on the
-pending redesign of `PanelDML` are held and are listed in
-[`docs/CURRENT_STATUS.md`](../CURRENT_STATUS.md), which also says what the reports claim about
-Chapters 6 and 8 that `main` does not yet hold. Three files that reproduce a provider's rows
+November working copy, not `main`. Eighteen files of these folders that call the redesigned
+`PanelDML` or report numbers of the November working copy are held, recorded file by file in
+the [plan](../plans/active/2026-11-24_backlog_landing.md); recomputed versions of three of
+them, the Chapter 6 and 8 draws, are landed with
+[the Chapters 6 and 8 audit](2026-11-29_chapters_6_8/README.md), which supersedes the reports'
+claims about those chapters. Three files that reproduce a provider's rows
 without a licence that grants redistribution are held and are listed, with the licences and
 attributions of the files that are here, in [`DATA_SOURCES.md`](DATA_SOURCES.md). That note
 also names four files that are here by the owner's decision although their sources state no

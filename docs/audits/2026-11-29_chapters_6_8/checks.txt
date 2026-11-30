@@ -22,6 +22,8 @@ ok    listing runs: ch8 result checks
 ok    listing runs: ch8 exercise 8.1
 ok    output block (tex) equals what it prints: ch8 exercise 8.1
 ok    output block (mdx) equals what it prints: ch8 exercise 8.1
+ok    Chapter 6 g-estimation listing (tex): its comment gives the generator's blips: [2.2, 2.9, 1.5] against [2.2, 2.9000000000000004, 1.5]
+ok    Chapter 6 g-estimation listing (mdx): its comment gives the generator's blips: [2.2, 2.9, 1.5] against [2.2, 2.9000000000000004, 1.5]
 ok    Chapter 6: the MDX's 4 Python blocks equal the tex's 4, in order
 ok    Chapter 8: the MDX's 12 Python blocks equal the tex's 12, in order
 ok    Chapter 6 summary equals its draws: pooled
@@ -39,6 +41,9 @@ ok    Chapter 8 rolling summary equals its draws: pre
 ok    Chapter 8 rolling summary equals its draws: post
 ok    Chapter 8 rolling summary equals its draws: mixed
 ok    Chapter 8 rolling summary equals its draws: break_test
+ok    Break test with the break: each rejection recomputed from its z: []
+ok    Break test without the break: each rejection recomputed from its z: []
+ok    Break test without the break: each z recomputed from its two windows
 ok    ch8 panel equals the draws' seed-42 basis_within fit with every control: -0.45278229787756236, 0.017945163870430887 against -0.45278229787756236, 0.017945163870430887
 ok    ch8 panel, nuisance="cre" equals the draws' seed-42 cre fit with every control: -0.8270228384848806, 0.014943435644135781 against -0.8270228384848806, 0.014943435644135781
 ok    ch8 rolling equals the draws' seed-42 windows (16)
@@ -59,6 +64,7 @@ ok    Remark: the study's two-way clustered intervals: six, six, 88, 90
 ok    Chapter 6 listing: the dictionary's columns: 19
 ok    Chapter 6 listing: its interval contains the slope: 2
 ok    Chapter 6 listing: the rows: 2,000
+ok    Chapter 6 g-estimation: the true total blips: 2.20, 2.90, 1.50
 ok    Chapter 6 listing: the unit effect's coefficient in the treatment: 0.3
 ok    Chapter 6 MC: seeds, units and dates: 1000, 1099, 40, 15
 ok    Chapter 6 MC: rows scored, none failed: 600
@@ -74,7 +80,7 @@ ok    Chapter 8 design: the lag coefficient: -0.8, 0.24
 ok    Chapter 8 design: the treatment's coefficients: 100, 0.2, 0.4, 0.3, 0.7
 ok    Chapter 8 design: the rows that remain: 1,190, 1,200
 ok    Chapter 8 remark: the controls: ten, nine
-ok    Chapter 8 remark: the dictionary: 285, 1,190, ten
+ok    Chapter 8 remark: the dictionary and the folds: 285, eight, ten
 ok    Chapter 8 remark: another fold seed: -0.953
 ok    Chapter 8 remark: cre on this panel: -0.8270, 0.0149, -0.8
 ok    Chapter 8 MC: seeds: 42, 241
@@ -84,7 +90,9 @@ ok    Chapter 8 insight: the lag-only bias: +0.0087, eight, -0.0023, -0.0010
 ok    Chapter 8 insight: cre: 0.009, 170, 187, 200, 193
 ok    Chapter 8 insight: the firm controls' spread: five, 0.0737, 0.0152
 ok    Chapter 8 insight: every control: 285, +0.1503, 69, 200
-ok    Chapter 8 insight: too narrow in every row
+ok    Chapter 8 insight: no row covers in 95%: 95
+ok    Chapter 8 summary: no row covers in 95%: 95
+ok    Chapter 8 insight: coverage with t(9): 89.5, 96.5, 2.6, 87, 200
 ok    Chapter 8 rolling: product 0's effects: -1.026, 60, -0.821
 ok    Chapter 8 rolling: every window warned: -0.25, 40, 23
 ok    Chapter 8 rolling: windows that cover: four, three, -1.026, four, one, -0.821
@@ -96,14 +104,21 @@ ok    Chapter 8 rolling insight: error SDs: 0.51, 0.74
 ok    Chapter 8 rolling insight: coverage: 74.9, 73.8
 ok    Chapter 8 rolling insight: the break test: 21.5
 ok    Chapter 8 summary: rolling
+ok    Chapter 6 remark: the break rule in Chapter 8's design
 ok    Exercise 8.2: the two windows: 18, 57, 63, 102
 ok    Exercise 8.2: the statistic: -0.472, -1.459, 0.444, 0.385, 1.68
 ok    Exercise 8.2: the critical values: 1.96, 1.645
 ok    Exercise 8.2: over the draws: 21.5, 2.9
+ok    Exercise 8.2: the rule without the break: 60, 22.0, 2.9
+ok    Exercise 8.2: the size, and the rate with the break: 22, 0.5, 1.9
+ok    Exercise 8.2: the spread of the difference without the break: 0.83, 0.56, 0.19
+ok    Exercise 8.2 (d): the months before month 30 and the smallest window: 30, 27, three, three, 30
 ok    Exercise 8.1: the panels: 42, 141
+ok    Exercise 8.1 (d): the same panels under cre: -0.0021, 1.4, 95
 ok    Exercise 8.1: the fits: 0.1322, 17, 2.7, 42
 ok    Validation step: it fails: -0.4528, 43
+ok    Rate confounding: the sign with the lag, and without it
 ok    Chapter 8 summary: the macro bias: eight
-ok    each prose number changed in a copy of its edition fails its check: 266 of 266
+ok    each prose number changed in a copy of its edition fails its check: 320 of 320
 
 every check agrees

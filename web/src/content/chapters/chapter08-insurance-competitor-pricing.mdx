@@ -9,7 +9,7 @@ description: "Synthesizing the toolkit on insurance/annuity competitor pricing: 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_08.tex
-source_sha256: acffb3a46c7df933c806393cd39c3279fd7eb92b3dcf6aa054c9ea26f5616101
+source_sha256: 32904b1dc0e4bbf016c418de9acfa3a27e59b5d9a678708c1c8860082d4205a1
 provenance:
   ai_tools:
     - Claude Code
@@ -29,7 +29,7 @@ import NoteBox from '@brandon_m_behring/book-scaffold-astro/components/NoteBox.a
 
 <NoteBox title="Scope">
 
-This chapter's numbers come from runs fixed before they were made (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`) and are printed as they came. Its panel fits use the `PanelDML` of Chapter 6 with the treatment the package supports, `nuisance="basis_within"` with a cross-validated ridge, and compare it with the unvalidated `nuisance="cre"`. The insurance designs lie outside the PanelDML study that the Scope note of Chapter 6 quotes: ten controls, 120 months and ten products, where the study had one control, six periods and 80 or 160 units, and a treatment whose coefficients differ from product to product, which the study treats as outside the model. In these designs the supported treatment does badly with all ten controls, and the unvalidated one does not. Neither result validates anything beyond the design it comes from.
+This chapter's numbers come from runs fixed before they were made (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`) and are printed as they came; one diagnostic of Exercise 8.2, the break test on the same draws without the break, was run afterwards (`docs/audits/2026-11-29_chapters_6_8/`). Its panel fits use the `PanelDML` of Chapter 6 with the treatment the package supports, `nuisance="basis_within"` with a cross-validated ridge, and compare it with the unvalidated `nuisance="cre"`. The insurance designs lie outside the PanelDML study that the Scope note of Chapter 6 quotes. Their panel fits have up to ten controls, 120 months and ten products, where the study had one control, six periods and 80 or 160 units; in the moderate and full designs the previous month's treatment enters the outcome and the treatment, where the study's model is static; and the treatment's coefficients differ from product to product, which the study treats as outside the model. In these designs the supported treatment does badly with all ten controls, and the unvalidated one does much better. Neither result validates anything beyond the design it comes from.
 
 </NoteBox>
 
@@ -59,7 +59,7 @@ Insurance and annuity products compete on price — specifically, on **credited 
 **Why causal inference matters for pricing.** A naive regression of sales on competitor rates confounds three effects:
 
 1. **Direct effect**: competitor cuts rate $\Rightarrow$ customers switch to us.
-2. **Rate confounding**: Fed raises rates $\Rightarrow$ (competitors delay cuts AND annuity demand rises).
+2. **Rate confounding**: Fed raises rates $\Rightarrow$ (competitors raise their rates AND annuity demand rises).
 3. **Macro confounding**: GDP grows $\Rightarrow$ (all firms aggressive on pricing AND more retirement savings).
 
 Without adjustment, we may drastically misestimate our competitive position.
@@ -185,16 +185,16 @@ The key identification challenge: macroeconomic conditions affect *both* competi
 
 When the Fed raises rates:
 
-1. **Competitor behavior**: competitors delay rate increases (lower $T$) to maintain volume.
+1. **Competitor behavior**: competitors raise their own rates (higher $T$), each product by its own sensitivity.
 2. **Our sales**: annuity demand increases (higher $Y$) as yields become attractive.
 
-Without macro controls:
+Without the macro controls, and with the previous month's treatment among the controls, as in every fit of this chapter:
 
 $$
-\text{Naive correlation} = \underbrace{\tau}_{\text{true effect}} + \underbrace{\text{omitted variable bias}}_{\text{rate confounding}} < \tau
+\text{Slope} = \underbrace{\tau}_{\text{true effect}} + \underbrace{\text{omitted variable bias}}_{\text{rate confounding}} > \tau
 $$
 
-The naive estimate is biased toward zero (or even positive), understating competitive pressure.
+A rise of the rate raises $T$ in its month and $Y$ while the rate stays high, so the bias is positive: with $\tau < 0$ the estimate is biased toward zero, understating competitive pressure. In this chapter's design the bias is small (the lag rows of the table of Section 8.4). Without the lag the bias has the other sign: the outcome also falls with the previous month's treatment, with which this month's is correlated.
 
 </Theorem>
 
@@ -205,7 +205,7 @@ The naive estimate is biased toward zero (or even positive), understating compet
 Panel DML (Chapter 6) handles the insurance pricing problem through:
 
 1. **Within transformation**: removes the product effects $\alpha_i$ from the outcome, the treatment and a dictionary of the controls.
-2. **Linear nuisance learners** on the dictionary: estimate $\mathbb{E}[Y \mid X, M]$ and $\mathbb{E}[T \mid X, M]$ up to the product effects.
+2. **Linear nuisance learners** on the transformed dictionary: estimate $\mathbb{E}[Y \mid X, M, H]$ and $\mathbb{E}[T \mid X, M, H]$ up to the product effects, with $H$ the previous month's treatment.
 3. **Cluster-robust SE** by product: allows any correlation of a product's errors over time, including the design's autocorrelated errors; ten products are ten clusters.
 
 In the moderate design the outcome is $-0.8\,T_{it} - 0.24\,T_{i,t-1}$ plus the macro series, a product intercept and autocorrelated errors. The treatment is $a_i T_{i,t-1} + 100\, s_i (r_t - r_{t-1}) + \eta_{it}$, with $r_t$ the fed funds rate and $a_i \in [0.2, 0.4]$, $s_i \in [0.3, 0.7]$ drawn for each product, and no product intercept. The previous month's treatment is therefore a confounder, and the fit takes it as a control; each product's first month, which has none, is left out, and 1,190 of the 1,200 rows remain. The slope $-0.8$ holds last month's treatment fixed. The coefficients $a_i$ differ from product to product, which the PanelDML study treats as outside the model.
@@ -262,11 +262,11 @@ Rows not scored: 0 of units with one row, 0 without a preceding period
 
 <Theorem kind="remark">
 
-The interval excludes the true $-0.8$ by far. With ten controls, nine columns of `X` and the lag, the dictionary has 285 columns, fitted on 1,190 rows of ten products, and the estimate depends on the fit: with `random_state=42` in place of 0, which changes only the assignment of products to folds, the same panel gives $-0.953$. On this panel `nuisance="cre"`, with the same learner and folds, gives $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows little: the table of Section 8.4 reports both treatments over 200 panels.
+The interval excludes the true $-0.8$ by far. With ten controls, nine columns of `X` and the lag, the dictionary has 285 columns, fitted in each fold on the rows of eight of the ten products, and the estimate depends on the fit: with `random_state=42` in place of 0, which changes only the assignment of products to folds, the same panel gives $-0.953$. On this panel `nuisance="cre"`, with the same learner and folds, gives $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows little: the table of Section 8.4 reports both treatments over 200 panels.
 
 </Theorem>
 
-An earlier edition compared this fit with one without product effects and found the latter biased. In this design the product effects enter the outcome and not the treatment, so leaving them out biases nothing, and the comparison is not shown.
+An earlier edition compared this fit with one without product effects and found the latter biased. In this design the product effects enter the outcome and not the treatment, so leaving them out adds noise and, in expectation, no bias; the comparison is not shown.
 
 ## Macro controls integration
 
@@ -331,7 +331,7 @@ The synthetic FRED series of this listing are not the macro series the insurance
 
 ### Control sets under two nuisance treatments
 
-Two hundred panels of the moderate design (seeds 42 to 241) were each fitted with four control sets under two nuisance treatments. Every set holds the lag, the product's previous-month treatment, which the outcome depends on; the sets add the four firm controls, which enter neither equation of the design, the five macro series, or both. The last is the fit of the listing above and of Exercise 8.1.
+Two hundred panels of the moderate design (seeds 42 to 241) were each fitted with four control sets under two nuisance treatments. Every set holds the lag, the product's previous-month treatment, which the outcome depends on; the sets add the four firm controls, which enter neither equation of the design, the five macro series, or both. The last is the fit of the listing of Section 8.3 and of Exercise 8.1.
 
 **Monte Carlo: control sets under two nuisance treatments** (200 panels, moderate design)
 
@@ -350,7 +350,7 @@ Every fit: product effects, five folds of whole products, a standard error clust
 
 <InsightBox>
 
-**What the table shows.** With the lag alone both treatments are biased by $+0.0087$, about eight Monte Carlo standard errors, and with the macro series added by $-0.0023$ and $-0.0010$: the change of the fed funds rate drives the treatment, and the macro series enter the outcome. Under `cre` the bias stays within 0.009 of zero for every control set, and the macro controls bring the coverage from 170 to 187 of 200 (193 with $t_9$). Under `basis_within` the firm controls, which matter to neither equation, make the estimates' spread five times larger (0.0737 against 0.0152), and with all ten controls, 285 columns, the bias is $+0.1503$ and 69 of 200 intervals cover. With ten clusters the normal intervals are too narrow in every row.
+**What the table shows.** With the lag alone both treatments are biased by $+0.0087$, about eight Monte Carlo standard errors, and with the macro series added by $-0.0023$ and $-0.0010$: the change of the fed funds rate drives the treatment, and the macro series enter the outcome. Under `cre` the bias stays within 0.009 of zero for every control set, and the macro controls bring the coverage from 170 to 187 of 200 (193 with $t_9$). Under `basis_within` the firm controls, which matter to neither equation, make the estimates' spread five times larger (0.0737 against 0.0152), and with all ten controls, 285 columns, the bias is $+0.1503$ and 69 of 200 intervals cover. In every row the normal intervals cover in fewer than 95% of the panels. With $t_9$ critical values, which allow for ten clusters, the rows cover in 89.5 to 96.5% of the panels, except the `basis_within` row with all ten controls, whose bias is 2.6 times its mean standard error (87 of 200).
 
 For real rate-sensitive products, justify the macro controls, and check how many columns the learners face before trusting a fit.
 
@@ -369,8 +369,10 @@ Price sensitivity may change over time due to:
 Rolling Window DML (Chapter 6) estimates local treatment effects:
 
 $$
-\tau(t) = \text{ATE in window } [t - w/2, t + w/2]
+\hat{\tau}(t) = \text{the DML estimate on the months } [t - w/2,\ t + w/2)
 $$
+
+Where the effect varies within a window, the estimate targets a weighted average of the window's effects, each month weighted by the variance of its treatment residual; a single estimate can lie outside the range of those effects.
 
 ### Implementation
 
@@ -444,7 +446,7 @@ Product 0: -1.026 before, -0.821 after
 
 Product 0's effect is $-1.026$ before month 60 and $-0.821$ after it. Of the four windows that end before the break, three intervals contain $-1.026$; of the four that start after it, one contains $-0.821$. The mixed windows' estimates range from $-2.917$ to $0.404$. Every window warned that a nuisance model's cross-validated $R^2$ is below $-0.25$: a window of 40 months with 23 controls holds little information.
 
-One draw shows little. The same fit was made on 200 draws of the design (seeds 42 to 241), each a new panel with its own product effects, and each window was scored against product 0's effect in its regime.
+One draw shows little. The same fit was made on 200 draws of the design (seeds 42 to 241), each a new panel with its own product effects, and each window that lies before or after the break was scored against product 0's effect in its regime; a window across the break has no single effect, so it is not scored: its estimate and interval are reported without a truth.
 
 **Rolling windows over 200 draws of the full design**
 
@@ -464,7 +466,7 @@ import matplotlib.pyplot as plt
 fig, ax = plt.subplots(figsize=(10, 5))
 
 # Plot rolling estimates with CI
-ax.plot(time_centers, theta_series, 'b-', linewidth=2, label='Local ATE')
+ax.plot(time_centers, theta_series, 'b-', linewidth=2, label='Window estimate')
 ax.fill_between(
     time_centers,
     theta_series - 1.96 * se_series,
@@ -514,7 +516,7 @@ from sklearn.linear_model import RidgeCV
 
 # DML imports
 from dml_ts import PanelDML, RollingWindowDML
-from dml_ts.data import FREDLoader, create_synthetic_fred_data
+from dml_ts.data import FREDLoader
 from dml_ts.validation import create_insurance_dgp
 
 @dataclass
@@ -539,7 +541,7 @@ class CompetitorAnalysisConfig:
     window_size: int = 40
     step_size: int = 5
 
-    # FRED parameters
+    # FRED parameters (the real-data path)
     fred_start: str = "2015-01-01"
     fred_end: str = "2023-12-31"
     fred_frequency: str = "M"
@@ -562,10 +564,6 @@ def load_data(config: CompetitorAnalysisConfig) -> Dict:
             n_periods=config.n_periods,
             n_products=config.n_products,
             seed=config.seed
-        )
-        macro = create_synthetic_fred_data(
-            config.fred_start, config.fred_end,
-            config.fred_frequency, seed=config.seed
         )
         # The previous month's treatment is a control; each product's
         # first month, which has none, is not used
@@ -630,7 +628,10 @@ def run_rolling_window(data: Dict, config: CompetitorAnalysisConfig):
         time_index=data["time_ids"][mine][order]
     )
 
-    return model.get_effects()
+    # get_effects returns row positions; map them to the months
+    centers, theta_series, se_series = model.get_effects()
+    months = data["time_ids"][mine][order]
+    return months[centers.astype(int)], theta_series, se_series
 
 
 def validate_results(data: Dict, result, config: CompetitorAnalysisConfig):
@@ -676,6 +677,7 @@ def main(config: Optional[CompetitorAnalysisConfig] = None):
 
     # Rolling window
     if config.detect_regime_change:
+        # The synthetic (moderate) design has no break
         print("\n[3] Running Rolling Window Analysis...")
         time_centers, theta_series, se_series = run_rolling_window(data, config)
         print(f"    Estimated {len(theta_series)} local effects")
@@ -773,6 +775,7 @@ assert (df["our_sales"] >= 0).all(), "Negative sales"
 # Align to end of month
 df["date"] = pd.to_datetime(df["date"]).dt.to_period("M").dt.to_timestamp("M")
 assert df["date"].min() >= pd.Timestamp(config.fred_start)
+assert df["date"].max() <= pd.Timestamp(config.fred_end)
 ```
 
 **4. Environment variables** — set live-data credentials:
@@ -792,7 +795,7 @@ val = validate_results(data, result, config)
 assert abs(val["bias_pct"]) < 10, "Validation failed"
 ```
 
-With the configuration of the pipeline above this check fails: on its synthetic panel, seed 42, the estimate is $-0.4528$, a bias of 43%. That is the listing of Section 8.3, and the validation step is there to stop such a run.
+With the configuration of the pipeline above this check fails: on its synthetic panel, seed 42, the estimate is $-0.4528$, an error of 43% on this one panel (`bias_pct`). That is the listing of Section 8.3, and the validation step is there to stop such a run.
 
 ### Monitoring and alerts
 
@@ -886,7 +889,7 @@ Empirical SE: 0.1521
 Failed fits: 0
 ```
 
-The fit is the listing of Section 8.3 on 100 panels, seeds 42 to 141: these are the table's `basis_within` fits with the lag, firm and macro controls for those seeds. The bias, 0.1322, is 17% of the effect's size, the estimates' standard deviation is 2.7 times the mean standard error, and 42 of 100 intervals cover. For (d), the table of Section 8.4 holds the same fits under `cre`, which warns that it is not validated.
+The fit is the listing of Section 8.3 on 100 panels, seeds 42 to 141: these are the table's `basis_within` fits with the lag, firm and macro controls for those seeds. The bias, 0.1322, is 17% of the effect's size, the estimates' standard deviation is 2.7 times the mean standard error, and 42 of 100 intervals cover. For (d), the same 100 panels under `cre`, which are the table's `cre` fits with the same controls for those seeds, give a bias of $-0.0021$, 1.4 Monte Carlo standard errors, and 95 of 100 intervals cover; `cre` warns that it is not validated.
 
 ### Exercise 8.2: regime detection
 
@@ -899,15 +902,17 @@ Use rolling window DML to detect a regime change in the full insurance DGP.
 
 **Solution.**
 
+(a), (b) The rolling listing of Section 8.5 does both, for product 0 of the draw with seed 42.
+
 (c) The test compares the last window before the break with the first after it, months 18 to 57 and 63 to 102, which do not overlap. In the listing's draw:
 
 $$
 z = \frac{\hat{\tau}_{63\text{--}102} - \hat{\tau}_{18\text{--}57}}{\sqrt{SE_{63\text{--}102}^2 + SE_{18\text{--}57}^2}} = \frac{-0.472 - (-1.459)}{\sqrt{0.444^2 + 0.385^2}} = 1.68
 $$
 
-This does not reject at the 5% level (critical value 1.96) and rejects at 10% (1.645). Over the 200 draws of the rolling table, $|z| > 1.96$ in 21.5% (Monte Carlo SE 2.9 percentage points). With windows of 40 months the test has little power for a change of a fifth of the effect.
+This does not reject at the 5% level (critical value 1.96) and rejects at 10% (1.645). Over the 200 draws of the rolling table, $|z| > 1.96$ in 21.5% (Monte Carlo SE 2.9 percentage points). Applied to the same draws with the change at month 60 removed, the rule rejects in 22.0% (Monte Carlo SE 2.9 percentage points; `docs/audits/2026-11-29_chapters_6_8/break_test_without_break.py`). Its size is therefore about 22%, not 5%, and with the break it rejects no more often: draw by draw the two rates differ by 0.5 percentage points (SE 1.9). In the draws without the break, the difference of the two windows' estimates has a standard deviation of 0.83, and the standard error the statistic gives it averages 0.56. The two windows' errors are positively correlated (0.19), which makes their difference less variable, not more: the shortfall lies in the windows' standard errors, as their coverage in the rolling table shows.
 
-(d) If regime changes could happen at $t=30$, use window size 20–25 to ensure enough pre-change observations. The tradeoff: smaller windows increase variance but improve temporal resolution.
+(d) Before month 30 the rolling listing's series has 27 months, since its first three months have no three-month history, and `RollingWindowDML` fits no window of fewer than 30 rows: it skips shorter windows with a warning. A change at month 30 or earlier therefore leaves no window wholly before it, and the windows that straddle it have no single effect to compare. The tradeoff: smaller windows increase variance but improve temporal resolution.
 
 ### Exercise 8.3: macro control selection
 
@@ -936,9 +941,9 @@ Design a custom FRED control set for analyzing annuity pricing.
 This chapter applied the complete time series DML toolkit to insurance competitor pricing:
 
 1. **Insurance DGP generator**: parameterized synthetic data with three realism levels (simple/moderate/full) for validation.
-2. **Panel DML**: product effects removed from the outcome, the treatment and a dictionary of the controls; with all ten controls the supported `basis_within` is biased in this design and the unvalidated `cre` is not; with ten products the normal intervals are too narrow.
-3. **Macro integration**: the macro series remove a bias of about eight Monte Carlo standard errors in this design, because the interest rate drives the treatment and the macro series enter the outcome.
-4. **Rolling windows**: one product's 40-month windows cover the effect in about three windows of four, and a break test rejects in about one draw in five.
+2. **Panel DML**: under `basis_within`, product effects removed from the outcome, the treatment and a dictionary of the controls; with all ten controls the supported `basis_within` is biased in this design, and the unvalidated `cre` has no bias that 200 panels detect; in every row the normal intervals cover in fewer than 95% of the panels.
+3. **Macro integration**: added to the lag, the macro series remove a bias of about eight Monte Carlo standard errors in this design, because the interest rate drives the treatment and the macro series enter the outcome; added to the lag and the firm controls, they enlarge a dictionary under which `basis_within` is biased.
+4. **Rolling windows**: one product's 40-month windows before and after the break cover its effect in about three windows of four, and a break test built on their standard errors rejects in about one draw in five, with the break and without it.
 5. **Research pipeline**: end-to-end companion workflow with configuration management, data quality checks, and monitoring concepts.
 
 **Key takeaways:**

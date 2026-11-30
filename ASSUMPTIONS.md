@@ -58,7 +58,8 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
 - **Supported is `basis_within` with a cross-validated linear learner** (`RidgeCV`,
   `LassoCV`), by the owner's decision of 2026-11-29 after the study in
   `docs/audits/2026-11-28_paneldml_study`: with one control, six periods and 80 or 160
-  units its interval covered in 93 to 96% of 1,000 panels a cell. The study draws no verdict
+  units its interval covered in 93 to 96% of 1,000 panels in each gating cell whose model
+  holds (all but the cell with a unit-specific slope, below). The study draws no verdict
   by its own validity rule, so these are measurements and not a pass. `cre` and
   `first_difference` are **not validated**: every fit with them warns, and the package's
   forest and boosting are refused by name under them.

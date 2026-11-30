@@ -1424,7 +1424,7 @@ The full text is in the session plan of 2026-11-29 (copy in the local backup fol
 - **`validate_dgp_recovery`** (commit `e438eac`): `nuisance` is a required keyword; both
   learners are `RidgeCV(alphas=np.logspace(-3, 3, 13))`; the moderate fit gets the previous
   month's treatment as a control; `realism="full"` is refused, because the design has no single
-  effect for a panel fit and no window can be chosen without the break date.
+  effect for a panel fit to recover.
 - **Intervals with ten clusters:** the scripts report the package's normal intervals and,
   beside them, intervals with `t(N - 1)` critical values computed from the estimate and its SE.
 - **Failures** stay in the draws as rows with their exception and count as intervals that do
@@ -1475,15 +1475,38 @@ of them. The pilot (seeds 9000 to 9004) is reported in the protocol's section 7.
   green on the merge commit; #65 stays open. `main` at `d94b31c` merged into #100 (`6ef1172`).
 - **The chapters.** Both editions of Chapters 6 and 8 are rewritten from the runs;
   `docs/audits/2026-11-29_chapters_6_8/checks.py` runs every complete listing as printed and
-  compares the output blocks, the tables and 55 quoted phrases of both editions with the draws.
+  compares the output blocks with the listings' output, and the tables and 55 quoted phrases of
+  both editions with the runs.
   Writing it found one erratum of the Chapter 6 scope note: "with 20 units in 89%", where the
   study reports 89.2% to 89.5% (corrected there and in `ASSUMPTIONS.md`). The held publication
   test is ported (Chapter 8 keyed by treatment and controls; the `t` columns; the rolling
-  table; a mutation test of a `cre` row; the provenance against the protocol). The branch's
-  CHANGELOG said the estimate no longer depends on the order of the rows, which no test
-  pinned; a test now permutes the rows under each nuisance treatment.
+  table; a mutation test of a `cre` row; the provenance against the protocol). A test now
+  permutes the rows under each nuisance treatment, and under `basis_within` with two-way
+  effects as well, and a second checks with learners that predict zero that each residual
+  belongs to the row its index names; the one-way
+  case was already pinned by `test_temporal_plr_dml.py` (since `eaa2a06`), which this record
+  and the commit `7e8b937` wrongly said no test did.
 - **Deviations from the session plan.** The listings that continue another are run after it in
   one process, and the three real-data handoff fragments of Chapter 8 are not run (they read a
   DataFrame of real data). Several landed audit reports still link the held
   `09-panel-retail-insurance.md`; only row 30 of the 2026-11-19 README was planned, and it now
   points to the new folder.
+- **The review of #100** (step 6). A fresh Claude agent read the code and the text; Codex
+  reviewed the code, the chapters and the documents; Gemini each chapter, the generator, the
+  scripts and the documents, each call on one topic. Each finding was re-run before it was
+  corrected; the corrections are listed in the audit README's "What the review found". Two
+  findings changed what the chapters say beyond wording: the break test of Exercise 8.2 rejects
+  in 22.0% of the same draws without the break (`break_test_without_break.py`, a diagnostic
+  added after the review, not a run of the protocol), so its size is about 22% and with the break it rejects no more
+  often; and the
+  remark on two-way clustering cited `t(N - 1)` values as the refinement for few clusters,
+  which Cameron and Miller (2015) do not say. One finding was not taken: that "93 to 96%"
+  misstates a coverage of 92.9%, which rounds to 93. One correction of mine was reversed
+  before commit: `cre` does use the same folds as `basis_within` under the same
+  `random_state` (identical `fold_ids` on the listing's panel), so the chapter keeps "the same
+  learner and folds", and `checks.py` now checks it.
+  A second check of the corrections, Codex on the claims and Gemini on the documents, found
+  eighteen more (fifteen by Codex, three by Gemini): one was already corrected, one is the
+  paper's notation (`T(G - 1)`), and one concerned a sentence already removed.
+  Each was re-run; the corrections are listed in the audit README. `checks.py` then held 122
+  checks, 65 phrases and 320 of 320 changed numbers caught.

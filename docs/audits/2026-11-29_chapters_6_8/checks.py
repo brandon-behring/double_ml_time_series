@@ -46,6 +46,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import norm
 from sklearn.preprocessing import PolynomialFeatures
 
 HERE = Path(__file__).resolve().parent
@@ -86,6 +87,7 @@ ROLLING = "# Full DGP: product-specific effects that weaken by 20% from month 60
 PIPELINE = "Complete Pipeline: Insurance Competitor Pricing Analysis"
 EX81 = "from dml_ts.validation import validate_dgp_recovery"
 RESULT = {"theta": "float(result.theta)", "se": "float(result.se)"}
+FOLDS = {"scored": "result.scored_row_indices.tolist()", "folds": "result.fold_ids.tolist()"}
 LISTINGS: dict[str, dict] = {
     "ch6 panel": {
         "chapter": 6,
@@ -102,6 +104,7 @@ LISTINGS: dict[str, dict] = {
     "ch6 dynamic g-estimation": {
         "chapter": 6,
         "markers": ["from dml_ts import DynamicGEstimationDML"],
+        "dump": {"theta_t": "[float(v) for v in data.theta_t]"},
     },
     "ch8 insurance designs": {
         "chapter": 8,
@@ -118,6 +121,9 @@ LISTINGS: dict[str, dict] = {
             "rows": "len(dgp.Y)",
             "used": "len(kept)",
             "units": "int(result.n_units)",
+            "held": "sorted({len(set(dgp.product_index[kept][result.scored_row_indices]"
+            "[result.fold_ids == k].tolist())) for k in set(result.fold_ids.tolist())})",
+            **FOLDS,
         },
     },
     "ch8 panel, random_state=42": {
@@ -130,7 +136,7 @@ LISTINGS: dict[str, dict] = {
         "chapter": 8,
         "markers": [PANEL],
         "edits": [('    nuisance="basis_within",\n', '    nuisance="cre",\n')],
-        "dump": RESULT,
+        "dump": {**RESULT, **FOLDS},
     },
     "ch8 integration": {
         "chapter": 8,
@@ -148,6 +154,7 @@ LISTINGS: dict[str, dict] = {
             "controls": "controls.shape[1]",
             "window": "model.window_size",
             "break": "int(params.regime_shift_period)",
+            "before30": "int((months < 30).sum())",
         },
     },
     "ch8 rolling, then the plot": {
@@ -319,6 +326,16 @@ def check_listings() -> dict[str, dict]:
                     "" if found == [stdout] else f"{len(found)} blocks; printed {stdout!r}",
                 )
         results[what] = values
+    g = results.get("ch6 dynamic g-estimation")
+    if g:
+        for edition, path in zip(("tex", "mdx"), EDITIONS[6], strict=True):
+            hits = re.findall(r"data\.theta_t == \[([^\]]*)\]", path.read_text(encoding="utf-8"))
+            printed = [float(v) for v in hits[0].split(",")] if len(hits) == 1 else None
+            report(
+                printed == [round(v, 1) for v in g["theta_t"]],
+                f"Chapter 6 g-estimation listing ({edition}): its comment gives the generator's blips",
+                f"{printed} against {g['theta_t']}",
+            )
     for chapter, (tex, mdx) in EDITIONS.items():
         in_tex = [b.rstrip(" ") for b in MINTED.findall(tex.read_text(encoding="utf-8"))]
         in_mdx = re.findall(r"```python\n(.*?)```", mdx.read_text(encoding="utf-8"), re.S)
@@ -337,6 +354,11 @@ def check_listings() -> dict[str, dict]:
 
 def read(name: str) -> list[dict]:
     with open(RUNS / name, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def read_here(name: str) -> list[dict]:
+    with open(HERE / name, newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -476,7 +498,62 @@ def check_runs() -> dict:
         runs["rolling"][regime] = s
         wrong = agree(s, written, tuple(k for k in s if k in written))
         report(not wrong, f"Chapter 8 rolling summary equals its draws: {regime}", "; ".join(wrong))
+    runs["null"] = break_test_without_break(tests)
+    runs["naive"] = naive_slopes(sorted({int(r["seed"]) for r in draws}))
     return runs
+
+
+def break_test_without_break(tests: list[dict]) -> dict:
+    """The no-break CSV: each z from its windows, each rejection from its z, and the spread."""
+    rows = read_here("break-test-without-break.csv")
+    cut = float(norm.ppf(0.975))
+    for name, table in (("with the break", tests), ("without the break", rows)):
+        wrong = [
+            t["seed"]
+            for t in table
+            if not t["failure"] and int(abs(float(t["z"])) > cut) != int(t["rejects"])
+        ]
+        report(not wrong, f"Break test {name}: each rejection recomputed from its z", str(wrong))
+    ok = [t for t in rows if not t["failure"]]
+    f = {
+        k: np.array([float(t[k]) for t in ok])
+        for k in next(iter(ok))
+        if k.startswith(("pre_", "post_"))
+    }
+    z = (f["post_estimate"] - f["pre_estimate"]) / np.hypot(f["post_se"], f["pre_se"])
+    report(
+        np.allclose(z, [float(t["z"]) for t in ok], rtol=1e-12, atol=0),
+        "Break test without the break: each z recomputed from its two windows",
+    )
+    pre, post = f["pre_estimate"] - f["pre_truth"], f["post_estimate"] - f["post_truth"]
+    by_seed = {t["seed"]: int(t["rejects"]) for t in tests}
+    paired = np.array([int(t["rejects"]) - by_seed[t["seed"]] for t in rows], dtype=float)
+    return {
+        "n": len(rows),
+        "rate": float(np.mean(np.abs(z) > cut)) if len(ok) == len(rows) else float("nan"),
+        "failed": len(rows) - len(ok),
+        "seeds": sorted(int(t["seed"]) for t in rows),
+        "sd": float(np.std(post - pre, ddof=1)),
+        "se": float(np.mean(np.hypot(f["post_se"], f["pre_se"]))),
+        "corr": float(np.corrcoef(pre, post)[0, 1]),
+        "paired": float(paired.mean()),
+        "paired_se": float(paired.std(ddof=1) / math.sqrt(len(paired))),
+    }
+
+
+def naive_slopes(seeds: list[int]) -> np.ndarray:
+    """The slope of Y on T with an intercept and no controls, in the moderate panels."""
+    from dml_ts.validation import create_insurance_dgp
+
+    slopes = []
+    for seed in seeds:
+        dgp = create_insurance_dgp(
+            realism="moderate", n_periods=120, n_products=10, true_tau=TARGET, seed=seed
+        )
+        kept, _ = dgp.treatment_history(1)
+        design = np.column_stack([dgp.T[kept], np.ones(len(kept))])
+        slopes.append(np.linalg.lstsq(design, dgp.Y[kept], rcond=None)[0][0])
+    return np.array(slopes)
 
 
 def check_repeats(runs: dict, listing: dict[str, dict]) -> None:
@@ -755,6 +832,7 @@ def prose_checks(
 ) -> list[tuple[str, int, str, tuple[str, ...], bool]]:
     """(what, chapter, pattern, expected groups, condition) for each quoted number."""
     ch6, ch8, roll = runs["ch6"], runs["ch8"], runs["rolling"]
+    null = runs["null"]
     study, gen = study_values(), generator_values()
     pf = PolynomialFeatures(3, include_bias=False)
 
@@ -838,6 +916,14 @@ def prose_checks(
             6,
             r"Its standard error treats the ([\d,]+) rows as independent",
             (thousands(v["rows"]),),
+        )
+    g = listing.get("ch6 dynamic g-estimation")
+    if g:
+        add(
+            "Chapter 6 g-estimation: the true total blips",
+            6,
+            r"blips \((\d\.\d\d), (\d\.\d\d), (\d\.\d\d)\) — the direct coefficients",
+            tuple(f"{v:.2f}" for v in g["theta_t"]),
         )
     code6 = MINTED.findall(EDITIONS[6][0].read_text(encoding="utf-8"))
     (coefficient,) = [m for b in code6 for m in re.findall(r"T = .*?([\d.]+) \* alpha_expanded", b)]
@@ -970,10 +1056,15 @@ def prose_checks(
             p["controls"] == p["x"] + 1,
         )
         add(
-            "Chapter 8 remark: the dictionary",
+            "Chapter 8 remark: the dictionary and the folds",
             8,
-            r"the dictionary has (\d+) columns, fitted on ([\d,]+) rows of (\w+) products",
-            (str(dictionary(p["controls"])), thousands(p["used"]), word(p["units"])),
+            r"the dictionary has (\d+) columns, fitted in each fold on the rows of (\w+) of the (\w+) products",
+            (
+                str(dictionary(p["controls"])),
+                word(p["units"] - p["held"][0]),
+                word(p["units"]),
+            ),
+            len(p["held"]) == 1,
         )
     s42 = listing.get("ch8 panel, random_state=42")
     if s42:
@@ -992,10 +1083,17 @@ def prose_checks(
     add(
         "Chapter 8 remark: cre on this panel",
         8,
-        r'On this panel nuisance="cre", with the same learner and folds, gives (-0\.\d{4}) \(SE (0\.\d{4})\), '
+        r'On this panel nuisance="cre", with the same learner and folds, gives (-0\.\d{4}) '
+        r"\(SE (0\.\d{4})\), "
         r"an interval that contains (-0\.8)",
         (f"{float(cre['estimate']):.4f}", f"{float(cre['se']):.4f}", f"{TARGET}"),
-        cre["covered"] == "1" and int(cre["not_validated_warnings"]) == 1,
+        cre["covered"] == "1"
+        and int(cre["not_validated_warnings"]) == 1
+        and all(
+            listing.get("ch8 panel", {}).get(k, 1)
+            == listing.get('ch8 panel, nuisance="cre"', {}).get(k, 2)
+            for k in FOLDS
+        ),
     )
 
     # Chapter 8: the panel Monte Carlo.
@@ -1075,12 +1173,38 @@ def prose_checks(
             str(full["n_draws"]),
         ),
     )
+    below = all(s["coverage"] < 0.95 for s in ch8.values())
     add(
-        "Chapter 8 insight: too narrow in every row",
+        "Chapter 8 insight: no row covers in 95%",
         8,
-        r"With ten clusters the normal intervals are too narrow in every row",
-        (),
-        all(s["mean_se"] < s["empirical_sd"] and s["coverage"] < 0.95 for s in ch8.values()),
+        r"In every row the normal intervals cover in fewer than (\d+)% of the panels\. With t_9",
+        ("95",),
+        below,
+    )
+    add(
+        "Chapter 8 summary: no row covers in 95%",
+        8,
+        r"in every row the normal intervals cover in fewer than (\d+)% of the panels",
+        ("95",),
+        below,
+    )
+    worst = ("basis_within", "lag+firm+macro")
+    rest = [s["n_covered_t"] / s["n_draws"] for k, s in ch8.items() if k != worst]
+    w = ch8[worst]
+    add(
+        "Chapter 8 insight: coverage with t(9)",
+        8,
+        r"With t_9 critical values, which allow for ten clusters, the rows cover in (\d+\.\d) to "
+        r"(\d+\.\d)% of the panels, except the basis_within row with all ten controls, whose bias "
+        r"is (\d\.\d) times its mean standard error \((\d+) of (\d+)\)",
+        (
+            f"{100 * min(rest):.1f}",
+            f"{100 * max(rest):.1f}",
+            f"{w['bias'] / w['mean_se']:.1f}",
+            str(w["n_covered_t"]),
+            str(w["n_draws"]),
+        ),
+        w["n_covered_t"] / w["n_draws"] < min(rest),
     )
 
     # Chapter 8: the rolling listing and its Monte Carlo.
@@ -1169,10 +1293,19 @@ def prose_checks(
     add(
         "Chapter 8 summary: rolling",
         8,
-        r"cover the effect in about three windows of four, and a break test rejects in about one draw in five",
+        r"windows before and after the break cover its effect in about three windows of four, and a break "
+        r"test built on their standard errors rejects in about one draw in five, with the break and without it",
         (),
         all(abs(roll[k]["coverage"] - 0.75) < 0.05 for k in ("pre", "post"))
-        and abs(bt["coverage"] - 0.2) < 0.05,
+        and abs(bt["coverage"] - 0.2) < 0.05
+        and abs(null["rate"] - 0.2) < 0.05,
+    )
+    add(
+        "Chapter 6 remark: the break rule in Chapter 8's design",
+        6,
+        r"it rejects in about one draw in five with the break and without it",
+        (),
+        abs(bt["coverage"] - 0.2) < 0.05 and abs(null["rate"] - 0.2) < 0.05,
     )
 
     # Exercise 8.2.
@@ -1214,11 +1347,83 @@ def prose_checks(
         r"\|z\| > 1\.96 in (\d+\.\d)% \(Monte Carlo SE (\d\.\d) percentage points\)",
         (f"{100 * bt['coverage']:.1f}", f"{100 * bt['mcse_by_draw']:.1f}"),
     )
+    add(
+        "Exercise 8.2: the rule without the break",
+        8,
+        r"with the change at month (\d+) removed, the rule rejects in (\d+\.\d)% \(Monte Carlo SE "
+        r"(\d\.\d) percentage points",
+        (
+            str(r["break"]) if r else "60",
+            f"{100 * null['rate']:.1f}",
+            f"{100 * math.sqrt(null['rate'] * (1 - null['rate']) / null['n']):.1f}",
+        ),
+        null["seeds"] == seeds_w and null["failed"] == 0,
+    )
+    add(
+        "Exercise 8.2: the size, and the rate with the break",
+        8,
+        r"Its size is therefore about (\d+)%, not 5%, and with the break it rejects no more often: "
+        r"draw by draw the two rates differ by (\d\.\d) percentage points \(SE (\d\.\d)\)",
+        (
+            f"{100 * null['rate']:.0f}",
+            f"{abs(100 * null['paired']):.1f}",
+            f"{100 * null['paired_se']:.1f}",
+        ),
+        bt["coverage"] <= null["rate"],
+    )
+    add(
+        "Exercise 8.2: the spread of the difference without the break",
+        8,
+        r"the difference of the two windows' estimates has a standard deviation of (\d\.\d\d), "
+        r"and the standard error the statistic gives it averages (\d\.\d\d)\. The two windows' "
+        r"errors are positively correlated \((\d\.\d\d)\)",
+        (f"{null['sd']:.2f}", f"{null['se']:.2f}", f"{null['corr']:.2f}"),
+        null["corr"] > 0 and null["sd"] > null["se"],
+    )
+    if r:
+        code8 = MINTED.findall(EDITIONS[8][0].read_text(encoding="utf-8"))
+        (lags,) = [
+            int(m)
+            for b in code8
+            if ROLLING in b
+            for m in re.findall(r"treatment_history\((\d)\)", b)
+        ]
+        (minimum,) = re.findall(
+            r"if len\(Y_window\) < (\d+):", (ROOT / "dml_ts/dml/temporal_plr_dml.py").read_text()
+        )
+        add(
+            "Exercise 8.2 (d): the months before month 30 and the smallest window",
+            8,
+            r"Before month (\d+) the rolling listing's series has (\d+) months, since its first (\w+) "
+            r"months have no (\w+)-month history, and RollingWindowDML fits no window of fewer than "
+            r"(\d+) rows",
+            ("30", str(r["before30"]), word(lags), word(lags), minimum),
+            r["before30"] < int(minimum),
+        )
 
     # Exercise 8.1 and the validation step.
     e = runs.get("ex81")
     if e:
         add("Exercise 8.1: the panels", 8, r"on 100 panels, seeds (\d+) to (\d+)", ("42", "141"))
+        same = [
+            r
+            for r in runs["ch8_draws"]
+            if (r["nuisance"], r["design"]) == ("cre", "lag+firm+macro")
+            and 42 <= int(r["seed"]) <= 141
+        ]
+        errors = np.array([float(r["estimate"]) - TARGET for r in same])
+        add(
+            "Exercise 8.1 (d): the same panels under cre",
+            8,
+            r"give a bias of (-?0\.\d{4}), (\d\.\d) Monte Carlo standard errors, and (\d+) of 100 "
+            r"intervals cover",
+            (
+                f"{errors.mean():.4f}",
+                f"{abs(errors.mean()) / (errors.std(ddof=1) / math.sqrt(len(errors))):.1f}",
+                str(sum(int(r["covered"]) for r in same)),
+            ),
+            len(same) == 100 and not any(r["failure"] for r in same),
+        )
         add(
             "Exercise 8.1: the fits",
             8,
@@ -1236,10 +1441,20 @@ def prose_checks(
         add(
             "Validation step: it fails",
             8,
-            r"on its synthetic panel, seed 42, the estimate is (-0\.\d{4}), a bias of (\d+)%",
+            r"on its synthetic panel, seed 42, the estimate is (-0\.\d{4}), an error of (\d+)% on this one "
+            r"panel",
             (f"{val['estimate']:.4f}", f"{val['bias_pct']:.0f}"),
             abs(val["bias_pct"]) >= 10,
         )
+    add(
+        "Rate confounding: the sign with the lag, and without it",
+        8,
+        r"In this chapter's design the bias is small \(the lag rows of [^)]*\)\. Without the lag the "
+        r"bias has the other sign",
+        (),
+        all(runs["ch8"][(n, "lag")]["bias"] > 0 for n in ("basis_within", "cre"))
+        and runs["naive"].mean() < TARGET,
+    )
     add(
         "Chapter 8 summary: the macro bias",
         8,

@@ -107,6 +107,51 @@ def test_validate_dgp_recovery_counts_failures_and_warns(monkeypatch) -> None:
     assert out["n_successful"] == 3
 
 
+@pytest.mark.tier1
+def test_validate_dgp_recovery_metrics_from_the_fits(monkeypatch) -> None:
+    """Each returned metric is computed from the fits: coverage counts the intervals that
+    contain the true -0.8 among the fits that succeeded (a failed fit is counted in n_failed,
+    not as a miss), and avg_se is the mean of their standard errors.
+
+    The fixture tells the plausible wrong versions apart: one interval misses above the truth
+    and one below it, the first interval is not theta +/- 1.96 SE (rebuilt, it would miss),
+    and the mean SE differs from the first and from the median."""
+    import types
+
+    from dml_ts.validation import insurance_dgp as mod
+
+    fits = [
+        types.SimpleNamespace(theta=-0.7, se=0.01, ci_lower=-0.9, ci_upper=-0.5),  # covers
+        None,  # raises
+        types.SimpleNamespace(theta=-0.5, se=0.05, ci_lower=-0.6, ci_upper=-0.4),  # misses above
+        types.SimpleNamespace(theta=-1.2, se=0.05, ci_lower=-1.3, ci_upper=-1.0),  # misses below
+        types.SimpleNamespace(theta=-0.9, se=0.10, ci_lower=-1.1, ci_upper=-0.7),  # covers
+    ]
+
+    class _FakePanel:
+        def __init__(self, **kwargs) -> None:
+            pass
+
+        def fit(self, *args, **kwargs):
+            fit = fits.pop(0)
+            if fit is None:
+                raise ValueError("singular design")
+            return fit
+
+    monkeypatch.setattr("dml_ts.dml.PanelDML", _FakePanel)
+    with pytest.warns(RuntimeWarning, match="survivorship"):
+        out = mod.validate_dgp_recovery(
+            nuisance="basis_within", realism="simple", n_periods=24, n_products=3, n_sims=5, seed=0
+        )
+    errors = np.array([0.1, 0.3, -0.4, -0.1])
+    assert out["n_successful"] == 4 and out["n_failed"] == 1
+    assert out["coverage"] == pytest.approx(2 / 4)
+    assert out["avg_se"] == pytest.approx(0.0525)
+    assert out["bias"] == pytest.approx(errors.mean())
+    assert out["rmse"] == pytest.approx(np.sqrt(np.mean(errors**2)))
+    assert out["empirical_se"] == pytest.approx(errors.std(ddof=1))
+
+
 @pytest.mark.tier2
 def test_validate_dgp_recovery_propagates_unexpected_errors(monkeypatch) -> None:
     """A non-(LinAlgError/ValueError) is a genuine bug and must surface, not be swallowed."""
