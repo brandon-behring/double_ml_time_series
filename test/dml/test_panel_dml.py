@@ -527,6 +527,47 @@ class TestTheWholeFit:
             assert_allclose(getattr(fit, f"{name}_r2_cv"), expected, rtol=1e-9)
         assert abs(fit.outcome_r2_cv - fit.treatment_r2_cv) > 0.01
 
+    @pytest.mark.parametrize(
+        ("nuisance", "fixed_effects", "inference"),
+        [
+            ("basis_within", "individual", "unit_cluster"),
+            ("basis_within", "twoway", "two_way_cluster"),
+            ("cre", "individual", "unit_cluster"),
+            ("first_difference", "individual", "unit_cluster"),
+        ],
+    )
+    def test_the_result_does_not_depend_on_the_order_of_the_rows(
+        self, nuisance, fixed_effects, inference
+    ):
+        """The June estimator split unit-major rows in time order; the folds now hold out units."""
+        y, t, x, unit, date = _protocol_panel(8, 30, "quadratic")
+        fits = []
+        for order in (
+            np.arange(len(y)),
+            np.random.default_rng(1).permutation(len(y)),
+            np.arange(len(y))[::-1],
+        ):
+            model = PanelDML(
+                nuisance=nuisance,
+                fixed_effects=fixed_effects,
+                inference=inference,
+                model_y=RidgeCV(),
+                model_t=RidgeCV(),
+                n_folds=3,
+                random_state=4,
+            )
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", PanelNuisanceNotValidatedWarning)
+                fit = model.fit(y[order], t[order], x[order], unit[order], date[order])
+            fits.append((fit, order))
+        (first, identity), *others = fits
+        for fit, order in others:
+            assert_allclose([fit.theta, fit.se], [first.theta, first.se], rtol=1e-12)
+            # The same rows are scored: their positions map back to the unpermuted panel.
+            np.testing.assert_array_equal(
+                np.sort(order[fit.scored_row_indices]), np.sort(identity[first.scored_row_indices])
+            )
+
     def test_the_p_value_is_two_sided_and_the_summary_counts_the_rows(self):
         """No effect in the data, so the p-value is not zero and its two sides can be told."""
         rng = np.random.default_rng(24)
