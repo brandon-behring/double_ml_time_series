@@ -1574,3 +1574,39 @@ The full text is in the session plan of 2026-11-30 (copy in the local backup fol
 
 What follows this commit (tiers 3 and 4 on its head, the merge) is recorded with the next pull
 request.
+
+## Addendum 10, 2026-11-30: the paired stress study (Part III, the falsification pull request)
+
+### Decisions taken on 2026-11-30 (the owner's, at the stop after Addendum 9's commit)
+
+| Decision | Choice |
+|---|---|
+| The merge of #100 | The side-by-side read had found a difference in what Chapter 8 states, which stops the merge by the rule of Addendum 9; shown the finding and its correction (`2cae448`), the owner chose: merge as soon as tiers 3 and 4 succeed on `2cae448` |
+| The panel scenario of the stress study | Three fits: unit effects, unit and week effects, and the latter with two-way clustering. The redesigned `PanelDML` offers two-way clustering only with two-way effects, so the November pair (one fit, two clusterings) cannot be written |
+
+### Record
+
+- **The branch** `feat/falsification-study` was built on #100's head `2cae448`, not on `main`:
+  the script needs #100's estimator, and #100 awaited tiers 3 and 4. This is a deviation from
+  the procedure of the plan above; the branch is merged with `main` before its pull request
+  opens.
+- **The port.** `scripts/validate_falsification.py` reads every parameter from one `CONFIG`,
+  fits the panel scenario with `nuisance="basis_within"` and two `RidgeCV` learners, and
+  writes a provenance file. On the November seed its three unchanged scenarios reproduce the
+  archive's draws of the first 12 replications exactly (largest difference 0.0), which also
+  shows that `main`'s `TemporalPLRDML` and `double_ml` give the working copy's numbers there.
+- **Review row S304.** `check_controls` now says what it checks (two biases, three paired
+  gains, one ordering of sampling SDs, and coverage near 0.95 for the two rows whose model
+  holds with independent rows) and what it does not (that the HAC or any panel interval
+  covers at the nominal rate). The summary gains `covered`, `coverage_of_attempted` and
+  `nominal_in_interval`.
+- **The protocol:** `docs/plans/active/2026-11-30_falsification_protocol.md`, SHA-256
+  `cf30a749e872975536b056178abcce618ee0803b884ac432f687f83bc6e6116a`, committed with the script it governs
+  (`scripts/validate_falsification.py`, SHA-256
+  `42cd00e47c6f293b94bd22925d2fd484ed49615d99dde8373d183c244faf4057`) and pushed before any replication of its master seed (20261130) ran. What was
+  seen before it was frozen is its section 2; the pilot (seed 9000, 20 replications) is its
+  section 5.
+- **Tests at this checkpoint** (`test/validation/test_paired_stress.py`): the replay across
+  workers and the failure denominators, a spy on the panel fits' configuration, the gate
+  refusing each of eight violated directions, and the new summary column. The two tests that
+  read the archived run join the commit that holds its outputs.
