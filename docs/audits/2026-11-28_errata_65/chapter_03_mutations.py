@@ -11,12 +11,15 @@ are not touched.
    without comments and on one line, as the checker reads them; the unchanged texts in that
    form must pass.
 2. Edits of the words around the numbers, in the original files: another fold count, seed or
-   learner named; a comparison reversed; the old value kept in a TeX or MDX comment while the
-   visible one changes; a number continued past the match (``5`` as ``5,000``); a bare ``%``
-   in the tex edition, where TeX starts a comment.
+   learner named; a comparison reversed; the old sentence kept in a TeX or MDX comment while
+   the visible value changes; a number continued past the match (``5`` as ``5,000``); a bare
+   ``%`` in the tex edition, where TeX starts a comment.
 
-Every change must make the checker exit 1. The script prints a count of each kind and every
-change that passed, and exits 1 when one passed or the unchanged texts fail.
+Every change must make the checker exit 1. Four edits test one of the checker's safeguards
+(comment removal, or the number boundary): each is run a second time with that safeguard
+disabled, and must then pass, which shows that the safeguard is what catches it. The script
+prints a count of each kind and every change that went otherwise, and exits 1 when one did or
+the unchanged texts fail.
 """
 
 import contextlib
@@ -38,6 +41,7 @@ WORDS = {"Twenty": "Thirty", "none": "some", "Most": "Much", "most": "much", "No
          "do not resolve": "resolve"}  # fmt: skip
 
 BOTH = ("tex", "mdx")
+P_SENTENCE = "The 100 datasets do not resolve a difference of that size (exact $p = 0.18$)."
 EDITS = {
     "these 20 designs -> 30": [(BOTH, "these 20 designs do not distinguish", "these 30 designs do not distinguish")],
     "At K=5 the errors -> K=2": [(BOTH, "At $K=5$ the errors of the two datasets", "At $K=2$ the errors of the two datasets")],
@@ -57,16 +61,42 @@ EDITS = {
     "half the fits -> a tenth": [(BOTH, "with half the fits", "with a tenth of the fits")],
     "the three seeds held fixed -> four": [(BOTH, "The three seeds held fixed", "The four seeds held fixed")],
     "not with ridge -> with ridge": [(BOTH, "with the forest and not with ridge", "with the forest and with ridge")],
-    "p changed, the old value in a TeX comment": [(("tex",), "(exact $p = 0.18$)", "(exact $p = 0.36$)\n% exact $p = 0.18$\n"), (("mdx",), "(exact $p = 0.18$)", "(exact $p = 0.36$)")],
+    "tex: p changed, the old sentence kept in a TeX comment": [(("tex",), P_SENTENCE, P_SENTENCE.replace("0.18", "0.4") + "\n% " + P_SENTENCE + "\n")],
+    "mdx: p changed, the old sentence kept in an MDX comment": [(("mdx",), P_SENTENCE, P_SENTENCE.replace("0.18", "0.4") + " {/* " + P_SENTENCE + " */}")],
     "depth 5 -> 5,000": [(BOTH, "depth at most 5,", "depth at most 5,000,")],
     'model="ridge" -> "lasso"': [(BOTH, 'model="ridge"', 'model="lasso"')],
     "recommendation: most -> less than half": [(BOTH, "it reaches most of the reduction", "it reaches less than half of the reduction")],
-    "mdx: the old phrase in a comment, a new one visible": [(("mdx",), "Twenty designs taken in seed order", "{/* Twenty designs taken in seed order */}Thirty designs taken in seed order")],
     "17 of the 40 datasets -> of the 50": [(BOTH, "17 of the 40 datasets", "17 of the 50 datasets")],
     "1.7 times -> 5.0 times": [(BOTH, "less than 1.7 times", "less than 5.0 times")],
     "largest pair K=2, K=10 -> K=3, K=5": [(BOTH, "between $K=2$ and $K=10$, is 0.0085", "between $K=3$ and $K=5$, is 0.0085")],
     "summary: 77% -> 78%": [(("tex",), "covered in 77\\% to 82\\%", "covered in 78\\% to 82\\%"), (("mdx",), "covered in 77% to 82%", "covered in 78% to 82%")],
 }  # fmt: skip
+SAFEGUARD = {
+    "tex: 93\\% -> a bare 93%": "comments",
+    "tex: p changed, the old sentence kept in a TeX comment": "comments",
+    "mdx: p changed, the old sentence kept in an MDX comment": "comments",
+    "depth 5 -> 5,000": "boundary",
+}
+assert set(SAFEGUARD) <= set(EDITS), set(SAFEGUARD) - set(EDITS)
+
+
+def disabled(safeguard: str) -> contextlib.AbstractContextManager[None]:
+    """Run the checker with comment removal, or the number boundary, turned off."""
+    name, stand_in = {
+        "comments": ("strip_comments", lambda text, edition: text),
+        "boundary": ("bounded", lambda text, match: True),
+    }[safeguard]
+
+    @contextlib.contextmanager
+    def swap():
+        real = getattr(c3, name)
+        setattr(c3, name, stand_in)
+        try:
+            yield
+        finally:
+            setattr(c3, name, real)
+
+    return swap()
 
 
 def run(texts: dict[str, str], folder: Path) -> int:
@@ -117,6 +147,12 @@ def main() -> int:
                     texts[name] = texts[name].replace(old, new)
             if run(texts, folder) == 0:
                 passed.append(f"edit: {label}")
+            elif label in SAFEGUARD:
+                with disabled(SAFEGUARD[label]):
+                    without = run(texts, folder)
+                print(f"   {label}: caught; with {SAFEGUARD[label]} disabled, exit {without}")
+                if without != 0:
+                    passed.append(f"edit: {label} is caught without its safeguard too")
         print(
             f"2. edits of the surrounding words: {len(EDITS)}; caught {len(EDITS) - len(passed) + first}"
         )

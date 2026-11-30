@@ -7,8 +7,8 @@ The two runs are ``chapter_03_experiment_3_3.txt`` (the listing as printed) and
 ``experiment_3_3_diagnosis.txt`` (the same datasets kept seed by seed), beside this script, and
 ``checks.txt`` for the default forest's settings.
 
-Each check reads one passage of both editions (two phrases exist in the tex edition only, and
-are read there) with a pattern that must match exactly once, after TeX and MDX comments are
+Each check reads one passage of both editions (one, the roadmap's range of fold counts, exists
+in the tex edition only, and is read there) with a pattern that must match exactly once, after TeX and MDX comments are
 removed, and compares what it captures with values computed from the runs. A captured number
 must end at a number boundary (``5`` is not read out of ``5,000``). Each pattern holds the
 words that say what the number is (which fold count, which seed, which learner), so a change
