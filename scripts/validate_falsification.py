@@ -1,7 +1,8 @@
 """Paired stress experiments for the public DML estimators. Run from the repo root.
 
-Four scenarios, each a pair or a triple of fits on the same draws, so that a difference between
-the rows of a scenario is a difference of method or of design and not of data:
+Four scenarios, each two or three rows computed on the same draws (one fit with two standard
+errors in ``serial``, two or three fits in the others), so that a difference between the rows of
+a scenario is a difference of method or of design and not of data:
 
 - ``serial``: persistent scores, the lag-zero standard error against the HAC one;
 - ``overlap``: a balanced binary treatment against one with weak overlap;
@@ -9,8 +10,8 @@ the rows of a scenario is a difference of method or of design and not of data:
   with unit and week effects, and with unit and week effects and two-way clustering;
 - ``hidden_confounder``: a common cause left out of the controls against the same data with it.
 
-The configuration is ``CONFIG``, which the frozen protocol
-``docs/plans/active/2026-11-30_falsification_protocol.md`` prints. A run whose seed and
+The configuration is ``CONFIG``, which the protocol
+``docs/plans/active/2026-11-30_falsification_protocol.md`` prints as amended. A run whose seed and
 repetitions are the protocol's is the archived run; any other is marked a pilot in its
 provenance file.
 """
@@ -389,7 +390,8 @@ def check_controls(summary):
 
 def compare_with_archive(summary, archive: Path, rtol: float = 1e-6):
     """Raise unless ``summary`` equals the archived one: labels and counts exactly, the other
-    numbers to a relative ``rtol`` (another processor may round a fit differently)."""
+    numbers to a relative ``rtol`` or an absolute 1e-12 (another processor may round a fit
+    differently)."""
     stored = pd.read_csv(Path(archive) / "stress-summary.csv", float_precision="round_trip")
     if list(stored.columns) != list(summary.columns) or len(stored) != len(summary):
         raise ValueError("The archived summary has other rows or columns than this run's")

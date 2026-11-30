@@ -1,6 +1,6 @@
 # The paired stress study: its protocol (frozen)
 
-Date: 2026-11-30. Status: **frozen, with one amendment (section 7).** Its SHA-256 as frozen is recorded in
+Date: 2026-11-30. Status: **frozen, with two amendments (section 7).** Its SHA-256 as frozen is recorded in
 `docs/plans/active/2026-11-24_backlog_landing.md` (Addendum 10), in the commit that holds it and
 the script, which is pushed before any replication of section 5's archived run. A change after
 that is an amendment, dated, with its reason, appended to section 7; the results of every run
@@ -293,3 +293,26 @@ run's files are kept in commit `9cf24c0` (SHA-256 of its draws
 `29fc6d085cfaeeaa61de37be6324156ff22ef82075b05ecf66b656bd1c106312`). The data-generating code
 and the fits are untouched, so the draws and the summary are expected to be the same bytes;
 what the re-run gave is recorded in Addendum 10 of the plan record.
+
+### Amendment 2, 2026-11-30: after a second check of the corrected texts
+
+A second fresh agent checked every claim of the documents as corrected under Amendment 1. No
+number of the run and no quoted hash was wrong. Two corrections concern this file and the
+script; the others are in the report and the plan record.
+
+1. **Amendment 1, item 7, said too much.** "A run in which every fit of a row failed passed it"
+   holds for one row only: with every two-way clustered fit failed, the check of the frozen
+   script passed. With every fit of any other row failed, it refused, through the cells it
+   reads. It also passed with a fifth of the fits of any one row failed (100 of 500, tried row
+   by row on the archived draws).
+2. **The script's docstrings, wording only** (SHA-256 of the script after this amendment:
+   recorded in Addendum 10 of the plan record, since this file cannot hold the hash of a file
+   whose text names this amendment). The module docstring called every scenario "a pair or a
+   triple of fits"; `serial` is one fit with two standard errors. It called this protocol
+   "frozen" where the configuration it prints is the amended one. The docstring of
+   `compare_with_archive` omitted its absolute tolerance of 1e-12. No statement of the code
+   changes.
+
+Because the provenance file pins the script's hash, the study is run a third time, from an
+export of the commit that holds this amendment. The first and the second run's files are kept
+(commits `9cf24c0` and `960d248`). What the third run gave is recorded in Addendum 10.

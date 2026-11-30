@@ -63,7 +63,11 @@ def test_replay_across_workers_and_seeds():
 
 
 def _protocol_inputs(master_seed: int, rep: int) -> dict:
-    """The four scenarios' data, written from the protocol's section 3 and not from the script."""
+    """The four scenarios' data, written from the protocol's section 3.
+
+    The order of the draws within a stream, the coding of the binary control and which stratum
+    gets the high propensity are not in that section; they are the script's.
+    """
     streams = np.random.SeedSequence([master_seed, rep]).spawn(4)
     data: dict = {}
 
