@@ -1,7 +1,7 @@
 {
   "script": "scripts/validate_falsification.py",
-  "script_sha256": "42cd00e47c6f293b94bd22925d2fd484ed49615d99dde8373d183c244faf4057",
-  "source_commit": "7173b3698b8b294cd0e967f3cfcd15b999cf42c3",
+  "script_sha256": "1a9dd5888690fd4f9d0c807c87c211b9c302e95f70bcd7bfcd0fe7910ed8d6c7",
+  "source_commit": "654fcb31510e0427b091bbc297d06e261c02394d",
   "pilot": false,
   "master_seed": 20261130,
   "repetitions": 500,
@@ -91,7 +91,8 @@
       "larger_sampling_sd": [
         "weak",
         "balanced"
-      ]
+      ],
+      "max_failed_share": 0.02
     }
   },
   "dml_ts": "dml_ts/__init__.py",
@@ -101,7 +102,8 @@
     "numpy": "2.4.6",
     "pandas": "3.0.3",
     "scipy": "1.17.1",
-    "scikit-learn": "1.6.1"
+    "scikit-learn": "1.6.1",
+    "temporalcv": "2.2.0"
   },
   "threads": {
     "OPENBLAS_NUM_THREADS": "1",
