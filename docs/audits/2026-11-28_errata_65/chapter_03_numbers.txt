@@ -1,0 +1,49 @@
+table, K=2, bias: runs -0.0369; tex -0.0369; mdx -0.0369: OK
+table, K=2, SD: runs 0.1799; tex 0.1799; mdx 0.1799: OK
+table, K=2, coverage: runs 77; tex 77; mdx 77: OK
+table, K=3, bias: runs -0.0424; tex -0.0424; mdx -0.0424: OK
+table, K=3, SD: runs 0.1693; tex 0.1693; mdx 0.1693: OK
+table, K=3, coverage: runs 79; tex 79; mdx 79: OK
+table, K=5, bias: runs -0.0426; tex -0.0426; mdx -0.0426: OK
+table, K=5, SD: runs 0.1595; tex 0.1595; mdx 0.1595: OK
+table, K=5, coverage: runs 80; tex 80; mdx 80: OK
+table, K=10, bias: runs -0.0454; tex -0.0454; mdx -0.0454: OK
+table, K=10, SD: runs 0.1562; tex 0.1562; mdx 0.1562: OK
+table, K=10, coverage: runs 82; tex 82; mdx 82: OK
+roadmap: fold counts: runs 2, 10; tex 2, 10: OK
+output line: datasets: runs 100; tex 100; mdx 100: OK
+SD from K=2 to K=10: runs 0.1799, 0.1562; tex 0.1799, 0.1562; mdx 0.1799, 0.1562: OK
+share of the data at K=2 and K=10: runs 50, 90; tex 50, 90; mdx 50, 90: OK
+most of the reduction reached by K=5: runs [SD falls from K=2 to K=10, over half of it by K=5: holds]; tex Most; mdx Most: OK
+what falls is mostly between designs: runs [variance between designs falls more than within: holds]; tex mostly; mdx mostly: OK
+forest mean SE at K=2 and K=10: runs 0.1021, 0.1007; tex 0.1021, 0.1007; mdx 0.1021, 0.1007: OK
+ridge SD at K=2 and K=10: runs 0.0848, 0.0832; tex 0.0848, 0.0832; mdx 0.0848, 0.0832: OK
+designs drawn twice: runs 20; tex 20; mdx 20: OK
+SD between designs, K=2 and K=10: runs 0.1438, 0.1087; tex 0.1438, 0.1087; mdx 0.1438, 0.1087: OK
+SD within a design, K=2 and K=10: runs 0.0828, 0.0777, 20, none; tex 0.0828, 0.0777, 20, none; mdx 0.0828, 0.0777, 20, none: OK
+the biases: runs four, -0.0369, -0.0454, [every pair below 1.96 paired SEs: holds]; tex four, -0.0369, -0.0454, does not separate; mdx four, -0.0369, -0.0454, does not separate: OK
+the pairs: runs 100, six, 1.7; tex 100, six, 1.7; mdx 100, six, 1.7: OK
+the largest difference: runs 2, 10, 0.0085, 0.0052; tex 2, 10, 0.0085, 0.0052; mdx 2, 10, 0.0085, 0.0052: OK
+no K reaches 95%: runs [forest coverage below 95% at every K: holds]; tex No; mdx no: OK
+coverage gain, K=10 over K=2: runs 5; tex 5; mdx 5: OK
+covered at one fold count only: runs 100, 2, 7; tex 100, 2, 7; mdx 100, 2, 7: OK
+exact p, K=2 against K=10: runs 100, [p > 0.05: holds], 0.18; tex 100, do not resolve, 0.18; mdx 100, do not resolve, 0.18: OK
+the shortfall comes from the learner: runs [forest below and ridge at or above 90.6% at every K: holds]; tex not; mdx not: OK
+the default forest: runs random forest, 5; tex random forest, 5; mdx random forest, 5: OK
+fresh datasets per fixed design: runs 40; tex 40; mdx 40: OK
+the seeds held fixed: runs three, 5; tex three, 5; mdx three, 5: OK
+the lowest seed: runs 5, 0.22 below, 17, 40; tex 5, 0.22 below, 17, 40; mdx 5, 0.22 below, 17, 40: OK
+the highest seed: runs 0.29 above, 16, 40; tex 0.29 above, 16, 40; mdx 0.29 above, 16, 40: OK
+the closest seed: runs 0.05 below, 37, 40; tex 0.05 below, 37, 40; mdx 0.05 below, 37, 40: OK
+designs in seed order: runs Twenty; tex Twenty; mdx Twenty: OK
+the designs at one fold count: runs 5, 0.67, 0.0817, 0.1055; tex 5, 0.67, 0.0817, 0.1055; mdx 5, 0.67, 0.0817, 0.1055: OK
+ridge coverage: runs 100, 93, 95, four; tex 100, 93, 95, four; mdx 100, 93, 95, four: OK
+ridge at one fold count: runs 5, 0.083, 0.080; tex 5, 0.083, 0.080; mdx 5, 0.083, 0.080: OK
+ridge in the fixed designs: runs 37 or 38, 40, three; tex 37 or 38, 40, three; mdx 37 or 38, 40, three: OK
+recommendation: most of the reduction: runs [SD falls from K=2 to K=10, over half of it by K=5: holds], [5 of 10 fits: holds]; tex most, half; mdx most, half: OK
+recommendation: mostly between designs: runs [variance between designs falls more than within: holds]; tex mostly; mdx mostly: OK
+recommendation: coverage: runs [forest below 90.6% at every K: holds], 93, 95, 100; tex repairs, 93, 95, 100; mdx repairs, 93, 95, 100: OK
+summary: SD: runs 0.1799, 0.1562, [over half of the fall by K=5: holds]; tex 0.1799, 0.1562, most; mdx 0.1799, 0.1562, most: OK
+summary: mostly between designs: runs [variance between designs falls more than within: holds]; tex mostly; mdx mostly: OK
+summary: coverage: runs 77, 82, 100, 93, 95; tex 77, 82, 100, 93, 95; mdx 77, 82, 100, 93, 95: OK
+every check agrees
