@@ -1,6 +1,6 @@
 # Literature audit: what it implies for `dml_ts`, its benchmarks and its property tests
 
-Date: 2026-12-03. Status: **executed, except Slice L4 and what "Open" lists.** The record of the
+Date: 2026-12-03. Status: **executed, except what "Open" lists.** The record of the
 audit is
 [`docs/audits/2026-12-03_literature_audit/`](../../audits/2026-12-03_literature_audit/README.md).
 This file is the plan as the owner approved it, in the repository's format, with what was done
@@ -115,7 +115,11 @@ Branch `docs/literature-audit`. This pull request.
    `docs/literature_review_2026_12/scripts/verify_corpus.py` takes `--raw-papers DIR` and no
    longer reports more than it checks.
 5. `.gitignore` (both cache folders), `docs/research/README.md`, `docs/audits/README.md`,
-   `CHANGELOG.md`.
+   `CHANGELOG.md`, `docs/CURRENT_STATUS.md`.
+6. `.gitleaks.toml`, in a commit of its own: the hook's `generic-api-key` rule flagged the 67
+   `"bibkey": "<key>"` fields of `quotes.json` and `corpus_master.json`, all citation keys.
+   They are allowed by a line regex, not by path, so every other line of the two files is
+   still scanned; the hook's binaries were checked on planted files.
 
 The stop rule of the plan (a defect of the review of 177 works that corrections cannot cure,
 such as a registry that does not match its cache) was not triggered: the registry matches the
@@ -162,12 +166,17 @@ any run on the master seed.
 
 ### Slice L4. Issue comments and new issues
 
-Not done yet. To be posted when the pull requests open (decision 8), because each comment and
-each issue links to a commit of this branch: comments on #110, #54, #53, #55, #56 and #57, each with `file:line`,
-the source passage and a link to the audit record; and four new tracked issues, on the missing
-literature on few clusters, cluster variance and the block bootstrap, on a replay of Clarke
-and Polselli's simulation table with `PanelDML`, on the fold-geometry study's driver, pilot
-and run, and on one canonical literature registry.
+Done on 3 December 2026, after pull requests #112 and #113 had opened (decision 8). The issues
+came first, and each issue and comment links to the commit of this branch that holds the
+record:
+
+- New tracked issues: #114, the missing literature on few clusters, cluster variance and the
+  block bootstrap (`documentation`, P2); #115, a replay of Clarke and Polselli's simulation
+  table with `PanelDML` (`improvement`, P2); #116, the fold-geometry study's driver, pilot and
+  run (`improvement`, P2); #117, one canonical literature registry (`improvement`, P3).
+- Comments on #110, #54, #53, #55, #56 and #57, each with `file:line`, the source passage and
+  links to the audit record. Each posted text was read back and equals its draft; every link to
+  a file of the repository resolves at its commit.
 
 ## Choices made by judgment
 
@@ -226,5 +235,4 @@ and run, and on one canonical literature registry.
 
 - The owner's `swap.sh --check` (Step 0).
 - The three pull requests await the owner's review and merge.
-- Slice L4: the six issue comments and the four new issues, to be posted once this branch is
-  pushed, and after that the follow-ups those issues name.
+- The follow-ups that #114 to #117 name.
