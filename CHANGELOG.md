@@ -65,6 +65,27 @@ are the compatibility contract).
   that no row has more failed fits than 2% of its attempts. It does not check that the HAC or the panel intervals cover at their
   nominal rate, and they do not
   (`docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`).
+- Twenty-five tests of closed forms, with no package change. Fourteen run an estimator; the
+  others test the kernel routine or the panel transform directly. Each states what the code
+  returns; none marks a defect as fixed.
+  `test/dml/test_scientific_oracles.py` (8, through the cross-sectional estimators FWL,
+  Robinson and `double_ml`): on a three-stratum population in which every stratum effect is
+  positive, the slope is -1563/1769 when the treatment regression is linear in the stratum,
+  and 519/323 when it is saturated (the negative-weight item of #55); with a quadratic dose
+  response and a treatment residual independent of the control, the slope is the average
+  partial effect plus `E[g2] E[nu^3] / E[nu^2]`.
+  `test/dml/test_formula_contracts.py` (4, through `temporalcv.newey_west_se` alone): the
+  expectation of the Bartlett estimate at the automatic bandwidth on scores with
+  autocorrelation exactly `r**k`, as a fraction of the variance of the mean; in standard
+  errors 0.7552 at 100 scores and 0.8496 at 500 for `r = 0.64` (#54). No estimator is run.
+  `test/dml/test_panel_cross_fold_dependence.py` (13, six of them through `PanelDML`): in one
+  stripped design (`fixed_effects="time"`, a control column of zeros, standard-normal
+  treatment and noise) the held-out residuals are the data less the training units' period
+  means, which correlates the scores of different units; at 24 units and 16 periods the root
+  of the expected unit-clustered variance is 0.928 of the root mean squared error with 3
+  folds, 0.962 with 6 and 0.975 with 24. This is the mechanism of #110 in closed form and not
+  its figure: the 0.86 that #110 reports (0.867 in the stress study's own run) is for unit and
+  period effects with informative controls, which no test here runs.
 
 ### Changed
 
