@@ -267,8 +267,8 @@ def test_only_a_direct_effect_linear_in_the_stratum_leaves_the_negative_slope_un
 # The partially linear slope is E[g1] + 2 E[g2 r] + E[g2] E[nu^3] / E[nu^2]. Its first two
 # terms are the average partial effect E[g1 + 2 g2 X]; the third is this file's own algebra.
 # Schaper (2025) proves that the slope is the average partial effect under conditions on the
-# moments of nu, and does not print this term. Here Z is 0 or 1, r = 1 + Z, g0 = 2Z,
-# g1 = 1 + Z and g2 = 0.5 + Z, so the average partial effect is 5.
+# moments of nu (for a quadratic, E[nu] = E[nu^3] = 0). Here Z is 0 or 1, r = 1 + Z,
+# g0 = 2Z, g1 = 1 + Z and g2 = 0.5 + Z, so the average partial effect is 5.
 def _dose_response(noise_support, n_folds=2):
     cells = np.array(list(product([0.0, 1.0], noise_support)))
     z, noise = _on_every_held_out_fold(cells, n_folds)

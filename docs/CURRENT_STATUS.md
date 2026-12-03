@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-11-30
+Last updated: 2026-12-03
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in
@@ -97,17 +97,18 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 ## Baseline
 
-Gate on the tree of the paired stress study's pull request (the branch with `main` at `d6d41c4`
-merged; this file's text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13),
-under a 40 GiB memory scope:
+Gate on `b7f0bab` (`main` at `5c34138` plus the oracle tests of 3 December 2026; this file's
+text aside), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), under a
+40 GiB memory scope. The book and web rows were not re-run on this tree, which differs from the
+tree they were run on (the paired stress study's pull request) in test files only:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (153 files) |
+| `ruff check`, `ruff format --check` | pass (154 files) |
 | `mypy dml_ts/` | no issues in 46 source files |
-| Test collection | 2,905 collected |
-| Tier 1 | 730 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,689 passed, 6 skipped; coverage 87.11% (gate 70%) |
+| Test collection | 2,930 collected |
+| Tier 1 | 740 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,714 passed, 6 skipped; coverage 87.11% (gate 70%) |
 | Examples | 8 of 8 run |
 | Doctests | 67 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |

@@ -65,6 +65,20 @@ are the compatibility contract).
   that no row has more failed fits than 2% of its attempts. It does not check that the HAC or the panel intervals cover at their
   nominal rate, and they do not
   (`docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`).
+- Twenty-five tests that pin closed forms through the estimators, with no package change. Each
+  states what the estimator does; none marks a defect as fixed.
+  `test/dml/test_scientific_oracles.py`: on a three-stratum population in which every stratum
+  effect is positive, FWL, Robinson and `double_ml` return -1563/1769 when the treatment
+  regression is linear in the stratum, and 519/323 when it is saturated; with a quadratic dose
+  response and a treatment residual independent of the control, the slope is the average
+  partial effect plus `E[g2] E[nu^3] / E[nu^2]` (#55).
+  `test/dml/test_formula_contracts.py`: the expectation of the Bartlett estimate on AR(1)
+  scores at the automatic bandwidth, as a fraction of the variance of the mean; in standard
+  errors 0.7552 at 100 rows and 0.8496 at 500 for a score autocorrelation of 0.64 (#54).
+  `test/dml/test_panel_cross_fold_dependence.py`: with period effects the held-out residuals
+  of `PanelDML` are the data less the training units' period means, which correlates the
+  scores of different units; at 24 units and 16 periods the unit-clustered standard error is
+  0.928 of the root mean squared error with 3 folds, 0.962 with 6 and 0.975 with 24 (#110).
 
 ### Changed
 
