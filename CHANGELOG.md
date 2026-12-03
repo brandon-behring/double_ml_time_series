@@ -306,6 +306,15 @@ are the compatibility contract).
   statements of Chapter 2 are corrected: the product condition on the nuisance errors bounds
   the drift of the score and does not replace the consistency of each error, and leave-one-out
   cross-fitting is not covered by the fixed-K argument (the text called it optimal). (#65)
+- Two tests compare archived numbers exactly only under the versions that `uv.lock` pins, so
+  that the weekly unpinned job (`drift.yml`, which lists every skip) can show a new drift. The
+  replay of the mathematical review's tree draws (`refute_f3_trees`) gives other draws under
+  scikit-learn 1.9.1 and skips there, naming the installed, locked and archived versions; the
+  other ten studies are still replayed. Under the lock it also requires the archive's version,
+  so a lock bump fails it until the archive is regenerated. The paired stress study's summary,
+  rewritten from its archived draws, differs in its bytes under SciPy 1.18.1 (coverage bounds,
+  by at most 4e-13 relative): there its values are compared to 1e-9, and the test skips only
+  after every check has passed. (#70)
 
 ### Fixed
 

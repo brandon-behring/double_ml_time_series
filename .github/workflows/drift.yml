@@ -39,6 +39,8 @@ jobs:
         run: python -m mypy dml_ts/ --ignore-missing-imports --no-strict-optional --explicit-package-bases
 
       - name: Run tier1 + tier2 tests
-        # Runs when mypy fails too, so that one run reports both results.
+        # Runs when mypy fails too, so that one run reports both results. Archived numbers
+        # known to depend on a version are compared only under uv.lock's version, and skip
+        # here naming the versions (#70); -rs lists every skip with its reason.
         if: ${{ !cancelled() }}
-        run: python -m pytest -m "tier1 or tier2" --timeout=60 --no-cov -q
+        run: python -m pytest -m "tier1 or tier2" --timeout=60 --no-cov -q -rs
