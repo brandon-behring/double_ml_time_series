@@ -30,11 +30,11 @@ are the compatibility contract).
   under a digest, and scores them against experimental estimates that are supplied later.
 - The November audits under `docs/audits/`, with 33 test files: the time-series DML audit and
   its replays of published experiments (2026-11-19), the evaluation-methods audit (2026-11-21),
-  the ACIC coverage study and the mathematical review (2026-11-22). 21 files of these folders
-  are not in the repository: 18 call the redesigned `PanelDML` or report numbers of the
+  the ACIC coverage study and the mathematical review (2026-11-22). 18 files of these folders
+  are not in the repository: 15 call the redesigned `PanelDML` or report numbers of the
   November working copy (recorded file by file in
-  `docs/plans/active/2026-11-24_backlog_landing.md`; the Chapter 6 and 8 draws among them are
-  recomputed by #100), and 3 reproduce a provider's rows under terms that do not grant
+  `docs/plans/active/2026-11-24_backlog_landing.md`; `insurance-rolling.csv` among them is
+  superseded by #100's rolling outputs), and 3 reproduce a provider's rows under terms that do not grant
   redistribution (listed in `docs/audits/DATA_SOURCES.md`, with the licences and attributions
   of the data files that are here). Four files whose sources state no licence that grants
   redistribution are in the repository by the owner's decision of 2026-11-26: three ACIC
@@ -49,6 +49,22 @@ are the compatibility contract).
   designs on ride counts, and randomization inference for a repeated cooperation game, with
   their scripts, reference outputs and input digests. The reference files hold estimates
   computed here; their sources and licences are in `docs/audits/DATA_SOURCES.md`.
+- `scripts/validate_falsification.py`, a paired stress study of the public estimators: four
+  scenarios of 500 replications, the methods of a scenario fitted on the same draws. It lands
+  with its archived run, made under a protocol frozen before it and amended twice after its
+  reviews (`docs/plans/active/2026-11-30_falsification_protocol.md`; the draws and the summary
+  are the first run's bytes, the provenance file is the last run's), and
+  `test/validation/test_paired_stress.py`; the weekly tier 4 job replays the archived seed with
+  `--check-controls`, compares its summary with the archive (`--compare`) and uploads its draws. What the run shows: under shocks shared by all
+  units in a week, `PanelDML` with unit effects alone covers in 243 of 500 panels, with unit
+  and week effects in 452, and with two-way clustering of that fit in 451; on persistent
+  scores the HAC interval of `TemporalPLRDML` covers in 424 of 500 against 313 for the
+  lag-zero interval; a common cause left out of the controls biases the slope by +0.5025 and
+  no interval covers. `check_controls` checks directions (two biases, three paired gains, one
+  ordering of sampling SDs), a coarse coverage band for the two rows that carry no stress, and
+  that no row has more failed fits than 2% of its attempts. It does not check that the HAC or the panel intervals cover at their
+  nominal rate, and they do not
+  (`docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`).
 
 ### Changed
 

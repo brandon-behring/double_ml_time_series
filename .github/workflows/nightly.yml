@@ -87,6 +87,27 @@ jobs:
       - name: Run full test suite (tier1-tier4, excluding network-dependent)
         run: python -m pytest -m "not network" --cov=dml_ts --cov-report=xml --cov-fail-under=70 -v
 
+      - name: Run paired scientific stress experiments
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          DML_N_JOBS: "1"
+        # The default seed is the archived run's: the step recomputes that run, compares its
+        # summary with the archived one, and applies the checks. It draws no new sample.
+        run: >-
+          python scripts/validate_falsification.py --workers 2 --check-controls
+          --compare docs/audits/2026-11-19_time_series_dml
+          --source-commit "$GITHUB_SHA" --output stress-results
+
+      - name: Upload draw-level stress results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paired-scientific-stress
+          path: stress-results/
+          retention-days: 30
+
       - name: Upload coverage artifact
         if: always()
         uses: actions/upload-artifact@v7

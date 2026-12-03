@@ -345,6 +345,9 @@ HAR together. Switch the default once the book's numbers are regenerated.
   no repeated-split study.
 - Working tree only: `scripts/validate_falsification.py:207-226` (`check_controls`) accepts 86.4%
   HAC coverage, because it tests the gain over lag-0 and never the level.
+  [2026-11-30: the lines cited are the November script's. The script lands with the falsification
+  pull request; for the HAC row its `check_controls` still tests the gain and not the level, and
+  its docstring and the report now say so. The run now archived gives 84.8%.]
 
 **Design change.** Test coverage on dependent data with feedback and AR up to 0.95, at least 500
 replications in the nightly lane, with a binomial acceptance band and SE/SD in [0.9, 1.1]. The
