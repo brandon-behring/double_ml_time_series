@@ -9,6 +9,7 @@ import importlib
 import inspect
 import json
 from collections.abc import Callable
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,11 @@ pytestmark = pytest.mark.tier2
 
 ARCHIVE = Path(str(checks.__file__)).parent
 EXAMPLES = [test for test in doctest.DocTestFinder().find(checks) if test.examples]
+
+# Studies whose archived draws depend on the scikit-learn version (#70): under scikit-learn
+# 1.9.1 the tree learners of ``refute_f3_trees`` give other draws, while the other studies
+# replay within the tolerance (weekly unpinned run of `drift.yml`, 2026-11-30).
+SKLEARN_DEPENDENT_STUDIES = {"refute_f3_trees"}
 
 
 @pytest.fixture(scope="module")
@@ -177,9 +183,30 @@ def test_fixed_b_simulation_agrees_with_the_cubic() -> None:
 
 @pytest.mark.parametrize("study", list(checks.STUDIES))
 def test_two_seed_replay_matches_archived_draws(
-    study: str, draws: pd.DataFrame, tmp_path: Path
+    study: str,
+    draws: pd.DataFrame,
+    tmp_path: Path,
+    locked_version: Callable[[str], str | None],
 ) -> None:
-    """The first two replications of each study reproduce, e.g. seeds 10000 and 10001."""
+    """The first two replications of each study reproduce, e.g. seeds 10000 and 10001.
+
+    A study in ``SKLEARN_DEPENDENT_STUDIES`` is compared only under the scikit-learn version
+    that ``uv.lock`` pins: the unpinned drift job skips it and names the versions. Under the
+    lock it must also equal the version the archive was made with, so a lock bump fails here
+    until the archive is regenerated.
+    """
+    if study in SKLEARN_DEPENDENT_STUDIES:
+        installed, locked = version("scikit-learn"), locked_version("scikit-learn")
+        archived = json.loads((ARCHIVE / "run.json").read_text())["packages"]["scikit-learn"]
+        if locked is not None and installed != locked:
+            pytest.skip(
+                f"{study}: archived with scikit-learn {archived}, installed {installed}, "
+                f"uv.lock pins {locked}; its tree draws are replayed only under the lock (#70)"
+            )
+        assert installed == archived, (
+            f"{study} was archived with scikit-learn {archived} but runs under {installed}: "
+            "regenerate the archive before moving the lock (#70)"
+        )
     spec = checks.STUDIES[study]
     stop = min(2, spec.replications)
     rows, _ = checks.run_cell(study, spec.cells[0], 0, stop)

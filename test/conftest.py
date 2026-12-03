@@ -21,6 +21,8 @@ import os
 # Must be set BEFORE any src/ imports that read DML_N_JOBS at module level.
 os.environ.setdefault("DML_N_JOBS", "1")
 
+import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -189,3 +191,36 @@ def real_401k_data() -> pd.DataFrame | None:
             f"Cached 401(k) data not found at {csv_path}. Run: python test/fixtures/download_401k.py"
         )
     return pd.read_csv(csv_path)
+
+
+LOCK = Path(__file__).resolve().parents[1] / "uv.lock"
+
+
+def read_locked_version(package: str, lock: Path = LOCK) -> str | None:
+    """Return the version of ``package`` that ``uv.lock`` pins, or None without a lock.
+
+    Examples
+    --------
+    ``read_locked_version("scikit-learn")`` is ``"1.6.1"`` under the lock of 2026-12-03.
+    """
+    if not lock.exists():
+        return None
+    entries = tomllib.loads(lock.read_text())["package"]
+    pinned: list[str] = [entry["version"] for entry in entries if entry["name"] == package]
+    if len(pinned) != 1:
+        raise AssertionError(f"{lock.name} pins {package} {len(pinned)} times, expected once")
+    return pinned[0]
+
+
+@pytest.fixture(scope="session")
+def locked_version() -> Callable[[str], str | None]:
+    """Give the version that ``uv.lock`` pins for a package (None without a lock).
+
+    Archived numbers that depend on a dependency's version are compared exactly only under
+    the locked version; the weekly unpinned job (``drift.yml``) installs newer ones (#70).
+
+    Examples
+    --------
+    ``def test_x(locked_version): assert locked_version("numpy")``
+    """
+    return read_locked_version
