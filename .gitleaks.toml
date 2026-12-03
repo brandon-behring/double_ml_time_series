@@ -10,6 +10,13 @@
 # These are not secrets — they are standard author-year citation
 # keys. Allowlist by path.
 #
+# The literature records of December 2026 hold the same keys as JSON
+# fields, `"bibkey": "<key>"` (67 matches on 2026-12-03: quotes.json of
+# the literature audit and the registry corpus_master.json; nothing
+# else). Those files are allowlisted by line, not by path, so that every
+# other line of them is still scanned: only a line holding a bibkey
+# field whose value is a lowercase author-year key is exempt.
+#
 # Uses the v8.21+ singular [allowlist] form for compatibility with
 # the pre-commit-installed gitleaks. The newer plural [[allowlists]]
 # syntax is not honored by older versions.
@@ -27,4 +34,8 @@ paths = [
   '''^web/.*\.bib$''',
   '''^docs/research/(bib|dataset)_ledger\.yml$''',
   '''^docs/research/existing_content_urls\.txt$''',
+]
+regexTarget = "line"
+regexes = [
+  '''^\s*"bibkey": "[a-z][a-z0-9]*",?\s*$''',
 ]
