@@ -13,6 +13,8 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from scipy import stats
+from scipy.linalg import toeplitz
+from temporalcv import newey_west_se
 
 from dml_ts.dml.double_ml import _influence_function_se, double_ml
 from dml_ts.dml.dynamic_g_estimation import DynamicGEstimationDML, _bartlett_long_run_cov
@@ -156,6 +158,57 @@ def test_bartlett_long_run_cov_matches_kernel_definition() -> None:
         expected += weight * (gamma_j + gamma_j.T)
 
     assert_allclose(s_long_run, expected, rtol=1e-12)
+
+
+# ------------------------------------------- what the default HAC call estimates in expectation
+@pytest.mark.parametrize(
+    ("n", "r", "bandwidth", "se_fraction"),
+    [
+        (100, 0.64, 4, 0.7552),
+        (270, 0.64, 6, 0.8248),
+        (500, 0.64, 7, 0.8496),
+        (100, 0.9025, 4, 0.4351),
+    ],
+)
+def test_bartlett_expectation_on_ar1_scores_is_short_of_the_variance_of_the_mean(
+    n: int, r: float, bandwidth: int, se_fraction: float
+) -> None:
+    """The default interval's variance is too small in expectation on persistent scores (#54).
+
+    ``TemporalPLRDML`` calls ``newey_west_se(scores, bandwidth="auto", kernel="bartlett")``.
+    For scores with autocorrelation ``r**k`` (the product of two independent AR(1) residuals
+    with coefficients ``a`` and ``b`` has ``r = a * b``) the expected estimate is known exactly:
+    the estimate is a quadratic form in the scores, so its expectation is the sum of the
+    estimates on the columns of a Cholesky factor of their covariance.
+
+    ``se_fraction`` is the root of that expectation over ``n`` times the variance of the mean.
+    It is 0.850 with 500 scores and ``r = 0.64``, and 0.755 with 100. A normal interval with a
+    fixed standard error of 0.850 of the true one would cover 90.4%. That figure is not a
+    bound: the estimated standard error varies as well.
+
+    The sample sizes are not perfect cubes: at a cube ``floor(n ** (1/3))`` is one too small
+    in floating point (temporalcv#59), and the bandwidth is read back for that reason.
+    """
+    gamma = toeplitz(r ** np.arange(n))
+    factor = np.linalg.cholesky(gamma)
+    fits = [newey_west_se(factor[:, j], bandwidth="auto", kernel="bartlett") for j in range(n)]
+    assert {fit.bandwidth for fit in fits} == {bandwidth}
+    through_the_package = sum(fit.long_run_variance for fit in fits)
+
+    lags = np.arange(n)
+    weights = toeplitz(np.where(lags <= bandwidth, 1 - lags / (bandwidth + 1), 0.0))
+    centring = np.eye(n) - 1 / n
+    expected = np.trace(centring @ weights @ centring @ gamma) / n
+    assert_allclose(through_the_package, expected, rtol=1e-10)
+
+    n_times_variance_of_the_mean = gamma.sum() / n
+    assert np.sqrt(expected / n_times_variance_of_the_mean) == pytest.approx(se_fraction, abs=5e-4)
+
+    # The limit for many scores at this bandwidth ignores the centring and the 1/n weights of
+    # the autocovariances, and so understates the shortfall of a finite sample.
+    k = np.arange(1, bandwidth + 1)
+    limit = (1 + 2 * np.sum((1 - k / (bandwidth + 1)) * r**k)) * (1 - r) / (1 + r)
+    assert np.sqrt(limit) > se_fraction + 5e-3
 
 
 # ----------------------------------------------------------------- fail-loud on degenerate inputs
