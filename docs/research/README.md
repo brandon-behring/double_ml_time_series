@@ -6,6 +6,25 @@
 
 **Generated:** 2026-05-17 (research_toolkit pipeline Steps 0-19).
 
+## Later reviews and audits
+
+Read this dossier as a search list. Its statement below that all 163 paper entries were
+verified does not hold: the audit of 19 November 2026 found four stored links that lead to
+other works and two that returned HTTP 404
+([findings](../audits/2026-11-19_time_series_dml/05-literature.md)).
+
+- [Review of 161 works](2026-12-02_dml_time_series_review/README.md), 2 December 2026: a map
+  with notes on each work; corrected on 3 December, with
+  [errata](2026-12-02_dml_time_series_review/ERRATA.md).
+- [Review of 177 works](../literature_review_2026_12/README.md), 2 December 2026: a map by
+  theme with a registry; corrected on 3 December, with
+  [errata](../literature_review_2026_12/ERRATA.md).
+- [Literature audit of 3 December 2026](../audits/2026-12-03_literature_audit/README.md): what
+  was checked in both reviews and in this dossier, and what the literature implies for the
+  package.
+- [Literature behind the mathematical review of 22 November 2026](../audits/2026-11-22_mathematical_review/literature.md):
+  18 works checked at the level of the passage.
+
 ## Folder map
 
 | Artifact | Purpose | When to read |

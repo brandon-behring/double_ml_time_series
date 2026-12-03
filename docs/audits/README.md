@@ -4,6 +4,13 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-12-03 Literature audit](2026-12-03_literature_audit/README.md)
+  — the two literature reviews of 2 December 2026 checked and corrected (27 corrections, each
+  review with errata), 46 quotations from cached sources that a program checks against the
+  cache, all 108 DOIs of one review queried at Crossref, and what the literature implies for
+  the fold schemes, the HAC interval and the panel variance, by issue. Most statements of the
+  two reviews were not checked. No study was run; one test of the audit's oracle pull request
+  averages over 2,000 random treatment paths.
 - [2026-11-30 Paired stress study of the estimators](2026-11-19_time_series_dml/10-property-tests-and-falsification.md)
   — four scenarios of 500 replications under a protocol frozen before the run and amended twice
   after its reviews; what the weekly check of it checks, and that it does not check the

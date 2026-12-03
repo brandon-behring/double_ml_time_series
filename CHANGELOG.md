@@ -10,6 +10,16 @@ are the compatibility contract).
 
 ### Added
 
+- Documentation only: a literature audit of 3 December 2026
+  (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
+  2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;
+  `docs/literature_review_2026_12/`, 177 works). Both reviews are maps written in one
+  automated pass; they land corrected in place, each with an `ERRATA.md` that lists what was
+  corrected and what is known to be wrong or unchecked, and without their full-text caches.
+  The audit records 46 quotations from cached primary sources with file, line and hash, and a
+  script that checks them against a local cache (`verify_quotes.py`; its text handling, its
+  exit status and the committed page are tested in tier 1). No estimator, default or
+  documented claim of the package changes.
 - `dml_ts/dml/_panel.py` (private): `panel_standard_error`, the standard error of a scalar panel
   score clustered by unit, by unit and date (Cameron, Gelbach and Miller), or by date with a
   Newey-West correction, checked against statsmodels to 1e-12. Identifiers are compared as
