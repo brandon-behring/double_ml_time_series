@@ -7,17 +7,24 @@ it from the held-out rows (``dml_ts/dml/_panel.py``, the branch below
 taken from them or from their neighbours, and their scores are correlated although the data
 are independent across units. The unit-clustered variance counts every unit as independent.
 
-The tests state what the estimator does. They use period effects alone and controls that
-carry no information, so that the residuals are known as a matrix applied to the data:
+The tests state what the estimator does in one stripped design, and every test uses that
+design: ``fixed_effects="time"`` (``"twoway"`` is not run), a balanced panel, a control
+column of zeros, and standard-normal treatment and outcome noise that are independent across
+units and periods. The residuals are then known as a matrix applied to the data:
 
 * the covariance of two held-out residuals of one period, in closed form (``n`` units, ``K``
   folds of equal size, ``m = n (K - 1) / K`` training units, ``r = K / (K - 1)``): ``1 + 1/m``
   for one unit, ``1/m`` for two units of one fold, ``-r**2 / n`` for two units of two folds;
 * what this does to the scores at 24 units and 3 folds: the pairs of units add 43/289 = 0.149
-  to the variance of the summed scores, and the unit-clustered standard error is 0.928 of the
-  root mean squared error;
+  to the variance of the summed scores, and with 16 periods the root of the expected
+  unit-clustered variance is 0.928 of the root mean squared error;
 * that more folds reduce the shortfall and do not remove it: 0.962 at 6 folds, and 0.975 when
   every unit is its own fold, where the fit is the regression on period-demeaned data.
+
+These figures are not the 0.867 that #110 reports for the stress study's panel of the same
+size. That panel has unit effects as well, informative controls fitted through a ridge on a
+polynomial dictionary, and a figure that is the mean standard error over the sampling SD.
+Nothing here tests that design; the stripped design accounts for a part of its shortfall.
 
 The closed forms are this repository's own algebra (audit of 3 December 2026); no paper is
 cited for them. ``PanelDML`` is fitted with the package's ridge on a control column of zeros.
@@ -77,17 +84,20 @@ def _pair_shares(n_units, n_folds):
     return same_fold, different_fold
 
 
-def _expected_squares(maker, treatment, n_units):
+def _expected_squares(maker, treatment, n_units, gram=None):
     """``E[se**2]`` and ``E[(estimate - slope)**2]`` given the treatment, for unit-variance noise.
 
     The estimate's error is ``sum_i s_i / D`` with ``s_i`` the score of unit ``i`` and ``D``
     the sum of squared treatment residuals. The clustered variance is ``n / (n - 1)`` times
     the sum of squared scores at the estimate, ``s_i - q_i * sum_j s_j`` with ``q_i`` the
-    unit's share of ``D``, over ``D**2``.
+    unit's share of ``D``, over ``D**2``. ``gram`` is ``maker @ maker.T``, for a caller that
+    has it already.
     """
     residual = maker @ treatment
     total = residual @ residual
-    score_covariance = _by_unit(residual[:, None] * (maker @ maker.T) * residual[None, :], n_units)
+    if gram is None:
+        gram = maker @ maker.T
+    score_covariance = _by_unit(residual[:, None] * gram * residual[None, :], n_units)
     share = _by_unit(np.diag(residual**2), n_units).diagonal() / total
     at_the_estimate = (
         score_covariance.diagonal()
@@ -144,7 +154,7 @@ def test_one_unit_per_fold_is_the_regression_on_period_demeaned_data():
 
 
 @pytest.mark.tier1
-def test_pairs_of_units_add_a_seventh_to_the_score_variance_at_24_units_and_3_folds():
+def test_pairs_of_units_add_43_of_289_to_the_score_variance_at_24_units_and_3_folds():
     assert _pair_shares(24, 3) == (Fraction(7, 289), Fraction(36, 289))
     assert _pair_shares(24, 6) == (Fraction(1, 147), Fraction(16, 245))
     assert _pair_shares(24, 24) == (0, Fraction(1, 23))
@@ -194,19 +204,25 @@ def test_expected_clustered_variance_and_squared_error_follow_from_the_covarianc
 def test_the_unit_clustered_se_is_short_at_24_units_and_less_short_with_more_folds():
     """0.928 of the root mean squared error at 3 folds, 0.962 at 6, 0.975 at 24 (24 by 16).
 
-    Each figure is the root of the ratio of the two expectations of the test above, summed
-    over the treatment paths of seeds 0 to 199 (the ratio varies by path: its standard
-    deviation is 0.019 at 3 folds). No fit is run here; the test above ties the algebra to the
-    fit. The plug-in ``sqrt(n / (n - 1) * (1 / (1 + shares) - 1 / n))`` gives 0.930, 0.964 and
-    0.978: the squared scores at the estimate lose one part in ``n``, which the plain
-    ``1 / sqrt(1 + shares)`` = 0.933 leaves out.
+    Each figure is a ratio of root mean squares, not the mean standard error over the sampling
+    SD: the root of the ratio of the two expectations of the test above, each summed over the
+    standard-normal treatment paths of seeds 0 to 1999. The ratio varies by path (its standard
+    deviation is 0.019 at 3 folds), so the figure carries a Monte Carlo error of about 0.0005;
+    over the fold seeds 0 to 5 it ranged from 0.9278 to 0.9289 at 3 folds. No fit is run here;
+    the test above ties the algebra to the fit. The plug-in
+    ``sqrt(n / (n - 1) * (1 / (1 + shares) - 1 / n))`` gives 0.930, 0.964 and 0.978: the squared
+    scores at the estimate lose one part in ``n``, which the plain ``1 / sqrt(1 + shares)`` =
+    0.933 at 3 folds leaves out.
     """
     unit, date = _balanced_panel(24, 16)
     fractions = {}
     for n_folds in (3, 6, 24):
         maker, _ = _residual_maker(unit, date, n_folds, seed=0)
-        paths = (np.random.default_rng(seed).standard_normal(len(unit)) for seed in range(200))
-        clustered, squared_error = np.sum([_expected_squares(maker, t, 24) for t in paths], axis=0)
+        gram = maker @ maker.T
+        paths = (np.random.default_rng(seed).standard_normal(len(unit)) for seed in range(2000))
+        clustered, squared_error = np.sum(
+            [_expected_squares(maker, t, 24, gram) for t in paths], axis=0
+        )
         fractions[n_folds] = np.sqrt(clustered / squared_error)
         shares = float(sum(_pair_shares(24, n_folds)))
         plug_in = np.sqrt(24 / 23 * (1 / (1 + shares) - 1 / 24))
@@ -214,3 +230,5 @@ def test_the_unit_clustered_se_is_short_at_24_units_and_less_short_with_more_fol
     assert fractions[3] == pytest.approx(0.928, abs=2e-3)
     assert fractions[6] == pytest.approx(0.962, abs=2e-3)
     assert fractions[24] == pytest.approx(0.975, abs=2e-3)
+    # The plain formula, without the centring at the estimate, is too high at 3 folds.
+    assert fractions[3] < 1 / np.sqrt(1 + float(sum(_pair_shares(24, 3)))) - 3e-3

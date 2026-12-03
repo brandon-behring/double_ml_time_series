@@ -164,30 +164,34 @@ def test_bartlett_long_run_cov_matches_kernel_definition() -> None:
 @pytest.mark.parametrize(
     ("n", "r", "bandwidth", "se_fraction"),
     [
-        (100, 0.64, 4, 0.7552),
-        (270, 0.64, 6, 0.8248),
-        (500, 0.64, 7, 0.8496),
-        (100, 0.9025, 4, 0.4351),
+        (100, 0.64, 4, 0.755226),
+        (270, 0.64, 6, 0.824846),
+        (500, 0.64, 7, 0.849594),
+        (100, 0.9025, 4, 0.435145),
     ],
 )
 def test_bartlett_expectation_on_ar1_scores_is_short_of_the_variance_of_the_mean(
     n: int, r: float, bandwidth: int, se_fraction: float
 ) -> None:
-    """The default interval's variance is too small in expectation on persistent scores (#54).
+    """The Bartlett estimate at the automatic bandwidth is too small in expectation (#54).
 
-    ``TemporalPLRDML`` calls ``newey_west_se(scores, bandwidth="auto", kernel="bartlett")``.
-    For scores with autocorrelation ``r**k`` (the product of two independent AR(1) residuals
-    with coefficients ``a`` and ``b`` has ``r = a * b``) the expected estimate is known exactly:
-    the estimate is a quadratic form in the scores, so its expectation is the sum of the
-    estimates on the columns of a Cholesky factor of their covariance.
+    The test calls ``temporalcv.newey_west_se(scores, bandwidth="auto", kernel="bartlett")``,
+    the call that ``TemporalPLRDML`` makes by default. It runs no estimator and does not assert
+    that the estimator makes this call. The scores are idealised: their autocorrelation is
+    exactly ``r**k`` (the product of two independent AR(1) residuals with coefficients ``a``
+    and ``b`` has ``r = a * b``), which the scores of a fit only approximate. For such scores
+    the expected estimate is known exactly: the estimate is a quadratic form in the scores, so
+    its expectation is the sum of the estimates on the columns of a Cholesky factor of their
+    covariance.
 
     ``se_fraction`` is the root of that expectation over ``n`` times the variance of the mean.
     It is 0.850 with 500 scores and ``r = 0.64``, and 0.755 with 100. A normal interval with a
     fixed standard error of 0.850 of the true one would cover 90.4%. That figure is not a
     bound: the estimated standard error varies as well.
 
-    The sample sizes are not perfect cubes: at a cube ``floor(n ** (1/3))`` is one too small
-    in floating point (temporalcv#59), and the bandwidth is read back for that reason.
+    The sample sizes are not perfect cubes: at the cubes from 64 up ``floor(n ** (1/3))`` is
+    one too small in floating point (temporalcv#59), and the bandwidth is read back for that
+    reason.
     """
     gamma = toeplitz(r ** np.arange(n))
     factor = np.linalg.cholesky(gamma)
@@ -202,7 +206,7 @@ def test_bartlett_expectation_on_ar1_scores_is_short_of_the_variance_of_the_mean
     assert_allclose(through_the_package, expected, rtol=1e-10)
 
     n_times_variance_of_the_mean = gamma.sum() / n
-    assert np.sqrt(expected / n_times_variance_of_the_mean) == pytest.approx(se_fraction, abs=5e-4)
+    assert np.sqrt(expected / n_times_variance_of_the_mean) == pytest.approx(se_fraction, abs=1e-6)
 
     # The limit for many scores at this bandwidth ignores the centring and the 1/n weights of
     # the autocovariances, and so understates the shortfall of a finite sample.

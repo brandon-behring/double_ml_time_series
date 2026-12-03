@@ -194,7 +194,7 @@ def test_a_treatment_regression_linear_in_the_stratum_gives_one_stratum_a_negati
     assert cross_fitted.ci_upper < 0 < min(STRATUM_EFFECTS)
 
 
-def test_known_linear_nuisances_give_the_same_negative_slope_whatever_the_folds():
+def test_known_linear_nuisances_give_the_same_negative_slope():
     stratum, treatment = _three_strata()
     result = double_ml(
         _effect_times_treatment(stratum, treatment),
@@ -210,7 +210,8 @@ def test_a_saturated_treatment_regression_gives_the_overlap_weights():
     """One level per stratum makes the weights ``e(W) * (1 - e(W))``, and the slope 1.6068.
 
     The same slope comes from a tree on the single column W, which also fits each stratum.
-    It is still not the average effect 7/3: the stratum treated half of the time counts most.
+    It is still not the average effect 7/3: the stratum treated nine times in ten carries
+    0.697 of the weight, because ``e * (1 - e)`` is largest for the share nearest one half.
     """
     weights = [e * (1 - e) for e in PROPENSITY]
     slope = sum(a * b for a, b in zip(weights, STRATUM_EFFECTS, strict=True)) / sum(weights)
@@ -265,7 +266,8 @@ def test_only_a_direct_effect_linear_in_the_stratum_leaves_the_negative_slope_un
 # ------------------------------------------- slope against average partial effect (#55)
 # Y = g0(Z) + g1(Z) X + g2(Z) X^2 with X = r(Z) + nu, nu independent of Z with mean zero.
 # The partially linear slope is E[g1] + 2 E[g2 r] + E[g2] E[nu^3] / E[nu^2]. Its first two
-# terms are the average partial effect E[g1 + 2 g2 X]; the third is this file's own algebra.
+# terms are the average partial effect E[g1 + 2 g2 X]; the third is derived in this file and
+# is not quoted from a paper.
 # Schaper (2025) proves that the slope is the average partial effect under conditions on the
 # moments of nu (for a quadratic, E[nu] = E[nu^3] = 0). Here Z is 0 or 1, r = 1 + Z,
 # g0 = 2Z, g1 = 1 + Z and g2 = 0.5 + Z, so the average partial effect is 5.
@@ -297,8 +299,10 @@ def test_quadratic_dose_slope_is_the_average_partial_effect_plus_a_skewness_term
 def test_a_cubic_dose_response_breaks_the_equality_under_symmetric_noise():
     """With a term X^3 the slope is 13.5 and the average partial effect 15.5.
 
-    The equality of the quadratic case is a property of the quadratic: for a cubic the slope
-    also depends on the fourth moment of the noise, here by -2 E[g3] with g3 = 1.
+    Symmetry of the noise is enough for a quadratic and not for a cubic: the slope then also
+    depends on the fourth moment of the noise, through ``E[g3] (m4 / m2 - 3 m2)`` with ``m2``
+    and ``m4`` its second and fourth moments. Two-point noise on -1 and 1 has ``m2 = m4 = 1``,
+    which gives -2 with ``g3 = 1``; the term is zero for noise with the kurtosis of a normal.
     """
     z, _, dose, outcome = _dose_response((-1.0, 1.0))
     average_partial_effect = np.mean((1 + z) + 2 * (0.5 + z) * dose + 3 * dose**2)
