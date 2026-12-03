@@ -97,8 +97,8 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 
 ## Baseline
 
-Gate on `b35a146` (`main` at `5c34138` plus the oracle tests of 3 December 2026; the commit
-after it changes this file only), in the locked environment (`uv sync --locked --all-extras`,
+Gate on `b35a146` (`main` at `5c34138` plus the oracle tests of 3 December 2026; the commits
+after it change this file, one docstring and one changelog sentence), in the locked environment (`uv sync --locked --all-extras`,
 Python 3.13), under a 40 GiB memory scope. The last four rows (book, web, Chapters 6 and 8,
 the paired stress study) were not re-run on this tree, which differs from the tree they were
 run on (the paired stress study's pull request) in three test files and the changelog:

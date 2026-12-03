@@ -84,8 +84,8 @@ are the compatibility contract).
   means, which correlates the scores of different units; at 24 units and 16 periods the root
   of the expected unit-clustered variance is 0.928 of the root mean squared error with 3
   folds, 0.962 with 6 and 0.975 with 24. This is the mechanism of #110 in closed form and not
-  its figure: the 0.867 of #110 is for unit and period effects with informative controls,
-  which no test here runs.
+  its figure: the 0.86 that #110 reports (0.867 in the stress study's own run) is for unit and
+  period effects with informative controls, which no test here runs.
 
 ### Changed
 

@@ -21,9 +21,10 @@ units and periods. The residuals are then known as a matrix applied to the data:
 * that more folds reduce the shortfall and do not remove it: 0.962 at 6 folds, and 0.975 when
   every unit is its own fold, where the fit is the regression on period-demeaned data.
 
-These figures are not the 0.867 that #110 reports for the stress study's panel of the same
-size. That panel has unit effects as well, informative controls fitted through a ridge on a
-polynomial dictionary, and a figure that is the mean standard error over the sampling SD.
+These figures are not the 0.86 that #110 reports for the stress study's panel of the same
+size (0.867 in the stress study's own run, ``docs/CURRENT_STATUS.md``). That panel has unit
+effects as well, informative controls fitted through a ridge on a polynomial dictionary, and
+a figure that is the mean standard error over the sampling SD.
 Nothing here tests that design; the stripped design accounts for a part of its shortfall.
 
 The closed forms are this repository's own algebra (audit of 3 December 2026); no paper is
