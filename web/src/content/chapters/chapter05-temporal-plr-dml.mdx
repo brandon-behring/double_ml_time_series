@@ -9,7 +9,7 @@ description: "Extending DML to time series: why random K-fold leaks future data,
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: 00876dc24f03fa0c1056c1f6594fe82ed42e76125732ef74d3774c81ed033ab8
+source_sha256: cbace3447e8a8444708431fa0468d84392471db01d47351bbb83b4e5d3f9c5b9
 provenance:
   ai_tools:
     - Claude Code
@@ -162,8 +162,6 @@ De Prado's original formulation is a *bidirectional* purged K-fold (training on 
 
 ### Python implementation
 
-Our `TimeSeriesCrossValidator` handles all three strategies:
-
 ```python
 from temporalcv import TimeSeriesCrossValidator
 
@@ -171,7 +169,7 @@ from temporalcv import TimeSeriesCrossValidator
 cv = TimeSeriesCrossValidator(
     n_splits=5,
     gap=2,          # Periods between train end and test start
-    expanding=True, # True for expanding, False for sliding
+    expanding=True, # True for expanding
     min_train_size=50
 )
 
