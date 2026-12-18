@@ -149,8 +149,6 @@ replaced by the forward-only walk above.
 
 \subsection{Python Implementation}
 
-Our \texttt{TimeSeriesCrossValidator} handles all three strategies:
-
 \begin{minted}[fontsize=\small]{python}
 from temporalcv import TimeSeriesCrossValidator
 
@@ -158,7 +156,7 @@ from temporalcv import TimeSeriesCrossValidator
 cv = TimeSeriesCrossValidator(
     n_splits=5,
     gap=2,          # Periods between train end and test start
-    expanding=True, # True for expanding, False for sliding
+    expanding=True, # True for expanding
     min_train_size=50
 )
 

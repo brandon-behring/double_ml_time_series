@@ -33,7 +33,6 @@ def create_time_series_cv(
     Args:
         strategy: CV strategy name. Options:
             - "time_series_split" or "expanding": TimeSeriesCrossValidator (expanding)
-            - "sliding": TimeSeriesCrossValidator with expanding=False
             - "blocked": BlockedTimeSeriesCV
             - "purged": PurgedWalkForward (forward-only purged walk)
         n_splits: Number of folds
@@ -48,6 +47,12 @@ def create_time_series_cv(
         Configured cross-validator instance
 
     Raises:
+        NotImplementedError: For "sliding". temporalcv's
+            ``TimeSeriesCrossValidator(expanding=False)`` does not slide: its
+            training window starts at the first row in every fold and grows,
+            so it would return expanding folds under that name
+            (temporalcv#62; #119). For fixed-size windows use
+            ``RollingWindowDML``, which slices its own.
         ValueError: If unknown strategy
 
     Example:
@@ -60,11 +65,17 @@ def create_time_series_cv(
     if strategy_lower in ("time_series_split", "expanding"):
         return TimeSeriesCrossValidator(n_splits=n_splits, expanding=True, **kwargs)
     elif strategy_lower == "sliding":
-        return TimeSeriesCrossValidator(n_splits=n_splits, expanding=False, **kwargs)
+        raise NotImplementedError(
+            "strategy 'sliding' is unavailable: temporalcv's "
+            "TimeSeriesCrossValidator(expanding=False) does not slide (its training "
+            "window starts at the first row in every fold), so it would return "
+            "expanding folds (temporalcv#62). Use 'expanding', or RollingWindowDML "
+            "for fixed-size windows."
+        )
     elif strategy_lower == "blocked":
         return BlockedTimeSeriesCV(n_splits=n_splits, **kwargs)
     elif strategy_lower == "purged":
         return PurgedWalkForward(n_splits=n_splits, **kwargs)
     else:
-        valid_strategies = ["time_series_split", "expanding", "sliding", "blocked", "purged"]
+        valid_strategies = ["time_series_split", "expanding", "blocked", "purged"]
         raise ValueError(f"Unknown strategy '{strategy}'. Must be one of {valid_strategies}")

@@ -309,6 +309,14 @@ are the compatibility contract).
 
 ### Fixed
 
+- `create_time_series_cv("sliding")` raises `NotImplementedError` instead of returning
+  expanding folds (#119). It returned `temporalcv.TimeSeriesCrossValidator(expanding=False)`,
+  whose training window starts at the first row in every fold and grows, so with default
+  arguments its folds equalled `"expanding"` (temporalcv#62; measured at temporalcv 2.2 and
+  2.3). No estimator, default or stored result used the branch. A tier-1 test fails once
+  temporalcv's `expanding=False` slides, which is when the strategy can return. Chapter 5 (both
+  editions) no longer says that `expanding=False` gives a sliding window, nor that
+  `TimeSeriesCrossValidator` handles all three strategies.
 - Seven manuscript errata, in both editions where a chapter has a web edition (#65). Each
   corrected number is the output of the listing beside it, or of a script in
   `docs/audits/2026-11-28_errata_65/`.
