@@ -698,8 +698,23 @@ def test_the_script_regenerates_the_archives_first_replications():
 
 
 @pytest.mark.tier2
-def test_main_rewrites_the_archive_byte_for_byte_from_its_draws(monkeypatch, tmp_path):
-    """With the archived draws in place of new fits, the writer gives the archived files."""
+def test_main_rewrites_the_archive_byte_for_byte_from_its_draws(
+    monkeypatch, tmp_path, locked_version
+):
+    """With the archived draws in place of new fits, the writer gives the archived files.
+
+    The summary's bytes are compared under the numpy, SciPy and pandas versions that
+    ``uv.lock`` pins. Under others (the weekly unpinned job, #70) its values are compared to
+    a relative 1e-9, the provenance is compared with the summary's hash replaced by that of
+    the file written, and the test then skips and names the versions if the bytes differ:
+    under SciPy 1.18.1 the coverage bounds move by at most 4e-13, relative.
+    """
+    installed = {"numpy": np.__version__, "scipy": scipy.__version__, "pandas": pd.__version__}
+    drifted = {
+        name: (found, locked_version(name))
+        for name, found in installed.items()
+        if locked_version(name) not in (None, found)
+    }
     stored = _archived_draws()
     monkeypatch.setattr(
         study, "run_study", lambda repetitions, workers, seed: stored.drop(columns="master_seed")
@@ -717,13 +732,36 @@ def test_main_rewrites_the_archive_byte_for_byte_from_its_draws(monkeypatch, tmp
         "--output",
         tmp_path,
     )
-    for output in ("stress-draws.csv.gz", "stress-summary.csv"):
-        assert (tmp_path / output).read_bytes() == (AUDIT / output).read_bytes(), output
+    draws_name, summary_name = "stress-draws.csv.gz", "stress-summary.csv"
+    assert (tmp_path / draws_name).read_bytes() == (AUDIT / draws_name).read_bytes(), draws_name
+    same_bytes = (tmp_path / summary_name).read_bytes() == (AUDIT / summary_name).read_bytes()
+    if not drifted:
+        assert same_bytes, summary_name
+    else:
+        pd.testing.assert_frame_equal(
+            pd.read_csv(tmp_path / summary_name),
+            pd.read_csv(AUDIT / summary_name),
+            check_exact=False,
+            rtol=1e-9,
+            atol=0.0,
+        )
     rewritten = json.loads((tmp_path / "stress-provenance.json").read_text())
     assert rewritten["pilot"] is False
-    assert {k: v for k, v in rewritten.items() if k != "versions"} == {
-        k: v for k, v in provenance.items() if k != "versions"
+    unpinned = {"versions"} if same_bytes else {"versions", "outputs"}
+    assert {k: v for k, v in rewritten.items() if k not in unpinned} == {
+        k: v for k, v in provenance.items() if k not in unpinned
     }
+    if not same_bytes:
+        # The provenance hashes the summary it wrote; the draws' hash is the archive's.
+        written = hashlib.sha256((tmp_path / summary_name).read_bytes()).hexdigest()
+        assert rewritten["outputs"] == {**provenance["outputs"], summary_name: written}
+        versions = ", ".join(
+            f"{n} {found} (uv.lock {lock})" for n, (found, lock) in drifted.items()
+        )
+        pytest.skip(
+            f"{summary_name} equals the archive to a relative 1e-9 but not byte for byte under "
+            f"{versions}; its bytes are compared under the lock (#70)"
+        )
 
 
 @pytest.mark.tier2
