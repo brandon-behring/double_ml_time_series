@@ -189,9 +189,9 @@ def test_bartlett_expectation_on_ar1_scores_is_short_of_the_variance_of_the_mean
     fixed standard error of 0.850 of the true one would cover 90.4%. That figure is not a
     bound: the estimated standard error varies as well.
 
-    The sample sizes are not perfect cubes: at the cubes from 64 up ``floor(n ** (1/3))`` is
-    one too small in floating point (temporalcv#59), and the bandwidth is read back for that
-    reason.
+    The sample sizes are not perfect cubes: before temporalcv 2.5.0 the automatic bandwidth was
+    one too small at the cubes from 64 up, because ``floor(n ** (1/3))`` is inexact in floating
+    point (temporalcv#59), and the bandwidth is read back for that reason.
     """
     gamma = toeplitz(r ** np.arange(n))
     factor = np.linalg.cholesky(gamma)
