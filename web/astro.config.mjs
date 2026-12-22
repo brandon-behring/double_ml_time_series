@@ -16,8 +16,7 @@
  * bound to the Worker `brandon-behring-double-ml-time-series` in the
  * Cloudflare dashboard on 2026-05-26; this URL is now what OG metadata,
  * sitemaps, canonical links, and Pagefind index against. The workers.dev
- * URL still serves the same content but should be considered the staging
- * URL, not the public one.
+ * address is turned off in wrangler.jsonc.
  *
  * katexMacros: causal/DML notation the LaTeX preamble defines via
  * \newcommand. Merges on top of the scaffold's ssmMacros (consumer API

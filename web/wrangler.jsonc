@@ -8,5 +8,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "brandon-behring-double-ml-time-series",
   "compatibility_date": "2026-05-22",
-  "assets": { "directory": "./dist" }
+  // With workers_dev off, the next deploy stops answering at
+  // brandon-behring-double-ml-time-series.brandon-m-behring.workers.dev (a second copy of every page).
+  // Preview addresses stay on, and are public, because the deploy workflow comments one on each pull request
+  // that changes the web site.
+  "workers_dev": false,
+  "preview_urls": true,
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
 }
