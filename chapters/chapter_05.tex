@@ -100,7 +100,7 @@ bidirectional purged K-fold) is a leakage \emph{correction}, documented
 where it appears below.
 \end{remark}
 
-Three strategies are available (implemented upstream in \texttt{temporalcv}; the companion's estimators select among them via \texttt{cv\_strategy}):
+Three strategies are available (implemented upstream in \texttt{temporalcv}):
 
 \begin{definition}[Expanding Window CV]
 \label{def:expanding_cv}
@@ -156,7 +156,7 @@ from temporalcv import TimeSeriesCrossValidator
 cv = TimeSeriesCrossValidator(
     n_splits=5,
     gap=2,          # Periods between train end and test start
-    expanding=True, # True for expanding
+    expanding=True, # True for expanding, False for sliding
     min_train_size=50
 )
 

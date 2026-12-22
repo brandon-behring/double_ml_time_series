@@ -9,7 +9,7 @@ description: "Extending DML to time series: why random K-fold leaks future data,
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: cbace3447e8a8444708431fa0468d84392471db01d47351bbb83b4e5d3f9c5b9
+source_sha256: c178f84141a282af7d684d7116ab5ed430fd5d69cab51f6919e0d2bdc76ca7fb
 provenance:
   ai_tools:
     - Claude Code
@@ -113,7 +113,7 @@ As of companion release 1.1.0, the temporal-validation infrastructure in this ch
 
 </Theorem>
 
-Three strategies are available (implemented upstream in `temporalcv`; the companion's estimators select among them via `cv_strategy`):
+Three strategies are available (implemented upstream in `temporalcv`):
 
 <Theorem kind="definition" n="5.1" name="Expanding Window CV" id="def-expanding-cv">
 
@@ -169,7 +169,7 @@ from temporalcv import TimeSeriesCrossValidator
 cv = TimeSeriesCrossValidator(
     n_splits=5,
     gap=2,          # Periods between train end and test start
-    expanding=True, # True for expanding
+    expanding=True, # True for expanding, False for sliding
     min_train_size=50
 )
 

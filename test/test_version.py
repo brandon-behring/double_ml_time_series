@@ -35,10 +35,11 @@ def test_version_sites_agree() -> None:
 
 
 def test_temporalcv_pin_resolves() -> None:
-    """The installed temporalcv must satisfy the declared range (>=2.0.0,<3).
+    """The installed temporalcv must satisfy the declared range (>=2.5.0,<3).
 
     Exact behavioral agreement is enforced separately by the golden-parity
-    suite; this gate only catches a wrong-major or pre-v2 environment.
+    suite; this gate only catches a wrong-major environment, or one from before 2.5.0,
+    where ``expanding=False`` did not slide (#119).
     """
     import temporalcv
 
@@ -47,4 +48,4 @@ def test_temporalcv_pin_resolves() -> None:
     assert match is not None, f"unparseable temporalcv version: {version!r}"
     major, minor, patch = (int(g) for g in match.groups())
     assert major == 2, f"temporalcv major must be 2, got {version}"
-    assert (major, minor, patch) >= (2, 0, 0)
+    assert (major, minor, patch) >= (2, 5, 0)
