@@ -25,7 +25,7 @@ move, and commit the lock with those changes in one commit. A weekly job
 mypy and the tier1 + tier2 tests; it is informational and is not a pull-request
 check. The gate tools are also pinned exactly in `pyproject.toml`
 (`ruff==0.15.16`, `mypy==2.1.0`). The `temporalcv` dependency resolves from PyPI
-(`temporalcv>=2.0.0,<3`); `uv.lock` records the exact version, and the
+(`temporalcv>=2.5.0,<3`); `uv.lock` records the exact version, and the
 golden-parity suite gates behavioral drift on any upgrade.
 
 ## Gates (run from the repo venv)

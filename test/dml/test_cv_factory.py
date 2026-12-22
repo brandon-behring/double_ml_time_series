@@ -24,10 +24,16 @@ class TestCreateTimeSeriesCV:
         assert isinstance(cv, TimeSeriesCrossValidator)
         assert cv.expanding is True
 
-    def test_sliding(self) -> None:
-        cv = create_time_series_cv("sliding", n_splits=3)
+    @pytest.mark.parametrize("gap", [0, 2])
+    def test_sliding(self, gap: int) -> None:
+        """#119: before temporalcv 2.5.0, expanding=False returned expanding folds."""
+        cv = create_time_series_cv("Sliding", n_splits=5, gap=gap)
         assert isinstance(cv, TimeSeriesCrossValidator)
-        assert cv.expanding is False
+        folds = list(cv.split(np.zeros((120, 1))))
+        starts = [int(train[0]) for train, _ in folds]
+        assert [len(train) for train, _ in folds] == [20 - gap] * 5
+        assert all(a < b for a, b in zip(starts, starts[1:]))
+        assert all(train[-1] + gap + 1 == test[0] for train, test in folds)
 
     def test_blocked(self) -> None:
         cv = create_time_series_cv("blocked", n_splits=3, block_size=10)

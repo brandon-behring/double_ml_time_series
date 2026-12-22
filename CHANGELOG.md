@@ -318,6 +318,23 @@ are the compatibility contract).
 
 ### Fixed
 
+- `create_time_series_cv("sliding")` returns sliding folds (#119). It returned expanding ones:
+  before temporalcv 2.5.0, `TimeSeriesCrossValidator(expanding=False)` never moved the start of the
+  training window, which grew in every fold (temporalcv#62). A test checks that the training length
+  stays fixed while the start moves. No estimator, default or stored result used the branch.
+- **temporalcv 2.5.0 is required** (`temporalcv>=2.5.0,<3`, was `>=2.0.0,<3`), and the lock moves to
+  it from 2.2.0. Three other results change with it:
+  - The automatic HAC bandwidth is `floor(n^(1/3))` exactly, as Chapter 5 defines it. When the number
+    of scored rows was a perfect cube from 64 up (125, 216, ..., 1,000), it was one too small, so the
+    default standard errors change at those sizes. Chapter 5's worked fits have 410 and 415 rows.
+  - `TimeSeriesCrossValidator` raises `ValueError` where 2.2.0 silently returned a fold with fewer
+    training rows than `min_train_size`.
+  - `cv_strategy="purged_cv"` fits with large gaps that 2.2.0 refused. With 100 rows, 5 folds and a
+    gap of 20 it raised `ValueError`; now 60 rows are scored. The folds it gave before are unchanged.
+- Chapter 5 (both editions) no longer says that `TimeSeriesCrossValidator` handles all three
+  strategies, which was false before temporalcv 2.5.0 (the package's purged walk is
+  `PurgedWalkForward`), nor that the estimators select among the three with `cv_strategy` (none of
+  them offers the sliding window).
 - Seven manuscript errata, in both editions where a chapter has a web edition (#65). Each
   corrected number is the output of the listing beside it, or of a script in
   `docs/audits/2026-11-28_errata_65/`.
