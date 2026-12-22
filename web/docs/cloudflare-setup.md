@@ -102,6 +102,9 @@ gh pr merge 1 --repo brandon-behring/deploy-workflows --squash --delete-branch
 
 ## Step 4 — First deploy (Pass 1 — workers.dev URL)
 
+**Since December 2026** `web/wrangler.jsonc` turns the `workers.dev` address off. The addresses in Steps 4 and 6 are
+those of the first deploy, before the domain was bound.
+
 From the DML repo root:
 
 ```bash

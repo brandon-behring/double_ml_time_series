@@ -2,7 +2,7 @@
 
 Web companion to the Double Machine Learning for Time Series manuscript. Built with [`@brandon_m_behring/book-scaffold-astro`](https://github.com/brandon-behring/book-scaffold-astro) (academic style, v4.2.0+ from npm).
 
-Canonical URL: **https://dml.brandon-behring.dev** (bound to the Cloudflare Worker `brandon-behring-double-ml-time-series`). Pre-binding, the same content also serves at `https://brandon-behring-double-ml-time-series.brandon-m-behring.workers.dev`.
+Canonical URL: **https://dml.brandon-behring.dev** (bound to the Cloudflare Worker `brandon-behring-double-ml-time-series`).
 
 ## Getting started
 
