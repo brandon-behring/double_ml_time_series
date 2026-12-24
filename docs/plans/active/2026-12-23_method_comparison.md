@@ -38,9 +38,10 @@ Errors of content found while reading are listed in section 5.
 
 1. **A comparison toolkit in the package.** One call fits every applicable method to the same
    rows and returns one table: `compare_cross_section`, `compare_time_series`,
-   `compare_impulse_responses`, `compare_panel` (`dml_ts/validation/method_comparison.py`), and
-   designs with a known effect (`comparison_designs.py`). Every classical method is checked
-   against an independent implementation (statsmodels, linearmodels, DoubleML, EconML).
+   `compare_impulse_responses`, `compare_panel`, `compare_dynamic_treatments`
+   (`dml_ts/validation/method_comparison.py`), and designs with a known effect
+   (`comparison_designs.py`). Every classical method is checked against an independent
+   implementation (statsmodels, or the R packages `hdm` and `Matching`).
 2. **A benchmark under a frozen protocol**
    ([protocol](2026-12-23_method_comparison_protocol.md)), archived in
    `docs/audits/2026-12-23_method_comparison/`, with designs in which double machine learning
