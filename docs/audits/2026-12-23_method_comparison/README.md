@@ -57,9 +57,12 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   the standard deviation of the others. The study separates the two. The wide spread
   defeats trees at any speed. Slowness hurts them where whole blocks are left out, because the
   scored dates then hold levels that the training dates lack. The first draft of Chapter 5 had named
-  only the second reason. A thousand trees help against the wide spread and not against the slowness
-  (`quoted.csv`): the RMSE of boosting falls from 0.20 to 0.09 with shuffled folds, but only from 0.67 to
-  0.58 with forward folds.
+  only the second reason. The rows with a thousand boosted trees were added when a reviewer tested the
+  sentence that more trees do not help against slowness. They do where the controls are not wide as well: the
+  RMSE falls from 0.25 to 0.16 with forward folds. Against wide and fast controls it falls from 0.21 to 0.12 with
+  shuffled folds, and against controls that are both only from 0.68 to 0.61 with forward folds. With
+  controls that are neither it rises, from 0.05 to 0.07 with shuffled folds. `quoted.csv` has a forest of deep
+  trees on the persistent series.
 - **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`,
   `pricing_rise.csv`). The chapter printed the bias of +0.15 in November without a reason. On the same
   200 panels a regression with product effects has an RMSE of 0.015 against 0.208. The bias arises because
@@ -75,9 +78,13 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
 - **What patience brings and costs with the AIPW score** (`patience.csv`), on 100 datasets of each frozen
   design for independent rows and of two of the shapes. In the linear design the RMSE rises from 0.09 to
   0.22. The harm comes from the propensity model: if only the outcome model is patient, the RMSE does not
-  rise in any frozen design. But the shapes need patience in both models: for the same sign and 4,000 rows
-  the RMSE is 0.56 without it, 0.20 with a patient outcome model alone and 0.08 with both. Predictions from
-  the best round lie between: 0.12 in the linear design and 0.12 for the same sign.
+  rise in any frozen design. For the shapes patience helps in either model, and most in both: for the same
+  sign and 4,000 rows the RMSE is 0.56 without it, 0.20 with a patient outcome model alone, 0.12 with a
+  patient propensity model alone and 0.08 with both. Predictions from the best round lie between: 0.12 in
+  the linear design and 0.12 for the same sign. But in four of the six frozen designs with a binary
+  treatment their intervals cover less often than those of boosting as set (88 against 93 of 100 in the
+  linear one). The partially linear score pays less: its RMSE rises from 0.065 to 0.080 in the linear design
+  and from 0.099 to 0.124 with weak overlap, where its coverage falls from 93 to 82 of 100.
 - **What forward folds cost in impulse responses and in rolling windows** (`horizons.csv`, `rolling.csv`).
   The frozen study gives DML forward folds for later outcomes, and `RollingWindowDML` has no others. With
   two-sided folds, or with random folds where the noise is independent, the same learners do better. In a

@@ -155,8 +155,8 @@ is linear, and its controls have autoregressive coefficient 0.98:
 
 Boosted trees leave a part of the controls in both residuals, and their standard error
 does not warn. The other two contain a linear fit, which also extrapolates. The stack chooses by
-prediction error and avoids the trees here. Differencing the data, or adding a trend, are other
-ways out; each changes the model, and has to be argued for.
+prediction error and avoids the trees here. More trees help only in part (Chapter 5). Differencing the
+data, or adding a trend, are other ways out; each changes the model, and has to be argued for.
 
 ----
 
@@ -281,7 +281,7 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
 The regression has the wrong form. Boosted trees can learn the right one from 240 of the 300
 periods, as random folds let them. Forward folds begin with 75 periods. A tenth of these, eight rows,
 decides when the trees as set here stop, and they stop too soon. Without early stopping the bias
-falls from 0.12 to 0.06. The rest is a second cost of forward folds. The first 75 periods of a window
+falls from 0.12 to 0.06. Most of the rest is a second cost of forward folds. The first 75 periods of a window
 are never scored, so the estimate belongs to dates that lie on average 37 periods after the center.
 The effect is 0.05 higher there, and no learner removes that.
 

@@ -414,7 +414,7 @@ Regression of the AIPW signal & 0.36 & 0.18 \\
 \begin{enumerate}
 \item \textbf{A constant effect is the case to fear.} One number for everybody is off by 0.06. Every recipe that may find differences finds some, and is off by 0.10 to 0.42.
 \item \textbf{Of the recipes with trees, the X-learner and the causal forest come closest.} The X-learner is made for unequal arms, and is slightly ahead where the effect varies. The causal forest finds the smallest false differences where it does not.
-\item \textbf{An orthogonal score does not make the last regression easier.} The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23\% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are further off than the simple S-learner. Much of their error is noise: with the true nuisance functions they would still be off by 0.48 and 0.69. The DR-learner would then beat the S-learner, and the R-learner would not.
+\item \textbf{An orthogonal score does not make the last regression easier.} The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23\% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are further off than the simple S-learner. Much of their error is noise: with the true nuisance functions they would still be off by 0.48 and 0.69. The DR-learner would then be slightly ahead of the S-learner, and the R-learner would not.
 \item \textbf{A linear regression of the AIPW signal does best where its form is right.} In the first task the effect is linear in the controls, and no other recipe comes as close. It also has standard errors.
 \end{enumerate}
 

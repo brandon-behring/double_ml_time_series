@@ -302,7 +302,13 @@ def ch05_folds() -> Table:
 def ch05_slow() -> Table:
     data = read("slow").set_index(["method", "persistence", "sd_controls"])
     columns = [(0.6, 1.0), (0.98, 1.0), (0.6, 4.0), (0.98, 4.0)]
-    learners = {"lasso": "Lasso", "forest": "Forest", "boosting": "Boosting", "stack": "Stack"}
+    learners = {
+        "lasso": "Lasso",
+        "forest": "Forest",
+        "boosting": "Boosting",
+        "1,000 boosted trees": "Boosting, 1,000 trees",
+        "stack": "Stack",
+    }
     rows: list[list[str]] = []
     for scheme in ("shuffled", "two-sided", "forward"):
         rows.append([f"{scheme.capitalize()} folds"])

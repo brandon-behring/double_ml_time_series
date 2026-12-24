@@ -16,7 +16,7 @@ too soon. Three remedies are compared here:
 
     patience     up to 1,000 trees, and a stop only after 100 of them without gain
     best round   the same, but the predictions leave out the trees after the best held-out score. That
-                 finds less of a shape, and costs less where a score divides by the propensity
+                 finds less of a shape, and raises the AIPW error less in a design without one
     products     the products of all pairs of controls as further columns: the second shape then takes
                  one split, and the third is a column
 

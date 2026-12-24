@@ -630,6 +630,11 @@ def one_slow(job: tuple[float, bool, int]) -> pd.DataFrame:
     data = draw(600, np.random.default_rng([5, seed]))
     learners = {name: default_learners()[name] for name in ("lasso", "forest", "boosting")}
     rows = compare_time_series(data.Y, data.T, data.X, truth=1.0, learners=learners).table
+    # Ten times as many trees. They are fitted apart, so the stack keeps its three members.
+    many = clone(learners["boosting"].regressor).set_params(early_stopping=False, max_iter=1000)
+    apart = {"1,000 boosted trees": Learner(many)}
+    more = compare_time_series(data.Y, data.T, data.X, truth=1.0, learners=apart).table
+    rows = pd.concat([rows, more[more["method"].str.endswith("folds, 1,000 boosted trees")]])
     rows = rows.assign(persistence=persistence, sd_controls=sd, outside=np.nan)
     confounders = data.X[:, :2]
     for name, scheme in folds_of_a_series().items():

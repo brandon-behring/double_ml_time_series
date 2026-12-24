@@ -9,7 +9,7 @@ description: "Extending DML to time series: why random K-fold leaks future data,
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: 61aba9e93ace7c2d13f575a43844c77d7f2fa8e01f899abf5555342015f546d4
+source_sha256: 567dacc3db5a253966d81925f0b18084e0730d7319fbe0f6c1f619448f0285ef
 provenance:
   ai_tools:
     - Claude Code
@@ -739,26 +739,29 @@ The persistent design differs from the linear one in two ways. Its controls are 
 | Lasso | 0.04 (95%) | 0.04 (95%) | 0.04 (94%) | 0.04 (95%) |
 | Forest | 0.06 (87%) | 0.06 (84%) | 0.27 (16%) | 0.35 (0%) |
 | Boosting | 0.05 (93%) | 0.05 (95%) | 0.21 (10%) | 0.20 (15%) |
+| Boosting, 1,000 trees | 0.07 (79%) | 0.06 (79%) | 0.12 (61%) | 0.08 (78%) |
 | Stack | 0.04 (95%) | 0.04 (95%) | 0.04 (94%) | 0.04 (95%) |
 | Dates beyond the training range | 1% | 1% | 1% | 1% |
 | *Two-sided folds* | | | | |
 | Lasso | 0.04 (94%) | 0.04 (92%) | 0.04 (95%) | 0.04 (93%) |
 | Forest | 0.07 (83%) | 0.15 (43%) | 0.28 (20%) | 0.50 (8%) |
 | Boosting | 0.05 (96%) | 0.11 (70%) | 0.23 (5%) | 0.46 (10%) |
+| Boosting, 1,000 trees | 0.07 (78%) | 0.08 (81%) | 0.13 (49%) | 0.35 (22%) |
 | Stack | 0.04 (94%) | 0.04 (92%) | 0.04 (95%) | 0.04 (93%) |
 | Dates beyond the training range | 1% | 9% | 1% | 9% |
 | *Forward folds* | | | | |
 | Lasso | 0.05 (92%) | 0.06 (88%) | 0.05 (93%) | 0.07 (86%) |
 | Forest | 0.12 (53%) | 0.30 (17%) | 0.50 (2%) | 0.71 (9%) |
 | Boosting | 0.07 (86%) | 0.25 (26%) | 0.42 (0%) | 0.68 (7%) |
+| Boosting, 1,000 trees | 0.06 (89%) | 0.16 (59%) | 0.34 (4%) | 0.61 (4%) |
 | Stack | 0.05 (92%) | 0.06 (91%) | 0.05 (93%) | 0.06 (86%) |
 | Dates beyond the training range | 2% | 23% | 2% | 23% |
 
 {/* end table: ch05_slow */}
 
-1. **Wide controls defeat trees at any speed.** A tree follows a line by steps. The further the controls move the treatment and the outcome, the more the steps leave in both residuals, and the noise does not grow with it. With fast controls the errors of the trees are 0.05 to 0.12 for a standard deviation of 1, and 0.21 to 0.50 for 4. Standardizing the controls does not help: a tree uses only their order.
-2. **Slow controls hurt trees where whole blocks are left out.** With shuffled folds and a standard deviation of 1 the errors are the same for slow and fast controls. With two-sided folds slow controls more than double them, and with forward folds they multiply them by about three. A slow control stays on one side for a long time, so a block can hold levels that the training dates lack. A tree predicts there what it learned at the edge. With two-sided folds this concerns 9% of the scored dates, with forward folds 23%.
-3. **More trees help against the wide controls, not against the slow ones.** A thousand trees make finer steps, but they cannot learn levels that the training dates lack. On 100 series of the persistent design they lower the RMSE of boosting from 0.20 to 0.09 with shuffled folds, but only from 0.46 to 0.34 with two-sided folds and from 0.67 to 0.58 with forward folds. A forest of deep trees has 0.30, 0.49 and 0.68.
+1. **Wide controls defeat trees at any speed.** A tree follows a line by steps. The further the controls move the treatment and the outcome, the more the steps leave in both residuals, and the noise does not grow with it. With fast controls the errors of the trees as set here are 0.05 to 0.12 for a standard deviation of 1, and 0.21 to 0.50 for 4. Standardizing the controls does not help: a tree uses only their order.
+2. **Slow controls hurt trees where whole blocks are left out.** With shuffled folds and a standard deviation of 1 the errors are the same for slow and fast controls. With two-sided folds slow controls more than double the errors of the trees as set here, and with forward folds they multiply them by about three. A slow control stays on one side for a long time, so a block can hold levels that the training dates lack. A tree predicts there what it learned at the edge. With two-sided folds this concerns 9% of the scored dates, with forward folds 23%.
+3. **More trees help in part, and at a price.** A thousand trees make finer steps. That lowers the error of boosting with wide controls, from 0.21 to 0.12 with shuffled folds, and with slow ones, from 0.25 to 0.16 with forward folds. With controls that are both it helps less where whole blocks are left out: the errors fall from 0.46 to 0.35 and from 0.68 to 0.61. No number of trees teaches levels that the training dates lack. And with controls that are neither, more trees do harm: with shuffled and with two-sided folds the error rises from 0.05 to 0.07, and the intervals cover in 79% and 78% instead of 93% and 96%. Deep trees help a forest less: on the persistent series its errors are 0.30, 0.49 and 0.68.
 4. **A linear part protects against both.** The lasso and the stack that contains it have an error of 0.04 in all four columns, and of 0.05 to 0.07 with forward folds.
 
 ### Effects on later outcomes

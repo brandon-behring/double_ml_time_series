@@ -11,6 +11,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from dml_ts.validation.comparison_designs import CROSS_SECTION
+
 pytestmark = pytest.mark.tier1
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -131,9 +133,6 @@ def test_figures_on_one_page_share_no_ids_but_letters():
             assert other[0] == path.name or other[1] == element, (path.name, name)
 
 
-OTHER_TREES = "boosting", "1,000 boosted trees", "deep forest"
-
-
 def prose(chapter: int) -> dict[str, str]:
     """Both editions of a chapter as one line of text, without the markup of commands and formulas."""
     pages = {}
@@ -168,8 +167,9 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
 
     patience = pd.read_csv(STUDY / "patience.csv")
     patience["method"] = patience["method"].str.removeprefix("DML-AIPW, ")
-    patience = patience.set_index(["n", "design", "method"]).sort_index()["rmse"]
-    patience = patience.map("{:.2f}".format)
+    patience = patience.set_index(["n", "design", "method"]).sort_index()
+    covers = patience["coverage"]
+    patience = patience["rmse"].map("{:.2f}".format)
     linear, narrow = patience[1000, "linear"], patience[1000, "weak overlap"]
     alike, product = patience[4000, "same sign"], patience[4000, "product"]
     stacks = whole.loc[("smooth", 1000), "bias"]
@@ -184,6 +184,9 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
     longer = shapes.loc[(4000, "DML-PLR, patient boosting")]
     best = shapes.loc[(4000, "DML-PLR, patient boosting, best round"), "rmse"]
     best_round = "patient boosting, best round"
+    binary = [design for design in CROSS_SECTION if (1000, design, best_round) in covers.index]
+    covers_less = [d for d in binary if covers[1000, d, best_round] < covers[1000, d, "boosting"]]
+    assert (len(covers_less), len(binary)) == (4, 6)
     deep = shapes.loc[(4000, "DML-PLR, deep forest"), "rmse"]
     augmented = shapes.loc[(4000, "DML-AIPW, boosting with products"), "coverage"]
     signs = shapes.xs((4000, "three signs"), level=["n", "shape"])["bias"]
@@ -205,10 +208,45 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             ahead.loc[("linear", folds), "rmse"] / ahead.loc[("linear", "Local projection"), "rmse"]
         )
         behind[folds] = [f"{100 * (r - 1):.0f}%" for r in (ratio.min(), ratio.max())]
-    slow = data.loc["Chapter 5, persistent series", "rmse"]
-    shuffled, two_sided, forward = (
-        [f"{slow[f'{folds} folds, {trees}']:.2f}" for trees in OTHER_TREES]
+    persistent = data.loc["Chapter 5, persistent series", "rmse"]
+    deep_trees = [
+        f"{persistent[f'{folds} folds, deep forest']:.2f}"
         for folds in ("shuffled", "two-sided", "forward")
+    ]
+    speeds = pd.read_csv(STUDY / "slow.csv")
+    speeds = speeds.set_index(["method", "persistence", "sd_controls"]).sort_index()
+
+    def of_trees(folds: str, persistence: float, sd: float) -> tuple[list[str], list[str]]:
+        """RMSE and coverage of boosting as set, and with 1,000 trees."""
+        cells = [
+            speeds.loc[(f"DML, {folds} folds, {k}", persistence, sd)]
+            for k in ("boosting", "1,000 boosted trees")
+        ]
+        return [f"{c['rmse']:.2f}" for c in cells], [f"{c['coverage']:.0%}" for c in cells]
+
+    wide, _ = of_trees("shuffled", 0.6, 4)
+    slow, _ = of_trees("forward", 0.98, 1)
+    both = [of_trees(folds, 0.98, 4)[0] for folds in ("two-sided", "forward")]
+    neither = [of_trees(folds, 0.6, 1) for folds in ("shuffled", "two-sided")]
+    assert neither[0][0] == neither[1][0]
+    as_set = {
+        sd: [
+            speeds.loc[(f"DML, {folds} folds, {k}", 0.6, sd), "rmse"]
+            for folds in ("shuffled", "two-sided", "forward")
+            for k in ("forest", "boosting")
+        ]
+        for sd in (1, 4)
+    }
+    slower = {
+        folds: [
+            speeds.loc[(f"DML, {folds} folds, {k}", 0.98, 1), "rmse"]
+            / speeds.loc[(f"DML, {folds} folds, {k}", 0.6, 1), "rmse"]
+            for k in ("forest", "boosting")
+        ]
+        for folds in ("two-sided", "forward")
+    }
+    assert min(slower["two-sided"]) > 2 and 2.5 < min(slower["forward"]) < 3 < max(
+        slower["forward"]
     )
     first = [
         ahead.loc[("interaction", f"{folds}, ridge + boosting", 0), "coverage"]
@@ -248,15 +286,23 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             f"cover in {longer.loc['same sign', 'coverage']:.0%} and "
             f"{longer.loc['product', 'coverage']:.0%}. With the AIPW score it falls from "
             f"{alike['boosting']} to {alike['patient boosting']} and from {product['boosting']} to "
-            f"{product['patient boosting']}. That takes patience in both models: with a patient "
-            f"outcome model alone it is {alike['only the outcome model patient']} and "
-            f"{product['only the outcome model patient']}. A forest of deep trees comes less far "
+            f"{product['patient boosting']}. Patience in one of the two models brings most of it, "
+            f"and in the propensity model more ({alike['only the propensity patient']} and "
+            f"{product['only the propensity patient']}) than in the outcome model "
+            f"({alike['only the outcome model patient']} and "
+            f"{product['only the outcome model patient']}). A forest of deep trees comes less far "
             f"than patient boosting, with {deep['same sign']:.2f} and {deep['product']:.2f} for the "
             "partially linear score.",
             f"patience raises the RMSE of the AIPW estimate from {linear['boosting']} to "
             f"{linear['patient boosting']}, and with weak overlap from {narrow['boosting']} to "
-            f"{narrow['patient boosting']}.",
-            f"limit this: with them it is {linear[best_round]} and {narrow[best_round]}. But they "
+            f"{narrow['patient boosting']}. With the partially linear score it rises from "
+            f"{linear['DML-PLR, boosting']} to {linear['DML-PLR, patient boosting']} and from "
+            f"{narrow['DML-PLR, boosting']} to {narrow['DML-PLR, patient boosting']}.",
+            f"limit this: with them the two errors of the AIPW estimate are {linear[best_round]} "
+            f"and {narrow[best_round]}. But in four of the six designs with a binary treatment the "
+            "interval then covers less often than with the trees as set: in the linear one in "
+            f"{covers[1000, 'linear', best_round]:.0%} of the datasets against "
+            f"{covers[1000, 'linear', 'boosting']:.0%}. And they "
             f"find less of the two shapes: {alike[best_round]} and {product[best_round]} with the "
             f"AIPW score, and {best['same sign']:.2f} and {best['product']:.2f} with the partially "
             "linear one.",
@@ -284,17 +330,26 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             f"with forward folds it was {behind['DML local projection, lasso'][0]} to "
             f"{behind['DML local projection, lasso'][1]} behind.",
             f"effect rises from {first[0]:.0%} to {first[1]:.0%}.",
-            f"they lower the RMSE of boosting from {shuffled[0]} to {shuffled[1]} with shuffled "
-            f"folds, but only from {two_sided[0]} to {two_sided[1]} with two-sided folds and from "
-            f"{forward[0]} to {forward[1]} with forward folds. A forest of deep trees has "
-            f"{shuffled[2]}, {two_sided[2]} and {forward[2]}.",
+            f"the errors of the trees as set here are {min(as_set[1]):.2f} to {max(as_set[1]):.2f} "
+            f"for a standard deviation of 1, and {min(as_set[4]):.2f} to {max(as_set[4]):.2f} for 4.",
+            f"That lowers the error of boosting with wide controls, from {wide[0]} to {wide[1]} "
+            f"with shuffled folds, and with slow ones, from {slow[0]} to {slow[1]} with forward "
+            "folds. With controls that are both it helps less where whole blocks are left out: "
+            f"the errors fall from {both[0][0]} to {both[0][1]} and from {both[1][0]} to "
+            f"{both[1][1]}.",
+            f"with shuffled and with two-sided folds the error rises from {neither[0][0][0]} to "
+            f"{neither[0][0][1]}, and the intervals cover in {neither[0][1][1]} and "
+            f"{neither[1][1][1]} instead of {neither[0][1][0]} and {neither[1][1][0]}.",
+            f"on the persistent series its errors are {', '.join(deep_trees[:2])} and "
+            f"{deep_trees[2]}.",
         ],
         6: [
             f"where the effect is {late:.2f} higher, and no learner repairs that.",
             f"With them the estimates are {windows['DML, boosting']:.2f} too high on average, in "
             f"windows of 300 periods: {late:.2f} because the scored rows come late, and "
-            f"{windows['DML, boosting, effect of its scored rows']:.2f} because the trees stopped "
-            f"too soon. Without early stopping they are {windows['DML, no early stop']:.2f} too "
+            f"{windows['DML, boosting, effect of its scored rows']:.2f} because the trees learned "
+            "too little, mostly because they stopped too soon. Without early stopping they are "
+            f"{windows['DML, no early stop']:.2f} too "
             f"high, and with random folds {windows['DML, random folds']:.2f}.",
             f"Without early stopping they learn more of the jump, and the bias falls from "
             f"{windows['DML, boosting']:.2f} to {windows['DML, no early stop']:.2f}",

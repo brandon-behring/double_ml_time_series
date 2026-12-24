@@ -126,6 +126,8 @@ them found claims in the text that the numbers do not support. The ones that mat
 | The rows with the true nuisance functions show how far a score can get | Not with weak overlap, where they divide by propensities without a bound | Chapter 3, study `quoted` |
 | The bias of DML is the product of the two errors | For the partially linear score the square of the treatment error counts too | Chapters 5, 7 and 10 |
 | A window of 300 periods is too short for trees | The forward folds are the reason. In the first blocks the trees stop too soon, and the first block is never scored, which dates the estimate after the center | Chapter 6, study `rolling` |
+| More trees help against wide controls, not against slow ones | They help against either alone, less against both at once, and do harm where the controls are neither | Chapter 5, study `slow` |
+| Patience in the trees costs something only where a score divides by the propensity | The partially linear score pays too, but less | Experiment 3.9, study `patience` |
 | The large dictionary biases `PanelDML` | Its two penalties do. The dictionary and the cross-fitting cause the spread | Chapter 8, study `pricing` |
 | If adding the treatment to the outcome raises the estimate by 1, the fit is sound | The check can miss the fault | Chapters 6 and 8, the guide |
 | All 23 predictions held | Seven of them narrowly | `report.md`, resampled verdicts |
