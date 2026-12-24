@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -52,6 +53,7 @@ from dml_ts.dml._utils import theta_via_fwl
 from dml_ts.dml.dynamic_g_estimation import _solve_panel_moments
 
 Array = NDArray[np.float64]
+Target = Literal["ate", "att"]
 
 
 @dataclass(frozen=True)
@@ -207,8 +209,11 @@ def double_selection(
 # --------------------------------------------------------------------------- propensity scores
 
 
-def _logit(T: Array, X: Array, trim: float) -> tuple[Array, Array]:
-    """Design matrix and fitted probabilities of a logistic regression by maximum likelihood."""
+def _logit(T: Array, X: Array, trim: float, target: Target) -> tuple[Array, Array]:
+    """Design matrix and fitted probabilities of a logistic regression by maximum likelihood.
+
+    For the effect on the treated only the upper bound applies, as in ``double_ml_interactive``.
+    """
     design = np.column_stack([np.ones(len(T)), _standardized(X)])
     coefficients = np.zeros(design.shape[1])
     for _ in range(50):
@@ -217,7 +222,8 @@ def _logit(T: Array, X: Array, trim: float) -> tuple[Array, Array]:
         step = np.linalg.lstsq(information, design.T @ (T - probability), rcond=None)[0]
         coefficients += step
         if np.abs(step).max() < 1e-8:
-            return design, np.clip(expit(design @ coefficients), trim, 1 - trim)
+            low = trim if target == "ate" else 0.0
+            return design, np.clip(expit(design @ coefficients), low, 1 - trim)
     raise ValueError(
         "The logistic regression for the propensity did not converge: the controls may "
         "separate the treated from the untreated rows"
@@ -234,68 +240,93 @@ def _from_influence(value: float, influence: Array) -> Estimate:
     return Estimate(value, float(np.sqrt(np.mean(influence**2) / len(influence))))
 
 
-def propensity_weighting(Y: Array, T: Array, X: Array, *, trim: float = 0.01) -> Estimate:
+def propensity_weighting(
+    Y: Array, T: Array, X: Array, *, trim: float = 0.01, target: Target = "ate"
+) -> Estimate:
     """Average effect of a 0/1 treatment by normalized inverse-propensity weighting.
 
     The propensity is a logistic regression, and the standard error accounts for its estimation
-    (Lunceford and Davidian 2004). Propensities outside ``[trim, 1 - trim]`` are set to the
-    bound.
+    (Lunceford and Davidian 2004). With ``target="att"`` the effect is averaged over the treated:
+    their weights are one, and an untreated row is weighted by its odds of treatment.
     """
-    design, e = _logit(T, X, trim)
-    weight_1, weight_0 = T / e, (1 - T) / (1 - e)
+    design, e = _logit(T, X, trim, target)
+    if target == "ate":
+        weight_1, weight_0 = T / e, (1 - T) / (1 - e)
+        change_1, change_0 = -(1 - e), e  # relative change of a weight with the log-odds
+    else:
+        weight_1, weight_0 = T, (1 - T) * e / (1 - e)
+        change_1, change_0 = np.zeros(len(T)), np.ones(len(T))
     weight_1, weight_0 = weight_1 / weight_1.mean(), weight_0 / weight_0.mean()
     mean_1, mean_0 = np.mean(weight_1 * Y), np.mean(weight_0 * Y)
     error_1, error_0 = weight_1 * (Y - mean_1), weight_0 * (Y - mean_0)
-    gradient = -np.mean((error_1 * (1 - e) + error_0 * e)[:, None] * design, axis=0)
+    gradient = np.mean((error_1 * change_1 - error_0 * change_0)[:, None] * design, axis=0)
     influence = error_1 - error_0 + _logit_influence(T, design, e) @ gradient
     return _from_influence(float(mean_1 - mean_0), influence)
 
 
-def parametric_aipw(Y: Array, T: Array, X: Array, *, trim: float = 0.01) -> Estimate:
+def parametric_aipw(
+    Y: Array, T: Array, X: Array, *, trim: float = 0.01, target: Target = "ate"
+) -> Estimate:
     """Average effect of a 0/1 treatment by AIPW with linear and logistic regressions.
 
-    The score is that of ``double_ml_interactive``; the nuisances are a linear regression in each
-    arm and a logistic propensity, fitted on all rows. The estimate is consistent if either is
-    correctly specified, and the standard error is valid under the same condition.
+    The scores are those of ``double_ml_interactive``, for all units or for the treated; the
+    nuisances are a linear regression in each arm and a logistic propensity, fitted on all rows.
+    The estimate is consistent if either is correctly specified, and the standard error is valid
+    under the same condition.
     """
-    design, e = _logit(T, X, trim)
-    influence = np.zeros(len(Y))
-    effect = 0.0
-    slope_of_error = np.zeros(len(Y))
-    for sign, arm, probability in ((1.0, T, e), (-1.0, 1 - T, 1 - e)):
+    n = len(Y)
+    design, e = _logit(T, X, trim, target)
+    odds = e / (1 - e)
+    if target == "ate":
+        # Per arm: sign, rows, their weight, its derivative in the log-odds, all fitted values.
+        arms = [
+            (1.0, T, T / e, -T / odds, 1.0),
+            (-1.0, 1 - T, (1 - T) / (1 - e), (1 - T) * odds, 1.0),
+        ]
+        scale = 1.0
+        signal = np.zeros(n)
+    else:
+        arms = [(-1.0, 1 - T, (1 - T) * odds, (1 - T) * odds, 0.0)]
+        scale = float(T.mean())
+        signal = T * Y
+    drift_of_propensity = np.zeros(design.shape[1])
+    from_outcome = np.zeros(n)
+    for sign, arm, weight, change, everyone in arms:
+        # The fitted values are averaged over all units, or over the treated.
+        averaged = np.ones(n) if everyone else T
         rows = arm == 1
         coefficients = _least_squares(design[rows], Y[rows])[0]
         fitted = design @ coefficients
-        weighted_error = arm * (Y - fitted) / probability
-        effect += sign * float(np.mean(fitted + weighted_error))
-        influence += sign * (fitted + weighted_error)
-        # Estimation of the outcome regression, and of the propensity.
-        moment = np.linalg.pinv(design[rows].T @ design[rows] / len(Y))
-        drift = np.mean((1 - arm / probability)[:, None] * design, axis=0)
-        influence += sign * (arm * (Y - fitted))[:, None] * design @ moment @ drift
-        slope_of_error -= weighted_error * (1 - probability)
-    gradient = np.mean(slope_of_error[:, None] * design, axis=0)
-    influence += _logit_influence(T, design, e) @ gradient
-    return _from_influence(effect, influence - effect)
+        error = arm * (Y - fitted)
+        signal += sign * (averaged * fitted + weight * error)
+        moment = np.linalg.pinv(design[rows].T @ design[rows] / n)
+        drift = np.mean((averaged - weight)[:, None] * design, axis=0)
+        from_outcome += sign * error * (design @ moment @ drift)
+        drift_of_propensity += sign * np.mean((change * error)[:, None] * design, axis=0)
+    effect = float(signal.mean() / scale)
+    centered = signal - effect * (np.ones(n) if target == "ate" else T)
+    influence = centered + from_outcome + _logit_influence(T, design, e) @ drift_of_propensity
+    return _from_influence(effect, influence / scale)
 
 
 # --------------------------------------------------------------------------- matching
 
 
 def _nearest(
-    points: Array, pool: Array, count: int, *, own_pool: bool = False
+    points: Array, pool: Array, count: int, *, rows: NDArray[np.int64] | None = None
 ) -> sparse.csr_matrix:
     """Weights of the ``count`` nearest pool members of every point; each row sums to one.
 
-    Members tied for the last place all count. With ``own_pool=True`` the points are the pool,
-    and no point is its own neighbour.
+    Members tied for the last place all count. With ``rows`` the points are those rows of the
+    pool, and none is its own neighbour.
     """
+    if rows is not None:
+        points = pool[rows]
     blocks = []
     for start in range(0, len(points), 1000):
         distance = cdist(points[start : start + 1000], pool)
-        if own_pool:
-            rows = np.arange(len(distance))
-            distance[rows, start + rows] = np.inf
+        if rows is not None:
+            distance[np.arange(len(distance)), rows[start : start + 1000]] = np.inf
         reach = np.partition(distance, count - 1, axis=1)[:, [count - 1]]
         near = distance <= reach * (1 + 1e-10)
         blocks.append(sparse.csr_matrix(near / near.sum(axis=1, keepdims=True)))
@@ -303,23 +334,31 @@ def _nearest(
 
 
 def nearest_neighbour_matching(
-    Y: Array, T: Array, X: Array, *, neighbours: int = 4, bias_adjusted: bool = True
+    Y: Array,
+    T: Array,
+    X: Array,
+    *,
+    neighbours: int = 4,
+    bias_adjusted: bool = True,
+    target: Target = "ate",
 ) -> Estimate:
     """Average effect of a 0/1 treatment by matching each row to rows of the other arm.
 
     The missing outcome of a row is the mean outcome of its nearest neighbours in the other
     arm, with replacement, in the Euclidean distance between standardized controls. With
     ``bias_adjusted=True`` a linear regression on the matched rows removes what remains of the
-    difference between a row's controls and its neighbours' (Abadie and Imbens 2011). The
-    standard error is that of Abadie and Imbens (2006), with the outcome variance at a row
-    estimated from the row and as many nearest neighbours in its own arm.
+    difference between a row's controls and its neighbours' (Abadie and Imbens 2011). With
+    ``target="att"`` only the treated are matched. The standard error is that of Abadie and
+    Imbens (2006), with the outcome variance at a row estimated from the row and as many nearest
+    neighbours in its own arm.
     """
     X = _standardized(X)
     arms = [np.flatnonzero(T == arm) for arm in (0, 1)]
     if min(map(len, arms)) <= neighbours:
         raise ValueError(f"Matching on {neighbours} neighbours needs more rows in each arm")
-    missing, times_used, squares_used, variance = np.empty((4, len(Y)))
-    for own, other in ((arms[0], arms[1]), (arms[1], arms[0])):
+    missing, times_used, squares_used, variance = np.zeros((4, len(Y)))
+    matched = [(arms[1], arms[0])] + ([(arms[0], arms[1])] if target == "ate" else [])
+    for own, other in matched:
         weights = _nearest(X[own], X[other], neighbours)
         times_used[other] = np.ravel(weights.sum(axis=0))
         squares_used[other] = np.ravel(weights.multiply(weights).sum(axis=0))
@@ -329,18 +368,22 @@ def nearest_neighbour_matching(
             design = np.column_stack([np.ones(len(other)), X[other]])
             coefficients = _least_squares(root * design, root[:, 0] * Y[other])[0]
             missing[own] += (X[own] - weights @ X[other]) @ coefficients[1:]
-        peers = _nearest(X[own], X[own], neighbours, own_pool=True)
-        # Sample variance over the row and its nearest neighbours in the same arm.
+        # Sample variance over a used row and its nearest neighbours in the same arm.
+        used = np.flatnonzero(times_used[other])
+        peers = _nearest(X[other], X[other], neighbours, rows=used)
         inverse_size = np.ravel(peers.multiply(peers).sum(axis=1))
-        mean = (peers @ Y[own] + inverse_size * Y[own]) / (1 + inverse_size)
-        square = (peers @ Y[own] ** 2 + inverse_size * Y[own] ** 2) / (1 + inverse_size)
-        variance[own] = (square - mean**2) * (1 + inverse_size)
-    effects = np.where(T == 1, Y - missing, missing - Y)
+        at_row = Y[other][used]
+        mean = (peers @ Y[other] + inverse_size * at_row) / (1 + inverse_size)
+        square = (peers @ Y[other] ** 2 + inverse_size * at_row**2) / (1 + inverse_size)
+        variance[other[used]] = (square - mean**2) * (1 + inverse_size)
+    own = arms[1] if target == "att" else np.arange(len(Y))
+    effects = np.where(T == 1, Y - missing, missing - Y)[own]
     effect = float(effects.mean())
-    reuse = times_used**2 + 2 * times_used - squares_used
-    return Estimate(
-        effect, float(np.sqrt(np.sum((effects - effect) ** 2 + reuse * variance)) / len(Y))
-    )
+    # A row that stands in for others adds its own outcome variance once for each use, and with
+    # both arms matched it also enters its own effect.
+    reuse = times_used**2 - squares_used + (2 * times_used if target == "ate" else 0)
+    total = np.sum((effects - effect) ** 2) + np.sum(reuse * variance)
+    return Estimate(effect, float(np.sqrt(total) / len(own)))
 
 
 # --------------------------------------------------------------------------- vector autoregression

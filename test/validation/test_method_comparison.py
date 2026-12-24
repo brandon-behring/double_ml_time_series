@@ -107,10 +107,37 @@ def test_cross_section_rows_are_the_public_estimators(cross_section):
     assert_row(table.loc["DML-AIPW, ols"], aipw.theta, aipw.se)
 
 
-def test_the_stack_of_two_equal_learners_is_that_learner(cross_section):
+def test_the_effect_on_the_treated_averages_over_them():
+    """The effect is 1 + x0, and the treated have larger x0."""
+    d = designs.CROSS_SECTION["varying effect"](3_000, np.random.default_rng(3))
+    known = d.nuisances
+    learners = {"ols": LINEAR["ols"], "boosting": default_learners()["boosting"]}
+    everyone, treated = (
+        rows(compare_cross_section(d.Y, d.T, d.X, nuisances=known, learners=learners, target=t))
+        for t in ("ate", "att")
+    )
+    averages = everyone.index[everyone["estimand"] == "average effect"]
+    assert list(averages) == list(treated.index[treated["estimand"] == "effect on the treated"])
+    truth = np.average(1 + d.X[:, 0], weights=known.treatment)
+    assert truth > 1.5
+    for method in averages:
+        assert abs(everyone.loc[method, "estimate"] - 1) < 0.25, method
+        assert abs(treated.loc[method, "estimate"] - truth) < 0.25, method
+    slopes = everyone["estimand"] == "slope"
+    pd.testing.assert_series_equal(everyone["estimate"][slopes], treated["estimate"][slopes])
+
+
+def test_the_effect_on_the_treated_needs_a_binary_treatment(cross_section):
+    d = cross_section
+    with pytest.raises(ValueError, match="needs a 0/1 treatment"):
+        compare_cross_section(d.Y, d.T + d.X[:, 0], d.X, target="att", learners={})
+
+
+@pytest.mark.parametrize("target", ["ate", "att"])
+def test_the_stack_of_two_equal_learners_is_that_learner(cross_section, target):
     d = cross_section
     twice = {"one": LINEAR["ols"], "two": LINEAR["ols"]}
-    table = rows(compare_cross_section(d.Y, d.T, d.X, learners=twice))
+    table = rows(compare_cross_section(d.Y, d.T, d.X, learners=twice, target=target))
     for score in ("DML-PLR", "DML-AIPW"):
         one, stack = table.loc[f"{score}, one"], table.loc[f"{score}, stack"]
         assert stack["estimate"] == pytest.approx(one["estimate"], rel=1e-8)

@@ -273,8 +273,10 @@ def double_ml_interactive(
     target : {"ate", "att"}
         Average over all units, or over the treated.
     trim : float
-        Propensities below ``trim`` or above ``1 - trim`` are set to that bound, with a
-        ``RuntimeWarning`` that counts them. The estimate then depends on the bound.
+        Propensities above ``1 - trim``, and for ``target="ate"`` also those below ``trim``, are
+        set to that bound, with a ``RuntimeWarning`` that counts them. The estimate then depends
+        on the bound. For the treated a low propensity is harmless: it gives an untreated row a
+        weight near zero.
     alpha : float
         The interval has level ``1 - alpha``.
     random_state : int
@@ -342,16 +344,17 @@ def double_ml_interactive(
     treated_hat, control_hat, propensity = cross_fit_interactive(
         Y, T, X, folds.split(np.zeros(len(T)), T), outcome_model, propensity_model
     )
-    n_clipped = int(np.sum((propensity < trim) | (propensity > 1 - trim)))
+    low, high = (trim if target == "ate" else 0.0), 1 - trim
+    n_clipped = int(np.sum((propensity < low) | (propensity > high)))
     if n_clipped:
         warnings.warn(
-            f"{n_clipped} of {len(T)} propensity scores lie outside [{trim:g}, {1 - trim:g}] and "
+            f"{n_clipped} of {len(T)} propensity scores lie outside [{low:g}, {high:g}] and "
             "were set to the bound: overlap is weak there, and the estimate depends on the bound.",
             RuntimeWarning,
             stacklevel=2,
         )
     treatment_r2_cv = compute_r2(T, propensity)
-    propensity = np.clip(propensity, trim, 1 - trim)
+    propensity = np.clip(propensity, low, high)
     theta, se, psi = interactive_estimate(Y, T, treated_hat, control_hat, propensity, target)
     t_stat = theta / se
     half_width = stats.norm.ppf(1 - alpha / 2) * se

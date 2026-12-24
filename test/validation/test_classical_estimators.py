@@ -171,6 +171,69 @@ def test_weighting_estimates_and_errors_equal_the_joint_moment_estimates(binary,
     assert result.se == pytest.approx(expected.results_gmm.bse[0], rel=1e-7)
 
 
+def test_weighting_for_the_treated_equals_the_joint_moment_estimate(binary):
+    Y, T, X = binary
+    design = sm.add_constant(X)
+    effects = TreatmentEffect(
+        sm.OLS(Y, design), T, results_select=sm.Logit(T, design).fit(disp=False)
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        expected = effects.ipw(effect_group=1)
+    result = classical.propensity_weighting(Y, T, X, trim=1e-9, target="att")
+    assert result.value == pytest.approx(expected.effect[0], rel=1e-8)
+    assert result.se == pytest.approx(expected.results_gmm.bse[0], rel=1e-6)
+
+
+def test_aipw_for_the_treated_solves_its_stacked_moments(binary):
+    """statsmodels has no AIPW for the treated: solve and differentiate the moments here."""
+    Y, T, X = binary
+    design = sm.add_constant(X)
+    result = classical.parametric_aipw(Y, T, X, trim=1e-9, target="att")
+    start = np.concatenate(
+        [
+            [result.value],
+            sm.OLS(Y[T == 0], design[T == 0]).fit().params,
+            sm.Logit(T, design).fit(disp=False).params,
+        ]
+    )
+
+    def moments(parameters):
+        effect, outcome, propensity = parameters[0], parameters[1:5], parameters[5:]
+        error = Y - design @ outcome
+        odds = np.exp(design @ propensity)
+        return np.column_stack(
+            [
+                T * (error - effect) - (1 - T) * odds * error,
+                ((1 - T) * error)[:, None] * design,
+                (T - odds / (1 + odds))[:, None] * design,
+            ]
+        )
+
+    at_solution = moments(start)
+    np.testing.assert_allclose(at_solution.mean(axis=0), 0, atol=1e-7)
+    jacobian = np.column_stack(
+        [
+            (moments(start + step).mean(axis=0) - moments(start - step).mean(axis=0)) / 2e-5
+            for step in 1e-5 * np.eye(len(start))
+        ]
+    )
+    influence = at_solution @ np.linalg.inv(jacobian).T
+    assert result.se == pytest.approx(np.sqrt(np.mean(influence[:, 0] ** 2) / len(Y)), rel=1e-6)
+
+
+def test_a_low_propensity_is_not_raised_for_the_treated():
+    """Untreated units far from every treated one must not enter the comparison."""
+    rng = np.random.default_rng(3)
+    near, far = rng.normal(size=(300, 1)), rng.normal(12, 1, size=(5_000, 1))
+    X = np.vstack([near, far])
+    T = np.append(rng.binomial(1, 0.5, 300), np.zeros(5_000))
+    Y = T + np.where(X[:, 0] > 6, 50.0, X[:, 0]) + rng.normal(size=len(T))
+    result = classical.propensity_weighting(Y, T, X, target="att")
+    assert abs(result.value - 1) < 4 * result.se
+    assert result.se < 0.3
+
+
 def test_arms_separated_by_the_controls_are_refused():
     X = np.linspace(-1, 1, 60)[:, None]
     T = (X[:, 0] > 0).astype(float)
@@ -181,15 +244,17 @@ def test_arms_separated_by_the_controls_are_refused():
 # ------------------------------------------------------------------ matching
 
 
+@pytest.mark.parametrize("target", ["ate", "att"])
 @pytest.mark.parametrize("neighbours", [1, 4])
 @pytest.mark.parametrize("adjusted", [False, True])
-def test_matching_equals_the_r_package(reference, neighbours, adjusted):
+def test_matching_equals_the_r_package(reference, target, neighbours, adjusted):
     """The data have a rounded and two discrete controls, so distances tie."""
     Y, T, X = read("matching")
     result = classical.nearest_neighbour_matching(
-        Y, T, X, neighbours=neighbours, bias_adjusted=adjusted
+        Y, T, X, neighbours=neighbours, bias_adjusted=adjusted, target=target
     )
-    expected = map(float, reference[f"matching_{neighbours}_{str(adjusted).upper()}"])
+    label = f"matching_{target.upper()}_{neighbours}_{str(adjusted).upper()}"
+    expected = map(float, reference[label])
     assert (result.value, result.se) == pytest.approx(tuple(expected), abs=1e-9)
 
 

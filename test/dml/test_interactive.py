@@ -122,6 +122,17 @@ def test_propensities_outside_the_bounds_are_set_to_them_and_counted():
     assert f"{at_bound} rows set to a bound" in result.summary()
 
 
+def test_only_the_upper_bound_applies_to_the_treated():
+    """An untreated row with a propensity near zero has a weight near zero, which is right."""
+    Y, _, X, _ = sample()
+    T = (X[:, 0] + 0.2 * np.random.default_rng(0).normal(size=600) > 0).astype(float)
+    with pytest.warns(RuntimeWarning, match=r"of 600 propensity scores lie outside \[0, 0.95\]"):
+        result = double_ml_interactive(Y, T, X, trim=0.05, target="att", **LINEAR)
+    assert result.propensity.min() < 0.01
+    assert result.propensity.max() == 0.95
+    assert result.n_clipped == np.sum(result.propensity == 0.95)
+
+
 @pytest.mark.parametrize("model", ["ridge", "random_forest", "gradient_boosting"])
 def test_named_learners_run_and_a_learner_can_be_replaced(model):
     Y, T, X, _ = sample(300)

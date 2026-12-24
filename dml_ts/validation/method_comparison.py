@@ -69,7 +69,7 @@ from dml_ts.dml._utils import (
     theta_via_fwl,
 )
 from dml_ts.dml.double_ml import _influence_function_se
-from dml_ts.dml.interactive import interactive_estimate
+from dml_ts.dml.interactive import InteractiveTarget, interactive_estimate
 from dml_ts.validation import classical_estimators as classical
 from dml_ts.validation.classical_estimators import Estimate
 
@@ -353,8 +353,15 @@ def _stacked(target: Array, predictions: Sequence[Array]) -> Array:
     return np.asarray(columns @ stacking_weights(target, columns))
 
 
-def _plug_in(Y: Array, T: Array, X: Array, model: BaseEstimator, binary: bool) -> Estimate:
-    """Average change of a fitted outcome surface when only the treatment moves.
+def _plug_in(
+    Y: Array,
+    T: Array,
+    X: Array,
+    model: BaseEstimator,
+    binary: bool,
+    counted: NDArray[np.bool_],
+) -> Estimate:
+    """Change of a fitted outcome surface when only the treatment moves, averaged over rows.
 
     The treatment goes from 0 to 1 if it is binary, and by one standard deviation around its
     observed value if not. There is no valid standard error: the fit is regularized, and its
@@ -366,9 +373,11 @@ def _plug_in(Y: Array, T: Array, X: Array, model: BaseEstimator, binary: bool) -
         return predict_conditional_mean(fitted, np.column_stack([dose, X]))
 
     if binary:
-        return Estimate(float(np.mean(at(np.ones(len(T))) - at(np.zeros(len(T))))), np.nan)
-    step = T.std()
-    return Estimate(float(np.mean(at(T + step / 2) - at(T - step / 2)) / step), np.nan)
+        change = at(np.ones(len(T))) - at(np.zeros(len(T)))
+    else:
+        step = T.std()
+        change = (at(T + step / 2) - at(T - step / 2)) / step
+    return Estimate(float(np.mean(change[counted])), np.nan)
 
 
 # --------------------------------------------------------------------------- cross-section
@@ -382,6 +391,7 @@ def compare_cross_section(
     truth: float | None = None,
     nuisances: TrueNuisances | None = None,
     learners: Mapping[str, Learner] | None = None,
+    target: InteractiveTarget = "ate",
     n_folds: int = 5,
     trim: float = 0.01,
     alpha: float = 0.05,
@@ -406,7 +416,7 @@ def compare_cross_section(
 
     Column ``estimand`` says what a method estimates when the effect varies across units:
     ``slope`` is an average weighted by the variance of the treatment given the controls,
-    ``average effect`` counts every unit once.
+    ``average effect`` counts every unit once, and ``effect on the treated`` every treated unit.
 
     Args:
         Y: Outcome.
@@ -417,7 +427,10 @@ def compare_cross_section(
         learners: By name, instead of :func:`default_learners`. An empty mapping leaves out every
             method that uses a learner.
         n_folds: Folds of the cross-fitting.
-        trim: Propensities are kept within ``[trim, 1 - trim]`` by every method that uses one.
+        target: Matching, weighting, AIPW and the plug-in average the effect over all units
+            (``"ate"``) or over the treated (``"att"``). The slopes do not change.
+        trim: Propensities are kept within ``[trim, 1 - trim]`` by every method that uses one;
+            for the treated only the upper bound applies.
         alpha: The intervals have level ``1 - alpha``.
         random_state: Seed of the folds and of the default learners.
 
@@ -439,6 +452,10 @@ def compare_cross_section(
     Y, T, X = as_validated_arrays(Y, T, X, numeric_controls=True)
     learners = default_learners(random_state) if learners is None else dict(learners)
     n, binary = len(Y), set(np.unique(T)) == {0.0, 1.0}
+    if target == "att" and not binary:
+        raise ValueError("The effect on the treated needs a 0/1 treatment")
+    average = "average effect" if target == "ate" else "effect on the treated"
+    counted = np.ones(n, dtype=bool) if target == "ate" else T == 1
     fits = _Rows(alpha)
 
     def add(method: str, family: str, estimand: str, fit: Callable[[], Estimate]) -> None:
@@ -450,12 +467,18 @@ def compare_cross_section(
     add("Lasso, single selection", "lasso", "slope", partial(classical.single_selection, Y, T, X))
     add("Lasso, double selection", "lasso", "slope", partial(classical.double_selection, Y, T, X))
     for name, fit in {
-        "Matching, 4 neighbours": partial(classical.nearest_neighbour_matching, Y, T, X),
-        "Inverse propensity weighting": partial(classical.propensity_weighting, Y, T, X, trim=trim),
-        "AIPW, linear and logit": partial(classical.parametric_aipw, Y, T, X, trim=trim),
+        "Matching, 4 neighbours": partial(
+            classical.nearest_neighbour_matching, Y, T, X, target=target
+        ),
+        "Inverse propensity weighting": partial(
+            classical.propensity_weighting, Y, T, X, trim=trim, target=target
+        ),
+        "AIPW, linear and logit": partial(
+            classical.parametric_aipw, Y, T, X, trim=trim, target=target
+        ),
     }.items():
         if binary:
-            add(name, "classical", "average effect", fit)
+            add(name, "classical", average, fit)
         else:
             fits.left_out[name] = "needs a 0/1 treatment"
 
@@ -467,8 +490,8 @@ def compare_cross_section(
             Y_hat, T_hat = cross_fit_predictions(X, Y, T, everything, *models)
             return _slope(Y - Y_hat, T - T_hat, T)
 
-        plug_in = partial(_plug_in, Y, T, X, models[0], binary)
-        add("Boosting, plug-in", "plug-in", "average effect", plug_in)
+        plug_in = partial(_plug_in, Y, T, X, models[0], binary, counted)
+        add("Boosting, plug-in", "plug-in", average, plug_in)
         add("Boosting, no cross-fitting", "plug-in", "slope", in_sample)
 
     def partialling_out(learner: Learner) -> tuple[Estimate, tuple[Array, ...]]:
@@ -498,6 +521,7 @@ def compare_cross_section(
             n_folds=n_folds,
             outcome_model=learner.regressor,
             propensity_model=learner.for_treatment(True),
+            target=target,
             trim=trim,
             random_state=random_state,
         )
@@ -513,14 +537,17 @@ def compare_cross_section(
             # An arm's regression can only be judged on the rows of that arm.
             treated @ stacking_weights(Y[rows], treated[rows]),
             control @ stacking_weights(Y[~rows], control[~rows]),
-            np.clip(propensity @ stacking_weights(T, propensity), trim, 1 - trim),
+            np.clip(
+                propensity @ stacking_weights(T, propensity),
+                trim if target == "ate" else 0.0,
+                1 - trim,
+            ),
+            target,
         )
         return Estimate(theta, se)
 
     if binary:
-        fits.add_learners(
-            "DML-AIPW", "average effect", n, learners, augmented, stacked_average, truth
-        )
+        fits.add_learners("DML-AIPW", average, n, learners, augmented, stacked_average, truth)
     elif learners:
         fits.left_out["DML-AIPW"] = "needs a 0/1 treatment"
 
@@ -530,10 +557,10 @@ def compare_cross_section(
         treated_mean, control_mean = nuisances.outcome_treated, nuisances.outcome_control
         if binary and treated_mean is not None and control_mean is not None:
             theta, se, _ = interactive_estimate(
-                Y, T, treated_mean, control_mean, nuisances.treatment
+                Y, T, treated_mean, control_mean, nuisances.treatment, target
             )
             known = Estimate(theta, se)
-            add("True nuisances, AIPW", "true nuisances", "average effect", lambda: known)
+            add("True nuisances, AIPW", "true nuisances", average, lambda: known)
     return fits.finish()
 
 
@@ -633,7 +660,9 @@ def compare_time_series(
     selected = partial(classical.double_selection, Y, T, history, hac=True)
     add("Lasso, double selection", "lasso", selected)
     if "boosting" in learners:
-        plug_in = partial(_plug_in, Y, T, history, learners["boosting"].regressor, binary)
+        everyone = np.ones(n, dtype=bool)
+        model = learners["boosting"].regressor
+        plug_in = partial(_plug_in, Y, T, history, model, binary, everyone)
         add("Boosting, plug-in", "plug-in", plug_in)
 
     def shuffled(learner: Learner) -> tuple[Estimate, tuple[Array, ...]]:

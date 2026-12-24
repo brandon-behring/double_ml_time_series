@@ -14,8 +14,8 @@ are the compatibility contract).
   for a binary treatment, the interactive model of Chernozhukov et al. (2018, Section 5). It
   estimates the average effect or the average effect on the treated when the effect varies from
   unit to unit; `double_ml` estimates a variance-weighted average there. Folds are stratified by
-  treatment, propensities outside `[trim, 1 - trim]` are set to the bound and counted in a
-  warning and in the result. Estimate and standard error equal DoubleML's `DoubleMLIRM` on the
+  treatment, propensities outside `[trim, 1 - trim]` (for the treated: above `1 - trim`) are set to
+  the bound and counted in a warning and in the result. Estimate and standard error equal DoubleML's `DoubleMLIRM` on the
   same folds to 1e-9.
 - `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
   `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
@@ -24,7 +24,8 @@ are the compatibility contract).
   inverse-propensity weighting, parametric AIPW, bias-adjusted nearest-neighbour matching, and
   impulse responses of a vector autoregression. Each is checked against an implementation from
   outside this package: statsmodels, or the R packages `hdm` and `Matching`
-  (`test/fixtures/r_references/`). Linear g-estimation is there too.
+  (`test/fixtures/r_references/`). Linear g-estimation is there too. Matching,
+  weighting and AIPW estimate the average effect or the effect on the treated.
 - `dml_ts.validation.method_comparison`: five functions that fit double machine learning and the
   other methods to the same rows and return one table: `compare_cross_section`,
   `compare_time_series`, `compare_impulse_responses`, `compare_panel` and
