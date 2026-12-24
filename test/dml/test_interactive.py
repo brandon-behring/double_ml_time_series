@@ -6,11 +6,12 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy import sparse
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression, RidgeCV
 from sklearn.model_selection import StratifiedKFold
 
 from dml_ts.dml import double_ml, double_ml_interactive
-from dml_ts.dml.interactive import interactive_estimate
+from dml_ts.dml.interactive import _named_learners, interactive_estimate
 
 pytestmark = pytest.mark.tier2
 
@@ -50,6 +51,23 @@ def test_the_estimate_equals_doubleml_on_the_same_folds(target, score):
     assert ours.theta == pytest.approx(theirs.coef[0], abs=1e-9)
     # DoubleML divides the squared influence values by n, this package by n - 1.
     assert ours.se * np.sqrt(599 / 600) == pytest.approx(theirs.se[0], abs=1e-9)
+
+
+def test_one_learner_may_be_given_and_the_other_left_to_the_default():
+    """An unfitted forest has a length that raises, so it must not be tested for truth."""
+    Y, T, X, _ = sample(300)
+    outcome = RandomForestRegressor(n_estimators=5, random_state=0)
+    propensity = RandomForestClassifier(n_estimators=5, min_samples_leaf=20, random_state=0)
+    named_outcome, named_propensity = _named_learners("random_forest", 42)
+    for given, both in (
+        ({"outcome_model": outcome}, (outcome, named_propensity)),
+        ({"propensity_model": propensity}, (named_outcome, propensity)),
+    ):
+        one = double_ml_interactive(Y, T, X, **given)
+        spelled_out = double_ml_interactive(
+            Y, T, X, outcome_model=both[0], propensity_model=both[1]
+        )
+        assert one.theta == spelled_out.theta
 
 
 @pytest.mark.tier3

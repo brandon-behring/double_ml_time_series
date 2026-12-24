@@ -337,8 +337,8 @@ def double_ml_interactive(
         refuse_non_numeric_controls("X", X)
         # The learners keep the seed that double_ml gives them; random_state moves the folds.
         named_outcome, named_propensity = _named_learners(model, random_state=42)
-        outcome_model = outcome_model or named_outcome
-        propensity_model = propensity_model or named_propensity
+        outcome_model = named_outcome if outcome_model is None else outcome_model
+        propensity_model = named_propensity if propensity_model is None else propensity_model
 
     folds = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=random_state)
     treated_hat, control_hat, propensity = cross_fit_interactive(
