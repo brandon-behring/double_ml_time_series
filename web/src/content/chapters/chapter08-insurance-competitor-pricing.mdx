@@ -9,7 +9,7 @@ description: "Synthesizing the toolkit on insurance/annuity competitor pricing: 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_08.tex
-source_sha256: cad5ca020adeeabce54c0bf34dd3c6acae69d2fc064593f7dcc7f6599ad720b7
+source_sha256: cd2d618d883ccb9375842ea08c369dc0d063330001ef94fa12798b16a27802fc
 provenance:
   ai_tools:
     - Claude Code
@@ -29,7 +29,7 @@ import NoteBox from '@brandon_m_behring/book-scaffold-astro/components/NoteBox.a
 
 <NoteBox title="Scope">
 
-This chapter's numbers come from runs fixed before they were made (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`) and are printed as they came; one diagnostic of Exercise 8.2, the break test on the same draws without the break, was run afterwards (`docs/audits/2026-11-29_chapters_6_8/`). Its panel fits use the `PanelDML` of Chapter 6 with the treatment the package supports, `nuisance="basis_within"` with a cross-validated ridge, and compare it with the unvalidated `nuisance="cre"`. The insurance designs lie outside the PanelDML study that the Scope note of Chapter 6 quotes. Their panel fits have up to ten controls, 120 months and ten products, where the study had one control, six periods and 80 or 160 units; in the moderate and full designs the previous month's treatment enters the outcome and the treatment, where the study's model is static; and the treatment's coefficients differ from product to product, which the study treats as outside the model. In these designs the supported treatment does badly with all ten controls, and the unvalidated one does much better. Neither result validates anything beyond the design it comes from.
+This chapter's numbers come from runs fixed before they were made (`docs/plans/active/2026-11-29_chapter_tables_protocol.md`) and are printed as they came; one diagnostic of Exercise 8.2, the break test on the same draws without the break, was run afterwards (`docs/audits/2026-11-29_chapters_6_8/`), and so was the comparison with ordinary regressions in Section 8.4 (`docs/audits/2026-12-23_method_comparison/`). Its panel fits use the `PanelDML` of Chapter 6 with the treatment the package supports, `nuisance="basis_within"` with a cross-validated ridge, and compare it with the unvalidated `nuisance="cre"`. The insurance designs lie outside the PanelDML study that the Scope note of Chapter 6 quotes. Their panel fits have up to ten controls, 120 months and ten products, where the study had one control, six periods and 80 or 160 units; in the moderate and full designs the previous month's treatment enters the outcome and the treatment, where the study's model is static; and the treatment's coefficients differ from product to product, which the study treats as outside the model. In these designs the supported treatment does badly with all ten controls, and the unvalidated one does much better. Neither result validates anything beyond the design it comes from.
 
 </NoteBox>
 
@@ -70,7 +70,7 @@ Without adjustment, we may drastically misestimate our competitive position.
 
 - **Section 8.2**: data structure and DGP — realistic synthetic data for validation.
 - **Section 8.3**: Panel DML for pricing — fixed effects and cluster-robust inference.
-- **Section 8.4**: macro controls integration — control sets and nuisance treatments compared.
+- **Section 8.4**: macro controls integration — control sets, nuisance treatments and ordinary panel regressions compared.
 - **Section 8.5**: rolling window analysis — one product's windows around a planted break.
 - **Section 8.6**: complete pipeline — end-to-end implementation.
 - **Section 8.7**: real data handoff checklist — configuration for real data.
@@ -262,11 +262,11 @@ Rows not scored: 0 of units with one row, 0 without a preceding period
 
 <Theorem kind="remark">
 
-The interval excludes the true $-0.8$ by far. With ten controls, nine columns of `X` and the lag, the dictionary has 285 columns, fitted in each fold on the rows of eight of the ten products, and the estimate depends on the fit: with `random_state=42` in place of 0, which changes only the assignment of products to folds, the same panel gives $-0.953$. On this panel `nuisance="cre"`, with the same learner and folds, gives $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows little: the table of Section 8.4 reports both treatments over 200 panels.
+The interval excludes the true $-0.8$ by far. With ten controls, nine columns of `X` and the lag, the dictionary has 285 columns, fitted in each fold on the rows of eight of the ten products, and the estimate depends on the fit: with `random_state=42` in place of 0, which changes only the assignment of products to folds, the same panel gives $-0.953$. On this panel `nuisance="cre"`, with the same learner and folds, gives $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows little: the first table of Section 8.4 reports both treatments over 200 panels, and the end of that section finds the reason.
 
 </Theorem>
 
-An earlier edition compared this fit with one without product effects and found the latter biased. In this design the product effects enter the outcome and not the treatment, so leaving them out adds noise and, in expectation, no bias; the comparison is not shown.
+An earlier edition compared this fit with one without product effects and found the latter biased. In this design the product effects enter the outcome and not the treatment, so leaving them out adds noise and, in expectation, no bias: the regressions at the end of Section 8.4 have an RMSE of 0.024 without the product effects and 0.015 with them.
 
 ## Macro controls integration
 
@@ -356,6 +356,82 @@ Every fit: product effects, five folds of whole products, a standard error clust
 For real rate-sensitive products, justify the macro controls, and check how many columns the learners face before trusting a fit.
 
 </InsightBox>
+
+### Ordinary panel regressions on the same panels
+
+In the moderate design the outcome is linear in the lag and in the macro series. A least squares regression with product effects is then the right model, and it needs no learner. `compare_panel` fits such regressions beside `PanelDML`:
+
+```python
+import numpy as np
+from sklearn.linear_model import RidgeCV
+
+from dml_ts import PanelDML
+from dml_ts.validation import create_insurance_dgp
+from dml_ts.validation.method_comparison import compare_panel
+
+# The panel of Section 8.3
+dgp = create_insurance_dgp(realism="moderate", n_periods=120, n_products=10,
+                           true_tau=-0.8, seed=42)
+kept, lag = dgp.treatment_history(1)
+Y, T, X = dgp.Y[kept], dgp.T[kept], np.column_stack([dgp.X[kept], lag])
+product, month = dgp.product_index[kept], dgp.time_index[kept]
+learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
+
+comparison = compare_panel(Y, T, X, product, month, truth=-0.8,
+                           learners={"ridge": learner})
+columns = ["method", "estimate", "se", "covers"]
+print(comparison.table[columns].round(3).to_string(index=False))
+
+# A check without a known effect: add the treatment to the outcome once.
+# The estimate should rise by 1
+model = PanelDML(nuisance="basis_within", model_y=learner, model_t=learner,
+                 random_state=0)
+before = model.fit(Y, T, X, product, month).theta
+after = model.fit(Y + T, T, X, product, month).theta
+print(f"PanelDML: from {before:.3f} to {after:.3f}, a rise of {after - before:.3f}")
+```
+
+**Output:**
+
+```
+                         method  estimate    se  covers
+       Pooled OLS, linear terms    -0.840 0.025    True
+First differences, linear terms    -0.830 0.026    True
+     Unit effects, linear terms    -0.827 0.015    True
+      Unit effects, cubic terms    -0.794 0.030    True
+                PanelDML, ridge    -0.453 0.018   False
+PanelDML: from -0.453 to -0.003, a rise of 0.449
+```
+
+On this panel the regressions are off by at most 0.04, and `PanelDML` is off by 0.35. We repeated the fits on the 200 panels of the table above, after its results were known:
+
+{/* begin table: ch08_regressions */}
+
+**Ordinary panel regressions and PanelDML on the same 200 panels**
+
+| Method | Lag, macro: bias | RMSE | Covered | All ten: bias | RMSE | Covered |
+|---|---:|---:|---:|---:|---:|---:|
+| *Least squares* | | | | | | |
+| No product effects | −0.003 | 0.021 | 181 | −0.002 | 0.024 | 176 |
+| First differences | −0.001 | 0.022 | 185 | −0.001 | 0.022 | 184 |
+| Product effects | −0.001 | 0.015 | 188 | −0.001 | 0.015 | 186 |
+| Product and month effects | +0.001 | 0.034 | 180 | +0.001 | 0.034 | 181 |
+| Product effects, cubic dictionary | −0.002 | 0.021 | 183 | −0.001 | 0.022 | 182 |
+| *PanelDML, product effects, cubic dictionary* | | | | | | |
+| A penalty for each model | −0.002 | 0.021 | 179 | +0.150 | 0.208 | 69 |
+| One penalty (100) for both | −0.005 | 0.020 | 185 | +0.003 | 0.081 | 154 |
+
+{/* end table: ch08_regressions */}
+
+**The regression with product effects is the better estimator here.** With all ten controls its RMSE is 0.015, and that of `PanelDML` with the supported treatment is 0.208. Its interval contains the effect in 186 of 200 panels, that of `PanelDML` in 69. The unvalidated `cre` of the first table does as well as the regression, because with a linear learner it nearly is the regression: no two estimates differ by more than 0.005.
+
+**The dictionary is not the reason. The two penalties are.** Least squares on the same 285 columns has an RMSE of 0.022. `PanelDML` penalizes the columns, and cross-validation chooses one penalty for the outcome model and another for the treatment model. The outcome contains the treatment, multiplied by $-0.8$. With equal penalties, ridge regression applies the same linear map to both, and the residuals keep the ratio $-0.8$. With different penalties the two maps differ, and the difference enters the slope. The experiment agrees. With one penalty for both models the bias lies between $-0.02$ and $0.01$, at each of five penalties from 1 to 10,000. With a penalty of 10 for the outcome and 1,000 for the treatment it is 0.15, and the other way round 0.41.
+
+**The data show this fault without a known effect.** If the treatment is added to the outcome, the true effect rises by exactly 1. In the listing the estimate rises by 0.45. Over the 200 panels it rises by 0.76 on average, and by 0.31 to 1.21 in single panels. The less it rises, the more the estimate is too high (the correlation is $-0.95$). With the lag and the macro series alone it rises by 0.99 to 1.01. The check finds only this fault. With equal penalties the estimate always rises by 1, even if a confounder is missing.
+
+**Month effects can replace the macro series.** In every month the macro series are the same for all products. One effect per month therefore removes whatever acts equally on all products, measured or not. The price is precision: a change of the fed funds rate moves the treatment of all products at once, and month effects remove most of this movement, too. The RMSE rises from 0.015 to 0.034.
+
+**When is `PanelDML` needed?** When the regression has the wrong terms. In Chapter 6 a control acts through its square, and a regression on the control itself is off by 1.13, while `PanelDML` is right. Least squares on the cubic dictionary is right there, too. No comparison in this book shows `PanelDML` ahead of that regression.
 
 ## Rolling window analysis
 
@@ -942,7 +1018,7 @@ Design a custom FRED control set for analyzing annuity pricing.
 This chapter applied the complete time series DML toolkit to insurance competitor pricing:
 
 1. **Insurance DGP generator**: parameterized synthetic data with three realism levels (simple/moderate/full) for validation.
-2. **Panel DML**: under `basis_within`, product effects removed from the outcome, the treatment and a dictionary of the controls; with all ten controls the supported `basis_within` is biased in this design, and the unvalidated `cre` has no bias that 200 panels detect; in every row the normal intervals cover in fewer than 95% of the panels.
+2. **Panel DML**: under `basis_within`, product effects removed from the outcome, the treatment and a dictionary of the controls; with all ten controls the supported `basis_within` is biased in this design, and the unvalidated `cre` has no bias that 200 panels detect; in every row the normal intervals cover in fewer than 95% of the panels. An ordinary regression with product effects is the better estimator here (RMSE 0.015 against 0.208), and the bias comes from the separately chosen penalties.
 3. **Macro integration**: added to the lag, the macro series remove a bias of about eight Monte Carlo standard errors in this design, because the interest rate drives the treatment and the macro series enter the outcome; added to the lag and the firm controls, they enlarge a dictionary under which `basis_within` is biased.
 4. **Rolling windows**: one product's 40-month windows before and after the break cover its effect in about three windows of four, and a break test built on their standard errors rejects in about one draw in five, with the break and without it.
 5. **Research pipeline**: end-to-end companion workflow with configuration management, data quality checks, and monitoring concepts.
@@ -950,7 +1026,9 @@ This chapter applied the complete time series DML toolkit to insurance competito
 **Key takeaways:**
 
 - Always validate on synthetic data before moving to real data.
-- Include macro controls for any rate-sensitive financial product.
+- Fit a regression with product effects beside every `PanelDML` fit.
+- Add the treatment to the outcome once, and fit again: if the estimate does not rise by about 1, do not use the fit.
+- Include macro controls for any rate-sensitive financial product, or effects of months if there are several products.
 - Use fixed effects when products have persistent unobserved heterogeneity.
 - Treat a shift in rolling estimates as a prompt to look further, not as evidence of a break.
 - Check a fit's stability: with many controls the estimate can depend on the assignment of products to folds.

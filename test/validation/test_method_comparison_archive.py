@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import shutil
 import sys
@@ -130,3 +131,48 @@ def test_figures_on_one_page_share_no_ids_but_letters():
             page = path.name[:4]
             other = seen.setdefault(f"{page} {name}", (path.name, element))
             assert other[0] == path.name or other[1] == element, (path.name, name)
+
+
+def test_chapter_8_quotes_its_study_of_ordinary_regressions():
+    """The table is checked above. This checks the sentences around it, in both editions."""
+    data = (
+        pd.read_csv(STUDY / "pricing.csv").set_index(["controls", "effects", "method"]).sort_index()
+    )
+    checks = (
+        pd.read_csv(STUDY / "pricing_checks.csv").set_index(["controls", "quantity"]).sort_index()
+    )
+    ten, macro = "lag, firm, macro", "lag, macro"
+    unit = data.loc[ten, "individual"]
+    regression, dml = (
+        unit.loc["Unit effects, linear terms"],
+        unit.loc["PanelDML, a penalty for each model"],
+    )
+    one_penalty = unit[unit.index.str.contains("for both")]["bias"]
+    assert len(one_penalty) == 5
+    apart = [unit.loc[f"PanelDML, penalties {p}", "bias"] for p in ("10 and 1,000", "1,000 and 10")]
+    rise, few = (checks.loc[c, "rise, a penalty for each model"] for c in (ten, macro))
+    gap = checks.xs("cre minus the regression", level="quantity")[["min", "max"]].abs().max().max()
+    months = data.loc[ten, "twoway"].loc["Unit and period effects, linear terms", "rmse"]
+    correlation = checks.loc[(ten, "correlation of rise and error"), "mean"]
+    quoted = [
+        f"With all ten controls its RMSE is {regression.rmse:.3f}, and that of PanelDML with the "
+        f"supported treatment is {dml.rmse:.3f}.",
+        f"contains the effect in {200 * regression.coverage:.0f} of 200 panels, that of PanelDML "
+        f"in {200 * dml.coverage:.0f}.",
+        f"no two estimates differ by more than {math.ceil(1000 * gap) / 1000:.3f}.",
+        f"285 columns has an RMSE of {unit.loc['Unit effects, cubic terms', 'rmse']:.3f}.",
+        f"the bias lies between {one_penalty.min():.2f} and {one_penalty.max():.2f}, at each of five",
+        f"1,000 for the treatment it is {apart[0]:.2f}, and the other way round {apart[1]:.2f}.",
+        f"it rises by {rise['mean']:.2f} on average, and by {rise['min']:.2f} to {rise['max']:.2f} in",
+        f"(the correlation is {correlation:.2f}).",
+        f"it rises by {few['min']:.2f} to {few['max']:.2f}.",
+        f"The RMSE rises from {regression.rmse:.3f} to {months:.3f}.",
+        f"have an RMSE of {unit.loc['Pooled OLS, linear terms', 'rmse']:.3f} without the product "
+        f"effects and {regression.rmse:.3f} with them.",
+        f"the better estimator here (RMSE {regression.rmse:.3f} against {dml.rmse:.3f})",
+    ]
+    for path in ("chapters/chapter_08.tex", "web/src/content/chapters/chapter08-*.mdx"):
+        (page,) = ROOT.glob(path)
+        text = re.sub(r"\\texttt\{([^}]*)\}", r"\1", page.read_text(encoding="utf-8"))
+        text = " ".join(re.sub(r"\\\(|\\\)|[$`*]", "", text).split())
+        assert [sentence for sentence in quoted if sentence not in text] == [], page.name

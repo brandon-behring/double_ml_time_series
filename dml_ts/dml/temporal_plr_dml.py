@@ -1055,7 +1055,14 @@ class PanelDML:
     - With period effects the margin was thin (929 to 933 panels of 1,000, where the
       study asked for 925), and two-way clustered intervals covered in 88 to 90%: six
       periods are six clusters.
-    - With many controls the dictionary grows and the fit degrades (above).
+    - With many controls the dictionary grows and the fit degrades (above). One reason is that
+      cross-validation chooses a penalty for each of the two learners. Different penalties
+      remove different parts of the treatment from the two sides. A check without a known
+      effect: add the treatment to the outcome once, and the estimate should rise by 1. On 200
+      panels of Chapter 8's design with ten controls it rose by 0.76 on average, and the
+      estimate of an effect of -0.8 was too high by 0.15. ``Ridge`` with one fixed penalty for
+      both removed that bias, and a regression with unit effects had the smallest error
+      (``docs/audits/2026-12-23_method_comparison``, study ``pricing``).
     - The names ``"ridge"`` and ``"lasso"`` stand for learners with a fixed penalty, which
       the study did not run.
 

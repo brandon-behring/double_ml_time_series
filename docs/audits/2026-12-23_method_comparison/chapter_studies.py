@@ -1,4 +1,4 @@
-"""The small studies behind the comparison tables of Chapters 1 to 7, 9 and 10.
+"""The small studies behind the comparison tables of the ten chapters.
 
     python chapter_studies.py [NAME ...] [--jobs 4]
 
@@ -26,6 +26,8 @@ simulation study, whose protocol was frozen before it ran, is run.py.
     dynamics   Chapter 6's treatments in three periods, with regressions and EconML beside it
     macro      an effect planted on quarterly macroeconomic series, and the response of
                unemployment to the Treasury bill rate
+    pricing    Chapter 8's panels: ordinary panel regressions beside PanelDML, and why its cubic
+               dictionary fails with ten controls
     effects    Chapter 9's effect functions: eight estimators with the same boosted trees
     insurance  Chapter 9's insurance application: a causal forest beside two regressions
     retention  Chapter 10's two retention studies: the pipeline beside two regressions
@@ -60,7 +62,7 @@ from statsmodels.stats.sandwich_covariance import cov_cluster_2groups
 from temporalcv import PurgedKFold, newey_west_se
 from xgboost import XGBRegressor
 
-from dml_ts import TemporalPLRDML, double_ml
+from dml_ts import PanelDML, TemporalPLRDML, double_ml
 from dml_ts.data import OJDataLoader, create_synthetic_fred_data
 from dml_ts.dml import fit_econml_reference
 from dml_ts.dml._utils import get_nuisance_model
@@ -75,6 +77,7 @@ from dml_ts.validation.method_comparison import (
     TrueNuisances,
     compare_cross_section,
     compare_dynamic_treatments,
+    compare_panel,
     compare_time_series,
     default_learners,
     stacking_weights,
@@ -586,6 +589,85 @@ def macro(pool: ProcessPoolExecutor) -> pd.DataFrame:
 # --------------------------------------------------------------------------- Chapter 9
 
 
+PRICING_SEEDS = range(42, 242)  # the panels of scripts/mc_insurance_pricing.py
+
+
+def one_pricing(seed: int) -> pd.DataFrame:
+    """One panel of Chapter 8's table, with the macro series, or these and the firm controls."""
+    dgp = create_insurance_dgp(
+        realism="moderate", n_periods=120, n_products=10, true_tau=-0.8, seed=seed
+    )
+    kept, lag = dgp.treatment_history(1)
+    firm, macro = dgp.X[kept, :4], dgp.X[kept, 4:]
+    Y, T, product, month = (v[kept] for v in (dgp.Y, dgp.T, dgp.product_index, dgp.time_index))
+    own = RidgeCV(alphas=np.logspace(-3, 3, 13))
+    penalties = (1, 10, 100, 1_000, 10_000)
+    learners = {"a penalty for each model": (own, own)}
+    learners |= {f"penalty {p:,} for both": (Ridge(alpha=p), Ridge(alpha=p)) for p in penalties}
+    learners |= {
+        f"penalties {y:,} and {t:,}": (Ridge(alpha=y), Ridge(alpha=t))
+        for y, t in ((10, 1_000), (1_000, 10))
+    }
+    tables = []
+    for controls, extra in (("lag, macro", []), ("lag, firm, macro", [firm])):
+        X = np.column_stack([*extra, macro, lag])
+        # Within a month the macro series are constant, so the effects of months absorb them.
+        for effects, columns in (("individual", X), ("twoway", np.column_stack([*extra, lag]))):
+            fits = compare_panel(
+                Y, T, columns, product, month, fixed_effects=effects, truth=-0.8, learners={}
+            )
+            tables.append(fits.table.assign(controls=controls, effects=effects))
+        rows = []
+        for name, (model_y, model_t) in learners.items():
+            model = PanelDML(
+                nuisance="basis_within", model_y=model_y, model_t=model_t, random_state=0
+            )
+            fit = model.fit(Y, T, X, product, month)
+            row = {
+                "method": f"PanelDML, {name}",
+                "estimate": fit.theta,
+                "error": fit.theta + 0.8,
+                "covers": fit.ci_lower <= -0.8 <= fit.ci_upper,
+            }
+            if name in ("a penalty for each model", "penalty 100 for both"):
+                row["moved"] = model.fit(Y + T, T, X, product, month).theta - fit.theta
+            rows.append(row)
+        tables.append(pd.DataFrame(rows).assign(controls=controls, effects="individual"))
+    return pd.concat(tables).assign(seed=seed)
+
+
+def pricing(pool: ProcessPoolExecutor) -> pd.DataFrame:
+    """The chapter's own fits are read from its archive. Those that this study repeats must be equal.
+
+    ``pricing_checks.csv`` holds two comparisons without a known effect: how far the estimate rises
+    when the treatment is added to the outcome once (it should rise by 1), and how far
+    ``nuisance="cre"`` lies from the regression with product effects.
+    """
+    draws = pd.concat(pool.map(one_pricing, PRICING_SEEDS))
+    archive = pd.read_csv(ROOT / "docs/audits/2026-11-19_time_series_dml/insurance-panel-draws.csv")
+    archive = archive.set_index(["nuisance", "design", "seed"])["estimate"]
+    checks = {}
+    for controls, design in (("lag, macro", "lag+macro"), ("lag, firm, macro", "lag+firm+macro")):
+        fits = {
+            m: g.set_index("seed") for m, g in draws[draws.controls == controls].groupby("method")
+        }
+        own = fits["PanelDML, a penalty for each model"]
+        chapter = archive["basis_within", design]
+        np.testing.assert_allclose(own["estimate"], chapter[own.index], atol=1e-9)
+        for method in ("a penalty for each model", "penalty 100 for both"):
+            checks[controls, f"rise, {method}"] = fits[f"PanelDML, {method}"]["moved"]
+        regression = fits["Unit effects, linear terms"]["estimate"]
+        checks[controls, "cre minus the regression"] = archive["cre", design] - regression
+        checks[controls, "correlation of rise and error"] = pd.Series(
+            own["moved"].corr(own["error"])
+        )
+    table = pd.DataFrame(
+        {k: v.agg(["mean", "std", "min", "max", "size"]) for k, v in checks.items()}
+    )
+    table.T.rename_axis(["controls", "quantity"]).round(4).to_csv(HERE / "pricing_checks.csv")
+    return summarize(draws, ["controls", "effects", "method"])
+
+
 def one_effects(job: tuple[str, int]) -> tuple[list[dict], list[dict]]:
     design, seed = job
     source = example("example_compare_effect_functions")
@@ -946,7 +1028,7 @@ EVERY = (
         learner_runtime,
     ),
     *(pension, pension_logit, participation),
-    *(gasoline, retail, slow, rolling, dynamics, macro, effects, insurance, retention),
+    *(gasoline, retail, slow, rolling, dynamics, macro, pricing, effects, insurance, retention),
     *(quoted, weights),
 )
 STUDIES = {f.__name__: f for f in EVERY}

@@ -306,7 +306,7 @@ one panel in a thousand), so these are its measurements and not a pass. Outside 
 - with period effects the margin was thin, and two-way clustered intervals covered in 88
   to 90% with six periods;
 - with many controls the cubic dictionary grows (219 columns for nine controls) and the
-  fit degrades;
+  fit degrades. The check below the example shows one reason;
 - the names ``"ridge"`` and ``"lasso"`` are learners with a fixed penalty, which the study
   did not run.
 
@@ -362,6 +362,25 @@ object is taken as it is given.
 
 The true effect is 1.2. ``compare_panel`` sets the estimate beside pooled regression, first
 differences and unit effects.
+
+**A check that needs no known effect.** Add the treatment to the outcome once and fit again. The
+estimate should rise by 1:
+
+.. code-block:: python
+
+   again = panel.fit(Y_panel + T_panel, T_panel, X_panel, unit_id, time_id)
+   print(f"a rise of {again.theta - result.theta:.3f}")
+
+.. code-block:: text
+
+   a rise of 1.000
+
+It can fail because cross-validation chooses one penalty for the outcome and another for the
+treatment. The two learners then remove different parts of the treatment from the two sides. In
+Chapter 8's design with ten controls, 285 columns, the estimate rose by 0.76 on average and was
+biased by +0.15. ``Ridge`` with the same fixed penalty for both learners removed the bias there, and
+an ordinary regression with unit effects had the smallest error. The check finds this fault only:
+with equal penalties the rise is always 1, even if a confounder is missing.
 
 ----
 

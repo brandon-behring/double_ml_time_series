@@ -2,7 +2,7 @@
 
 On data with a known effect, how does double machine learning (DML), for independent rows and for
 time series, compare with the methods a reader would otherwise use? This folder holds the scripts
-and the results. The numbers are printed in Chapters 1 to 7, 9 and 10 of the book, in both editions,
+and the results. The numbers are printed in all ten chapters of the book, in both editions,
 and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_methods.rst).
 
 ## What was found
@@ -51,6 +51,10 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   defeats trees at any speed. Slowness hurts them where whole blocks are left out, because the
   scored dates then hold levels that the training dates lack. The first draft of Chapter 5 had named
   only the second reason.
+- **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`). The chapter
+  printed the bias of +0.15 in November without a reason. On the same 200 panels a regression with
+  product effects has an RMSE of 0.015 against 0.208. The cause is that the outcome and the treatment
+  model choose their penalties separately. One penalty for both removes the bias.
 
 ## An experiment as the yardstick
 
@@ -61,7 +65,7 @@ repository. The script downloads them and checks their digests.
 
 ## The small studies of the chapters
 
-`chapter_studies.py` holds 23 studies, one for each table that the frozen study does not cover. They
+`chapter_studies.py` holds 24 studies, one for each table that the frozen study does not cover. They
 were written together with the chapters and have no protocol. Their seeds are fixed, and a fit that
 fails counts as an interval that does not cover.
 

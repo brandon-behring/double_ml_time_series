@@ -83,15 +83,15 @@ STUDY = "repeats a study for minutes; tables.py checks its table against the sto
         pytest.param(
             Chapter(
                 "chapter08",
-                12,
-                {2, 3, 4},
-                dict.fromkeys(range(7, 10), OWN_DATA)
-                | {10: "raises: its check fails on purpose", 12: "100 panels, in tier 4 below"},
+                13,
+                {2, 3, 4, 5},
+                dict.fromkeys(range(8, 11), OWN_DATA)
+                | {11: "raises: its check fails on purpose", 13: "100 panels, in tier 4 below"},
             ),
             marks=pytest.mark.tier3,
         ),
         pytest.param(
-            Chapter("chapter08", 12, {12}, dict.fromkeys(range(1, 12), "in tier 3 above")),
+            Chapter("chapter08", 13, {13}, dict.fromkeys(range(1, 13), "in tier 3 above")),
             marks=pytest.mark.tier4,
             id="chapter08-monte-carlo",
         ),

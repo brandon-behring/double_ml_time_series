@@ -26,6 +26,7 @@ CHAPTER_4 = ["chapters/chapter_04.tex", f"{WEB}/chapter04-cross-sectional-price-
 CHAPTER_5 = ["chapters/chapter_05.tex", f"{WEB}/chapter05-temporal-plr-dml.mdx"]
 CHAPTER_6 = ["chapters/chapter_06.tex", f"{WEB}/chapter06-panel-rolling-window.mdx"]
 CHAPTER_7 = ["chapters/chapter_07.tex", f"{WEB}/chapter07-fred-macro-controls.mdx"]
+CHAPTER_8 = ["chapters/chapter_08.tex", f"{WEB}/chapter08-insurance-competitor-pricing.mdx"]
 CHAPTER_9 = ["chapters/chapter_09.tex", f"{WEB}/chapter09-heterogeneity.mdx"]
 CHAPTER_10 = ["chapters/chapter_10.tex", f"{WEB}/chapter10-research-pipeline.mdx"]
 
@@ -834,6 +835,39 @@ def ch09_recipes() -> Table:
     return Table(caption, ["Estimator", "Effect varies", "Effect is constant"], rows)
 
 
+def ch08_regressions() -> Table:
+    data = read("pricing").set_index(["controls", "effects", "method"])
+    cells = [data.loc[controls] for controls in ("lag, macro", "lag, firm, macro")]
+    groups = {
+        "Least squares": {
+            ("individual", "Pooled OLS, linear terms"): "No product effects",
+            ("individual", "First differences, linear terms"): "First differences",
+            ("individual", "Unit effects, linear terms"): "Product effects",
+            ("twoway", "Unit and period effects, linear terms"): "Product and month effects",
+            ("individual", "Unit effects, cubic terms"): "Product effects, cubic dictionary",
+        },
+        "PanelDML, product effects, cubic dictionary": {
+            ("individual", "PanelDML, a penalty for each model"): "A penalty for each model",
+            ("individual", "PanelDML, penalty 100 for both"): "One penalty (100) for both",
+        },
+    }
+
+    def covered(row: pd.Series) -> str:
+        return f"{row['coverage'] * row['datasets']:.0f}"
+
+    rows: list[list[str]] = []
+    for heading, methods in groups.items():
+        rows.append([heading])
+        for key, name in methods.items():
+            rows.append(
+                [name, *(show(c.loc[key]) for c in cells for show in (_bias3, _rmse3, covered))]
+            )
+    head = ["Method", "Lag, macro: bias", "RMSE", "Covered", "All ten: bias", "RMSE", "Covered"]
+    panels = int(data["datasets"].iloc[0])
+    caption = f"Ordinary panel regressions and PanelDML on the same {panels} panels"
+    return Table(caption, head, rows)
+
+
 def ch09_insurance() -> Table:
     data = read("insurance")
     titles = {
@@ -938,6 +972,7 @@ TABLES: dict[str, tuple[Callable[[], Table], list[str]]] = {
     "ch06_dynamics": (ch06_dynamics, CHAPTER_6),
     "ch07_macro": (ch07_macro, CHAPTER_7),
     "ch07_responses": (ch07_responses, CHAPTER_7),
+    "ch08_regressions": (ch08_regressions, CHAPTER_8),
     "ch09_recipes": (ch09_recipes, CHAPTER_9),
     "ch09_insurance": (ch09_insurance, CHAPTER_9),
     "ch10_repeated": (ch10_repeated, CHAPTER_10),
