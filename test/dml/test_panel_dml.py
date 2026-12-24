@@ -872,12 +872,12 @@ class TestLearners:
         assert fit.treatment_r2_cv > 0.1
 
     def test_the_seed_reaches_a_learner_given_by_name(self):
-        from dml_ts.dml.temporal_plr_dml import _panel_learner
+        from dml_ts.dml.temporal_plr_dml import _resolve_learner
 
-        assert _panel_learner("model_y", "random_forest", 7).random_state == 7
-        assert _panel_learner("model_t", "gradient_boosting", 8).random_state == 8
+        assert _resolve_learner("model_y", "random_forest", 7).random_state == 7
+        assert _resolve_learner("model_t", "gradient_boosting", 8).random_state == 8
         own = RandomForestRegressor(random_state=3)
-        resolved = _panel_learner("model_y", own, 7)
+        resolved = _resolve_learner("model_y", own, 7)
         assert resolved is not own and resolved.random_state == 3
 
     @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])

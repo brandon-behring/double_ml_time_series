@@ -211,9 +211,14 @@ NOT_IN_THE_MATRIX = {
         "the EconML cross-check converts its arguments itself, with np.asarray and ravel, "
         "and is outside this change (#42)"
     ),
+    "double_ml_interactive": (
+        "takes a 0/1 treatment, and the treatment of most cells is continuous; its containers "
+        "are checked in test_interactive.py"
+    ),
     "create_time_series_cv": "builds a splitter and reads no data",
     "econml_available": "reads no data",
     "DMLResult": "a result type",
+    "InteractiveDMLResult": "a result type",
     "TemporalPLRDMLResult": "a result type",
     "PanelDMLResult": "a result type",
     "PanelNuisanceNotValidatedWarning": "a warning category",

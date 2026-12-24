@@ -285,6 +285,19 @@ def _cross_fit_nuisance_time_series(
     return cross_fit_predictions(X, Y, T, splits, outcome_model, treatment_model)
 
 
+def _resolve_learner(name: str, spec: ModelType | BaseEstimator, random_state: int | None) -> Any:
+    """Resolve a learner given by name or as an estimator object into an unfitted estimator."""
+    if isinstance(spec, BaseEstimator):
+        return clone(spec)
+    if isinstance(spec, str):
+        # An unknown name is refused there, with the list of names.
+        return _get_nuisance_model(cast(ModelType, spec), random_state)
+    raise ValueError(
+        f"{name} must be one of 'ridge', 'lasso', 'random_forest', 'gradient_boosting' or a "
+        f"scikit-learn estimator, got {type(spec).__name__}"
+    )
+
+
 class TemporalPLRDML:
     """Temporal partially linear DML for scalar treatment effects.
 
@@ -304,8 +317,11 @@ class TemporalPLRDML:
     Args:
         n_lags: Past treatment values to append to the supplied controls. Supply
             any lagged outcomes or lagged confounders as columns of X.
-        model_y: ML model for outcome nuisance function
-        model_t: ML model for treatment nuisance function
+        model_y: Learner of the outcome nuisance: one of the names "ridge", "lasso",
+            "random_forest" and "gradient_boosting", which stand for learners with fixed
+            settings, or a scikit-learn estimator, which is cloned for every fold and
+            keeps its own seed. A classifier contributes its predicted mean.
+        model_t: Learner of the treatment nuisance, likewise
         cv_strategy: Cross-validation strategy for time series
         n_splits: Number of CV splits
         gap: Gap between train and test sets (to prevent leakage)
@@ -331,8 +347,8 @@ class TemporalPLRDML:
     def __init__(
         self,
         n_lags: int = 1,
-        model_y: ModelType = "random_forest",
-        model_t: ModelType = "random_forest",
+        model_y: ModelType | BaseEstimator = "random_forest",
+        model_t: ModelType | BaseEstimator = "random_forest",
         cv_strategy: CVStrategy = "time_series_split",
         n_splits: int = 5,
         gap: int = 0,
@@ -344,8 +360,8 @@ class TemporalPLRDML:
 
         Args:
             n_lags: Number of past treatments to append to X
-            model_y: Model type for outcome regression
-            model_t: Model type for treatment propensity
+            model_y: Learner of the outcome nuisance, by name or as an estimator
+            model_t: Learner of the treatment nuisance, by name or as an estimator
             cv_strategy: Time series CV strategy
             n_splits: Number of cross-validation splits
             gap: Gap between train and test (prevents leakage)
@@ -490,8 +506,8 @@ class TemporalPLRDML:
         n_effective = len(Y_eff)
 
         # Set up nuisance models
-        outcome_model = _get_nuisance_model(self.model_y, self.random_state)
-        treatment_model = _get_nuisance_model(self.model_t, self.random_state)
+        outcome_model = _resolve_learner("model_y", self.model_y, self.random_state)
+        treatment_model = _resolve_learner("model_t", self.model_t, self.random_state)
 
         # Create time series cross-validator
         cv = self._create_cv(n_effective)
@@ -736,8 +752,9 @@ class RollingWindowDML:
     Args:
         window_size: Size of rolling window
         step_size: Step between window centers
-        model_y: ML model for outcome nuisance function
-        model_t: ML model for treatment nuisance function
+        model_y: Learner of the outcome nuisance, by name or as a scikit-learn estimator,
+            as in ``TemporalPLRDML``
+        model_t: Learner of the treatment nuisance, likewise
         n_folds: Number of CV folds within each window
         hac_bandwidth: HAC bandwidth (None = auto)
         random_state: Random seed
@@ -762,8 +779,8 @@ class RollingWindowDML:
         self,
         window_size: int = 100,
         step_size: int = 10,
-        model_y: ModelType = "random_forest",
-        model_t: ModelType = "random_forest",
+        model_y: ModelType | BaseEstimator = "random_forest",
+        model_t: ModelType | BaseEstimator = "random_forest",
         n_folds: int = 3,
         hac_bandwidth: int | None = None,
         random_state: int | None = None,
@@ -965,19 +982,6 @@ class PanelDMLResult(TemporalPLRDMLResult):
         )
 
 
-def _panel_learner(name: str, spec: ModelType | BaseEstimator, random_state: int | None) -> Any:
-    """Resolve a learner given by name or as an estimator object into an unfitted estimator."""
-    if isinstance(spec, BaseEstimator):
-        return clone(spec)
-    if isinstance(spec, str):
-        # An unknown name is refused there, with the list of names.
-        return _get_nuisance_model(cast(ModelType, spec), random_state)
-    raise ValueError(
-        f"{name} must be one of 'ridge', 'lasso', 'random_forest', 'gradient_boosting' or a "
-        f"scikit-learn estimator, got {type(spec).__name__}"
-    )
-
-
 class PanelDML:
     """Scalar partially linear DML for a panel with fixed effects.
 
@@ -1139,7 +1143,7 @@ class PanelDML:
         if n_folds < 2:
             raise ValueError("PanelDML requires at least 2 folds")
         for name, spec in (("model_y", model_y), ("model_t", model_t)):
-            learner = _panel_learner(name, spec, random_state)
+            learner = _resolve_learner(name, spec, random_state)
             if nuisance == "basis_within":
                 refuse_nonlinear_learner(name, learner)
             elif isinstance(spec, str) and spec in REFUSED_BY_NAME_UNLESS_SUPPORTED:
@@ -1246,8 +1250,8 @@ class PanelDML:
             date,
             nuisance=self.nuisance,
             fixed_effects=self.fixed_effects,
-            model_y=_panel_learner("model_y", self.model_y, self.random_state),
-            model_t=_panel_learner("model_t", self.model_t, self.random_state),
+            model_y=_resolve_learner("model_y", self.model_y, self.random_state),
+            model_t=_resolve_learner("model_t", self.model_t, self.random_state),
             n_folds=self.n_folds,
             random_state=self.random_state,
         )
