@@ -1,12 +1,14 @@
 # Double machine learning beside other methods: review and plan
 
-Date: 2026-12-23. Branch: `feat/method-benchmarks`. Status: **active**.
+Date: 2026-12-23, brought up to date on 2026-12-24. Branch: `feat/method-benchmarks`. Status: **built; waits
+for its review and for the owner's word on the merge** (a merge publishes the documentation and the web edition).
+What was built and measured is in section 6.
 
 The owner's request: review the repository and make sure that the traditional and the
 time-series double machine learning are each well explained with examples, complete,
 benchmarked, and shown in many examples that can be compared with other methods.
 
-## 1. What the review found
+## 1. What the review found, before the work
 
 The whole manuscript (`chapters/chapter_01.tex` to `chapter_10.tex`, Appendix A), the eight
 examples, the estimators and validation modules, the audit reports and the open issues were
@@ -86,3 +88,26 @@ Errors of content found while reading are listed in section 5.
 | Ch. 5 | The placeholder kernel figure; the theorem without conditions or citation (#57); the forecasting argument for forward folds (#53, text only) |
 | Ch. 7 | No confounding path in the first listing; the bandwidth is called data-driven; no printed output (#59, items 2 and 3) |
 | Preface | "Production-ready", "complete proofs" |
+
+## 6. What was built
+
+| Item of section 2 | State |
+|---|---|
+| Toolkit | `method_comparison.py`, `comparison_designs.py`, `classical_estimators.py`; `double_ml_interactive` for the interactive model (effect on all, effect on the treated) |
+| Benchmark | Run on 2026-12-23 from an export of `da22194`: 1,120 blocks, 218,800 rows, no failed fit. All 23 predictions held; a pilot had shown some of the results before they were written ([report](../../audits/2026-12-23_method_comparison/README.md)). Amended once, before any result was read for the changed part: a first run was stopped because a method's penalty was chosen badly |
+| Real data | 401(k) eligibility and participation (Chapter 2), the National Supported Work programme (Chapter 1; its data are not redistributed), an effect planted on US macroeconomic series (Chapter 7) |
+| Examples | Nine new ones beside the eight; CI runs all seventeen |
+| Book, both editions | Comparisons with other methods in every chapter, seven figures drawn from the archive, the corrections of section 5 |
+
+Added while the book was written, and separate from the frozen benchmark: 24 small studies for single chapters
+(`chapter_studies.py`), among them an instrument for a confounder that was not measured, a study of slow
+controls that corrected a wrong explanation in the draft of Chapter 5, and the reason for the bias of `PanelDML`
+that Chapter 8 has printed since November: its two penalties are chosen separately.
+
+## 7. What it does not settle
+
+- Defaults stay as they were: the learner (#51), forward folds (#53), the interval (#54). The measurements bear on
+  all three.
+- The fold-geometry study (#116) has its own frozen protocol and was not touched.
+- Which elasticity the orange-juice estimate measures (#49).
+- The web edition numbers theorems and exercises differently from the PDF (#103).

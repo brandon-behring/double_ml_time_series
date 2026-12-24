@@ -177,6 +177,23 @@ There are functions for series, impulse responses, panels and treatments in seve
 and a script for each: `examples/example_compare_*.py`. The guide is
 [docs/sphinx/user_guide/comparing_methods.rst](docs/sphinx/user_guide/comparing_methods.rst).
 
+One dataset shows one draw. A study whose protocol was written before it ran repeats the comparison
+on 400 datasets of each design. The effect is 1 on average, and the errors are root mean squared:
+
+- **DML wins where controls act together, if its learner can represent that.** In the design above the
+  best regression has an error of 0.44, and DML with boosted trees 0.08.
+- **A regression is as good, or better, where its terms are right.** In the linear design linear terms
+  have 0.07, and DML between 0.07 and 0.13. In a smooth design spline terms have 0.07, and DML at best
+  0.10.
+- **No learner is safe alone.** Trees fail on persistent time series, with errors of 0.46 to 0.69, and
+  the lasso fails with interactions. A stack of the learners stays close to the best of them in most
+  designs.
+- **Nothing repairs a hidden confounder** except other information, such as an instrument
+  (`examples/example_compare_instrument.py`).
+
+The tables are in the guide and in Chapters 3 and 5 of the book; protocol, scripts and results are in
+[docs/audits/2026-12-23_method_comparison](docs/audits/2026-12-23_method_comparison/README.md).
+
 ## Repository Map
 
 ```text
@@ -195,6 +212,7 @@ dml_ts/validation/          DGPs, diagnostics, classical estimators, method comp
 dml_ts/production/          Research/demo pipeline utilities, not deployment guarantees
 examples/                Runnable companion examples
 chapters/                LaTeX manuscript chapters
+figures/                 Figures of the book, drawn by the benchmark's figures.py
 docs/sphinx/             Sphinx API/user docs
 docs/audits/             Audit reports and evidence
 docs/archive/            Superseded reports and roadmaps
