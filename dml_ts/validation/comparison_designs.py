@@ -9,7 +9,7 @@ Cross-section      1,000 rows, 10 independent standard normal controls, 0/1 trea
 =================  =============================================================================
 linear             The controls act linearly on the outcome and on the log-odds of treatment
 smooth             They act through a sine and an absolute value, one control at a time
-interaction        Two of them act only together: both above zero, or not
+interaction        Two of them act as a pair: a jump where both are above zero
 varying effect     The effect rises with a control, and few units are treated
 weak overlap       The log-odds of treatment are 2.5 times as large
 hidden             A further confounder of the same strength is not among the controls
@@ -22,7 +22,7 @@ One series         4 controls, autoregressive with coefficient 0.6, continuous t
                    keeps half of its last value
 =================  =============================================================================
 linear             The current controls act linearly; nothing else confounds
-interaction        Two of them act only together
+interaction        Two of them act as a pair, as above
 persistent         The controls have autoregressive coefficient 0.98
 feedback           The outcome keeps half of its last value, and the treatment leans against it
 moving sums        The errors of both equations are sums over four periods

@@ -246,6 +246,23 @@ def test_a_method_that_fails_keeps_its_row_and_does_not_cover():
     assert f"Failed: Inverse propensity weighting: {failed['note']}" in str(result)
 
 
+def test_a_learner_that_fails_is_named_as_missing_from_the_stack(cross_section):
+    learners = {
+        "ols": LINEAR["ols"],
+        "tree": Learner(DecisionTreeRegressor(max_depth=2, random_state=0)),
+        "too many neighbours": Learner(KNeighborsRegressor(5_000)),
+    }
+    data = cross_section.Y, cross_section.T, cross_section.X
+    result = compare_cross_section(*data, learners=learners)
+    without = compare_cross_section(*data, learners=dict(list(learners.items())[:2]))
+    failed = rows(result).loc["DML-PLR, too many neighbours"]
+    assert failed["note"] and np.isnan(failed["estimate"])
+    stack = rows(without).loc["DML-PLR, stack", ["estimate", "se"]].astype(float)
+    assert_row(rows(result).loc["DML-PLR, stack"], *stack)
+    assert result.left_out["DML-PLR, too many neighbours, in the stack"] == "its fit failed"
+    assert not [name for name in without.left_out if "stack" in name]
+
+
 def test_a_method_without_a_standard_error_has_no_coverage(cross_section):
     d = cross_section
     boosting = {"boosting": default_learners()["boosting"]}
@@ -300,23 +317,24 @@ def test_series_rows_are_the_public_estimators(series, n_lags):
     assert row["rows"] == forward.n_periods
 
 
-def test_two_sided_folds_score_every_row_from_both_sides(series):
-    """Each block is predicted by rows at least two periods away, before and after it."""
-    H, Y, T = history(series, 1)
+@pytest.mark.parametrize("n_lags", [1, 3])
+def test_two_sided_folds_score_every_row_from_both_sides(series, n_lags):
+    """Each block is predicted by rows more than ``n_lags`` periods away, before and after it."""
+    H, Y, T = history(series, n_lags)
     n = len(Y)
     residuals = np.empty((n, 2))
-    edges = np.append(np.arange(5) * (n // 5), n)
     sizes = np.full(5, n // 5) + (np.arange(5) < n % 5)
     edges = np.append(0, np.cumsum(sizes))
     for start, stop in zip(edges[:-1], edges[1:]):
         rows_ = np.arange(n)
-        train = (rows_ < start - 1) | (rows_ >= stop + 1)
+        train = (rows_ < start - n_lags) | (rows_ >= stop + n_lags)
         fit = LinearRegression().fit(H[train], np.column_stack([Y, T])[train])
         residuals[start:stop] = np.column_stack([Y, T])[start:stop] - fit.predict(H[start:stop])
-    theta = residuals[:, 0] @ residuals[:, 1] / (residuals[:, 1] @ residuals[:, 1])
-    table = rows(compare_time_series(series.Y, series.T, series.X, learners=LINEAR))
+    hac = {"maxlags": 6, "use_correction": False}
+    slope = sm.OLS(residuals[:, 0], residuals[:, 1]).fit(cov_type="HAC", cov_kwds=hac)
+    table = rows(compare_time_series(series.Y, series.T, series.X, n_lags=n_lags, learners=LINEAR))
     row = table.loc["DML, two-sided folds, ols"]
-    assert row["estimate"] == pytest.approx(theta, rel=1e-10)
+    assert_row(row, slope.params[0], slope.bse[0])
     assert row["rows"] == n
 
 

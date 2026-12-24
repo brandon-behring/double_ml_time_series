@@ -1057,12 +1057,11 @@ class PanelDML:
       periods are six clusters.
     - With many controls the dictionary grows and the fit degrades (above). One reason is that
       cross-validation chooses a penalty for each of the two learners. Different penalties
-      remove different parts of the treatment from the two sides. A check without a known
-      effect: add the treatment to the outcome once, and the estimate should rise by 1. On 200
-      panels of Chapter 8's design with ten controls it rose by 0.76 on average, and the
-      estimate of an effect of -0.8 was too high by 0.15. ``Ridge`` with one fixed penalty for
-      both removed that bias, and a regression with unit effects had the smallest error
-      (``docs/audits/2026-12-23_method_comparison``, study ``pricing``).
+      remove different parts of the treatment from the two sides, which pulls the estimate
+      toward 0. On 200 panels of Chapter 8's design with ten controls, 285 columns, the bias
+      was +0.15 for an effect of -0.8, 0.00 for 0 and -0.13 for +0.8. ``Ridge`` with one fixed
+      penalty for both removed it, and a regression with unit effects had the smallest error
+      (``docs/audits/2026-12-23_method_comparison``, study ``pricing``). Fit both beside it.
     - The names ``"ridge"`` and ``"lasso"`` stand for learners with a fixed penalty, which
       the study did not run.
 

@@ -216,7 +216,8 @@ class MethodComparison:
             ``error`` and ``covers``. A method that raised an error keeps its row: its numbers
             are NaN, ``covers`` is False, and ``note`` holds the message. A method without a
             valid standard error has a NaN there, and no ``covers``.
-        left_out: Methods that do not apply to the dataset, with the reason.
+        left_out: Methods that do not apply to the dataset, with the reason, and learners that a
+            stack had to do without.
         level: Level of the intervals.
     """
 
@@ -365,8 +366,11 @@ class _Rows:
             return estimate
 
         for name, learner in learners.items():
+            fitted = len(held_out)
             one = partial(keep_predictions, learner)
             self.add(f"{label}, {name}", "DML", estimand, rows, one, truth)
+            if len(held_out) == fitted and len(learners) > 1:
+                self.left_out[f"{label}, {name}, in the stack"] = "its fit failed"
         if len(learners) > 1:
             self.add(f"{label}, stack", "DML", estimand, rows, lambda: stack(held_out), truth)
 
@@ -490,8 +494,9 @@ def compare_cross_section(
         n_folds: Folds of the cross-fitting.
         target: Matching, weighting, AIPW and the plug-in average the effect over all units
             (``"ate"``) or over the treated (``"att"``). The slopes do not change.
-        trim: Propensities are kept within ``[trim, 1 - trim]`` by every method that uses one;
-            for the treated only the upper bound applies.
+        trim: Propensities are kept within ``[trim, 1 - trim]`` by every method that estimates
+            one; for the treated only the upper bound applies. The row with the true nuisances
+            divides by the true propensities as they are.
         alpha: The intervals have level ``1 - alpha``.
         random_state: Seed of the folds and of the default learners.
 
