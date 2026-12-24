@@ -32,7 +32,7 @@ The examples use EconML for effect learning and tree fitting, plus a held-out ra
     \item Define and estimate Conditional Average Treatment Effects (CATE)
     \item Discuss CausalForestDML as optional external-package methodology
     \item Discuss the Best Linear Predictor (BLP) for effect heterogeneity
-    \item Compare eight estimators of an effect function, and a single number for everybody
+    \item Compare seven estimators of an effect function with a single number for everybody
     \item Visualize and interpret heterogeneous effects
     \item Connect to policy-relevant decision-making
 \end{itemize}
@@ -330,7 +330,7 @@ for name, slope, se in zip(("X0", "X1"), est_linear.coef_, est_linear.coef__infe
     print(f"{name}: {slope:.2f} (SE {se:.2f})")
 print(f"Fitted effect at zero modifiers: {float(est_linear.intercept_):.2f}")
 print(f"Average fitted effect in the evaluation cohort: {est_linear.ate(X_eval[:, :2]):.2f}")
-# X0: 2.17 (SE 0.07)
+# X0: 2.16 (SE 0.07)
 # X1: 0.05 (SE 0.06)
 # Fitted effect at zero modifiers: 0.97
 # Average fitted effect in the evaluation cohort: 0.93
@@ -376,7 +376,7 @@ print(f"Slope {blp.params[1]:.2f} (SE {blp.bse[1]:.2f}), p-value {blp.pvalues[1]
 \section{A Comparison of the Estimators}\label{sec:ch09_comparison}
 
 Which recipe comes closest to the true function? \path{examples/example_compare_effect_functions.py} gives all recipes the same boosted trees, on 2,000 rows, and two tasks. In the first the effect is
-\(1 + x_0\), and 23\% of the rows are treated. In the second the effect is 1 for everybody, but two controls act on treatment and outcome only together. The error is the root mean squared distance between the estimated
+\(1 + x_0\), and 23\% of the rows are treated. In the second the effect is 1 for everybody, but two controls act on treatment and outcome as a pair. The error is the root mean squared distance between the estimated
 and the true function over new rows.
 
 % begin table: ch09_recipes
@@ -414,7 +414,7 @@ Regression of the AIPW signal & 0.36 & 0.18 \\
 \begin{enumerate}
 \item \textbf{A constant effect is the case to fear.} One number for everybody is off by 0.06. Every recipe that may find differences finds some, and is off by 0.10 to 0.42.
 \item \textbf{Of the recipes with trees, the X-learner and the causal forest come closest.} The X-learner is made for unequal arms, and is slightly ahead where the effect varies. The causal forest finds the smallest false differences where it does not.
-\item \textbf{An orthogonal score does not make the last regression easier.} The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23\% treated this gives noisy signals, and boosted trees follow the noise. In the first task both are
+\item \textbf{An orthogonal score does not make the last regression easier.} The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23\% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are
   further off than the simple S-learner.
 \item \textbf{A linear regression of the AIPW signal does best where its form is right.} In the first task the effect is linear in the controls, and no other recipe comes as close. It also has standard errors.
 \end{enumerate}
@@ -577,7 +577,7 @@ print("Treating all against treating nobody:", mean_and_se(eval_score - cost))
 print("Policy against treating all:", mean_and_se(paired_gain))
 # Fraction treated by the policy: 66%
 # Policy against treating nobody: 1.26 (SE 0.15)
-# Treating all against treating nobody: 0.90 (SE 0.17)
+# Treating all against treating nobody: 0.90 (SE 0.18)
 # Policy against treating all: 0.36 (SE 0.10)
 \end{minted}
 

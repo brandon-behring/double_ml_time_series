@@ -339,9 +339,38 @@ def ch05_responses() -> Table:
             for method, name in names.items()
         ]
     truths = ", ".join(f"{(h + 1) * 0.5**h:.2f}" for h in horizons)
-    caption = f"RMSE (and coverage) for the effects {truths} after 0, 1, 4 and 8 periods"
-    head = ["Method", "Same period", "1 period later", "4 periods", "8 periods"]
-    return Table(caption, head, rows)
+    caption = (
+        f"RMSE (and coverage) for the effects {truths} after 0, 1, 4 and 8 periods. DML uses "
+        "forward folds"
+    )
+    return Table(caption, HORIZONS, rows)
+
+
+HORIZONS = ["Method", "Same period", "1 period later", "4 periods", "8 periods"]
+
+
+def ch05_horizons() -> Table:
+    data = read("horizons").set_index(["design", "method", "horizon"])
+    rows: list[list[str]] = []
+    for design, title, learner in (
+        ("linear", "Linear design", "lasso"),
+        ("interaction", "Interaction design", "ridge + boosting"),
+    ):
+        rows.append([title])
+        for method, name in (
+            ("Local projection", "Local projection"),
+            (f"DML local projection, {learner}", f"DML, {learner}, forward folds"),
+            (f"DML, two-sided folds, {learner}", f"DML, {learner}, two-sided folds"),
+        ):
+            rows.append(
+                [
+                    name,
+                    *(rmse_and_coverage(data.loc[(design, method, h)]) for h in (0, 1, 4, 8)),
+                ]
+            )
+    series = int(data["datasets"].iloc[0])
+    caption = f"What the folds cost: RMSE (and coverage) on the first {series} of these series"
+    return Table(caption, HORIZONS, rows)
 
 
 def ch06_panel() -> Table:
@@ -589,6 +618,45 @@ def ch03_learner_runtime() -> Table:
     return Table(caption, ["Learner", *(f"{n:,} rows" for n in data.columns)], rows)
 
 
+SHAPES = {
+    "corner": "Corner",
+    "same sign": "Same sign",
+    "product": "Product",
+    "three signs": "Three signs",
+}
+
+
+def ch03_shapes() -> Table:
+    data = read("shapes").set_index(["n", "method", "shape"])
+    methods = {
+        1000: {
+            "OLS, squares and products": "OLS, squares and products",
+            "DML-PLR, boosting": "DML, boosting",
+            "DML-PLR, boosting with products": "DML, boosting with products",
+        },
+        4000: {
+            "OLS, spline terms": "OLS, spline terms",
+            "OLS, squares and products": "OLS, squares and products",
+            "DML-PLR, forest": "DML, forest",
+            "DML-PLR, boosting": "DML, boosting",
+            "DML-PLR, ridge + boosting": "DML, ridge + boosting",
+            "DML-PLR, boosting with products": "DML, boosting with products",
+            "DML-PLR, ridge + boosting with products": "DML, ridge + boosting with products",
+            "DML-PLR, stack": "DML, stack of the five learners",
+        },
+    }
+    rows: list[list[str]] = []
+    for n, names in methods.items():
+        rows.append([f"{n:,} rows"])
+        for method, name in names.items():
+            rows.append(
+                [name, *(rmse_and_coverage(data.loc[(n, method, shape)]) for shape in SHAPES)]
+            )
+    datasets = int(data["datasets"].iloc[0])
+    caption = f"RMSE (and coverage) by the shape of the interaction, {datasets} datasets each"
+    return Table(caption, ["Method", *SHAPES.values()], rows)
+
+
 def ch03_pension() -> Table:
     data = read("pension").set_index(["target", "method"]).loc["ate"]
     logit = read("pension_logit").query("target == 'ate' and terms == 'spline'").set_index("method")
@@ -725,8 +793,9 @@ def ch06_rolling() -> Table:
     names = {
         "one regression": "One regression, all periods",
         "regression": "Regression by window",
-        "DML, ridge": "DML by window, ridge",
-        "DML, boosting": "DML by window, boosting",
+        "DML, ridge": "DML by window, ridge, forward folds",
+        "DML, boosting": "DML by window, boosting, forward folds",
+        "DML, random folds": "DML by window, boosting, random folds",
         "DML, learned once": "DML learned once, boosting, slope by window",
     }
     rows = [
@@ -868,6 +937,34 @@ def ch08_regressions() -> Table:
     return Table(caption, head, rows)
 
 
+def ch08_rise() -> Table:
+    data = read("pricing_rise")
+
+    def of(share: float, panels: float) -> str:
+        return f"{share * panels:.0f}"
+
+    rows = [
+        [
+            signed(r["effect"], 1),
+            signed(r["bias"], 3),
+            of(r["coverage"], r["panels"]),
+            number(r["rise"]),
+            of(1, r["near: panels"]),
+            signed(r["near: bias"], 3),
+            of(r["near: coverage"], r["near: panels"]),
+        ]
+        for _, r in data.iterrows()
+    ]
+    caption = (
+        "PanelDML with a penalty for each model and all ten controls, "
+        f"{int(data['panels'].iloc[0])} panels for each true effect. Rise: by how much the "
+        "estimate grows when the treatment is added to the outcome once. Near 1: within 0.1"
+    )
+    near = [f"Near 1: {name}" for name in ("panels", "bias", "covered")]
+    head = ["True effect", "Bias", "Covered", "Mean rise", *near]
+    return Table(caption, head, rows)
+
+
 def ch09_insurance() -> Table:
     data = read("insurance")
     titles = {
@@ -956,6 +1053,7 @@ TABLES: dict[str, tuple[Callable[[], Table], list[str]]] = {
     "ch03_learner_runtime": (ch03_learner_runtime, CHAPTER_3),
     "ch03_designs": (ch03_designs, CHAPTER_3),
     "ch03_designs_coverage": (ch03_designs_coverage, CHAPTER_3),
+    "ch03_shapes": (ch03_shapes, [*CHAPTER_3, f"{GUIDES}/comparing_methods.rst"]),
     "ch03_pension": (ch03_pension, CHAPTER_3),
     "ch03_participation": (ch03_participation, CHAPTER_3),
     "ch03_nsw": (ch03_nsw, CHAPTER_3),
@@ -966,6 +1064,7 @@ TABLES: dict[str, tuple[Callable[[], Table], list[str]]] = {
     "ch05_designs": (ch05_designs, CHAPTER_5),
     "ch05_designs_coverage": (ch05_designs_coverage, CHAPTER_5),
     "ch05_responses": (ch05_responses, CHAPTER_5),
+    "ch05_horizons": (ch05_horizons, CHAPTER_5),
     "ch06_rolling": (ch06_rolling, [*CHAPTER_6, f"{GUIDES}/time_series_dml.rst"]),
     "ch06_panel": (ch06_panel, CHAPTER_6),
     "ch06_joint": (ch06_joint, CHAPTER_6),
@@ -973,6 +1072,7 @@ TABLES: dict[str, tuple[Callable[[], Table], list[str]]] = {
     "ch07_macro": (ch07_macro, CHAPTER_7),
     "ch07_responses": (ch07_responses, CHAPTER_7),
     "ch08_regressions": (ch08_regressions, CHAPTER_8),
+    "ch08_rise": (ch08_rise, CHAPTER_8),
     "ch09_recipes": (ch09_recipes, CHAPTER_9),
     "ch09_insurance": (ch09_insurance, CHAPTER_9),
     "ch10_repeated": (ch10_repeated, CHAPTER_10),

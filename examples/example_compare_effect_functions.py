@@ -41,7 +41,7 @@ ROWS, DATASETS = 2000, 10
 DESIGNS = {
     # The effect is 1 + x0, and 23% of the rows are treated.
     "varying effect": lambda X: 1 + X[:, 0],
-    # The effect is 1 for everybody. Two controls act on the outcome only together.
+    # The effect is 1 for everybody. Two controls act on treatment and outcome as a pair.
     "interaction": lambda X: np.ones(len(X)),
 }
 

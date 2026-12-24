@@ -74,7 +74,7 @@ def main() -> None:
         name: repeat_comparison(
             lambda rng, joint=joint: planted(controls, joint, rng), replications=20
         )[["bias", "rmse", "coverage"]]
-        for name, joint in (("linear", False), ("only jointly", True))
+        for name, joint in (("linear", False), ("in a pair", True))
     }
     print("\n=== Planted effect of 1 on the real controls, 20 draws; confounding is ... ===")
     print("(by chance a correct 95% interval covers in 0.85 or less of 20 draws one time in 13)")

@@ -9,7 +9,7 @@ description: "A seven-method validation battery on synthetic DGPs with known gro
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_03.tex
-source_sha256: 758ee47d89afcc512995d9eef23cdafc9836ee3125a6ce45075c55f7d635aed0
+source_sha256: 1a8051bfedab9a65e67ab447cc8feeebb5ed73265070a84937d522d03ab3739b
 provenance:
   ai_tools:
     - Claude Code
@@ -91,7 +91,7 @@ AIPW and DML have the orthogonal score in common. DML adds learners in place of 
 - **Section 3: DML Deep Dive.** The number of folds (3.3), the learner (3.4), and effects that vary (3.5).
 - **Section 4: Statistical Testing Framework.** How many simulated datasets a verdict needs (3.6).
 - **Section 5: Computational Performance.** What each method costs (3.7).
-- **Section 6: Methods Side by Side.** Nineteen estimators on seven designs, each with one difficulty (3.8).
+- **Section 6: Methods Side by Side.** Nineteen estimators on seven designs, each with one difficulty (3.8), and four shapes of an interaction (3.9).
 - **Section 7: Practical Recommendations.** A decision list, a checklist, common pitfalls, and two comparisons on real data.
 
 At the end, readers can say in which of these settings DML beats the alternatives, where it ties with them, and where it loses.
@@ -458,7 +458,7 @@ One dataset shows neither the bias nor whether the intervals cover. On 100 datas
 
 {/* end table: ch03_cate */}
 
-The estimated line is a little low on average, a trace of confounding that the forests leave, and the intervals cover about as often as they should. The spread at the ends is twice that in the middle: a statement about people with extreme values rests on less. The effect was linear, and so was the model for it. With the wrong form for the effect, no such coverage could be expected. Chapter 9 compares learners for effects that are not linear, and shows how a decision rule is evaluated on held-out data.
+The estimated line is a little low on average, and the intervals cover about as often as they should. The spread at the ends is twice that in the middle: a statement about people with extreme values rests on less. The effect was linear, and so was the model for it. With the wrong form for the effect, no such coverage could be expected. Chapter 9 compares learners for effects that are not linear, and shows how a decision rule is evaluated on held-out data.
 
 ## Statistical testing framework
 
@@ -581,7 +581,7 @@ How long `double_ml` takes is decided by its learner:
 
 - Try the design with a regression and with a linear learner first. A thousand datasets take minutes.
 - With flexible learners, run the datasets in parallel, one thread each.
-- The cheapest estimator that covers is the best one. Nothing is gained by the slower one.
+- Among the estimators that cover, take the one with the smallest error. Where the errors are equal, nothing is gained by the slower one.
 
 ## Methods side by side
 
@@ -589,9 +589,9 @@ How long `double_ml` takes is decided by its learner:
 
 A method that wins on one design may lose on the next. This experiment therefore compares nineteen estimators on seven designs. Each design makes one thing difficult, and leaves the rest as in the first:
 
-- **Linear.** Ten controls act linearly on the outcome and on the log-odds of a 0/1 treatment. The effect is 1 for every unit.
+- **Linear.** There are ten controls. Three act linearly on the log-odds of a 0/1 treatment, and these and a fourth on the outcome. The effect is 1 for every unit.
 - **Smooth.** The controls act through a sine and an absolute value, one control at a time.
-- **Interaction.** Two controls confound only together: treatment and outcome rise where both are above zero.
+- **Interaction.** Two controls act as a pair: treatment and outcome jump where both are above zero.
 - **Effect varies.** The effect is $1+x_0$, with an average of 1. Few units are treated, mostly those with a large $x_0$.
 - **Weak overlap.** The log-odds of the linear design are 2.5 times as large. For many units the treatment is nearly certain.
 - **Many controls.** There are 250 controls for 500 rows, and the treatment is continuous.
@@ -647,7 +647,7 @@ DML-AIPW, boosting            0.07  0.07  0.10      0.85
 
 A dash in the tables means that a method does not apply: matching, weighting and the AIPW score need a 0/1 treatment, and least squares needs fewer terms than rows.
 
-The full study uses 400 datasets for each design, and all learners. Its design, and 23 predictions about its outcome, were written down before it ran (`docs/plans/active/2026-12-23_method_comparison_protocol.md`). All 23 held. A pilot had shown the results of the methods without a learner, so the predictions about those only repeat it.
+The full study uses 400 datasets for each design, and all learners. Its design, and 23 predictions about its outcome, were written down before it ran (`docs/plans/active/2026-12-23_method_comparison_protocol.md`). All 23 held, seven of them narrowly: another 400 datasets could turn those verdicts (`docs/audits/2026-12-23_method_comparison/report.md`). A pilot had shown the results of the methods without a learner, so the predictions about those only repeat it.
 
 {/* begin table: ch03_designs */}
 
@@ -721,21 +721,102 @@ The full study uses 400 datasets for each design, and all learners. Its design, 
 
 {/* end table: ch03_designs_coverage */}
 
-Read the last two rows of the two tables first. They use the true nuisance functions, which nobody has, and show how far each score could get. The regressions and the partially linear rows estimate a slope. Where the effect varies, that is another number than the average effect of 1 (the fifth lesson). The figure shows two regressions and two forms of DML against the true nuisance functions.
+Read the last two rows of the two tables first. They use the true nuisance functions, which nobody has, and show how far each score could get. One entry is no such yardstick. With weak overlap the last row divides by the true propensities as they are, and every estimate keeps them between 0.01 and 0.99. With these bounds its error is 0.14 instead of 0.29. The regressions and the partially linear rows estimate a slope. Where the effect varies, that is another number than the average effect of 1 (the fifth lesson). The figure shows two regressions and two forms of DML against the true nuisance functions.
 
 <Figure src="/figures/ch03_designs.svg" id="fig-ch03_designs" caption="RMSE by design for four of the methods. The black line marks DML with the true nuisance functions, with the better of its two scores. A regression with spline terms is the best choice in one design, and off by a multiple in the next." alt="Dot plot of RMSE for seven designs. All four methods agree in the linear and in the hidden design. In the smooth design spline terms are best, in the interaction design DML with the stack, and where the effect varies only the AIPW score is close to the average effect." />
 
 1. **A regression is enough where its terms are right.** In the linear design no method has a smaller error than linear terms. In the smooth design spline terms have an error of 0.07, and the best DML row has 0.10.
 2. **Wrong terms are fatal, inside DML too.** In the smooth and in the interaction design no interval from linear terms ever covers. DML with a lasso on the raw controls is no exception.
-3. **Trees find the interaction.** The best regression has an error of 0.44 there, and DML with a forest, with boosting or with the stack 0.08 to 0.10.
+3. **Trees find this interaction.** The best regression has an error of 0.44 there, and DML with a forest, with boosting or with the stack 0.08 to 0.10. Experiment 3.9 shows interactions that the same trees miss.
 4. **No learner wins everywhere.** Among the partially linear rows the forest is the best in the interaction design, and the worst in five others. The error of the stack is in every design at most 13% above that of its best learner.
 5. **A slope and an average are different targets.** Where the effect varies, the slope is an average weighted by the variance of the treatment, 1.40. The partially linear DML intervals contain that number in 93% to 95% of the datasets, and the average effect in 1% or 2%. Matching and the AIPW score aim at the average.
-6. **Weak overlap hurts the methods that divide by the propensity.** Weighting covers in 67%. With the AIPW score the error is larger than with the slope for every learner, and 0.29 even with the true propensities.
-7. **With many controls, select for both equations.** Single selection drops the confounders that hardly move the outcome, and never covers. Double selection and DML with a lasso cover in 95% and 94%. Trees do not cope with 250 controls and 500 rows.
-8. **DML intervals can be too short.** In the smooth design those with trees or the stack cover in 60% to 88%. The bias that the learners leave at 1,000 rows is about as large as the standard error, or larger.
+6. **Weak overlap hurts the methods that divide by the propensity.** Weighting covers in 67%. With the AIPW score the error is larger than with the slope for every learner, and with the true nuisance functions, too: 0.14 with the same bounds, against 0.09.
+7. **With many controls, select for both equations.** Single selection drops the confounders that hardly move the outcome, and never covers. Double selection and DML with a lasso cover in 95% and 94%. DML with trees does not cope with 250 controls and 500 rows: it covers in 6% with the forest and in 74% with boosting. The plug-in has the smallest error of the column, 0.04, but no standard error.
+8. **DML intervals can be off center.** In the smooth design those with trees or the stack cover in 60% to 88%. Their width is right. But the bias that the learners leave at 1,000 rows is about as large as the standard error, or larger.
 9. **A hidden confounder defeats every method.** The error is 0.85 for the linear regression, and 0.85 for DML with the true nuisance functions.
 
-With real data nobody knows which column applies. A regression with spline terms beside DML with the stack is a cheap safeguard. Where the two agree, little depends on the method. Where they differ, look for the relation that one of them misses.
+With real data nobody knows which column applies. Fit three estimators to the same rows: a regression with spline terms, DML with the stack, and for a 0/1 treatment DML with the stack and the AIPW score. If the regression and DML differ, look for the relation that one of them misses. If the two scores differ, the effect may vary, and then they answer different questions, or the overlap is weak. If all three agree, that is a good sign and no proof: in the last column they agree on a wrong number.
+
+### Experiment 3.9: Four shapes of an interaction
+
+In the interaction design treatment and outcome jump where two controls are both above zero. That is one shape of many, and it suits trees. This experiment changes the shape and keeps the rest: ten controls, a 0/1 treatment and an effect of 1.
+
+- **Corner.** A jump where $x_0$ and $x_1$ are both above zero, as before.
+- **Same sign.** A jump where both are above zero, or both below.
+- **Product.** The term $x_0x_1$.
+- **Three signs.** A jump where the product $x_0x_1x_2$ is above zero.
+
+A tree splits on one control at a time, and takes the split that helps most at once. At the corner each of the two controls helps by itself: only the units with $x_0>0$ can get the jump. In the other three shapes one control alone says nothing. A tree gains nothing from the first split, and comes upon the shape only by chance.
+
+One remedy is to give the trees more columns: the squares of the controls and the products of all pairs. One split on $x_0x_1$ then finds the same-sign jump, and the product is itself a column.
+
+```python
+from scipy.special import expit
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures
+
+from dml_ts.validation.method_comparison import Learner
+
+def with_products(model):
+    """The model on the controls, their squares and the products of pairs."""
+    return make_pipeline(PolynomialFeatures(2, include_bias=False), model)
+
+boosting = default_learners()["boosting"]
+more_columns = Learner(
+    with_products(boosting.regressor), with_products(boosting.classifier)
+)
+learners = {"boosting": boosting, "boosting with products": more_columns}
+
+# Treatment and outcome jump where two controls have the same sign
+rng = np.random.default_rng(0)
+n = 4000
+X = rng.normal(size=(n, 10))
+same_sign = X[:, 0] * X[:, 1] > 0
+T = (rng.random(n) < expit(-0.8 + 2.0 * same_sign)).astype(float)
+Y = 1.0 * T + 2.5 * same_sign + 0.5 * X[:, 3] + rng.normal(size=n)
+
+table = compare_cross_section(Y, T, X, truth=1, learners=learners).table
+rows = table[table["method"].str.contains("DML-PLR|squares")]
+rows = rows[["method", "estimate", "se", "covers"]]
+print(rows.round(2).to_string(index=False))
+```
+
+**Output:**
+
+```
+                         method  estimate   se  covers
+      OLS, squares and products      1.70 0.05   False
+              DML-PLR, boosting      1.50 0.05   False
+DML-PLR, boosting with products      0.94 0.04    True
+                 DML-PLR, stack      0.94 0.04    True
+```
+
+{/* begin table: ch03_shapes */}
+
+**RMSE (and coverage) by the shape of the interaction, 100 datasets each**
+
+| Method | Corner | Same sign | Product | Three signs |
+|---|---:|---:|---:|---:|
+| *1,000 rows* | | | | |
+| OLS, squares and products | 0.42 (0%) | 0.75 (0%) | 0.07 (97%) | 1.16 (0%) |
+| DML, boosting | 0.08 (90%) | 0.65 (0%) | 0.43 (0%) | 1.14 (0%) |
+| DML, boosting with products | 0.07 (93%) | 0.07 (96%) | 0.07 (96%) | 0.90 (0%) |
+| *4,000 rows* | | | | |
+| OLS, spline terms | 0.43 (0%) | 1.16 (0%) | 0.62 (0%) | 1.16 (0%) |
+| OLS, squares and products | 0.43 (0%) | 0.75 (0%) | 0.04 (90%) | 1.16 (0%) |
+| DML, forest | 0.04 (93%) | 0.82 (0%) | 0.43 (0%) | 1.14 (0%) |
+| DML, boosting | 0.04 (93%) | 0.50 (0%) | 0.35 (0%) | 1.15 (0%) |
+| DML, ridge + boosting | 0.04 (92%) | 0.44 (0%) | 0.30 (0%) | 1.14 (0%) |
+| DML, boosting with products | 0.04 (92%) | 0.04 (91%) | 0.04 (91%) | 0.83 (0%) |
+| DML, ridge + boosting with products | 0.04 (92%) | 0.04 (92%) | 0.04 (88%) | 0.94 (0%) |
+| DML, stack of the five learners | 0.04 (93%) | 0.04 (92%) | 0.04 (90%) | 0.82 (0%) |
+
+{/* end table: ch03_shapes */}
+
+1. **Trees find the corner, and miss the other three shapes.** With 4,000 rows the RMSE of DML with boosting is 0.04 at the corner, 0.50 for the same sign, 0.35 for the product and 1.15 for the three signs. In the last three shapes no interval contains the effect. Four times as many rows help little: for the same sign the error of boosting falls from 0.65 to 0.50.
+2. **Products of the controls repair two of the three.** With them the same trees have an RMSE of 0.04 for the same sign and for the product, and cover in 91%. For the product a regression with squares and products has the right term, and does as well.
+3. **The stack finds the right learner without being told.** It has the RMSE of its best member. But one of its members has to find the shape, so give it learners of different kinds.
+4. **A shape that no learner finds acts like a hidden confounder.** For the three signs every method has an RMSE of at least 0.82, and no interval contains the effect. Nothing in the output says so.
 
 ## Practical recommendations
 
@@ -883,7 +964,7 @@ Nobody in the data takes part without being eligible. The compliers are therefor
 
 1. **The instrument is strong.** Eligibility raises the share that takes part by 0.69, with a standard error of 0.01.
 2. **The published estimate is confirmed.** The effect on the compliers is \$11,392 with a forest and \$11,472 with boosting. The paper reports \$11,764 with a forest (its Table 3, five folds).
-3. **Without the instrument the estimates are larger**, by about \$1,100 to \$2,500. This is what one expects if those who take part would have saved more anyway. The gap is at most one and a half standard errors of the estimates with the instrument.
+3. **Without the instrument the estimates are larger**, with DML by about \$1,100 to \$2,500, and with the two linear regressions by about \$3,100. This is what one expects if those who take part would have saved more anyway. The gap is at most one and a half standard errors of the estimates with the instrument.
 4. **The shape of income matters again.** Two-stage least squares gives \$8,502 with linear terms and \$14,143 with squares and products.
 
 `examples/example_compare_instrument.py` runs this comparison and the simulation of Chapter 2.
@@ -921,7 +1002,7 @@ Agreement between methods is not evidence of truth: they may share a hidden conf
 
 1. **The surveys hold very different men.** Without adjustment the programme seems to cost its participants \$15,205 or \$8,498 a year.
 2. **The yardstick is rough.** The experiment finds \$1,794 with a standard error of \$671.
-3. **The target matters more than the learner.** A slope weights men by the variance of the treatment given their traits, not by whether they resemble the trained men. If the effect varies, or hidden differences do, the two answers differ. From the PSID the slopes lie between $-$\$1,375 and \$632, whether they come from a regression or from DML. The methods that average over the trained men come closer. DML with the AIPW score finds \$1,872 to \$2,208 from the PSID and \$1,167 to \$1,864 from the CPS.
+3. **The target matters more than the learner.** A slope weights men by the variance of the treatment given their traits, not by whether they resemble the trained men. If the effect varies, or hidden differences do, the two answers differ. From the PSID the slopes lie between $-$\$1,258 and \$632, whether they come from a regression or from DML. The methods that average over the trained men come closer. DML with the AIPW score finds \$1,872 to \$2,208 from the PSID and \$1,167 to \$1,864 from the CPS.
 4. **DML is not needed here.** Matching does as well, with \$2,332 and \$1,735. AIPW with a linear and a logit model does not: it finds \$4,235 on the PSID. With learners in place of the two formulas the same score gives about \$2,000, whichever learner is used.
 
 <Cite key="dehejia2002propensity" /> study matching on these data in detail. The [files](https://users.nber.org/ rdehejia/nswdata2.html) are free for non-commercial use, and are not part of the companion repository. The script `docs/audits/2026-12-23_method_comparison/nsw.py` downloads them and repeats the table.
@@ -939,14 +1020,15 @@ The experiments compare estimation error, interval coverage, statistical power, 
 1. **Experiment 3.1**. At $\gamma=1$, covariate adjustment reduced OLS RMSE from 1.254 to 0.092 across 100 independent datasets.
 2. **Experiment 3.2**. Adjusted OLS RMSE fell as the sample grew. Unadjusted OLS RMSE exceeded 1 at all five sample sizes.
 3. **Experiment 3.3**: more folds reduced the spread of the forest's estimates, from 0.1799 at $K=2$ to 0.1562 at $K=10$, most of it by $K=5$. What fell was mostly the spread of its bias across designs. With the default forest the 95% interval covered in 77% to 82% of 100 datasets at every $K$, because of a bias that depends on each dataset's coefficients; with ridge it covered in 93% to 95%.
-4. **Experiment 3.4**: no learner is a safe default. The lasso needs the right terms, and with 1,000 rows the intervals of the trees are too short.
+4. **Experiment 3.4**: no learner is a safe default. The lasso needs the right terms, and with 1,000 rows the intervals of the trees contain the truth too seldom.
 5. **Experiment 3.5**: DML can estimate an effect that varies with a control. The estimates are off by at most 0.07 on average, and the pointwise intervals cover in 92% to 95%. At the ends of the control's range they spread twice as much as at its center.
 6. **Experiment 3.6**. With 100 independent estimates of standard deviation 0.10, the two-sided 5% test has 99.86% power for bias 0.05 and 16.77% power for bias 0.01.
 7. **Experiment 3.7**: DML with forests takes 7 seconds for 2,000 rows, 600 times as long as a regression. Outcome regressions with 500 bootstrap refits take 34 to 46 times as long again.
 8. **Experiment 3.8**: On seven designs no method wins everywhere. A regression is enough where its terms are right. DML with a stack of learners stays close to its best learner without being told the shape. A hidden confounder defeats every method.
+9. **Experiment 3.9**: Trees find an interaction if each of its controls also helps by itself. Otherwise the products of the controls help them. A shape that no learner finds acts like a hidden confounder.
 
 </ResultBox>
 
-Two devices carry DML. With the orthogonal score, errors of the nuisance functions count only through their product. With cross-fitting, no row's own noise enters its prediction. Neither supplies a missing confounder, or a learner that fits the data.
+Two devices carry DML. With the orthogonal score, errors of the nuisance functions count only through products of two errors. With cross-fitting, no row's own noise enters its prediction. Neither supplies a missing confounder, or a learner that fits the data.
 
 Chapter 4 applies these validated methods to real empirical data, completing the synthetic-to-empirical validation pipeline.

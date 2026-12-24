@@ -68,8 +68,8 @@ STUDY = "repeats a study for minutes; tables.py checks its table against the sto
         pytest.param(
             Chapter(
                 "chapter03",
-                11,
-                {7, 10},
+                12,
+                {7, 10, 11},
                 {3: STUDY, 4: "needs listing 3", 5: STUDY, 6: STUDY, 9: STUDY},
             ),
             marks=pytest.mark.tier3,

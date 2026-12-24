@@ -6,7 +6,7 @@ Nothing is imported from ``dml_ts``: the true effects are stated again here.
 """
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import numpy as np
@@ -74,17 +74,8 @@ LEARNERS = ("lasso", "forest", "boosting", "ridge + boosting", "stack")
 class Cell:
     """The summary of one cell: ``cell["method", "column"]``."""
 
-    def __init__(self, summary, family, design, n, folds=5, at=-1):
-        keep = (
-            (summary["family"] == family)
-            & (summary["design"] == design)
-            & (summary["n"] == n)
-            & (summary["folds"] == folds)
-            & (summary["at"] == at)
-        )
-        self.table = summary[keep].set_index("method")
-        if self.table.empty:
-            raise KeyError((family, design, n, folds, at))
+    def __init__(self, cells, family, design, n, folds=5, at=-1):
+        self.table = cells[family, design, n, folds, at].set_index("method")
 
     def __getitem__(self, key):
         return self.table.loc[key[0], key[1]]
@@ -107,16 +98,17 @@ def nominal(coverage: float) -> bool:
 def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
     """(number, statement, whether it held, the numbers it rests on)."""
     found: list[tuple[str, str, bool, str]] = []
+    cells = dict(iter(s.groupby(["family", "design", "n", "folds", "at"], sort=False)))
 
     def check(number: str, statement: str, held: bool, numbers: dict[str, float]) -> None:
         shown = ", ".join(f"{name} {value:.3f}" for name, value in numbers.items())
         found.append((number, statement, bool(held), shown))
 
     def cross(design: str, n: int = 1000, folds: int = 5) -> Cell:
-        return Cell(s, "cross_section", design, n, folds)
+        return Cell(cells, "cross_section", design, n, folds)
 
     def series(design: str, n: int = 600) -> Cell:
-        return Cell(s, "time_series", design, n)
+        return Cell(cells, "time_series", design, n)
 
     c = cross("linear")
     ols = "OLS, linear terms"
@@ -313,7 +305,7 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
     projection, vector = "Local projection", "Vector autoregression"
     ratios = {}
     for h in (4, 8):
-        c = Cell(s, "impulse_responses", "linear", 600, at=h)
+        c = Cell(cells, "impulse_responses", "linear", 600, at=h)
         ratios[f"horizon {h}"] = c[vector, "sd"] / c[projection, "sd"]
     check(
         "17",
@@ -322,7 +314,7 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
         max(ratios.values()) < 0.7,
         ratios,
     )
-    c = Cell(s, "impulse_responses", "interaction", 600, at=0)
+    c = Cell(cells, "impulse_responses", "interaction", 600, at=0)
     learned = "DML local projection, boosting"
     check(
         "18",
@@ -332,7 +324,7 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
         {m: c[m, "bias"] for m in (learned, projection, vector)},
     )
 
-    c = Cell(s, "panel", "square", 100)
+    c = Cell(cells, "panel", "square", 100)
     fixed = "Unit effects, linear terms"
     learned_rows = ["PanelDML, ridge", "PanelDML, lasso"]
     check(
@@ -343,7 +335,9 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
         {m: c.coverage(m) for m in [fixed, *learned_rows]},
     )
 
-    first, second, third = (Cell(s, "dynamic_treatments", "linear", 500, at=p) for p in (1, 2, 3))
+    first, second, third = (
+        Cell(cells, "dynamic_treatments", "linear", 500, at=p) for p in (1, 2, 3)
+    )
     g, every, initial = (
         "Linear g-estimation",
         "All treatments, every state",
@@ -363,7 +357,7 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
             "first state, 3": third.coverage(initial),
         },
     )
-    c = Cell(s, "dynamic_treatments", "interaction", 500, at=3)
+    c = Cell(cells, "dynamic_treatments", "interaction", 500, at=3)
     learned = "Dynamic DML, boosting"
     check(
         "21",
@@ -384,6 +378,49 @@ def predictions(s: pd.DataFrame) -> list[tuple[str, str, bool, str]]:
         {f"lowest: {worst['design']}, n={worst['n']}, {worst['method']}": worst["coverage"]},
     )
     return sorted(found, key=lambda row: (int(row[0].rstrip("ab")), row[0]))
+
+
+RESAMPLES = 200
+
+
+def resampled(draws: pd.DataFrame, seed: int = 0) -> Iterator[pd.DataFrame]:
+    """Summaries of ``RESAMPLES`` archives in which the datasets of a cell are drawn with
+    replacement. All methods keep their common datasets, so differences between them are paired."""
+    rng = np.random.default_rng(seed)
+    keys, statistics = [], []
+    draws = draws.fillna({"at": -1})
+    for key, cell in draws.groupby(["family", "design", "n", "folds"], sort=False):
+        wide = cell.pivot(index="replication", columns=["at", "method"], values=["estimate", "se"])
+        columns = wide["estimate"].columns
+        error = wide["estimate"].to_numpy() - [true_effect(key[0], at) for at, _ in columns]
+        se, count = wide["se"].to_numpy(), len(wide)
+        covers = np.where(np.isnan(se), np.nan, np.abs(error) <= CRITICAL * se)
+        times = rng.multinomial(count, np.full(count, 1 / count), size=RESAMPLES) / count
+        mean, square, fourth = (times @ error**power for power in (1, 2, 4))
+        rmse, spread = np.sqrt(square), count / (count - 1)
+        keys += [(*key, at, method) for at, method in columns]
+        statistics.append(
+            {
+                "bias": mean,
+                "sd": np.sqrt((square - mean**2) * spread),
+                "rmse": rmse,
+                "rmse_mc": np.sqrt((fourth - square**2) * spread / count) / (2 * rmse),
+                "coverage": times @ covers,
+            }
+        )
+    names = pd.DataFrame(keys, columns=CELL)
+    joined = {name: np.hstack([part[name] for part in statistics]) for name in statistics[0]}
+    for k in range(RESAMPLES):
+        yield names.assign(**{name: values[k] for name, values in joined.items()})
+
+
+def holds_in_resamples(draws: pd.DataFrame) -> dict[str, float]:
+    """For every prediction, the share of resampled archives in which it holds."""
+    counts: dict[str, int] = {}
+    for summary in resampled(draws):
+        for number, _, held, _ in predictions(summary):
+            counts[number] = counts.get(number, 0) + held
+    return {number: count / RESAMPLES for number, count in counts.items()}
 
 
 # --------------------------------------------------------------------------- the report
@@ -438,9 +475,24 @@ def write_report(summary: pd.DataFrame, draws: pd.DataFrame, path: Path) -> None
             for k, text, held, n in checked
         ),
     ]
+    shares = holds_in_resamples(draws)
+    close = {number: share for number, share in shares.items() if share < 0.95}
     lines += [
         "",
         "## Added after the results were read",
+        "",
+        "### Would the verdicts come out the same again?",
+        "",
+        f"The datasets of every cell were drawn again with replacement, {RESAMPLES} times, and the "
+        f"predictions checked on each of these archives. {len(shares) - len(close)} of the "
+        f"{len(shares)} verdicts come out as above in at least 95% of them. The others are close "
+        "to their limits, and another run of the same size could turn them:",
+        "",
+        "| No. | Share of the resampled archives in which it holds |",
+        "|---|---|",
+        *(f"| {number} | {100 * share:.0f}% |" for number, share in close.items()),
+        "",
+        "### The weighted effect",
         "",
         "In the design with a varying effect, a regression slope estimates the average weighted by "
         f"the variance of the treatment, {SLOPE_OF_VARYING_EFFECT:.2f}, and not the average effect "

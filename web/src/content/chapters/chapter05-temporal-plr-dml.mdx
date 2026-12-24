@@ -9,7 +9,7 @@ description: "Extending DML to time series: why random K-fold leaks future data,
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: f9fa674a1eddcf5070f59f12c85f46ca1c65e980dcca1279dae3b6c3a9e131e3
+source_sha256: e595105dd66efebbd6c89faaabe39311ea54c89dbd1c1c5046acaa57f23358e9
 provenance:
   ai_tools:
     - Claude Code
@@ -222,7 +222,7 @@ $$
 Suppose that
 
 1. the series is strictly stationary, its dependence dies out geometrically with distance (geometric beta-mixing), the scores have more than two moments, and $\mathbb{E}[v_t^2] > 0$;
-2. both nuisance errors vanish in $L_2$, and their product vanishes faster than $1/\sqrt{n}$, as in Chapter 2;
+2. both nuisance errors vanish in $L_2$, and the error of the treatment model, times either of the two, vanishes faster than $1/\sqrt{n}$, as in Chapter 2;
 3. the rows that train a nuisance function are, in the limit, independent of the rows it is applied to, for instance because the neighbouring blocks are left out.
 
 Then
@@ -241,7 +241,7 @@ with $\gamma_k = \mathrm{Cov}(\psi_t, \psi_{t-k})$ the autocovariance at lag $k$
 
 </Theorem>
 
-**Idea of the proof.** The expansion of the score in Chapter 2 is algebra, and holds for every row. By the third condition the fitted functions can be treated as fixed on the rows they are applied to, up to an error that vanishes with the distance between the blocks. The terms that are linear in a nuisance error then have mean zero, and by the first two conditions their average is of smaller order than $1/\sqrt{n}$. The remaining drift is the product of two errors. What is left is the average of $\psi_t$, whose limit is the central limit theorem for mixing sequences, with all autocovariances in the variance. <Cite key="semenova2023orthoml" /> and <Cite key="ballinari2025dmlirf" /> state such results with all their conditions.
+**Idea of the proof.** The expansion of the score in Chapter 2 is algebra, and holds for every row. By the third condition the fitted functions can be treated as fixed on the rows they are applied to, up to an error that vanishes with the distance between the blocks. The terms that are linear in a nuisance error then have mean zero, and by the first two conditions their average is of smaller order than $1/\sqrt{n}$. The remaining drift is made of products of two errors, one of which is always that of the treatment model. What is left is the average of $\psi_t$, whose limit is the central limit theorem for mixing sequences, with all autocovariances in the variance. <Cite key="semenova2023orthoml" /> and <Cite key="ballinari2025dmlirf" /> state such results with all their conditions.
 
 <Theorem kind="remark" name="Which Theorem Covers the Package?">
 
@@ -582,7 +582,7 @@ The two simulations above check one estimator. This section sets it beside the r
 In every design the treatment keeps half of its last value, and moves the outcome of the same period one for one. There are 600 periods and four autoregressive controls, unless the list says otherwise. Each design adds one difficulty:
 
 - **Linear.** The current controls act linearly on treatment and outcome.
-- **Interaction.** Two controls confound only together: treatment and outcome rise where both are above zero.
+- **Interaction.** Two controls act as a pair: treatment and outcome jump where both are above zero.
 - **Persistent.** The controls have the autoregressive coefficient 0.98 in place of 0.6.
 - **Feedback.** The outcome keeps half of its last value, and the treatment leans against it.
 - **Moving sums.** The errors of both equations are sums over four periods.
@@ -767,13 +767,13 @@ What does today's treatment do to the outcome $h$ periods later? A **local proje
 DML fits in without a new theory. Take $Y_{t+h}$ as the outcome, learn both nuisance functions of the history at $t$, and regress residual on residual. Two settings change with the horizon:
 
 - **The gap** between training and scored dates is at least $h$. Otherwise a training outcome lies among the scored dates.
-- **The bandwidth** is at least $h$. The outcomes $Y_{t+h}$ of nearby dates share shocks, so the scores are correlated over $h$ periods.
+- **The bandwidth** is at least $h$, as a precaution. The outcomes $Y_{t+h}$ of nearby dates share shocks, so the errors of the projection are correlated over $h$ periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. <Cite key="montielolea2021local" /> prove for regressions that control for the lags of all variables, with one lag to spare, that the standard error needs no correction for serial correlation.
 
 With `TemporalPLRDML` these are the arguments `gap` and `hac_bandwidth`. The function `compare_impulse_responses` sets both, and puts the three methods side by side. In its two designs treatment and outcome each keep half of their last value. One unit of treatment moves the outcome by 1 in the same period and again by 1 in the next, and then its effect dies out.
 
 {/* begin table: ch05_responses */}
 
-**RMSE (and coverage) for the effects 1.00, 1.00, 0.31, 0.04 after 0, 1, 4 and 8 periods**
+**RMSE (and coverage) for the effects 1.00, 1.00, 0.31, 0.04 after 0, 1, 4 and 8 periods. DML uses forward folds**
 
 | Method | Same period | 1 period later | 4 periods | 8 periods |
 |---|---:|---:|---:|---:|
@@ -802,6 +802,27 @@ The figure sets the three methods beside the true effect.
 2. **Trees need a linear part here too.** In the linear design DML with a forest or with boosting covers the effect of the same period in 11% and 61%. Ridge + boosting fits a line first and trees to the rest. It covers in 94%, like the regressions.
 3. **With the interaction only DML reduces the bias, and it does not remove it.** In the same period both regressions are off by 0.33 and never cover. DML with ridge + boosting has an error of 0.10, and covers in 64%.
 4. **Far ahead the noise decides.** After four and eight periods the error of every DML row is 0.18 or more, for effects of 0.31 and 0.04. The autoregression is more precise there, even with the interaction.
+
+**A part of DML's error comes from the folds.** The local projection learns from all dates. With forward folds the first block of dates trains and is never scored, and the next blocks are predicted from few dates. The next table repeats 100 of the series with two-sided folds (see “Which folds?”), with a gap of $h+1$ dates.
+
+{/* begin table: ch05_horizons */}
+
+**What the folds cost: RMSE (and coverage) on the first 100 of these series**
+
+| Method | Same period | 1 period later | 4 periods | 8 periods |
+|---|---:|---:|---:|---:|
+| *Linear design* | | | | |
+| Local projection | 0.04 (92%) | 0.10 (93%) | 0.16 (98%) | 0.19 (92%) |
+| DML, lasso, forward folds | 0.05 (93%) | 0.12 (93%) | 0.21 (95%) | 0.25 (92%) |
+| DML, lasso, two-sided folds | 0.04 (92%) | 0.10 (93%) | 0.17 (96%) | 0.20 (93%) |
+| *Interaction design* | | | | |
+| Local projection | 0.33 (0%) | 0.23 (22%) | 0.14 (92%) | 0.14 (92%) |
+| DML, ridge + boosting, forward folds | 0.10 (57%) | 0.16 (77%) | 0.19 (87%) | 0.19 (90%) |
+| DML, ridge + boosting, two-sided folds | 0.06 (78%) | 0.12 (89%) | 0.15 (89%) | 0.16 (89%) |
+
+{/* end table: ch05_horizons */}
+
+In the linear design DML with a lasso is now at most 6% behind the local projection, and with forward folds it was 8% to 32% behind. In the interaction design the error of DML with ridge + boosting falls in every column, and coverage of the first effect rises from 57% to 78%. Neither choice reaches the precision of the autoregression after eight periods.
 
 ## Practical recommendations
 

@@ -143,7 +143,8 @@ API key.
 ## DML Beside Other Methods
 
 `dml_ts.validation.method_comparison` fits DML and the classical methods to the same data and returns
-one table. Two controls confound only jointly in this design, and the true effect is 1:
+one table. In this design treatment and outcome jump where two controls are both above zero. The true
+effect is 1:
 
 ```python
 import numpy as np
@@ -180,8 +181,11 @@ and a script for each: `examples/example_compare_*.py`. The guide is
 One dataset shows one draw. A study whose protocol was written before it ran repeats the comparison
 on 400 datasets of each design. The effect is 1 on average, and the errors are root mean squared:
 
-- **DML wins where controls act together, if its learner can represent that.** In the design above the
-  best regression has an error of 0.44, and DML with boosted trees 0.08.
+- **DML wins where its learner finds how the controls act, and a regression has no term for it.** In the
+  design above the best regression has an error of 0.44, and DML with boosted trees 0.08. The same trees
+  miss other shapes: if treatment and outcome jump where two controls have the same sign, their error is
+  0.50 even with 4,000 rows. With the products of the controls as further columns it is 0.04
+  (`examples/example_compare_interactions.py`).
 - **A regression is as good, or better, where its terms are right.** In the linear design linear terms
   have 0.07, and DML between 0.07 and 0.13. In a smooth design spline terms have 0.07, and DML at best
   0.10.

@@ -85,6 +85,19 @@ on many datasets of one of them.
 
 ----
 
+Comparison: Four Shapes of an Interaction
+-----------------------------------------
+
+Trees find a jump where two controls are both high. They miss a jump where two controls have the same
+sign, a product, and a jump in the signs of three controls. Products of the controls as further columns
+repair the first two of these.
+
+.. literalinclude:: ../../../examples/example_compare_interactions.py
+   :language: python
+   :caption: examples/example_compare_interactions.py
+
+----
+
 Comparison: 401(k) Eligibility
 ------------------------------
 
@@ -123,8 +136,8 @@ How the effect depends on the controls: S-, T-, X-, DR- and R-learner with the s
 Comparison: One Series
 ----------------------
 
-Regressions on the history, double selection and DML with three kinds of folds, for feedback, joint
-confounding and persistent controls.
+Regressions on the history, double selection and DML with three kinds of folds, for feedback, an
+interaction of two controls, and persistent controls.
 
 .. literalinclude:: ../../../examples/example_compare_time_series.py
    :language: python
@@ -168,8 +181,8 @@ Three regressions, linear g-estimation and ``DynamicGEstimationDML``.
 Comparison: Quarterly Macroeconomic Data
 ----------------------------------------
 
-An effect planted on real controls shows which methods work on 202 quarters. Then all of them
-estimate the response of unemployment to the Treasury bill rate.
+An effect planted on real controls shows which methods work on 202 quarters. Then local projections,
+a vector autoregression and DML estimate the response of unemployment to the Treasury bill rate.
 
 .. literalinclude:: ../../../examples/example_compare_macro_data.py
    :language: python

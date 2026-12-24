@@ -119,7 +119,7 @@ def ch01_partialling_out() -> Figure:
 
 
 def ch02_sizes() -> Figure:
-    """Error and coverage by sample size, where two controls confound only together."""
+    """Error and coverage by sample size, where two controls act as a pair."""
     series = {
         "OLS, linear terms": ("OLS, linear terms", ORANGE, "s", "-"),
         "OLS, spline terms": ("OLS, spline terms", AQUA, "D", "-"),

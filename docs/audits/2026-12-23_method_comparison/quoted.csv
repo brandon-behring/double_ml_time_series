@@ -1,18 +1,35 @@
-place,case,bias,sd,mean_se,covered,draws
-"Chapter 5, HAC",bandwidth 0,0.0004,0.0902,0.0514,715,1000
-"Chapter 5, HAC",bandwidth 7,0.0004,0.0902,0.0807,918,1000
-"Chapter 5, HAC",bandwidth 20,0.0004,0.0902,0.0838,933,1000
-"Chapter 5, double selection",whole history,-0.0043,0.0405,0.0389,372,400
-"Chapter 5, double selection",without the last controls,0.1282,0.0524,0.0518,128,400
-"Chapter 5, double selection",double selection,0.0872,0.0598,0.0494,224,400
-"Chapter 5, double selection",share of draws in which it keeps the last outcome,1.0,0.0,,,400
-"Chapter 5, double selection",share of the last controls that it keeps,0.1456,0.1488,,,400
-"Chapter 7, firm and macro controls","DML, firm",0.2965,0.1488,0.1251,74,200
-"Chapter 7, firm and macro controls","DML, macro",0.0173,0.1456,0.114,177,200
-"Chapter 7, firm and macro controls","regression, macro",0.0064,0.1093,0.1011,186,200
-Exercise 7.3,"DML, none",0.3195,0.1654,0.134,80,200
-Exercise 7.3,"DML, macro",0.0087,0.1342,0.1129,176,200
-Exercise 7.3,"regression, macro",0.0054,0.1058,0.0987,184,200
-"Exercise 7.3, 600 months","DML, none",0.3097,0.0655,0.0573,0,200
-"Exercise 7.3, 600 months","DML, macro",0.0017,0.0479,0.0449,187,200
-"Exercise 7.3, 600 months","regression, macro",0.0018,0.0395,0.041,193,200
+place,case,bias,sd,rmse,mean_se,covered,draws
+"Chapter 1, without the cube",regression,0.6651,0.0323,0.6659,0.0329,0,200
+"Chapter 1, without the cube","DML, forest",0.0849,0.0651,0.1069,0.05,110,200
+"Chapter 1, without the cube","DML, boosting",0.1311,0.0629,0.1453,0.0546,62,200
+"Chapter 2, regression on linear terms",as in the listings,0.0558,0.0193,0.059,0.0196,32,200
+"Chapter 2, regression on linear terms",without the exponential,0.0018,0.0186,0.0186,0.0192,189,200
+"Chapter 2, matching","1,000 rows, 10 controls",0.4201,0.0972,0.4312,0.096,0,200
+"Chapter 2, matching","1,000 rows, 2 controls",0.1002,0.0837,0.1304,0.0853,154,200
+"Chapter 2, matching","4,000 rows, 10 controls",0.3925,0.045,0.3951,0.0463,0,200
+"Chapter 2, matching","4,000 rows, 2 controls",0.0559,0.0404,0.069,0.0416,143,200
+"Chapter 3, weak overlap","true propensity, no bound",-0.0029,0.2862,0.2858,0.1628,387,400
+"Chapter 3, weak overlap","true propensity, between 0.01 and 0.99",-0.0124,0.1387,0.1391,0.1278,383,400
+"Chapter 3, weak overlap","true propensity, effect on the treated",-0.0114,0.1792,0.1793,0.1611,381,400
+"Chapter 3, weak overlap","true propensity, rows between 0.05 and 0.95",-0.0102,0.0995,0.0999,0.1024,384,400
+"Chapter 5, HAC",bandwidth 0,0.0004,0.0902,0.0901,0.0514,715,1000
+"Chapter 5, HAC",bandwidth 7,0.0004,0.0902,0.0901,0.0807,918,1000
+"Chapter 5, HAC",bandwidth 20,0.0004,0.0902,0.0901,0.0838,933,1000
+"Chapter 5, double selection",whole history,-0.0043,0.0405,0.0407,0.0389,372,400
+"Chapter 5, double selection",without the last controls,0.1282,0.0524,0.1385,0.0518,128,400
+"Chapter 5, double selection",double selection,0.0872,0.0598,0.1056,0.0494,224,400
+"Chapter 5, double selection",share of draws in which it keeps the last outcome,1.0,0.0,1.0,,,400
+"Chapter 5, double selection",share of the last controls that it keeps,0.1456,0.1488,0.208,,,400
+"Chapter 7, firm and macro controls","DML, firm",0.2965,0.1488,0.3316,0.1251,74,200
+"Chapter 7, firm and macro controls","DML, macro",0.0173,0.1456,0.1462,0.114,177,200
+"Chapter 7, firm and macro controls","regression, macro",0.0064,0.1093,0.1092,0.1011,186,200
+"Chapter 7, 600 months, one model without the rate",both have the rate,0.0018,0.0468,0.0467,0.0447,186,200
+"Chapter 7, 600 months, one model without the rate",the outcome model lacks the rate,-0.0185,0.0895,0.0912,0.074,184,200
+"Chapter 7, 600 months, one model without the rate",the treatment model lacks the rate,-0.1996,0.077,0.2139,0.0553,16,200
+"Chapter 7, 600 months, one model without the rate",both lack the rate,0.1664,0.052,0.1743,0.0506,21,200
+Exercise 7.3,"DML, none",0.3195,0.1654,0.3596,0.134,80,200
+Exercise 7.3,"DML, macro",0.0087,0.1342,0.1342,0.1129,176,200
+Exercise 7.3,"regression, macro",0.0054,0.1058,0.1057,0.0987,184,200
+"Exercise 7.3, 600 months","DML, none",0.3097,0.0655,0.3166,0.0573,0,200
+"Exercise 7.3, 600 months","DML, macro",0.0017,0.0479,0.0478,0.0449,187,200
+"Exercise 7.3, 600 months","regression, macro",0.0018,0.0395,0.0394,0.041,193,200

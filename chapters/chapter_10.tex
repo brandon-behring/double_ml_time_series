@@ -384,11 +384,15 @@ def check_nuisance_degradation(
 \end{minted}
 
 \begin{keyinsight}[Why We Monitor Nuisance $R^2$ Instead of Effect Accuracy]
-The DML bias term depends on the product of nuisance errors:
+The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times
 \[
-\text{Bias} \propto \|\hat{m} - m_0\| \cdot \|\hat{e} - e_0\|
+\|\hat{\mu} - \mu_0\| \cdot \|\hat{e} - e_0\| .
 \]
-Poor nuisance fit indicates potential bias. But we cannot directly measure treatment effect accuracy because counterfactuals are unobserved.
+For the slope of a partially linear model it is at most a constant times
+\[
+\|\hat{m} - m_0\| \cdot \bigl( \|\hat{\ell} - \ell_0\| + |\theta|\, \|\hat{m} - m_0\| \bigr) ,
+\]
+so an error of the treatment model does harm even if the outcome model is perfect (Chapter 2). A poor fit is therefore a sign of possible bias. The bias itself cannot be measured, because counterfactuals are unobserved.
 \end{keyinsight}
 
 \subsection{Effect Stability}

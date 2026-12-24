@@ -13,6 +13,7 @@ simulation study, whose protocol was frozen before it ran, is run.py.
     baselines  Experiment 3.1: the package's validators at five strengths of confounding
     nuisance   Experiment 3.4: four learners in a linear and a nonlinear design
     cate       Experiment 3.5: a varying effect, drawn many times
+    shapes     Chapter 3: which learners find a corner, two signs, a product, three signs
     runtime    Experiment 3.7: seconds per dataset, one thread
     learner_runtime  the same for double_ml, by learner and number of rows
     pension    401(k) eligibility and net financial assets, medians over 11 sample splits
@@ -22,12 +23,13 @@ simulation study, whose protocol was frozen before it ran, is run.py.
     retail     Chapter 4's orange juice sales, slopes by method (downloads the pinned extract)
     slow       Chapter 5's design with slow controls: is it their slowness or their spread that
                defeats the trees?
+    horizons   Chapter 5's effects on later outcomes: DML with forward and with two-sided folds
     rolling    Chapter 6's rising effect: rolling windows with DML and with a regression
     dynamics   Chapter 6's treatments in three periods, with regressions and EconML beside it
     macro      an effect planted on quarterly macroeconomic series, and the response of
                unemployment to the Treasury bill rate
-    pricing    Chapter 8's panels: ordinary panel regressions beside PanelDML, and why its cubic
-               dictionary fails with ten controls
+    pricing    Chapter 8's panels: ordinary panel regressions beside PanelDML, why its cubic
+               dictionary fails with ten controls, and what a check without a known effect shows
     effects    Chapter 9's effect functions: eight estimators with the same boosted trees
     insurance  Chapter 9's insurance application: a causal forest beside two regressions
     retention  Chapter 10's two retention studies: the pipeline beside two regressions
@@ -52,6 +54,7 @@ import statsmodels.api as sm
 from econml.dml import CausalForestDML, LinearDML
 from nsw import over_splits
 from sklearn.base import clone
+from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import LassoCV, LinearRegression, LogisticRegression, Ridge, RidgeCV
 from sklearn.model_selection import KFold, TimeSeriesSplit
@@ -65,18 +68,25 @@ from xgboost import XGBRegressor
 from dml_ts import PanelDML, TemporalPLRDML, double_ml
 from dml_ts.data import OJDataLoader, create_synthetic_fred_data
 from dml_ts.dml import fit_econml_reference
-from dml_ts.dml._utils import get_nuisance_model
+from dml_ts.dml._utils import cross_fit_predictions, get_nuisance_model
+from dml_ts.dml.interactive import interactive_estimate
 from dml_ts.production import InsuranceDMLPipeline, PipelineConfig
 from dml_ts.validation import DynamicTreatmentDGP, comparison_designs, create_insurance_dgp
 from dml_ts.validation import classical_estimators as classical
 from dml_ts.validation.baseline_comparison import BaselineComparison
-from dml_ts.validation.comparison_designs import CROSS_SECTION, TIME_SERIES
+from dml_ts.validation.comparison_designs import (
+    CROSS_SECTION,
+    IMPULSE_RESPONSES,
+    TIME_SERIES,
+    impulse_response,
+)
 from dml_ts.validation.dgp_generator import DGPGenerator
 from dml_ts.validation.method_comparison import (
     Learner,
     TrueNuisances,
     compare_cross_section,
     compare_dynamic_treatments,
+    compare_impulse_responses,
     compare_panel,
     compare_time_series,
     default_learners,
@@ -306,6 +316,23 @@ def one_cate(seed: int) -> pd.DataFrame:
 
 def cate(pool: ProcessPoolExecutor) -> pd.DataFrame:
     return summarize(pd.concat(pool.map(one_cate, range(100))), ["x0", "truth"])
+
+
+def one_shape(job: tuple[str, int, int]) -> pd.DataFrame:
+    shape, n, seed = job
+    source = example("example_compare_interactions")
+    data = source.draw(shape, n, np.random.default_rng([3, n, seed]))
+    every = default_learners()
+    learners = {name: every[name] for name in ("forest", "boosting", "ridge + boosting")}
+    learners |= {f"{k} with products": source.with_products(every[k]) for k in list(learners)[1:]}
+    rows = compare_cross_section(*data, truth=1.0, learners=learners).table
+    return rows.assign(shape=shape, n=n)
+
+
+def shapes(pool: ProcessPoolExecutor) -> pd.DataFrame:
+    names = example("example_compare_interactions").SHAPES
+    jobs = [(shape, n, seed) for n in (4000, 1000) for seed in range(100) for shape in names]
+    return summarize(pd.concat(pool.map(one_shape, jobs)), ["shape", "n", "method"])
 
 
 def runtime(_: ProcessPoolExecutor) -> pd.DataFrame:
@@ -556,6 +583,45 @@ def slow(pool: ProcessPoolExecutor) -> pd.DataFrame:
     return summarize(rows, by).assign(outside=outside)
 
 
+def one_horizon(job: tuple[str, int]) -> pd.DataFrame:
+    """A series of the frozen study, with the folds of ``TemporalPLRDML`` and with two-sided ones."""
+    design, replication = job
+    position = list(IMPULSE_RESPONSES).index(design)
+    rng = np.random.default_rng([20261223, 2, position, 600, replication])
+    data = IMPULSE_RESPONSES[design](600, rng)
+    at = (0, 1, 4, 8)
+    truth = [impulse_response(h) for h in at]
+    learners = {k: v for k, v in default_learners().items() if k != "forest"}
+    rows = [
+        compare_impulse_responses(
+            data.Y, data.T, data.X, horizons=at, truth=truth, learners=learners
+        ).table
+    ]
+    past = np.column_stack([v[:-1] for v in (data.X, data.T, data.Y)])
+    history = np.column_stack([data.X[1:], past])
+    for h, effect in zip(at, truth):
+        kept = len(history) - h
+        Y, T, X = data.Y[1 + h :], data.T[1:][:kept], history[:kept]
+        folds = PurgedKFold(n_splits=5, purge_gap=h + 1, embargo_pct=0.0)
+        for name, learner in learners.items():
+            model = learner.regressor
+            Y_hat, T_hat = cross_fit_predictions(X, Y, T, folds.split(X), model, model)
+            y, t = Y - Y_hat, T - T_hat
+            slope = t @ y / (t @ t)
+            scores = t * (y - slope * t) / np.mean(t**2)
+            se = newey_west_se(scores, bandwidth=max(h, int(np.cbrt(kept)))).se
+            row = {"horizon": h, "method": f"DML, two-sided folds, {name}", "note": ""}
+            row |= {"error": slope - effect, "covers": abs(slope - effect) <= 1.959964 * se}
+            rows.append(pd.DataFrame([row]))
+    return pd.concat(rows).assign(design=design)
+
+
+def horizons(pool: ProcessPoolExecutor) -> pd.DataFrame:
+    """The first 100 series of each design. The rows with forward folds repeat the frozen study."""
+    jobs = [(design, r) for design in IMPULSE_RESPONSES for r in range(100)]
+    return summarize(pd.concat(pool.map(one_horizon, jobs)), ["design", "horizon", "method"])
+
+
 def one_macro(job: tuple[bool, int]) -> pd.DataFrame:
     joint, seed = job
     source = example("example_compare_macro_data")
@@ -603,6 +669,7 @@ def one_pricing(seed: int) -> pd.DataFrame:
     own = RidgeCV(alphas=np.logspace(-3, 3, 13))
     penalties = (1, 10, 100, 1_000, 10_000)
     learners = {"a penalty for each model": (own, own)}
+    learners["no penalty"] = (LinearRegression(), LinearRegression())
     learners |= {f"penalty {p:,} for both": (Ridge(alpha=p), Ridge(alpha=p)) for p in penalties}
     learners |= {
         f"penalties {y:,} and {t:,}": (Ridge(alpha=y), Ridge(alpha=t))
@@ -636,12 +703,64 @@ def one_pricing(seed: int) -> pd.DataFrame:
     return pd.concat(tables).assign(seed=seed)
 
 
+CHOSEN: dict[tuple[str, int], float] = {}
+
+
+class FirstPenalty(Ridge):
+    """Ridge with the penalty that cross-validation chose for the first outcome on the same rows."""
+
+    def __init__(self, role: str = "outcome", alpha: float = 1.0):
+        self.role = role
+        super().__init__(alpha=alpha)
+
+    def fit(self, X, y):
+        rows = self.role, hash(np.asarray(X).tobytes())
+        if rows not in CHOSEN:
+            CHOSEN[rows] = RidgeCV(alphas=np.logspace(-3, 3, 13)).fit(X, y).alpha_
+        self.alpha = CHOSEN[rows]
+        return super().fit(X, y)
+
+
+def one_rise(job: tuple[float, int]) -> dict[str, float]:
+    """Add the treatment to the outcome once: by how much does the estimate rise?
+
+    ``rise`` lets cross-validation choose the penalties again, as any user's second fit does, and
+    ``kept`` uses the penalties of the first fit.
+    """
+    effect, seed = job
+    dgp = create_insurance_dgp(
+        realism="moderate", n_periods=120, n_products=10, true_tau=effect, seed=seed
+    )
+    kept, lag = dgp.treatment_history(1)
+    T, X = dgp.T[kept], np.column_stack([dgp.X[kept], lag])
+    data = T, X, dgp.product_index[kept], dgp.time_index[kept]
+    CHOSEN.clear()
+    fits = {}
+    own = RidgeCV(alphas=np.logspace(-3, 3, 13))
+    for name, model_y, model_t in (
+        ("again", own, own),
+        ("first", FirstPenalty("outcome"), FirstPenalty("treatment")),
+    ):
+        model = PanelDML(nuisance="basis_within", model_y=model_y, model_t=model_t, random_state=0)
+        fits[name] = [model.fit(Y, *data) for Y in (dgp.Y[kept], dgp.Y[kept] + T)]
+    fit = fits["again"][0]
+    np.testing.assert_allclose(fits["first"][0].theta, fit.theta, atol=1e-9)
+    return {
+        "effect": effect,
+        "error": fit.theta - effect,
+        "covers": fit.ci_lower <= effect <= fit.ci_upper,
+        "rise": fits["again"][1].theta - fit.theta,
+        "kept": fits["first"][1].theta - fit.theta,
+    }
+
+
 def pricing(pool: ProcessPoolExecutor) -> pd.DataFrame:
     """The chapter's own fits are read from its archive. Those that this study repeats must be equal.
 
-    ``pricing_checks.csv`` holds two comparisons without a known effect: how far the estimate rises
-    when the treatment is added to the outcome once (it should rise by 1), and how far
-    ``nuisance="cre"`` lies from the regression with product effects.
+    ``pricing_checks.csv`` holds what can be looked at without a known effect: how far the estimate
+    rises when the treatment is added to the outcome once (it should rise by 1), and how far
+    ``nuisance="cre"`` lies from the regression with product effects. ``pricing_rise.csv`` holds
+    that rise for three true effects, with the panels whose rise is within 0.1 of 1.
     """
     draws = pd.concat(pool.map(one_pricing, PRICING_SEEDS))
     archive = pd.read_csv(ROOT / "docs/audits/2026-11-19_time_series_dml/insurance-panel-draws.csv")
@@ -665,6 +784,22 @@ def pricing(pool: ProcessPoolExecutor) -> pd.DataFrame:
         {k: v.agg(["mean", "std", "min", "max", "size"]) for k, v in checks.items()}
     )
     table.T.rename_axis(["controls", "quantity"]).round(4).to_csv(HERE / "pricing_checks.csv")
+
+    jobs = [(effect, seed) for effect in (-0.8, 0.0, 0.8) for seed in PRICING_SEEDS]
+    rises = pd.DataFrame(pool.map(one_rise, jobs, chunksize=5))
+    rises = rises.assign(near=(rises["rise"] - 1).abs() < 0.1)
+    lines = []
+    for effect, rows in rises.groupby("effect"):
+        near = rows[rows["near"]]
+        line = {"effect": effect, "panels": len(rows)}
+        for name, some in (("", rows), ("near: ", near)):
+            line |= {f"{name}bias": some["error"].mean(), f"{name}coverage": some["covers"].mean()}
+        line |= {"near: panels": len(near)}
+        for name in ("rise", "kept"):
+            line |= {name: rows[name].mean(), f"{name}: sd": rows[name].std()}
+            line |= {f"{name}: correlation with the error": rows[name].corr(rows["error"])}
+        lines.append(line)
+    pd.DataFrame(lines).round(4).to_csv(HERE / "pricing_rise.csv", index=False)
     return summarize(draws, ["controls", "effects", "method"])
 
 
@@ -946,10 +1081,76 @@ def one_quoted(job: tuple[str, int]) -> list[dict[str, object]]:
         add("share of the last controls that it keeps", kept[4:8].mean(), np.nan, 0.0)
         return rows
 
+    if place == "Chapter 1, without the cube":
+        rng = np.random.default_rng([1, 1000, seed])  # the draws of the study "nonlinear"
+        X = rng.normal(size=(1000, 2))
+        T = X[:, 0] ** 2 + X[:, 1] + rng.normal(size=1000)
+        Y = 2 * T + X[:, 0] ** 2 + rng.normal(size=1000)
+        plain = classical.ols_effect(Y, T, X)
+        add("regression", plain.value, plain.se, 2.0)
+        for name in ("forest", "boosting"):
+            learner = default_learners()[name].regressor
+            fit = double_ml(Y, T, X, outcome_model=learner, treatment_model=learner)
+            add(f"DML, {name}", fit.theta, fit.se, 2.0)
+        return rows
+    if place == "Chapter 2, regression on linear terms":
+        Y, T, X, _, _ = chapter_2(seed)
+        for case, outcome in (
+            ("as in the listings", Y),
+            ("without the exponential", Y - np.exp(X[:, 1] / 2)),
+        ):
+            fit = classical.ols_effect(outcome, T, X)
+            add(case, fit.value, fit.se, 2.5)
+        return rows
+    if place == "Chapter 2, matching":
+        for n in (1000, 4000):
+            data = CROSS_SECTION["interaction"](n, np.random.default_rng([2, n, seed]))
+            for controls in (10, 2):  # all of them, or the two that confound
+                X = data.X[:, :controls]
+                fit = classical.nearest_neighbour_matching(data.Y, data.T, X)
+                add(f"{n:,} rows, {controls} controls", fit.value, fit.se, data.truth)
+        return rows
+    if place == "Chapter 3, weak overlap":
+        position = list(CROSS_SECTION).index("weak overlap")
+        stream = [20261223, 0, position, 1000, seed]  # the draws of the frozen study
+        data = CROSS_SECTION["weak overlap"](1000, np.random.default_rng(stream))
+        true = data.nuisances
+        chance = true.treatment
+        common = (chance > 0.05) & (chance < 0.95)
+        whole = np.ones(1000, dtype=bool)
+        for case, kept, propensity, target in (
+            ("no bound", whole, chance, "ate"),
+            ("between 0.01 and 0.99", whole, np.clip(chance, 0.01, 0.99), "ate"),
+            ("effect on the treated", whole, np.minimum(chance, 0.99), "att"),
+            ("rows between 0.05 and 0.95", common, chance, "ate"),
+        ):
+            arms = true.outcome_treated[kept], true.outcome_control[kept]
+            theta, se, _ = interactive_estimate(
+                data.Y[kept], data.T[kept], *arms, propensity[kept], target
+            )
+            add(f"true propensity, {case}", theta, se, data.truth)
+        return rows
+
     first, last = ("1970-01-01", "2019-12-31") if "600" in place else ("2015-01-01", "2023-12-31")
     macro = create_synthetic_fred_data(first, last, "M", seed=seed).data
     rate, n = macro["FEDFUNDS"].to_numpy(), len(macro)
     rng = np.random.default_rng([7, seed])
+    if "one model" in place:
+        T = 0.6 * rate + rng.normal(size=n)
+        Y = 2.0 * T + rate + rng.normal(size=n)
+        every = LinearRegression()
+        others = [k for k, name in enumerate(macro) if name != "FEDFUNDS"]
+        without = make_pipeline(ColumnTransformer([("others", "passthrough", others)]), every)
+        for case, model_y, model_t in (
+            ("both have the rate", every, every),
+            ("the outcome model lacks the rate", without, every),
+            ("the treatment model lacks the rate", every, without),
+            ("both lack the rate", without, without),
+        ):
+            model = TemporalPLRDML(n_lags=0, model_y=model_y, model_t=model_t)
+            fit = model.fit(Y, T, macro.to_numpy())
+            add(case, fit.theta, fit.se, 2.0)
+        return rows
     if place.startswith("Chapter 7"):
         effect, lags = 2.0, 2
         T = 0.6 * rate + rng.normal(size=n)
@@ -973,9 +1174,14 @@ def one_quoted(job: tuple[str, int]) -> list[dict[str, object]]:
 
 def quoted(pool: ProcessPoolExecutor) -> pd.DataFrame:
     places = {
+        "Chapter 1, without the cube": 200,
+        "Chapter 2, regression on linear terms": 200,
+        "Chapter 2, matching": 200,
+        "Chapter 3, weak overlap": 400,
         "Chapter 5, HAC": 1000,
         "Chapter 5, double selection": 400,
         "Chapter 7, firm and macro controls": 200,
+        "Chapter 7, 600 months, one model without the rate": 200,
         "Exercise 7.3": 200,
         "Exercise 7.3, 600 months": 200,
     }
@@ -985,6 +1191,7 @@ def quoted(pool: ProcessPoolExecutor) -> pd.DataFrame:
     columns = {
         "bias": groups["error"].mean(),
         "sd": groups["error"].std(),
+        "rmse": groups["error"].agg(lambda error: np.sqrt(np.mean(error**2))),
         "mean_se": groups["se"].mean(),
         "covered": groups["covers"].sum(min_count=1),
         "draws": groups.size(),
@@ -1024,11 +1231,13 @@ EVERY = (
         baselines,
         nuisance,
         cate,
+        shapes,
         runtime,
         learner_runtime,
     ),
     *(pension, pension_logit, participation),
-    *(gasoline, retail, slow, rolling, dynamics, macro, pricing, effects, insurance, retention),
+    *(gasoline, retail, slow, horizons, rolling, dynamics, macro, pricing),
+    *(effects, insurance, retention),
     *(quoted, weights),
 )
 STUDIES = {f.__name__: f for f in EVERY}

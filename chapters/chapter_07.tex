@@ -454,9 +454,7 @@ model_lasso = TemporalPLRDML(n_lags=2, model_y=lasso, model_t=lasso)
     \item \textbf{Lasso} keeps a few. It suits many controls of which few matter.
 \end{itemize}
 
-Neither choice alone decides the bias. The orthogonal score is off by the \emph{product} of the errors of the two nuisance models, so a
-confounder dropped by one of them does little harm as long as the other keeps it. Compare the two on held-out rows, for treatment and
-outcome.
+The choice matters more for the treatment than for the outcome. If only the outcome model misses a confounder, the treatment residual no longer contains it, and little harm is done. If the treatment model misses it, a bias remains even with a perfect outcome model (Chapter 2). We left the fed funds rate out of one model, in 600 simulated months with an effect of 2. Without it in the outcome model the estimate was off by \(-0.02\) on average, and without it in the treatment model by \(-0.20\). Compare ridge and lasso on held-out rows, for treatment and outcome.
 }
 
 \subsection{HAC Inference with Macro Controls}
@@ -560,8 +558,7 @@ method can be judged, and then a question whose answer nobody knows. \texttt{exa
 \subsection{A Planted Effect}
 
 The controls are the real inflation, output growth and unemployment. The treatment and the outcome are simulated from them, with an
-effect of 1 and with noise that is independent from quarter to quarter. The controls act either \textbf{linearly}, or only \textbf{jointly}: when inflation is above and
-unemployment below its median, treatment and outcome both jump.
+effect of 1 and with noise that is independent from quarter to quarter. The controls act either \textbf{linearly}, or two of them \textbf{jointly}: treatment and outcome both jump when inflation is above and unemployment below its median.
 
 % begin table: ch07_macro
 \begin{table}[htbp]
@@ -603,8 +600,7 @@ Stack & $+0.03$ & 88\% & $+0.26$ & 18\% \\
 \item \textbf{Forward folds are the worst choice here, with every learner.} Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A
   model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. \texttt{TemporalPLRDML}
   uses forward folds. On a short and slow series, set its answer beside that of a regression and beside the two-sided folds that \texttt{compare\_time\_series} computes.
-\item \textbf{Shuffled folds do well because the planted noise is independent.} With autocorrelated noise they would train on a part of the noise that they are to
-  predict. \Cref{sec:ch05_comparison} measures that case.
+\item \textbf{Shuffled folds do well because the planted noise is independent.} With autocorrelated noise they would train on a part of the noise that they are to predict. In the design of the benchmark whose errors are sums over four periods this costs little: with a lasso the RMSE is 0.04 both with shuffled and with two-sided folds. The standard error for independent rows costs more. Its interval covers in 90\%, and the Newey-West interval of the two-sided folds in 94\%.
 \end{enumerate}
 
 \subsection{An Open Question}
@@ -673,7 +669,7 @@ You're studying the effect of minimum wage increases on employment in the restau
     \end{itemize}
 
     \item[(c)] Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will.
-A confounder that lasso drops from one of the two nuisance models does harm only if the other misses it, too.
+A confounder that lasso drops from the outcome model alone does little harm. One that it drops from the treatment model does.
 \end{enumerate}
 
 \begin{exercise}[Frequency Alignment]

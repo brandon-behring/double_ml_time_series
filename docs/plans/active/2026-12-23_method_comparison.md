@@ -95,11 +95,11 @@ Errors of content found while reading are listed in section 5.
 |---|---|
 | Toolkit | `method_comparison.py`, `comparison_designs.py`, `classical_estimators.py`; `double_ml_interactive` for the interactive model (effect on all, effect on the treated) |
 | Benchmark | Run on 2026-12-23 from an export of `da22194`: 1,120 blocks, 218,800 rows, no failed fit. All 23 predictions held; a pilot had shown some of the results before they were written ([report](../../audits/2026-12-23_method_comparison/README.md)). Amended once, before any result was read for the changed part: a first run was stopped because a method's penalty was chosen badly |
-| Real data | 401(k) eligibility and participation (Chapter 2), the National Supported Work programme (Chapter 1; its data are not redistributed), an effect planted on US macroeconomic series (Chapter 7) |
-| Examples | Nine new ones beside the eight; CI runs all seventeen |
+| Real data | 401(k) eligibility and participation, and the National Supported Work programme, whose data are not redistributed (both Chapter 3); orange-juice prices with regressions beside three learners (Chapter 4); an effect planted on US macroeconomic series (Chapter 7) |
+| Examples | Ten new ones beside the eight; CI runs all eighteen |
 | Book, both editions | Comparisons with other methods in every chapter, seven figures drawn from the archive, the corrections of section 5 |
 
-Added while the book was written, and separate from the frozen benchmark: 24 small studies for single chapters
+Added while the book was written, and separate from the frozen benchmark: 26 small studies for single chapters
 (`chapter_studies.py`), among them an instrument for a confounder that was not measured, a study of slow
 controls that corrected a wrong explanation in the draft of Chapter 5, and the reason for the bias of `PanelDML`
 that Chapter 8 has printed since November: its two penalties are chosen separately.

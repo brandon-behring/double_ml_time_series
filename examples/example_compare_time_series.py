@@ -5,7 +5,7 @@ regression on the history, their flexible versions, lasso selection, and DML wit
 folds and several learners. The effect is 1 in all designs.
 
     feedback     the treatment reacts to the last outcome, so the past confounds
-    interaction  two controls confound only together
+    interaction  two controls act as a pair: a jump where both are above zero
     persistent   the controls have autoregressive coefficient 0.98: they move slowly, and four
                  times as far from their mean as in the other designs
 

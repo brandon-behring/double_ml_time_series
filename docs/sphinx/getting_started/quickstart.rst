@@ -49,8 +49,8 @@ everybody or over the treated (``target="att"``).
 The Same Data, Other Methods
 ----------------------------
 
-``compare_cross_section`` fits the classical methods and DML to the same rows. Two controls
-confound only jointly here, and the effect is 1:
+``compare_cross_section`` fits the classical methods and DML to the same rows. Two controls act as a
+pair here: treatment and outcome jump where both are above zero. The effect is 1:
 
 .. code-block:: python
 

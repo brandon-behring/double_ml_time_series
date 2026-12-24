@@ -9,7 +9,7 @@ description: "Measured pooled and brand-adjusted log-price slopes, whole-week fo
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_04.tex
-source_sha256: 6f678194f4654f0301897a1529ec6c3c46da8ffe0aaecfafed87c7125645b13d
+source_sha256: 5336048dcb8914322498df0451ec032f1cc143a96f27c65efcaeb95c6aeaeef5
 provenance:
   ai_tools:
     - Claude Code
@@ -171,7 +171,7 @@ How much does it matter which method adjusts? Fit the same slope with ordinary r
 
 {/* end table: ch04_retail */}
 
-The five methods that adjust differ by 0.02 without brand and by 0.08 with it, a small part of their standard errors of 0.12 and 0.17. Across the columns every method moves by about 1.4. With three to five controls, of which three are 0/1 indicators, there is little curvature to find, and a regression is enough. What DML adds is a check: flexible learners found nothing that the regression had missed. The question that decides the answer is *what to control for*, and no learner answers it.
+The five methods that adjust lie within 0.02 of each other without brand, and within 0.08 with it, 3% of the slope. Across the columns every method moves by about 1.4. With three to five controls, of which three are 0/1 indicators, there is little curvature to find, and a regression is enough. What DML adds is a check: flexible learners found little that the regression had missed. The question that decides the answer is *what to control for*, and no learner answers it.
 
 ## Overlap Diagnostics
 

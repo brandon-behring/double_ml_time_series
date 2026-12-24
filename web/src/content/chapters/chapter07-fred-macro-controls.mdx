@@ -9,7 +9,7 @@ description: "Integrating FRED macroeconomic controls into time-series DML: the 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_07.tex
-source_sha256: 43c24579a0efdb41ca0364da0309bfe5c4387ba3d901500faa4f213b65d6d67b
+source_sha256: 8542f2e5ed21e267522ff2da5389fb05d110108d7a98825d38a0c37c8c7a0cc9
 provenance:
   ai_tools:
     - Claude Code
@@ -451,7 +451,7 @@ model_lasso = TemporalPLRDML(n_lags=2, model_y=lasso, model_t=lasso)
 - **Ridge** keeps every control and shrinks all of them. It suits many controls that each matter a little.
 - **Lasso** keeps a few. It suits many controls of which few matter.
 
-Neither choice alone decides the bias. The orthogonal score is off by the *product* of the errors of the two nuisance models, so a confounder dropped by one of them does little harm as long as the other keeps it. Compare the two on held-out rows, for treatment and outcome.
+The choice matters more for the treatment than for the outcome. If only the outcome model misses a confounder, the treatment residual no longer contains it, and little harm is done. If the treatment model misses it, a bias remains even with a perfect outcome model (Chapter 2). We left the fed funds rate out of one model, in 600 simulated months with an effect of 2. Without it in the outcome model the estimate was off by $-0.02$ on average, and without it in the treatment model by $-0.20$. Compare ridge and lasso on held-out rows, for treatment and outcome.
 
 </InsightBox>
 
@@ -543,7 +543,7 @@ Macroeconomic series are short and slow. The 202 quarters from 1959 to 2009 that
 
 ### A planted effect
 
-The controls are the real inflation, output growth and unemployment. The treatment and the outcome are simulated from them, with an effect of 1 and with noise that is independent from quarter to quarter. The controls act either **linearly**, or only **jointly**: when inflation is above and unemployment below its median, treatment and outcome both jump.
+The controls are the real inflation, output growth and unemployment. The treatment and the outcome are simulated from them, with an effect of 1 and with noise that is independent from quarter to quarter. The controls act either **linearly**, or two of them **jointly**: treatment and outcome both jump when inflation is above and unemployment below its median.
 
 {/* begin table: ch07_macro */}
 
@@ -574,7 +574,7 @@ The controls are the real inflation, output growth and unemployment. The treatme
 1. **If the controls act linearly, a regression is enough.** It is unbiased, and its interval covers as often as it should.
 2. **If they act jointly, every regression fails,** also with spline terms or with squares and products. Boosted trees find the jump and reduce the error from 0.36 to 0.03 or 0.05.
 3. **Forward folds are the worst choice here, with every learner.** Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. `TemporalPLRDML` uses forward folds. On a short and slow series, set its answer beside that of a regression and beside the two-sided folds that `compare_time_series` computes.
-4. **Shuffled folds do well because the planted noise is independent.** With autocorrelated noise they would train on a part of the noise that they are to predict. Chapter 5 measures that case.
+4. **Shuffled folds do well because the planted noise is independent.** With autocorrelated noise they would train on a part of the noise that they are to predict. In the design of the benchmark whose errors are sums over four periods this costs little: with a lasso the RMSE is 0.04 both with shuffled and with two-sided folds. The standard error for independent rows costs more. Its interval covers in 90%, and the Newey-West interval of the two-sided folds in 94%.
 
 ### An open question
 
@@ -616,7 +616,7 @@ You're studying the effect of minimum wage increases on employment in the restau
 
 (b) Additional relevant series: food price indices (food-away-from-home CPI component); consumer spending on food services; regional unemployment if studying state-level variation.
 
-(c) Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will. A confounder that lasso drops from one of the two nuisance models does harm only if the other misses it, too.
+(c) Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will. A confounder that lasso drops from the outcome model alone does little harm. One that it drops from the treatment model does.
 
 ### Exercise 7.2: frequency alignment
 

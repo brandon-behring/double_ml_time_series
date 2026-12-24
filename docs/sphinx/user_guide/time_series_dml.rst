@@ -99,8 +99,9 @@ nothing before it and is never scored; the result reports the number of periods 
    168 without a score
    830 used
 
-Forward folds have a price: the first learners see few periods, and all of them predict beyond
-the range of the past. Forecasting needs that. Estimating an effect does not: it needs learners
+Forward folds have a price: the first learners see few periods, and all of them predict periods
+later than any they have seen. If the controls move slowly, their values there can lie outside the
+range that the learners know. Forecasting needs that. Estimating an effect does not: it needs learners
 that have not adapted to the noise of the scored periods. Blocks trained on **both sides**, at a
 distance, meet that too if the dependence fades with time. All three values of ``cv_strategy``
 train on the past only. ``compare_time_series`` computes the two-sided estimate as well, so you
@@ -176,8 +177,9 @@ covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,
 -----------------------------
 
 For the effect of :math:`T_t` on :math:`Y_{t+h}`, use the later outcome with the same history. Leave a
-gap of :math:`h` periods, so that no training outcome falls into the scored block, and let the
-bandwidth reach :math:`h`, because the outcomes overlap:
+gap of :math:`h` periods, so that no training outcome falls into the scored block. As a precaution
+let the bandwidth reach :math:`h`: the outcomes overlap, so the errors are correlated over
+:math:`h` periods, although the scores need not be.
 
 .. code-block:: python
 
@@ -208,8 +210,9 @@ projections and a vector autoregression.
 --------------------
 
 ``RollingWindowDML`` fits one effect for every window of consecutive periods. It describes how
-stable the effect is. Neighbouring windows share data, so their estimates are correlated, and
-every window has to learn the nuisance functions from its own rows.
+stable the effect is. Neighbouring windows share data, so their estimates are correlated. Every
+window learns the nuisance functions from its own rows, in forward folds: the first learner sees
+only a quarter of the window.
 
 .. code-block:: python
 
@@ -233,7 +236,7 @@ every window has to learn the nuisance functions from its own rows.
 Often only the effect moves, and the controls act in the same way throughout. Then learn the
 nuisance functions **once**, from all periods, with time as one more control, and compute only the
 slope of the residuals in each window. ``examples/example_rolling_window_dml.py`` does this with
-``double_ml`` in a few lines. On series in which two controls confound only together:
+``double_ml`` in a few lines. On series in which two controls act as a pair:
 
 .. begin table: ch06_rolling
 
@@ -252,14 +255,18 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
      - +0.33
      - 0.33
      - 0%
-   * - DML by window, ridge
+   * - DML by window, ridge, forward folds
      - +0.37
      - 0.38
      - 0%
-   * - DML by window, boosting
+   * - DML by window, boosting, forward folds
      - +0.12
      - 0.14
      - 61%
+   * - DML by window, boosting, random folds
+     - +0.02
+     - 0.07
+     - 91%
    * - DML learned once, boosting, slope by window
      - 0.00
      - 0.06
@@ -267,7 +274,10 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
 
 .. end table: ch06_rolling
 
-The regression has the wrong form, and boosted trees cannot learn the right one from 300 periods.
+The regression has the wrong form. Boosted trees can learn the right one from 240 of the 300
+periods, as random folds let them, and not from the 75 periods with which forward folds begin. Random
+folds are right here because the noise is independent from period to period. With correlated noise use
+two-sided folds.
 
 ----
 
@@ -306,7 +316,7 @@ one panel in a thousand), so these are its measurements and not a pass. Outside 
 - with period effects the margin was thin, and two-way clustered intervals covered in 88
   to 90% with six periods;
 - with many controls the cubic dictionary grows (219 columns for nine controls) and the
-  fit degrades. The check below the example shows one reason;
+  fit degrades. The text below the example gives one reason;
 - the names ``"ridge"`` and ``"lasso"`` are learners with a fixed penalty, which the study
   did not run.
 
@@ -360,27 +370,48 @@ object is taken as it is given.
 
    1.17, 95% interval 1.05 to 1.28
 
-The true effect is 1.2. ``compare_panel`` sets the estimate beside pooled regression, first
-differences and unit effects.
+The true effect is 1.2.
 
-**A check that needs no known effect.** Add the treatment to the outcome once and fit again. The
-estimate should rise by 1:
+**Look at it beside other fits.** Cross-validation chooses one penalty for the outcome and another
+for the treatment. The two learners then remove different parts of the treatment from the two sides,
+which pulls the estimate toward 0. With a small dictionary the difference is negligible. In Chapter
+8's design with ten controls and ten units the dictionary has 285 columns. There the bias was +0.15
+for an effect of -0.8, and -0.13 for an effect of +0.8. One fixed penalty for both learners removed
+it, and an ordinary regression with unit effects had the smallest error. ``compare_panel`` fits such
+rows beside each other:
 
 .. code-block:: python
 
-   again = panel.fit(Y_panel + T_panel, T_panel, X_panel, unit_id, time_id)
-   print(f"a rise of {again.theta - result.theta:.3f}")
+   from sklearn.linear_model import Ridge
+
+   from dml_ts.validation.method_comparison import compare_panel
+
+   learners = {
+       "own penalties": learner,
+       "penalty 10 for both": Ridge(alpha=10),
+       "penalty 1000 for both": Ridge(alpha=1000),
+   }
+   table = compare_panel(
+       Y_panel, T_panel, X_panel, unit_id, time_id, learners=learners
+   ).table
+   print(
+       table[["method", "estimate", "se"]].round(2).to_string(index=False)
+   )
 
 .. code-block:: text
 
-   a rise of 1.000
+                            method  estimate   se
+          Pooled OLS, linear terms      2.20 0.04
+   First differences, linear terms      2.17 0.06
+        Unit effects, linear terms      2.18 0.06
+         Unit effects, cubic terms      1.17 0.06
+           PanelDML, own penalties      1.15 0.06
+     PanelDML, penalty 10 for both      1.16 0.06
+   PanelDML, penalty 1000 for both      2.00 0.08
 
-It can fail because cross-validation chooses one penalty for the outcome and another for the
-treatment. The two learners then remove different parts of the treatment from the two sides. In
-Chapter 8's design with ten controls, 285 columns, the estimate rose by 0.76 on average and was
-biased by +0.15. ``Ridge`` with the same fixed penalty for both learners removed the bias there, and
-an ordinary regression with unit effects had the smallest error. The check finds this fault only:
-with equal penalties the rise is always 1, even if a confounder is missing.
+The control acts through its square, so the regressions with linear terms are wrong. Those with cubic
+terms and the first two fits of ``PanelDML`` agree. The last fit shows why a common penalty has to be
+small: with 1,000 the learners hardly use the control, and its confounding stays in.
 
 ----
 

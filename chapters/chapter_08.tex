@@ -284,7 +284,7 @@ depends on the fit: with
 \texttt{random\_state=42} in place of 0, which changes only the assignment of products to folds, the same
 panel gives $-0.953$. On this panel \texttt{nuisance="cre"}, with the same learner and folds, gives
 $-0.8270$ (SE 0.0149), an interval that contains $-0.8$, and warns that it is not validated. One panel shows
-little: Table~\ref{tab:macro_monte_carlo} reports both treatments over 200 panels, and Section~\ref{sec:ch08_regressions} finds the reason.
+little: Table~\ref{tab:macro_monte_carlo} reports both treatments over 200 panels, and Section~\ref{sec:ch08_regressions} finds the reasons.
 \end{remark}
 
 An earlier edition compared this fit with one without product effects and found the latter biased. In this
@@ -324,6 +324,7 @@ from sklearn.linear_model import RidgeCV
 from dml_ts import PanelDML
 from dml_ts.data import FREDLoader, create_synthetic_fred_data
 from dml_ts.validation import create_insurance_dgp
+from dml_ts.validation.method_comparison import compare_panel
 
 # For live FRED data: use FREDLoader with API key
 # loader = FREDLoader()
@@ -358,10 +359,16 @@ result = model.fit(dgp.Y[kept], dgp.T[kept], X_full,
                    dgp.product_index[kept], dgp.time_index[kept])
 print(f"With macro controls: theta = {result.theta:.3f} ({result.ci_lower:.3f}, {result.ci_upper:.3f})")
 # With macro controls: theta = -0.443 (-0.698, -0.188)
+
+# Least squares with product effects on the same cubic dictionary
+table = compare_panel(dgp.Y[kept], dgp.T[kept], X_full, dgp.product_index[kept],
+                      dgp.time_index[kept], learners={}).table.set_index("method")
+plain = table.loc["Unit effects, cubic terms"]
+print(f"Least squares: {plain.estimate:.3f} ({plain.ci_lower:.3f}, {plain.ci_upper:.3f})")
+# Least squares: -0.787 (-0.811, -0.763)
 \end{minted}
 
-The interval misses the true effect of \(-0.8\), and it has to. The synthetic FRED series of this listing are not the macro series the insurance design was drawn from, so the confounding by those series stays in. The fit shows how to assemble the controls, and not
-what they recover.
+The interval of \texttt{PanelDML} misses the true effect of \(-0.8\), and that of least squares contains it. The controls are the same: the lag, the firm controls and synthetic FRED series, which are not the macro series that the insurance design was drawn from. The confounding by the true series therefore stays in, but it is small (the first row of the next table). The error of 0.36 comes from the fit, and Section~\ref{sec:ch08_regressions} explains it.
 
 \subsection{Control Sets Under Two Nuisance Treatments}
 
@@ -429,7 +436,7 @@ is then the right model, and it needs no learner. \texttt{compare\_panel} fits s
 
 \begin{minted}[fontsize=\small]{python}
 import numpy as np
-from sklearn.linear_model import RidgeCV
+from sklearn.linear_model import Ridge, RidgeCV
 
 from dml_ts import PanelDML
 from dml_ts.validation import create_insurance_dgp
@@ -442,14 +449,14 @@ kept, lag = dgp.treatment_history(1)
 Y, T, X = dgp.Y[kept], dgp.T[kept], np.column_stack([dgp.X[kept], lag])
 product, month = dgp.product_index[kept], dgp.time_index[kept]
 learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
+learners = {"own penalties": learner, "one penalty": Ridge(alpha=100)}
 
 comparison = compare_panel(Y, T, X, product, month, truth=-0.8,
-                           learners={"ridge": learner})
+                           learners=learners)
 columns = ["method", "estimate", "se", "covers"]
 print(comparison.table[columns].round(3).to_string(index=False))
 
-# A check without a known effect: add the treatment to the outcome once.
-# The estimate should rise by 1
+# Add the treatment to the outcome once: the true effect rises by 1
 model = PanelDML(nuisance="basis_within", model_y=learner, model_t=learner,
                  random_state=0)
 before = model.fit(Y, T, X, product, month).theta
@@ -465,11 +472,12 @@ print(f"PanelDML: from {before:.3f} to {after:.3f}, a rise of {after - before:.3
 First differences, linear terms    -0.830 0.026    True
      Unit effects, linear terms    -0.827 0.015    True
       Unit effects, cubic terms    -0.794 0.030    True
-                PanelDML, ridge    -0.453 0.018   False
+        PanelDML, own penalties    -0.453 0.018   False
+          PanelDML, one penalty    -0.939 0.018   False
 PanelDML: from -0.453 to -0.003, a rise of 0.449
 \end{verbatim}
 
-On this panel the regressions are off by at most 0.04, and \texttt{PanelDML} is off by 0.35. We repeated the fits on the 200 panels of
+On this panel the regressions are off by at most 0.04. \texttt{PanelDML} is off by 0.35, and with one penalty for both learners by 0.14 in the other direction. We repeated the fits on the 200 panels of
 \cref{tab:macro_monte_carlo}, after its results were known:
 
 % begin table: ch08_regressions
@@ -501,17 +509,35 @@ One penalty (100) for both & $-0.005$ & 0.020 & 185 & $+0.003$ & 0.081 & 154 \\
 \texttt{PanelDML} with the supported treatment is 0.208. Its interval contains the effect in 186 of 200 panels, that of \texttt{PanelDML} in 69.
 The unvalidated \texttt{cre} of the first table does as well as the regression, because with a linear learner it nearly is the regression: no two estimates differ by more than 0.005.
 
-\textbf{The dictionary is not the reason. The two penalties are.} Least squares on the same 285 columns has an RMSE of 0.022.
-\texttt{PanelDML} penalizes the columns, and cross-validation chooses one penalty for the outcome model and another for the treatment
-model. The outcome contains the treatment, multiplied by \(-0.8\). With equal penalties, ridge regression applies the same linear map to both,
+\textbf{Two penalties cause the bias.} \texttt{PanelDML} penalizes the 285 columns, and cross-validation chooses one penalty for the outcome model and another for the treatment model. The outcome contains the treatment, multiplied by \(-0.8\). With equal penalties, ridge regression applies the same linear map to both,
 and the residuals keep the ratio \(-0.8\). With different penalties the two maps differ, and the difference enters the slope.
-The experiment agrees. With one penalty for both models the bias lies between \(-0.02\) and \(0.01\), at each of five penalties from 1 to 10,000.
-With a penalty of 10 for the outcome and 1,000 for the treatment it is 0.15, and the other way round 0.41.
+The experiment agrees. With one penalty for both models the bias lies between \(-0.02\) and \(0.01\), at each of five penalties from 1 to 10,000. The two largest penalties have the \(-0.02\): they shrink the coefficients of the controls so far that a part of the confounding stays in. Where the controls confound more, more would stay in, so a common penalty has to be small.
+With a penalty of 10 for the outcome and 1,000 for the treatment it is 0.15, and the other way round 0.41. With the 83 columns of the lag and the macro series, the penalties that cross-validation chooses do no harm.
 
-\textbf{The data show this fault without a known effect.} If the treatment is added to the outcome, the true effect rises by exactly 1.
-In the listing the estimate rises by 0.45. Over the 200 panels it rises by 0.76 on average, and by 0.31 to 1.21 in single panels.
-The less it rises, the more the estimate is too high (the correlation is \(-0.95\)). With the lag and the macro series alone it rises by 0.99 to 1.01.
-The check finds only this fault. With equal penalties the estimate always rises by 1, even if a confounder is missing.
+\textbf{Cross-fitting causes the spread.} Least squares with product effects on the same 285 columns has an RMSE of 0.022. \texttt{PanelDML} without a penalty is that regression with one difference: it learns the coefficients of the columns from eight products, and applies them to the two others. Its bias is 0.00, but its RMSE is 0.158.
+
+\textbf{The bias pulls the estimate toward 0.} The next table draws the 200 panels with three true effects. If the effect is 0 there is nothing to pull, and with 0.8 the bias is negative.
+
+% begin table: ch08_rise
+\begin{table}[htbp]
+\centering
+\caption{PanelDML with a penalty for each model and all ten controls, 200 panels for each true effect. Rise: by how much the estimate grows when the treatment is added to the outcome once. Near 1: within 0.1}
+\label{tab:ch08_rise}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+True effect & Bias & Covered & Mean rise & \shortstack[r]{Near 1\\panels} & Near 1: bias & \shortstack[r]{Near 1\\covered} \\
+\midrule
+$-0.8$ & $+0.150$ & 69 & 0.76 & 32 & $-0.008$ & 28 \\
+0.0 & $+0.004$ & 144 & 0.87 & 99 & $+0.001$ & 76 \\
+$+0.8$ & $-0.128$ & 92 & 1.06 & 126 & $-0.090$ & 68 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch08_rise
+
+\textbf{A check that can find this fault, and can miss it.} If the treatment is added to the outcome, the true effect rises by exactly 1. In the listing the estimate rises by 0.45, so the estimates before and after cannot both be right. Over the 200 panels it rises by 0.76 on average. A rise near 1 proves nothing, because the second fit chooses its penalties anew and has an error of its own. With a true effect of 0.8 the rise is within 0.1 of 1 in 126 of 200 panels, and in those the estimate is still off by \(-0.09\) on average. With equal penalties the estimate always rises by 1, even if a confounder is missing.
 
 \textbf{Month effects can replace the macro series.} In every month the macro series are the same for all products. One effect per month
 therefore removes whatever acts equally on all products, measured or not. The price is precision: a change of the fed funds rate moves the treatment of all products
@@ -519,7 +545,7 @@ at once, and month effects remove most of this movement, too. The RMSE rises fro
 
 \textbf{When is \texttt{PanelDML} needed?} When the regression has the wrong terms. In \cref{tab:ch06_panel} a control acts through its square, and a regression
 on the control itself is off by 1.13, while \texttt{PanelDML} is right. Least squares on the cubic dictionary is right there, too.
-No comparison in this book shows \texttt{PanelDML} ahead of that regression.
+No comparison in this book shows \texttt{PanelDML} clearly ahead of that regression.
 
 % ============================================================================
 \section{Rolling Window Analysis}\label{sec:ch08_rolling_window}
@@ -1192,7 +1218,7 @@ This chapter applied the complete time series DML toolkit to insurance competito
 \begin{itemize}
     \item Always validate on synthetic data before moving to real data
     \item Fit a regression with product effects beside every \texttt{PanelDML} fit
-    \item Add the treatment to the outcome once, and fit again: if the estimate does not rise by about 1, do not use the fit
+    \item With many controls and few products, do not rely on \texttt{PanelDML} alone. If it disagrees with the regression, add a fit with one fixed penalty for both learners
     \item Include macro controls for any rate-sensitive financial product, or effects of months if there are several products
     \item Use fixed effects when products have persistent unobserved heterogeneity
     \item Treat a shift in rolling estimates as a prompt to look further, not as evidence of a break

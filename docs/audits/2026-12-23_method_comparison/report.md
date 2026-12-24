@@ -32,6 +32,22 @@ Written by `report.py` from `draws.csv.gz`. Do not edit.
 
 ## Added after the results were read
 
+### Would the verdicts come out the same again?
+
+The datasets of every cell were drawn again with replacement, 200 times, and the predictions checked on each of these archives. 16 of the 23 verdicts come out as above in at least 95% of them. The others are close to their limits, and another run of the same size could turn them:
+
+| No. | Share of the resampled archives in which it holds |
+|---|---|
+| 8 | 90% |
+| 9 | 78% |
+| 16 | 68% |
+| 17 | 84% |
+| 19 | 80% |
+| 20 | 67% |
+| 22 | 51% |
+
+### The weighted effect
+
 In the design with a varying effect, a regression slope estimates the average weighted by the variance of the treatment, 1.40, and not the average effect of 1. Share of the 95% intervals that contain each number:
 
 | Method | Contains the weighted effect | Contains the average effect |

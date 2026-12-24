@@ -9,7 +9,7 @@ description: "Conditional Average Treatment Effects: CATE identification and the
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_09.tex
-source_sha256: f3734185283f0635eeeb3efc5032c6d7ff9d569e954418424b64021c29e4edaa
+source_sha256: 5f0981008dae85a668e7b0ab84f5417263408db9a349414e9aa8ae33fa2d89f3
 provenance:
   ai_tools:
     - Claude Code
@@ -50,7 +50,7 @@ Understanding heterogeneity matters for:
 - Define and estimate Conditional Average Treatment Effects (CATE).
 - Discuss CausalForestDML as optional external-package methodology.
 - Discuss the Best Linear Predictor (BLP) for effect heterogeneity.
-- Compare eight estimators of an effect function, and a single number for everybody.
+- Compare seven estimators of an effect function with a single number for everybody.
 - Visualize and interpret heterogeneous effects.
 - Connect to policy-relevant decision-making.
 
@@ -340,7 +340,7 @@ for name, slope, se in zip(("X0", "X1"), est_linear.coef_, est_linear.coef__infe
     print(f"{name}: {slope:.2f} (SE {se:.2f})")
 print(f"Fitted effect at zero modifiers: {float(est_linear.intercept_):.2f}")
 print(f"Average fitted effect in the evaluation cohort: {est_linear.ate(X_eval[:, :2]):.2f}")
-# X0: 2.17 (SE 0.07)
+# X0: 2.16 (SE 0.07)
 # X1: 0.05 (SE 0.06)
 # Fitted effect at zero modifiers: 0.97
 # Average fitted effect in the evaluation cohort: 0.93
@@ -383,7 +383,7 @@ print(f"Slope {blp.params[1]:.2f} (SE {blp.bse[1]:.2f}), p-value {blp.pvalues[1]
 
 ## A comparison of the estimators
 
-Which recipe comes closest to the true function? `examples/example_compare_effect_functions.py` gives all recipes the same boosted trees, on 2,000 rows, and two tasks. In the first the effect is $1 + x_0$, and 23% of the rows are treated. In the second the effect is 1 for everybody, but two controls act on treatment and outcome only together. The error is the root mean squared distance between the estimated and the true function over new rows.
+Which recipe comes closest to the true function? `examples/example_compare_effect_functions.py` gives all recipes the same boosted trees, on 2,000 rows, and two tasks. In the first the effect is $1 + x_0$, and 23% of the rows are treated. In the second the effect is 1 for everybody, but two controls act on treatment and outcome as a pair. The error is the root mean squared distance between the estimated and the true function over new rows.
 
 {/* begin table: ch09_recipes */}
 
@@ -408,7 +408,7 @@ The figure shows six of the recipes on one dataset. The recipes with trees all g
 
 1. **A constant effect is the case to fear.** One number for everybody is off by 0.06. Every recipe that may find differences finds some, and is off by 0.10 to 0.42.
 2. **Of the recipes with trees, the X-learner and the causal forest come closest.** The X-learner is made for unequal arms, and is slightly ahead where the effect varies. The causal forest finds the smallest false differences where it does not.
-3. **An orthogonal score does not make the last regression easier.** The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23% treated this gives noisy signals, and boosted trees follow the noise. In the first task both are further off than the simple S-learner.
+3. **An orthogonal score does not make the last regression easier.** The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are further off than the simple S-learner.
 4. **A linear regression of the AIPW signal does best where its form is right.** In the first task the effect is linear in the controls, and no other recipe comes as close. It also has standard errors.
 
 These standard errors hold if the nuisance functions are estimated well enough. In the first task the slope in $x_0$ is 1. With the lasso as the learner the 95% interval covers it in 92 of 100 datasets, with boosted trees in only 82, and the mean slope falls to 0.92.
@@ -563,7 +563,7 @@ print("Treating all against treating nobody:", mean_and_se(eval_score - cost))
 print("Policy against treating all:", mean_and_se(paired_gain))
 # Fraction treated by the policy: 66%
 # Policy against treating nobody: 1.26 (SE 0.15)
-# Treating all against treating nobody: 0.90 (SE 0.17)
+# Treating all against treating nobody: 0.90 (SE 0.18)
 # Policy against treating all: 0.36 (SE 0.10)
 ```
 

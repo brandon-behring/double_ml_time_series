@@ -35,24 +35,27 @@ are the compatibility contract).
   the spread and the coverage of every method.
 - `dml_ts.validation.comparison_designs`: the simulated designs for those tables, with their true
   effects and, where they are known, the true nuisance functions.
-- Nine examples that set double machine learning beside other methods (`examples/example_compare_*.py`):
-  independent rows, 401(k) eligibility, a hidden confounder with an instrument, effect functions (S-,
-  T-, X-, DR- and R-learner), one series, impulse responses, a panel, treatments in several periods,
-  and quarterly macroeconomic data.
+- Ten examples that set double machine learning beside other methods
+  (`examples/example_compare_*.py`): independent rows, four shapes of an interaction, 401(k)
+  eligibility, a hidden confounder with an instrument, effect functions (S-, T-, X-, DR- and
+  R-learner), one series, impulse responses, a panel, treatments in several periods, and quarterly
+  macroeconomic data.
 - **A benchmark against other methods** (`docs/audits/2026-12-23_method_comparison/`) under a protocol
   frozen before the run: 28 cells of 400 datasets, for independent rows, one series, impulse
-  responses, a panel and treatments in several periods. DML wins where controls act together and its
-  learner can represent that. Where a regression has the right terms, the regression is as good or
-  better. Nothing repairs a hidden confounder. A repetition of the first tenth is byte-identical.
+  responses, a panel and treatments in several periods. DML wins where its learner finds how the
+  controls act and a regression has no term for it. Trees find a jump where two controls are both
+  high. They miss a jump where two controls have the same sign, a product, and a jump in the signs
+  of three controls; products of the controls as further columns repair the first two of these.
+  Where a regression has the right terms, the regression is as good or better. Nothing repairs a
+  hidden confounder. A repetition of the first tenth is byte-identical.
 - Both editions of the book set DML beside other methods in all ten chapters, with measured
   tables that `tables.py` of the benchmark writes and a test compares with the stored results. New
   there: the interactive model and its AIPW score, an instrument for a hidden confounder, 401(k)
   eligibility and participation, the National Supported Work experiment, choice of learner and
   stacking, impulse responses, persistent controls, and learners for effect functions.
 - Chapter 8 explains the bias of +0.15 that it prints for `PanelDML` with ten controls: cross-validation
-  chooses one penalty for the outcome and another for the treatment. If the treatment is added to the
-  outcome once, the estimate should rise by 1, and there it rises by 0.76 on average. The docstring of
-  `PanelDML` and the guide describe this check. A regression with product effects is the better
+  chooses one penalty for the outcome and another for the treatment, which pulls the estimate toward 0.
+  The docstring of `PanelDML` and the guide say so. A regression with product effects is the better
   estimator in that design. The behavior of `PanelDML` is unchanged.
 - Seven figures, for print (`figures/`) and for the web edition (`web/public/figures/`), drawn by
   `figures.py` of the benchmark. The book had one.
@@ -65,6 +68,9 @@ are the compatibility contract).
   coverage.
 - `test/docs/test_page_listings.py` runs the Python listings of the README, the quickstart and the user
   guide, and compares what they print with the output that the page shows.
+- `test/validation/test_method_comparison_replay.py` fits the first dataset of every design of the
+  benchmark again, without learners, and compares the rows with the stored ones.
+  `test_method_comparison_archive.py` also checks the numbers that sentences of Chapters 1 to 8 quote.
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;

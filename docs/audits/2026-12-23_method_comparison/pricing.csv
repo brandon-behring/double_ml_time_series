@@ -8,6 +8,7 @@ controls,effects,method,bias,sd,rmse,coverage,datasets,failed
 "lag, macro",twoway,"Unit and period effects, linear terms",0.0005,0.0345,0.0344,0.9,200,0
 "lag, macro",twoway,"Unit and period effects, cubic terms",0.0003,0.0347,0.0346,0.895,200,0
 "lag, macro",individual,"PanelDML, a penalty for each model",-0.0023,0.0214,0.0214,0.895,200,0
+"lag, macro",individual,"PanelDML, no penalty",-0.002,0.0215,0.0216,0.905,200,0
 "lag, macro",individual,"PanelDML, penalty 1 for both",-0.002,0.0214,0.0215,0.905,200,0
 "lag, macro",individual,"PanelDML, penalty 10 for both",-0.002,0.0208,0.0208,0.91,200,0
 "lag, macro",individual,"PanelDML, penalty 100 for both",-0.0048,0.0193,0.0199,0.925,200,0
@@ -24,6 +25,7 @@ controls,effects,method,bias,sd,rmse,coverage,datasets,failed
 "lag, firm, macro",twoway,"Unit and period effects, linear terms",0.0005,0.0344,0.0344,0.905,200,0
 "lag, firm, macro",twoway,"Unit and period effects, cubic terms",0.0012,0.0346,0.0346,0.915,200,0
 "lag, firm, macro",individual,"PanelDML, a penalty for each model",0.1503,0.1438,0.2078,0.345,200,0
+"lag, firm, macro",individual,"PanelDML, no penalty",-0.0012,0.1583,0.1579,0.63,200,0
 "lag, firm, macro",individual,"PanelDML, penalty 1 for both",0.0008,0.1329,0.1325,0.695,200,0
 "lag, firm, macro",individual,"PanelDML, penalty 10 for both",0.0075,0.1164,0.1164,0.665,200,0
 "lag, firm, macro",individual,"PanelDML, penalty 100 for both",0.0027,0.0807,0.0806,0.77,200,0

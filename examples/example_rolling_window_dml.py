@@ -2,13 +2,17 @@
 
 The effect rises from 0.5 to 2.5 over 1,500 periods. One regression over the whole sample can
 only return an average of it. ``RollingWindowDML`` and an ordinary regression are therefore fitted
-to the same windows of 300 periods. Two controls confound only together, which the regression
-cannot remove in any window: it follows the rise, at a distance.
+to the same windows of 300 periods. The confounder is a jump where two controls are both above zero.
+The regression cannot remove it in any window: it follows the rise, at a distance.
 
-A window is a small sample to learn from: 300 rows are not enough for the boosted trees to find
-the joint confounding. If the controls act in the same way throughout, the nuisance functions can
-be learned once from all periods, with time as one more control. Only the slope of the residuals
-is then estimated by window. The last method does this.
+How the folds of a window are cut matters as much. ``RollingWindowDML`` uses forward folds, so the
+first block of a window is predicted from the 75 rows before it. With random folds, as ``double_ml``
+cuts them, every row is predicted from 240 others, and the same trees leave little of the bias.
+Random folds are right here because the noise is independent from period to period.
+
+If the controls act in the same way throughout, the nuisance functions can also be learned once from
+all periods, with time as one more control. Only the slope of the residuals is then estimated by
+window. The last method does this.
 
 Usage:
     venv/bin/python examples/example_rolling_window_dml.py
@@ -41,11 +45,14 @@ def windows(Y, T, X, effect):
         model = RollingWindowDML(WINDOW, STEP, model_y=learner, model_t=learner, random_state=0)
         centers, estimates, errors = model.fit(Y, T, X).get_effects()
         columns[name], columns[f"{name}: se"] = estimates, errors
+    rows = [slice(center - WINDOW // 2, center + WINDOW // 2) for center in centers]
+    random_folds = [double_ml(Y[w], T[w], X[w], model=boosting) for w in rows]
+    columns["DML, random folds"] = [fit.theta for fit in random_folds]
+    columns["DML, random folds: se"] = [fit.se for fit in random_folds]
     once = double_ml(Y, T, np.column_stack([X, np.arange(PERIODS)]), model=boosting)
     slopes = {"regression": (Y, T, X)}
     slopes["DML, learned once"] = (once.Y_residual, once.T_residual, np.empty((PERIODS, 0)))
     for name, (y, t, controls) in slopes.items():
-        rows = [slice(center - WINDOW // 2, center + WINDOW // 2) for center in centers]
         fits = [ols_effect(y[w], t[w], controls[w], hac=True) for w in rows]
         columns[name] = [fit.value for fit in fits]
         columns[f"{name}: se"] = [fit.se for fit in fits]
@@ -59,7 +66,8 @@ def main() -> None:
     whole = ols_effect(*data[:3], hac=True)
     print(f"One regression over all periods: {whole.value:.2f} (standard error {whole.se:.2f})")
     print("\n=== One series, by window ===")
-    print(windows(*data).round(2).to_string())
+    table = windows(*data)
+    print(table[[name for name in table if not name.endswith("se")]].round(2).to_string())
 
     errors, covered = [], []
     for seed in range(1, 11):

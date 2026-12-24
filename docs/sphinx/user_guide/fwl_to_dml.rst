@@ -339,8 +339,8 @@ treated larger still.
 -------------------------------------
 
 No score and no learner removes the influence of a variable that is missing from the data. An
-**instrument** can. This is a variable :math:`Z` that moves the treatment and, given the controls,
-reaches the outcome only through it. Write :math:`\tilde Y`, :math:`\tilde T` and :math:`\tilde Z` for
+**instrument** can. Given the controls, this is a variable :math:`Z` that moves the treatment, is
+unrelated to what is hidden, and reaches the outcome only through the treatment. Write :math:`\tilde Y`, :math:`\tilde T` and :math:`\tilde Z` for
 what is left of the three when their means given :math:`X` are subtracted. Then
 
 .. math::
@@ -376,8 +376,9 @@ instrument. Two calls of ``double_ml`` give the two slopes:
    without the instrument 1.36 (standard error 0.02)
    with the instrument    1.04 (standard error 0.03)
 
-The interval without the instrument is narrow and far from the true 1. That the instrument has no
-other path to the outcome is an assumption, and the data cannot test it. The ratio also needs an
+The interval without the instrument is narrow and far from the true 1. That the instrument is
+unrelated to the hidden confounder, and that it has no other path to the outcome, are assumptions,
+and the data cannot test them. The ratio also needs an
 instrument that moves the treatment clearly: if ``on_treatment.theta`` is only a few standard errors
 from zero, its standard error means nothing. ``examples/example_compare_instrument.py`` sets
 two-stage least squares beside it, and estimates the effect of taking part in a 401(k) plan.

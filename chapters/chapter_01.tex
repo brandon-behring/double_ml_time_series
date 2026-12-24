@@ -1068,8 +1068,7 @@ large sample
 \[
 \hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
 \]
-The square does the harm, because it is in both equations. The cube is left out as well, and
-does none: it has nothing to do with the treatment.
+The square does the harm, because it is in both equations. The cube is left out as well, and does this fit no harm. The linear fit takes \(X_2\) out of the treatment, and what is left there has nothing to do with the cube.
 
 \Cref{fig:ch01_partialling_out} shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
 
@@ -1079,8 +1078,9 @@ does none: it has nothing to do with the treatment.
 \label{fig:ch01_partialling_out}
 \end{figure}
 
-\textbf{Flexible learners help as far as they fit}: Double ML with three learners, and
-with a weighted average of the three, gives
+\textbf{Flexible learners help as far as they fit}: The table shows the
+average estimate of Double ML with three learners, and with a weighted average of the three. \emph{Coverage} is
+the share of the datasets in which the 95\% interval contains the true effect. It should be 95\%.
 
 % begin table: ch01_nonlinear
 \begin{table}[htbp]
@@ -1104,8 +1104,7 @@ DML, the three stacked & 2.00 & 96\% & 2.00 & 94\% \\
 \end{table}
 % end table: ch01_nonlinear
 
-Trees approximate the square by steps. With 1,000 rows the steps are too coarse, a part of the confounding
-stays in both residuals, and the interval does not say so. More data help slowly. The lasso is offered squares
+Trees approximate the square and the cube by steps. With 1,000 rows the steps are too coarse, a part of the confounding stays in both residuals, and the interval does not say so. For trees the cube is a confounder too: \(X_2\) is in the treatment, and steps do not take it out completely. With the cube left out of the outcome, the forest would be off by 0.08 instead of 0.33, and boosting by 0.13 instead of 0.29. More data help slowly. The lasso is offered squares
 and cubes, finds them, and is right on average, with intervals that cover about as often as they should. The
 method does not relieve us of the question whether the learner can represent what confounds; it lets us use
 any learner that can.
@@ -1184,7 +1183,7 @@ This property of the score is \textbf{Neyman orthogonality}. The errors of the l
 
 \textbf{Two safeguards against two problems}:
 \begin{enumerate}
-\item \textbf{The orthogonal score} turns the bias of regularized learners into a product of two small numbers
+\item \textbf{The orthogonal score} turns the bias of regularized learners into products of two small numbers
 \item \textbf{Cross-fitting} removes overfitting: the residuals of a unit come from models that were fitted without it
 \end{enumerate}
 
@@ -1416,7 +1415,7 @@ does not contaminate $\hat{\beta}_1$ to first order.
 \begin{itemize}
 \item $\sqrt{n}$-consistency and asymptotic normality
 \item Valid confidence intervals using cross-fit standard errors
-\item Nuisance estimates may converge more slowly than \(1/\sqrt{n}\), as long as the product of their errors is small enough
+\item Nuisance estimates may converge more slowly than \(1/\sqrt{n}\), as long as the products of their errors are small enough
 \end{itemize}
 
 \textbf{Python implementation}: Working code using EconML with:

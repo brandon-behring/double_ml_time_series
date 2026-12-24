@@ -7,10 +7,15 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
 
 ## What was found
 
-1. **DML wins where controls act together, if its learner can represent that.** Two controls
-   confound only jointly in the design `interaction`. The best regression has a root mean squared
-   error (RMSE) of 0.44 there with 1,000 rows and 0.43 with 4,000, and its interval almost never
-   contains the effect. DML with a stack of learners has 0.08 and 0.03, and covers in 93% and 96%.
+1. **DML wins where its learner finds how the controls act, and a regression has no term for it.** In
+   the design `interaction` treatment and outcome jump where two controls are both above zero. The best
+   regression has a root mean squared error (RMSE) of 0.44 there with 1,000 rows and 0.43 with 4,000,
+   and its interval almost never contains the effect. DML with a stack of learners has 0.08 and 0.03,
+   and covers in 93% and 96%. **This is one shape of an interaction, and one that trees find.** The
+   study `shapes.csv`, added later, has three others. With 4,000 rows DML with boosted trees has an
+   RMSE of 0.50 for a jump where two controls have the same sign, 0.35 for a product and 1.15 for a jump
+   in the signs of three controls. With the products of the controls as further columns it has 0.04,
+   0.04 and 0.83.
 2. **A regression is as good, or better, where its terms are right.** In the linear design no method
    beats linear terms. In the smooth one spline terms have 0.07 and the best DML row 0.10.
 3. **The learner decides more than the method.** DML with a lasso on the raw controls has the bias
@@ -36,7 +41,9 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   that the amendment demands. Of their 15,350 rows 14,003 equal those of the new run in every
   digit. The other 1,347 are all rows of DML with the lasso or the stack and a 0/1 treatment. That
   run is not in the repository.
-- **Predictions:** all 23 held. That is weaker evidence than it sounds. A pilot with other seeds had
+- **Predictions:** all 23 held. That is weaker evidence than it sounds. Seven of the verdicts (8, 9, 16,
+  17, 19, 20 and 22) lie close to their limits: they turn in 10% to 49% of the archives that are drawn
+  from this one again with replacement (`report.md`). And a pilot with other seeds had
   shown the results of all methods without a learner, and of `PanelDML`. Twelve predictions restate
   them in whole or in part: 2, 3a, 7, 8, 10, 13, 15, 16, 17, 19, 20 and 22.
 
@@ -51,10 +58,21 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   defeats trees at any speed. Slowness hurts them where whole blocks are left out, because the
   scored dates then hold levels that the training dates lack. The first draft of Chapter 5 had named
   only the second reason.
-- **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`). The chapter
-  printed the bias of +0.15 in November without a reason. On the same 200 panels a regression with
-  product effects has an RMSE of 0.015 against 0.208. The cause is that the outcome and the treatment
-  model choose their penalties separately. One penalty for both removes the bias.
+- **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`,
+  `pricing_rise.csv`). The chapter printed the bias of +0.15 in November without a reason. On the same
+  200 panels a regression with product effects has an RMSE of 0.015 against 0.208. The bias arises because
+  the outcome and the treatment model choose their penalties separately, which pulls the estimate toward
+  0: with an effect of 0 there is none, and with +0.8 it is -0.13. One penalty for both removes it. The
+  spread remains; it comes from learning 285 columns on eight products and applying them to two others.
+- **Which interactions trees find** (`shapes.csv`), as above. A reviewer of the first draft asked.
+- **What forward folds cost in impulse responses and in rolling windows** (`horizons.csv`, `rolling.csv`).
+  The frozen study gives DML forward folds for later outcomes, and `RollingWindowDML` has no others. With
+  two-sided folds, or with random folds where the noise is independent, the same learners do better.
+- **What the regressions lack** (`quoted.csv`): the bias of a linear regression in Chapter 2's example comes
+  from one term, and matching misses because it looks for neighbours in ten controls.
+- **True propensities without a bound.** The row "true nuisances, AIPW" divides by the true propensities as
+  they are, and every estimated propensity is kept within 0.01 and 0.99. With weak overlap that row has an
+  RMSE of 0.29, and 0.14 with the same bound (`quoted.csv`). The archive is left as it was run.
 
 ## An experiment as the yardstick
 
@@ -65,7 +83,7 @@ repository. The script downloads them and checks their digests.
 
 ## The small studies of the chapters
 
-`chapter_studies.py` holds 24 studies, one for each table that the frozen study does not cover. They
+`chapter_studies.py` holds 26 studies, most of them for one table that the frozen study does not cover. They
 were written together with the chapters and have no protocol. Their seeds are fixed, and a fit that
 fails counts as an interval that does not cover.
 
@@ -77,7 +95,7 @@ fails counts as an interval that does not cover.
 | `draws.csv.gz` | One line per estimate: 218,800 |
 | `provenance.json`, `warnings.json`, `seconds.csv` | Commit, versions and digests; warnings by cell; seconds by method |
 | `report.py` | Writes `summary.csv` and `report.md` from the draws, and checks the predictions. It imports nothing from `dml_ts` |
-| `chapter_studies.py`, `chapter_studies.json` | The small studies; minutes and versions of each. A study writes the file with its name |
+| `chapter_studies.py`, `chapter_studies.json` | The small studies; minutes and versions of each. A study writes the file with its name, and `pricing` two more |
 | `nsw.py`, `nsw.csv`, `nsw.json` | The comparison with the experiment |
 | `speed.py`, `speed.jl`, `speed.csv` | Python and Julia on the same work (Appendix A) |
 | `tables.py` | Writes the tables of the book and the guides from these files; `--check` only compares |
@@ -100,11 +118,15 @@ python docs/audits/2026-12-23_method_comparison/chapter_studies.py slow --jobs 1
 ```
 
 `test/validation/test_method_comparison_archive.py` checks in tier 1 that protocol, driver, draws,
-summary, report and printed tables agree.
+summary, verdicts, printed tables and quoted numbers agree. `test_method_comparison_replay.py` writes
+the report again in tier 2, and fits the first dataset of every design again.
 
 ## Limits
 
 - The designs are simulated and ours. Each has one difficulty; real data combine them.
+- The frozen study has one shape of an interaction, a corner, which suits trees.
+- In the frozen study DML has forward folds for outcomes some periods later, the least precise of the
+  three kinds.
 - The learners are the defaults of `default_learners`. Nothing was tuned to a design.
 - All designs for series are stationary. The study says nothing about relations that change.
 - The times in `seconds.csv`, `runtime.csv`, `learner_runtime.csv` and `speed.csv` were measured on a

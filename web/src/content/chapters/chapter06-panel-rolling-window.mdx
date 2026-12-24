@@ -9,7 +9,7 @@ description: "DML for panel data: the within (fixed-effects) transformation, Pan
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_06.tex
-source_sha256: 74e6e739aef33a98d6fae4093d0373382d72a1f2deeba8b9c9549a65e35e0e0f
+source_sha256: c2533ec3532a59ebef01d7ccc505fccd4ad533cb5436f5582952920ed3d349b8
 provenance:
   ai_tools:
     - Claude Code
@@ -232,7 +232,7 @@ Panel DML: theta = 1.994 (SE 0.021)
 95% CI: [1.953, 2.035]
 ```
 
-Once the unit means are removed, the outcome's $X_0^2$ lies in the span of the 19 columns of the dictionary, so the learners need approximate no function in this design; they still estimate its coefficients, with a cross-validated penalty. Each of the two learners chooses its own penalty, which can bias the slope when the dictionary is large. Section 8.4 shows such a case and a check for it: if the treatment is added to the outcome, the estimate should rise by 1, and here it does (1.000). The interval contains the true slope of 2. The pooled estimate keeps the unit effect, which the treatment carries with a coefficient of 0.3, in its residuals. Its standard error treats the 2,000 rows as independent.
+Once the unit means are removed, the outcome's $X_0^2$ lies in the span of the 19 columns of the dictionary, so the learners need approximate no function in this design; they still estimate its coefficients, with a cross-validated penalty. The panel estimate is 1.994. Its interval contains the true slope of 2. The pooled estimate keeps the unit effect, which the treatment carries with a coefficient of 0.3, in its residuals. Its standard error treats the 2,000 rows as independent.  Each of the two learners chooses its own penalty, which can bias the slope when the dictionary is large. Section 8.4 shows such a case. A quick look: if the treatment is added to the outcome, the estimate should rise by 1. Here it does (1.000), which is a good sign and no proof.
 
 ### Monte Carlo comparison
 
@@ -415,48 +415,48 @@ For window size $w$ and step size $s$:
 ```python
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor
-from dml_ts import RollingWindowDML
+from dml_ts import RollingWindowDML, double_ml
 from dml_ts.validation.classical_estimators import ols_effect
 
-# The effect rises from 0.5 to 2.5. Two controls confound only together.
+# The effect rises from 0.5 to 2.5. Two controls act as a pair.
 rng = np.random.default_rng(0)
 n, window = 1500, 300
 X = rng.normal(size=(n, 3))
-together = (X[:, 0] > 0) & (X[:, 1] > 0)
+pair = (X[:, 0] > 0) & (X[:, 1] > 0)
 effect = np.linspace(0.5, 2.5, n)
-T = 1.5 * together + rng.normal(size=n)
-Y = effect * T + 2.5 * together + 0.5 * X[:, 2] + rng.normal(size=n)
+T = 1.5 * pair + rng.normal(size=n)
+Y = effect * T + 2.5 * pair + 0.5 * X[:, 2] + rng.normal(size=n)
 
 trees = HistGradientBoostingRegressor(max_depth=3, early_stopping=True, random_state=0)
 model = RollingWindowDML(window_size=window, step_size=200, model_y=trees,
                          model_t=trees, random_state=0)
 centers, theta, se = model.fit(Y, T, X).get_effects()
 
-print("center  effect  DML          regression")
-for center, estimate, error in zip(centers, theta, se):
+print("center  effect  regression  forward folds  random folds")
+for center, forward in zip(centers, theta):
     rows = slice(center - window // 2, center + window // 2)
-    plain = ols_effect(Y[rows], T[rows], X[rows], hac=True)
-    print(f"{center:6d}  {effect[center]:.2f}    {estimate:.2f} ({error:.2f})  "
-          f"{plain.value:.2f} ({plain.se:.2f})")
-# center  effect  DML          regression
-#    150  0.70    1.00 (0.07)  1.12 (0.07)
-#    350  0.97    1.16 (0.09)  1.43 (0.07)
-#    550  1.23    1.38 (0.07)  1.63 (0.05)
-#    750  1.50    1.51 (0.08)  1.77 (0.06)
-#    950  1.77    1.85 (0.08)  2.02 (0.07)
-#   1150  2.03    2.16 (0.08)  2.39 (0.07)
-#   1350  2.30    2.39 (0.07)  2.61 (0.07)
+    y, t, x = Y[rows], T[rows], X[rows]
+    plain = ols_effect(y, t, x, hac=True).value
+    shuffled = double_ml(y, t, x, model=trees).theta
+    print(f"{center:6d}  {effect[center]:.2f}    {plain:.2f}        "
+          f"{forward:.2f}           {shuffled:.2f}")
+# center  effect  regression  forward folds  random folds
+#    150  0.70    1.12        1.00           0.80
+#    350  0.97    1.43        1.16           1.12
+#    550  1.23    1.63        1.38           1.31
+#    750  1.50    1.77        1.51           1.40
+#    950  1.77    2.02        1.85           1.71
+#   1150  2.03    2.39        2.16           2.05
+#   1350  2.30    2.61        2.39           2.29
 ```
 
-A plain regression in the same windows follows the rise at a distance of about 0.3, because it cannot remove the joint confounding. Boosted trees come closer, but are still too high in six of the seven windows: 300 rows are too few to learn the joint confounding, and each window starts from nothing.
+A plain regression in the same windows follows the rise at a distance of about 0.3, because it cannot remove what the pair of controls does. The boosted trees of `RollingWindowDML` come closer, but all seven estimates are too high.  **The folds are the reason.** `RollingWindowDML` cuts each window into four blocks and trains on earlier rows only. The first scored block is predicted from 75 rows, too few to learn a jump in two controls. With the random folds of `double_ml` every row is predicted from 240 others, and the same trees leave little of the bias. Random folds are right here, because the noise is independent from period to period.
 
 ### Learning once, estimating by window
 
-If the controls act in the same way throughout, the nuisance functions can be learned *once*, from all periods, with time as one more control. Only the slope of the residuals is then estimated by window:
+If the controls act in the same way throughout, the nuisance functions can be learned *once*, from all periods, with time as one more control. Only the slope of the residuals is then estimated by window (the third column):
 
 ```python
-from dml_ts import double_ml
-
 once = double_ml(Y, T, np.column_stack([X, np.arange(n)]), model=trees)
 for center in centers:
     rows = slice(center - window // 2, center + window // 2)
@@ -481,19 +481,20 @@ The table repeats all of this on 100 series. The regression over all periods ret
 |---|---:|---:|---:|
 | One regression, all periods | +0.32 | 0.63 | 13% |
 | Regression by window | +0.33 | 0.33 | 0% |
-| DML by window, ridge | +0.37 | 0.38 | 0% |
-| DML by window, boosting | +0.12 | 0.14 | 61% |
+| DML by window, ridge, forward folds | +0.37 | 0.38 | 0% |
+| DML by window, boosting, forward folds | +0.12 | 0.14 | 61% |
+| DML by window, boosting, random folds | +0.02 | 0.07 | 91% |
 | DML learned once, boosting, slope by window | 0.00 | 0.06 | 95% |
 
 {/* end table: ch06_rolling */}
 
 The figure shows three of the methods window by window.
 
-<Figure src="/figures/ch06_rolling.svg" id="fig-ch06_rolling" caption="The rising effect by window: mean of 100 series, and 1.96 standard deviations to either side. DML by window uses boosted trees." alt="Estimates in seven windows beside the true effect, a rising line. The regression lies 0.33 above it in every window, DML by window 0.12 above it, and DML with nuisance functions learned once on it." />
+<Figure src="/figures/ch06_rolling.svg" id="fig-ch06_rolling" caption="The rising effect by window: mean of 100 series, and 1.96 standard deviations to either side. DML by window uses boosted trees and forward folds." alt="Estimates in seven windows beside the true effect, a rising line. The regression lies 0.33 above it in every window, DML by window 0.12 above it, and DML with nuisance functions learned once on it." />
 
-- **A window is a small sample.** DML in each window repairs a part of the regression's bias. Learned once, the same trees leave almost none.
+- **A window is a small sample, and forward folds make it smaller.** With them the trees leave a bias of 0.12 in windows of 300 periods, and with random folds 0.02. Learned once, from all periods, they leave none that 100 series can show.
 - **Learning once assumes more:** that the relation of the controls to treatment and outcome is stable, or changes with time in a way the learner can follow. If you doubt it, compare the two.
-- **The folds of `double_ml` are random.** That is right here, because the noise is independent from period to period. With autocorrelated noise use two-sided folds (Chapter 5).
+- **Random folds need independent noise.** With autocorrelated noise use two-sided folds (Chapter 5).
 
 ### Detecting structural breaks
 
@@ -677,7 +678,7 @@ That was one dataset. Over 100 datasets of this design, with 1,500 units each:
 
 <ResultBox>
 
-The next table leaves that design. In every period two controls confound only together: the treatment, the next state and the final outcome rise where both are above zero. The true effects are 0.8, 1.1 and 0.5.
+The next table leaves that design. In every period two controls act as a pair: the treatment, the next state and the final outcome jump where both are above zero. The true effects are 0.8, 1.1 and 0.5.
 
 {/* begin table: ch06_joint */}
 
@@ -770,7 +771,7 @@ This chapter extended DML to panel data and time-varying effects:
 - Remove the fixed effects after the controls are expanded, not before.
 - State which units or dates may share score shocks.
 - Supported: `nuisance="basis_within"` with a cross-validated linear learner, inside the designs of the PanelDML study.
-- Add the treatment to the outcome once and fit again: if the estimate does not rise by about 1, do not use the fit.
+- Fit a regression with fixed effects beside `PanelDML`. If the two disagree, compare a fit with one fixed penalty for both learners.
 - Use rolling windows to test the stability of treatment effects.
 - Two-way effects absorb additive unit and calendar components.
 

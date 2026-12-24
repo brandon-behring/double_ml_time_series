@@ -5,7 +5,7 @@ matching, propensity weighting, plug-in learning and DML. The effect is 1 in all
 columns "error" and "covers" can be filled in.
 
     linear          the controls act linearly, so linear regression is correctly specified
-    interaction     two controls confound only together
+    interaction     two controls act as a pair: a jump where both are above zero
     varying effect  the effect rises with a control: a slope and an average effect are two numbers
     many controls   250 controls for 500 rows
 

@@ -9,7 +9,7 @@ description: "Causal estimands, the fundamental problem of causal inference, ide
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_01.tex
-source_sha256: 85dab4adb172eb59d4ff04a7d37d31b92778b971a827479893f76ff18cf08d5e
+source_sha256: f1b59037b7ad226c0f14d4223521fd7602758c73792e5d8b134ff94ba98a7700
 # v4.8.0 provenance — references only files that exist in this repo. DML's audit
 # substrate is a single repo-quality + methodology pass; no DECISIONS.md / sessions
 # / research-kb here, so citation_backstop / prompts_archive / decisions_log are omitted.
@@ -834,13 +834,13 @@ $$
 \hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
 $$
 
-The square does the harm, because it is in both equations. The cube is left out as well, and does none: it has nothing to do with the treatment.
+The square does the harm, because it is in both equations. The cube is left out as well, and does this fit no harm. The linear fit takes $X_2$ out of the treatment, and what is left there has nothing to do with the cube.
 
 The figure shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
 
 <Figure src="/figures/ch01_partialling_out.svg" id="fig-ch01_partialling_out" caption="One dataset of 500 rows with an effect of 2. Left: treatment and outcome around their means. Middle: what linear regressions on the controls leave of both. Right: what a cross-fitted lasso on cubic terms leaves." alt="Three scatter plots of outcome against treatment with a fitted line and the true slope of 2. The fitted slope is 3.26 in the raw data, 2.76 after linear regressions and 1.99 after learned predictions." />
 
-**Flexible learners help as far as they fit**: Double ML with three learners, and with a weighted average of the three, gives
+**Flexible learners help as far as they fit**: The table shows the average estimate of Double ML with three learners, and with a weighted average of the three. *Coverage* is the share of the datasets in which the 95% interval contains the true effect. It should be 95%.
 
 {/* begin table: ch01_nonlinear */}
 
@@ -857,7 +857,7 @@ The figure shows one such dataset. The raw slope mixes the effect with the confo
 
 {/* end table: ch01_nonlinear */}
 
-Trees approximate the square by steps. With 1,000 rows the steps are too coarse, a part of the confounding stays in both residuals, and the interval does not say so. More data help slowly. The lasso is offered squares and cubes, finds them, and is right on average, with intervals that cover about as often as they should. The method does not relieve us of the question whether the learner can represent what confounds; it lets us use any learner that can.
+Trees approximate the square and the cube by steps. With 1,000 rows the steps are too coarse, a part of the confounding stays in both residuals, and the interval does not say so. For trees the cube is a confounder too: $X_2$ is in the treatment, and steps do not take it out completely. With the cube left out of the outcome, the forest would be off by 0.08 instead of 0.33, and boosting by 0.13 instead of 0.29. More data help slowly. The lasso is offered squares and cubes, finds them, and is right on average, with intervals that cover about as often as they should. The method does not relieve us of the question whether the learner can represent what confounds; it lets us use any learner that can.
 
 Two rows put this in proportion. FWL with **spline terms** does as well as the best learner. With two controls that act one at a time, nobody needs machine learning: it is for many controls, and for controls that act together. The **stack** weights the three learners by how well they predict rows they have not seen. It is as good as the best of them, and nobody had to say which one that is.
 
@@ -923,7 +923,7 @@ This property of the score is **Neyman orthogonality**. The errors of the learne
 
 **Two safeguards against two problems**:
 
-1. **The orthogonal score** turns the bias of regularized learners into a product of two small numbers.
+1. **The orthogonal score** turns the bias of regularized learners into products of two small numbers.
 2. **Cross-fitting** removes overfitting: the residuals of a unit come from models that were fitted without it.
 
 Neither rescues a learner that cannot represent the confounding, as the table above shows. Chapter 2 develops both safeguards.
@@ -1106,7 +1106,7 @@ Chapter 2 develops the Double Machine Learning framework rigorously:
 
 - $\sqrt{n}$-consistency and asymptotic normality.
 - Valid confidence intervals using cross-fit standard errors.
-- Nuisance estimates may converge more slowly than $1/\sqrt{n}$, as long as the product of their errors is small enough.
+- Nuisance estimates may converge more slowly than $1/\sqrt{n}$, as long as the products of their errors are small enough.
 
 **Python implementation**: working code using EconML with random forest nuisance estimation, inference with confidence intervals, and comparison to naive approaches.
 

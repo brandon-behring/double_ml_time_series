@@ -51,7 +51,7 @@ of data:
 2. Independent rows
 -------------------
 
-Two controls raise the treatment and the outcome only when both are positive. The effect is 1.
+Treatment and outcome jump where two controls are both positive. The effect is 1.
 ``truth`` adds the last two columns; leave it out for real data.
 
 .. code-block:: python
@@ -112,17 +112,27 @@ What the rows do:
   the squared prediction error (Ahrens et al. 2025). They need no further fits, and they spare you
   the choice of a learner.
 
-A learner of your own joins under the name that you give it:
+A learner of your own joins under the name that you give it. This one gives the trees the squares and
+the products of the controls as further columns. Section 6 shows where that matters:
 
 .. code-block:: python
 
-   from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+   from sklearn.pipeline import make_pipeline
+   from sklearn.preprocessing import PolynomialFeatures
 
    from dml_ts.validation.method_comparison import Learner
 
+
+   def with_products(model):
+       return make_pipeline(
+           PolynomialFeatures(2, include_bias=False), model
+       )
+
+
+   trees = default_learners()["boosting"]
    own = {
-       "25 neighbours": Learner(
-           KNeighborsRegressor(25), KNeighborsClassifier(25)
+       "boosting with products": Learner(
+           with_products(trees.regressor), with_products(trees.classifier)
        )
    }
    table = compare_cross_section(
@@ -136,9 +146,9 @@ A learner of your own joins under the name that you give it:
 
 .. code-block:: text
 
-                    method  estimate   se
-    DML-PLR, 25 neighbours      1.35 0.08
-   DML-AIPW, 25 neighbours      1.36 0.09
+                             method  estimate   se
+    DML-PLR, boosting with products      0.95 0.07
+   DML-AIPW, boosting with products      0.97 0.07
 
 ----
 
@@ -173,7 +183,7 @@ the current controls, and lags of the controls, the treatment and the outcome.
 
 The first two rows do not use the history, and are wrong. ``compare_impulse_responses`` takes a
 list of horizons in addition, ``compare_panel`` the unit and the period of every row, and
-``compare_dynamic_treatments`` the unit. Section 6 names a script for each of them.
+``compare_dynamic_treatments`` the unit. Section 7 names a script for each of them.
 
 ----
 
@@ -423,9 +433,10 @@ One series of 600 periods (200 with many series):
 - **A regression is enough where its terms are right.** No method beats linear terms in the linear
   designs. Spline terms beat DML in the smooth one. With 40 series and 200 periods the regressions
   cover in 92% and 93%, and DML in 68% to 86%.
-- **DML wins where controls act together, if the learner can represent it.** In the interaction
-  designs the interval of a regression misses the effect in at least 399 of 400 datasets, and so does
-  that of DML with a lasso.
+- **DML wins where its learner finds how the controls act, and a regression has no term for it.** In
+  the interaction designs treatment and outcome jump where two controls are both above zero. The
+  interval of a regression misses the effect in at least 399 of 400 datasets, and so does that of DML
+  with a lasso. Trees find the jump. They miss other shapes of an interaction, as section 6 shows.
 - **No single learner is safe.** The forest fails with many controls, all trees with persistent ones,
   and the lasso with interactions. The error of the stack is at most 13% above that of its best learner,
   except with many series and forward folds.
@@ -437,7 +448,104 @@ One series of 600 periods (200 with many series):
 
 ----
 
-6. Scripts
+6. Interactions that trees miss
+-------------------------------
+
+A tree splits on one control at a time and takes the split that helps most at once. It finds a jump
+where two controls are both above zero, because each of the two helps by itself. In three other shapes one
+control alone says nothing: a jump where two controls have the same sign, their product, and a jump
+where the product of three controls is above zero.
+
+.. begin table: ch03_shapes
+
+.. list-table:: RMSE (and coverage) by the shape of the interaction, 100 datasets each
+   :header-rows: 1
+
+   * - Method
+     - Corner
+     - Same sign
+     - Product
+     - Three signs
+   * - *1,000 rows*
+     - 
+     - 
+     - 
+     - 
+   * - OLS, squares and products
+     - 0.42 (0%)
+     - 0.75 (0%)
+     - 0.07 (97%)
+     - 1.16 (0%)
+   * - DML, boosting
+     - 0.08 (90%)
+     - 0.65 (0%)
+     - 0.43 (0%)
+     - 1.14 (0%)
+   * - DML, boosting with products
+     - 0.07 (93%)
+     - 0.07 (96%)
+     - 0.07 (96%)
+     - 0.90 (0%)
+   * - *4,000 rows*
+     - 
+     - 
+     - 
+     - 
+   * - OLS, spline terms
+     - 0.43 (0%)
+     - 1.16 (0%)
+     - 0.62 (0%)
+     - 1.16 (0%)
+   * - OLS, squares and products
+     - 0.43 (0%)
+     - 0.75 (0%)
+     - 0.04 (90%)
+     - 1.16 (0%)
+   * - DML, forest
+     - 0.04 (93%)
+     - 0.82 (0%)
+     - 0.43 (0%)
+     - 1.14 (0%)
+   * - DML, boosting
+     - 0.04 (93%)
+     - 0.50 (0%)
+     - 0.35 (0%)
+     - 1.15 (0%)
+   * - DML, ridge + boosting
+     - 0.04 (92%)
+     - 0.44 (0%)
+     - 0.30 (0%)
+     - 1.14 (0%)
+   * - DML, boosting with products
+     - 0.04 (92%)
+     - 0.04 (91%)
+     - 0.04 (91%)
+     - 0.83 (0%)
+   * - DML, ridge + boosting with products
+     - 0.04 (92%)
+     - 0.04 (92%)
+     - 0.04 (88%)
+     - 0.94 (0%)
+   * - DML, stack of the five learners
+     - 0.04 (93%)
+     - 0.04 (92%)
+     - 0.04 (90%)
+     - 0.82 (0%)
+
+.. end table: ch03_shapes
+
+- **Products of the controls repair two of the three.** The learner ``boosting with products`` of
+  section 2 needs one split for the same sign, and finds the product as a column.
+- **The stack chooses well without being told**, if a learner that finds the shape is among its
+  members.
+- **A shape that no learner finds acts like a hidden confounder.** In the last column every method is
+  far off, and no interval says so.
+
+``examples/example_compare_interactions.py`` draws the four shapes.
+
+----
+
+7. Scripts
 ----------
 
 .. list-table::
@@ -447,7 +555,9 @@ One series of 600 periods (200 with many series):
    * - Script in ``examples/``
      - Question
    * - ``example_compare_cross_section.py``
-     - Which methods survive joint confounding, an effect that varies, and 250 controls?
+     - Which methods survive an interaction, an effect that varies, and 250 controls?
+   * - ``example_compare_interactions.py``
+     - Which interactions do trees find, and what helps them?
    * - ``example_compare_401k.py``
      - Does eligibility for a 401(k) plan raise financial assets, and how much does the answer
        depend on the method?
@@ -456,7 +566,7 @@ One series of 600 periods (200 with many series):
    * - ``example_compare_effect_functions.py``
      - How does the effect depend on the controls?
    * - ``example_compare_time_series.py``
-     - What do feedback, joint confounding and persistent controls do to each method?
+     - What do feedback, an interaction and persistent controls do to each method?
    * - ``example_compare_impulse_responses.py``
      - How large is the effect some periods later?
    * - ``example_rolling_window_dml.py``

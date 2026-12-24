@@ -263,7 +263,8 @@ preds = zeros(length(y))
 for (train, test) in MLJ.MLJBase.train_test_pairs(cv, eachindex(y))
     fit!(mach, rows=train, verbosity=0)
     preds[test] = predict(mach, rows=test)   # a deterministic regressor
-end\end{minted}
+end
+\end{minted}
 
 \subsection{DML Estimator Translation}
 
@@ -431,7 +432,8 @@ estimator = econml.LinearDML(
 )
 estimator.fit(Y, T, X=X)     # the outcome comes first
 ate = estimator.ate(X)
-lower, upper = estimator.ate_interval(X)\end{minted}
+lower, upper = estimator.ate_interval(X)
+\end{minted}
 
 \textbf{Advantages:}
 \begin{itemize}
