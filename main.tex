@@ -53,18 +53,18 @@
 
 \chapter{Preface}
 
-This book develops the theory and practice of Double Machine Learning (DML)
-for time series causal inference, with particular focus on insurance and
-annuity pricing applications.
+This book develops the theory and practice of Double Machine Learning (DML),
+first for independent rows and then for time series and panels, with particular
+focus on insurance and annuity pricing applications.
 
 \keyresult{
 \textbf{What you'll learn:}
 \begin{itemize}
-    \item Rigorous mathematical foundations with complete proofs
-    \item Production-ready Python implementations using EconML
-    \item Comprehensive 7-method validation battery
-    \item Synthetic competitor-pricing experiments with product effects and macroeconomic controls
-    \item Hardware optimization for 64-core systems (parallelization)
+    \item Why DML works: residuals, orthogonal scores and cross-fitting, and what each result assumes
+    \item How to run it in Python, with the companion package \texttt{dml\_ts} and with EconML
+    \item What changes for time series, panels and treatments that follow each other: folds, standard errors, lagged controls, g-estimation
+    \item When DML beats regression, weighting, matching and g-estimation, and when it does not, on repeated datasets with a known effect
+    \item Applications to gasoline demand, retail prices, macroeconomic series and simulated insurance rates
 \end{itemize}
 }
 

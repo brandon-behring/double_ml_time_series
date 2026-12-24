@@ -74,47 +74,49 @@ Key features:
 
 \subsection{CausalInference.jl}
 
-CausalInference.jl focuses on causal discovery and Bayesian approaches:
+CausalInference.jl learns causal graphs from data, and finds adjustment sets in a graph that you know:
 
 % CausalInference.jl example
 \begin{minted}[fontsize=\small]{julia}
-using CausalInference
+using CausalInference, DataFrames, Random
 
-# PC algorithm for causal discovery
-g = pcalg(df, 0.01)
+# Learn a graph with the PC algorithm. The truth is x -> t -> y <- z
+Random.seed!(1)
+n = 2_000
+x, z = randn(n), randn(n)
+t = x .+ randn(n)
+y = t .+ z .+ randn(n)
+learned = pcalg(DataFrame(x=x, t=t, y=y, z=z), 0.01, gausscitest)
+# finds t -> y, z -> y, and x - t without a direction
 
-# Visualize causal graph
-plot(g)
-
-# Backdoor adjustment
-ate = backdoor_adjustment(g, :T, :Y, [:X1, :X2])
+# In a known graph with x -> t, x -> y, t -> y: what must be controlled for?
+known = digraph([1 => 2, 1 => 3, 2 => 3])
+controls = find_backdoor_adjustment(known, Set(2), Set(3))   # Set([1]), that is x
 \end{minted}
 
 Current capabilities:
 \begin{itemize}
-    \item PC and FCI algorithms for structure learning
+    \item The PC, FCI and GES algorithms for structure learning, and a sampler over graphs
     \item d-separation and conditional independence tests
-    \item Backdoor and frontdoor adjustment
-    \item Instrumental variable estimation
+    \item Backdoor, frontdoor and covariate adjustment sets of a known graph
 \end{itemize}
 
 Limitations:
 \begin{itemize}
-    \item No native DML implementation
-    \item Limited ML integration (not MLJ-compatible)
-    \item Focused on graphical models over potential outcomes
+    \item It names the controls. It does not estimate the effect
+    \item No instrumental variables and no DML
+    \item No connection to MLJ
 \end{itemize}
 
-\subsection{DoubleMachineLearning.jl}
+\subsection{Double Machine Learning}
 
-At time of writing, no mature Julia package provides DML comparable to EconML. This represents an opportunity for the Julia ecosystem.
-
-Partial implementations exist in:
+Two registered packages contain a DML estimator, as their documentation describes them:
 \begin{itemize}
-    \item Research repositories (academic papers)
-    \item Individual implementations in applied work
-    \item Limited scope (e.g., partially linear model only)
+    \item \textbf{TMLE.jl} takes any MLJ model for the nuisance functions. Its one-step estimator \texttt{Ose}, with a cross-validation scheme as \texttt{resampling}, is the cross-fitted AIPW estimator of Chapter 3. It also offers targeted maximum likelihood.
+    \item \textbf{CausalELM.jl} has \texttt{DoubleMachineLearning(X, T, Y)}. Its nuisance models are extreme learning machines, and its standard errors come from randomization inference.
 \end{itemize}
+
+We found no package for the temporal, panel and dynamic estimators of Chapters 5 and 6. Two others are registered that we have not tried: LocalProjections.jl and CausalForest.jl.
 
 \subsection{Econometrics Packages}
 
@@ -122,8 +124,8 @@ Related packages for econometric analysis:
 
 \begin{itemize}
     \item \textbf{GLM.jl}: Generalized linear models
-    \item \textbf{FixedEffects.jl}: Fixed effects regression (panel data)
-    \item \textbf{Econometrics.jl}: HAC standard errors, IV estimation
+    \item \textbf{FixedEffectModels.jl}: Linear models with many fixed effects, instruments and clustered errors
+        \item \textbf{CovarianceMatrices.jl}: HAC and clustered covariance matrices
     \item \textbf{StateSpaceModels.jl}: Time series analysis
     \item \textbf{ARCHModels.jl}: GARCH volatility models
 \end{itemize}
@@ -131,61 +133,86 @@ Related packages for econometric analysis:
 
 \section{Performance Comparison}\label{sec:julia_performance}
 
-Julia's performance advantages matter most for:
-\begin{enumerate}
-    \item Large-scale Monte Carlo simulation
-    \item Bootstrap inference with thousands of iterations
-    \item Cross-fitting with complex ML models
-    \item Real-time inference APIs
-\end{enumerate}
+Julia compiles the loops that you write. Python runs them line by line, but it hands matrix products and scikit-learn's forests to compiled code already. So the gain depends on where your program spends its time.
 
 \subsection{Benchmark Methodology}
 
-We compare performance on DML components:
+We time the same work in both languages, on the same data and with one thread each. The main example is cross-fitted partialling out by least squares, the estimator of Chapter 2 with its simplest learner:
 
-% Benchmark setup (Julia)
-\begin{minted}[fontsize=\small]{julia}
-using BenchmarkTools
+% The estimator in Python
+\begin{minted}[fontsize=\small]{python}
+# Python
+import numpy as np
 
-# Cross-sectional DML (n=100,000, p=50, K=5 folds)
-n, p, K = 100_000, 50, 5
-X = randn(n, p)
-T = rand([0, 1], n)
-Y = randn(n)
-
-# Benchmark nuisance estimation
-@benchmark fit_nuisance($X, $T, $Y, $K)
+def plr(Y, T, X, K=5):
+    n = len(Y)
+    fold = np.arange(n) % K
+    y, t = np.empty(n), np.empty(n)
+    for k in range(K):
+        test = fold == k
+        A, B = X[~test], X[test]
+        gram = A.T @ A
+        y[test] = Y[test] - B @ np.linalg.solve(gram, A.T @ Y[~test])
+        t[test] = T[test] - B @ np.linalg.solve(gram, A.T @ T[~test])
+    theta = t @ y / (t @ t)
+    se = np.sqrt(np.sum((t * (y - theta * t)) ** 2)) / (t @ t)
+    return theta, se
 \end{minted}
+
+% The estimator in Julia
+\begin{minted}[fontsize=\small]{julia}
+# Julia
+using LinearAlgebra
+
+function plr(Y, T, X; K=5)
+    n = length(Y)
+    fold = mod.(0:n-1, K)
+    y, t = zeros(n), zeros(n)
+    for k in 0:K-1
+        test = fold .== k
+        A, B = X[.!test, :], X[test, :]
+        gram = A' * A
+        y[test] = Y[test] - B * (gram \ (A' * Y[.!test]))
+        t[test] = T[test] - B * (gram \ (A' * T[.!test]))
+    end
+    theta = dot(t, y) / dot(t, t)
+    se = sqrt(sum(abs2, t .* (y .- theta .* t))) / dot(t, t)
+    return theta, se
+end
+\end{minted}
+
+The two functions agree to ten digits. To time one yourself, call \texttt{@btime plr(\$Y, \$T, \$X)} from BenchmarkTools.jl.
 
 \subsection{Benchmark Results}
 
+% begin table: appendix_speed
 \begin{table}[htbp]
 \centering
-\caption{Performance benchmarks: Julia vs. Python (lower is better)}
-\label{tab:julia_benchmarks}
-\begin{tabular}{lrrr}
+\caption{Milliseconds for the same work, one thread each}
+\label{tab:appendix_speed}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-\textbf{Task} & \textbf{Python (s)} & \textbf{Julia (s)} & \textbf{Speedup} \\
+Work & Python & Julia & \shortstack[r]{Python\\/ Julia} \\
 \midrule
-Cross-fitting (5-fold, n=100K) & 45.2 & 8.3 & 5.4$\times$ \\
-Bootstrap (1000 iter, n=10K) & 312.0 & 42.1 & 7.4$\times$ \\
-Monte Carlo (5000 runs, n=5K) & 1840.0 & 215.0 & 8.6$\times$ \\
-HAC standard errors (n=50K, bw=10) & 2.1 & 0.28 & 7.5$\times$ \\
-External CATE inference (batch 10K) & 0.85 & 0.11 & 7.7$\times$ \\
+A series with feedback, 600 periods, period by period & 0.56 & 0.0034 & 170 \\
+Partialling out, 200 rows & 0.22 & 0.068 & 3.2 \\
+Partialling out, 20,000 rows & 6.4 & 11 & 0.59 \\
+HAC standard error of a mean, 50,000 periods & 0.95 & 0.23 & 4.1 \\
+The AIPW listing below, forests, 2,000 rows & 4,200 & 2,600 & 1.6 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\textit{Notes: Python=scikit-learn+EconML, Julia=MLJ.jl+custom DML. Hardware: 64-core Threadripper, 256GB RAM. Parallel execution enabled for both.}
+% end table: appendix_speed
 
 \begin{keyinsight}[When Julia Performance Matters]
-Julia's advantages are most pronounced for:
 \begin{itemize}
-    \item Bootstrap/Monte Carlo: Many repetitions of the same computation
-    \item Cross-fitting: Multiple model fits with data subsetting
-    \item Real-time inference: Latency-sensitive applications
+    \item \textbf{Julia gains most where you write the loop.} A series whose treatment reacts to the last outcome must be generated period by period. Python needs more than a hundred times as long for it.
+    \item \textbf{It gains little where Python calls compiled code.} With 200 rows, the overhead of each call still counts in Python. With 20,000 rows, copying and matrix products take the time, and the line-by-line translation is no faster.
+    \item \textbf{Forests take about as long in both languages.} DecisionTree.jl and scikit-learn both grow them in compiled code. They are not the same algorithm, so their estimates differ too.
 \end{itemize}
-Single-fit estimation with moderate data sizes shows smaller gains, as both languages call optimized BLAS/LAPACK.
+Profile the Python program before you translate it. If its time goes into scikit-learn, running the datasets in parallel saves more than a new language does.
 \end{keyinsight}
 
 
@@ -230,10 +257,13 @@ for train_idx, test_idx in kf.split(X):
 # Julia (MLJ.jl)
 using MLJ, Random
 
-resampling = CV(nfolds=5, shuffle=true, rng=MersenneTwister(42))
+cv = CV(nfolds=5, shuffle=true, rng=MersenneTwister(42))
 mach = machine(model, X, y)
-preds = predict(mach, resampling=resampling)
-\end{minted}
+preds = zeros(length(y))
+for (train, test) in MLJ.MLJBase.train_test_pairs(cv, eachindex(y))
+    fit!(mach, rows=train, verbosity=0)
+    preds[test] = predict(mach, rows=test)   # a deterministic regressor
+end\end{minted}
 
 \subsection{DML Estimator Translation}
 
@@ -391,23 +421,17 @@ Use Python's EconML/scikit-learn from Julia:
 using PyCall
 
 econml = pyimport("econml.dml")
-np = pyimport("numpy")
+ensemble = pyimport("sklearn.ensemble")
 
-# Use EconML's DML from Julia
-dml = econml.DML(
-    model_y=pyimport("sklearn.ensemble").RandomForestRegressor(),
-    model_t=pyimport("sklearn.ensemble").RandomForestClassifier(),
-    cv=5
+# Use EconML's DML from Julia. X is a matrix, T a vector of 0s and 1s
+estimator = econml.LinearDML(
+    model_y=ensemble.RandomForestRegressor(min_samples_leaf=10),
+    model_t=ensemble.RandomForestClassifier(min_samples_leaf=10),
+    discrete_treatment=true, cv=5, random_state=0
 )
-
-# Convert Julia arrays to NumPy
-X_py = np.array(X)
-T_py = np.array(T)
-Y_py = np.array(Y)
-
-dml.fit(X_py, T_py, Y_py)
-ate = dml.effect(X_py)
-\end{minted}
+estimator.fit(Y, T, X=X)     # the outcome comes first
+ate = estimator.ate(X)
+lower, upper = estimator.ate_interval(X)\end{minted}
 
 \textbf{Advantages:}
 \begin{itemize}
@@ -419,8 +443,7 @@ ate = dml.effect(X_py)
 \textbf{Disadvantages:}
 \begin{itemize}
     \item Python overhead remains
-    \item Array copying between languages
-    \item Debugging complexity
+    \item Arrays that come back from Python are copied    \item Debugging complexity
 \end{itemize}
 
 \subsection{Strategy 2: PythonCall.jl (Call Julia from Python)}
@@ -445,8 +468,7 @@ to_table = jl.seval("""(names, cols) ->
 X = to_table([str(name) for name in df.columns],
              [column.to_numpy() for _, column in df.items()])
 
-# Call Julia DML (fast!)
-res = jl.fit_dml(dml, X, T, Y)
+# Call Julia DMLres = jl.fit_dml(dml, X, T, Y)
 ate, se = res.ate, res.se
 \end{minted}
 
@@ -558,8 +580,7 @@ All implementations validated against:
     \item EconML (Python): Numerical equivalence
     \item Published results: Academic paper replication
     \item Monte Carlo: Coverage and bias verification
-    \item This book's test suite: 700+ adapted tests
-\end{enumerate}
+    \item This book's test suite, adapted\end{enumerate}
 
 
 \section{Code Translation Reference}\label{sec:code_reference}
@@ -627,8 +648,7 @@ Using Julia's \texttt{Profile} module and \texttt{BenchmarkTools}, identify the 
 \begin{exercise}[PyCall Integration]
 Create a Julia script that:
 \begin{enumerate}
-    \item Loads data in Julia (faster I/O)
-    \item Calls EconML's DML via PyCall
+    \item Loads data in Julia    \item Calls EconML's DML via PyCall
     \item Post-processes results in Julia (HAC errors, visualization)
 \end{enumerate}
 Measure the overhead of Python interop.
@@ -642,9 +662,8 @@ This appendix provided a roadmap for implementing causal inference in Julia:
 \keyresult{
 \textbf{Key Takeaways:}
 \begin{itemize}
-    \item Julia offers 5-9$\times$ speedup for Monte Carlo/bootstrap workloads
-    \item Current Julia ecosystem lacks mature DML (opportunity)
-    \item Three integration strategies: PyCall, PythonCall, native
+    \item Julia is far faster than Python in loops that you write, and no faster in large matrix products
+    \item TMLE.jl and CausalELM.jl cover cross-sectional DML. The time-series estimators are missing    \item Three integration strategies: PyCall, PythonCall, native
     \item Translation patterns map Python DML to Julia idioms
     \item Phased roadmap: Core (6mo) $\rightarrow$ Extensions (12mo) $\rightarrow$ Production (18mo)
 \end{itemize}

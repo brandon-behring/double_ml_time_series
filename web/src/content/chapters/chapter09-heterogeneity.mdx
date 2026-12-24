@@ -9,7 +9,7 @@ description: "Conditional Average Treatment Effects: CATE identification and the
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_09.tex
-source_sha256: 5f0d5ef755e4c037748f3358572d5acea14797f718c6f61aec441548ab10212b
+source_sha256: f3734185283f0635eeeb3efc5032c6d7ff9d569e954418424b64021c29e4edaa
 provenance:
   ai_tools:
     - Claude Code
@@ -19,6 +19,7 @@ provenance:
 ---
 
 import Cite from '@brandon_m_behring/book-scaffold-astro/components/Cite.astro';
+import Figure from '@brandon_m_behring/book-scaffold-astro/components/Figure.astro';
 import Theorem from '@brandon_m_behring/book-scaffold-astro/components/Theorem.astro';
 import ResultBox from '@brandon_m_behring/book-scaffold-astro/components/ResultBox.astro';
 import InsightBox from '@brandon_m_behring/book-scaffold-astro/components/InsightBox.astro';
@@ -49,6 +50,7 @@ Understanding heterogeneity matters for:
 - Define and estimate Conditional Average Treatment Effects (CATE).
 - Discuss CausalForestDML as optional external-package methodology.
 - Discuss the Best Linear Predictor (BLP) for effect heterogeneity.
+- Compare eight estimators of an effect function, and a single number for everybody.
 - Visualize and interpret heterogeneous effects.
 - Connect to policy-relevant decision-making.
 
@@ -92,8 +94,10 @@ The subgroup shares and program costs determine how much a targeted policy gains
 - **DML for heterogeneous effects** — extending the framework.
 - **CausalForestDML** — non-parametric heterogeneity.
 - **Best Linear Predictor** — summarizing heterogeneity.
+- **A comparison of the estimators.**
 - **Visualization and interpretation.**
 - **Subgroup analysis and policy trees.**
+- **Insurance pricing, by a forest and by regression.**
 - **Exercises.**
 
 ## CATE theory
@@ -143,6 +147,16 @@ The naive CATE estimator $\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)$ inher
 
 </Theorem>
 
+### Recipes from outcome models
+
+<Cite key="kunzel2019metalearners" /> name three recipes that turn any regression method into an estimator of $\tau(x)$:
+
+- **S-learner** (a *single* model): regress $Y$ on $(T, X)$ together, and take the change of the prediction from $T=0$ to $T=1$.
+- **T-learner** (*two* models): regress $Y$ on $X$ in each arm, and take the difference $\hat{\mu}_1(x) - \hat{\mu}_0(x)$.
+- **X-learner**: use each arm's model to impute the missing outcome in the other arm, regress the imputed effects on $X$ in each arm, and average the two fits with the propensity as the weight.
+
+The first two never fit an effect. They fit outcomes, and the effect is a by-product, so nothing stops the errors of the outcome models from appearing as differences between people.
+
 ## DML for heterogeneous effects
 
 Neyman orthogonality reduces first-order sensitivity to small nuisance estimation errors. Finite-sample bias, weak treatment variation and misspecified effect models can still affect recovery.
@@ -151,7 +165,7 @@ Neyman orthogonality reduces first-order sensitivity to small nuisance estimatio
 
 <Theorem kind="definition" n="9.3" name="R-Learner for CATE" id="def-r-learner">
 
-The R-learner (Nie and Wager, <Cite key="nie2021quasi" />) minimizes a weighted squared loss:
+The R-learner (<Cite key="nie2021quasi" />) minimizes a weighted squared loss:
 
 $$
 \hat{\tau}(\cdot) = \argmin_{\tau \in \mathcal{T}} \sum_{i=1}^{n} \left( \underbrace{Y_i - \hat{m}(X_i)}_{\text{residualized } Y} - \underbrace{(T_i - \hat{e}(X_i))}_{\text{residualized } T} \cdot \tau(X_i) \right)^2
@@ -166,6 +180,19 @@ The R-learner fits a candidate effect function using held-out nuisance predictio
 1. Residualize $Y$ on $X$: $\tilde{Y}_i = Y_i - \hat{m}(X_i)$.
 2. Residualize $T$ on $X$: $\tilde{T}_i = T_i - \hat{e}(X_i)$.
 3. Regress $\tilde{Y}$ on $\tilde{T} \cdot \tau(X)$.
+
+### The DR-learner framework
+
+The interactive model of Chapter 2 gives every row its own noisy measurement of the effect, the AIPW signal:
+
+$$
+\hat{\Gamma}_i = \hat{\mu}_1(X_i) - \hat{\mu}_0(X_i) + \frac{T_i\,(Y_i - \hat{\mu}_1(X_i))}{\hat{e}(X_i)} - \frac{(1 - T_i)\,(Y_i - \hat{\mu}_0(X_i))}{1 - \hat{e}(X_i)}
+$$
+
+With the true nuisance functions, $\mathbb{E}[\Gamma_i \mid X_i = x] = \tau(x)$, and with estimated ones the error is a *product* of the errors of $\hat{\mu}$ and $\hat{e}$. The mean of the signal is the DML estimate of the average effect. Regressed on $X$, the signal gives the effect function:
+
+- with a flexible learner, this is the **DR-learner** of <Cite key="kennedy2023towards" />;
+- with a few given functions of $X$ and least squares, it is the best linear predictor of the section below, with ordinary standard errors (<Cite key="semenova2021debiased" />).
 
 ### Implementation with EconML
 
@@ -217,7 +244,7 @@ A forest can represent nonlinear effect modifiers and interactions whose form is
 
 <Theorem kind="definition" n="9.4" name="Causal Forest" id="def-causal-forest">
 
-A causal forest (Wager and Athey, <Cite key="wager2018estimation" />) is a random forest where:
+A causal forest (<Cite key="wager2018estimation" />) is a random forest where:
 
 1. Splits use treatment variation and outcome information to distinguish local treatment responses.
 2. Predictions are **honest**: separate observations determine splits and estimate leaf effects.
@@ -244,25 +271,39 @@ est_cf = CausalForestDML(
 est_cf.fit(Y_train, T_train, X=X_train)
 cate_pred = est_cf.effect(X_eval)
 cate_lower, cate_upper = est_cf.effect_interval(X_eval, alpha=0.05)
-print("Held-out CATE RMSE:", np.sqrt(np.mean((cate_pred - tau_eval)**2)))
+for name, effect in (("LinearDML", cate_linear), ("Causal forest", cate_pred)):
+    print(f"{name}: held-out RMSE {np.sqrt(np.mean((effect - tau_eval)**2)):.2f}")
+# LinearDML: held-out RMSE 0.18
+# Causal forest: held-out RMSE 0.34
 ```
+
+The effect in this example is a linear function of the first feature, which `LinearDML` assumes and the forest has to discover. Its spread between people is 2.0, so both find most of it. The comparison below repeats such a contest over 100 datasets.
 
 ### Inference
 
 Under the forest inference assumptions, `effect_inference` supplies pointwise uncertainty for conditional mean effects at prespecified evaluation profiles. The randomized example uses independent people.
 
 ```python
-# Detailed inference for conditional means at five prespecified covariate profiles
+# Conditional mean effects at five prespecified covariate profiles
 inference_results = est_cf.effect_inference(X_eval[:5])
-summary_df = inference_results.summary_frame(alpha=0.05)
-print(summary_df)
+table = inference_results.summary_frame(alpha=0.05).rename_axis(None)
+table = table[["point_estimate", "ci_lower", "ci_upper"]].assign(truth=tau_eval[:5])
+print(table.round(2))
+#    point_estimate  ci_lower  ci_upper  truth
+# 0            1.56      1.23      1.89   1.45
+# 1            2.27      1.74      2.80   2.09
+# 2           -2.73     -3.37     -2.08  -2.28
+# 3           -0.82     -1.17     -0.48  -0.96
+# 4            0.63      0.27      0.99   0.81
 
-# Columns: point_estimate, stderr, zstat, pvalue, ci_lower, ci_upper
-
-# Population summary
-pop_summary = est_cf.effect_inference(X_eval).population_summary(alpha=0.05)
-print(pop_summary)
+# How many of the 800 intervals contain the truth, and where do they miss it?
+inside = (cate_lower <= tau_eval) & (tau_eval <= cate_upper)
+extreme = np.abs(X_eval[:, 0]) > 1.5
+print(f"all {inside.mean():.0%}, extreme profiles {inside[extreme].mean():.0%}")
+# all 86%, extreme profiles 52%
 ```
+
+The five intervals contain the truth. Over all 800 profiles the share is below 95%, and at the ends of the range it is about half: a forest predicts by averaging over neighbours, and at the edge of the data all neighbours lie on one side. This is one sample, so it illustrates the problem and does not measure a coverage.
 
 ## Best Linear Predictor of CATE
 
@@ -295,9 +336,14 @@ The BLP coefficient $\beta^*_j$ measures the **partial linear association** betw
 The CATE intercept gives the fitted effect at zero modifiers. The evaluation-cohort mean averages the fitted effects at its observed modifiers.
 
 ```python
-print(est_linear.summary())
-print("Fitted effect at zero modifiers:", float(np.asarray(est_linear.intercept_).item()))
-print("Average fitted effect in evaluation cohort:", float(est_linear.ate(X_eval[:, :2])))
+for name, slope, se in zip(("X0", "X1"), est_linear.coef_, est_linear.coef__inference().stderr):
+    print(f"{name}: {slope:.2f} (SE {se:.2f})")
+print(f"Fitted effect at zero modifiers: {float(est_linear.intercept_):.2f}")
+print(f"Average fitted effect in the evaluation cohort: {est_linear.ate(X_eval[:, :2]):.2f}")
+# X0: 2.17 (SE 0.07)
+# X1: 0.05 (SE 0.06)
+# Fitted effect at zero modifiers: 0.97
+# Average fitted effect in the evaluation cohort: 0.93
 ```
 
 ### A held-out test of a heterogeneity prediction
@@ -331,8 +377,41 @@ def heldout_blp(prediction, effect_score):
 
 eval_score = randomized_effect_score(Y_eval, T_eval, 0.5)
 blp = heldout_blp(cate_pred, eval_score)
-print("Slope, robust SE, p-value:", blp.params[1], blp.bse[1], blp.pvalues[1])
+print(f"Slope {blp.params[1]:.2f} (SE {blp.bse[1]:.2f}), p-value {blp.pvalues[1]:.0e}")
+# Slope 0.94 (SE 0.12), p-value 3e-15
 ```
+
+## A comparison of the estimators
+
+Which recipe comes closest to the true function? `examples/example_compare_effect_functions.py` gives all recipes the same boosted trees, on 2,000 rows, and two tasks. In the first the effect is $1 + x_0$, and 23% of the rows are treated. In the second the effect is 1 for everybody, but two controls act on treatment and outcome only together. The error is the root mean squared distance between the estimated and the true function over new rows.
+
+{/* begin table: ch09_recipes */}
+
+**Root mean squared error of the estimated effect function, 100 datasets of 2,000 rows**
+
+| Estimator | Effect varies | Effect is constant |
+|---|---:|---:|
+| One effect for all (mean of the AIPW signal) | 1.01 | 0.06 |
+| S-learner | 0.51 | 0.37 |
+| T-learner | 0.74 | 0.42 |
+| X-learner | 0.42 | 0.20 |
+| DR-learner | 0.67 | 0.21 |
+| R-learner | 0.80 | 0.21 |
+| Causal forest (EconML) | 0.45 | 0.10 |
+| Regression of the AIPW signal | 0.36 | 0.18 |
+
+{/* end table: ch09_recipes */}
+
+The figure shows six of the recipes on one dataset. The recipes with trees all go wrong at the left. None of the 48 units with $x_0<-2$ is treated in these data, so nothing in them tells the effect there, and every recipe fills the gap in its own way. The regression extrapolates. That is right here, because the effect is a straight line.
+
+<Figure src="/figures/ch09_effect_functions.svg" id="fig-ch09_effect_functions" caption="The first task on one dataset of 2,000 rows: estimated effects of 250 new rows against the control that moves the effect. The dashed line is the truth. Crosses mark estimates above 6." alt="Six scatter plots of the estimated effect against the control x0, each beside the true rising line. The S-, T-, X-, DR- and R-learner leave the line where x0 is below minus 1. The regression of the AIPW signal follows it." />
+
+1. **A constant effect is the case to fear.** One number for everybody is off by 0.06. Every recipe that may find differences finds some, and is off by 0.10 to 0.42.
+2. **Of the recipes with trees, the X-learner and the causal forest come closest.** The X-learner is made for unequal arms, and is slightly ahead where the effect varies. The causal forest finds the smallest false differences where it does not.
+3. **An orthogonal score does not make the last regression easier.** The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23% treated this gives noisy signals, and boosted trees follow the noise. In the first task both are further off than the simple S-learner.
+4. **A linear regression of the AIPW signal does best where its form is right.** In the first task the effect is linear in the controls, and no other recipe comes as close. It also has standard errors.
+
+These standard errors hold if the nuisance functions are estimated well enough. In the first task the slope in $x_0$ is 1. With the lasso as the learner the 95% interval covers it in 92 of 100 datasets, with boosted trees in only 82, and the mean slope falls to 0.92.
 
 ## Visualization and interpretation
 
@@ -422,10 +501,14 @@ feature_names = [f"X_{j}" for j in range(X_train.shape[1])]
 for group in np.unique(groups):
     use = groups == group
     counts = np.bincount(T_eval[use], minlength=2)
-    print("Group, arm counts, mean prediction:", group, counts, cate_pred[use].mean())
     if counts.min() >= 2:
-        print("Randomized score mean, SE:", eval_score[use].mean(),
-              eval_score[use].std(ddof=1) / np.sqrt(use.sum()))
+        mean, se = eval_score[use].mean(), eval_score[use].std(ddof=1) / np.sqrt(use.sum())
+        print(f"group {group}: {counts.sum()} people, predicted {cate_pred[use].mean():.2f}, "
+              f"measured {mean:.2f} (SE {se:.2f})")
+# group 0: 198 people, predicted -1.76, measured -1.22 (SE 0.38)
+# group 1: 208 people, predicted 0.32, measured 0.36 (SE 0.16)
+# group 2: 186 people, predicted 1.71, measured 1.29 (SE 0.27)
+# group 3: 208 people, predicted 3.44, measured 3.87 (SE 0.48)
 ```
 
 ### Policy trees with EconML
@@ -469,12 +552,19 @@ policy.interpret(est_cf, X_train, sample_treatment_costs=cost)
 assign_policy = policy.treat(X_eval)
 # Incremental net value versus treating nobody on the evaluation population.
 net_gain = assign_policy * (eval_score - cost)
-print("Fraction selected:", assign_policy.mean())
-print("Policy gain, SE:", net_gain.mean(), net_gain.std(ddof=1) / np.sqrt(len(net_gain)))
-print("Treat-all gain:", (eval_score - cost).mean())
 paired_gain = (assign_policy - 1) * (eval_score - cost)
-print("Gain versus treating all, SE:", paired_gain.mean(),
-      paired_gain.std(ddof=1) / np.sqrt(len(paired_gain)))
+
+def mean_and_se(gain):
+    return f"{gain.mean():.2f} (SE {gain.std(ddof=1) / np.sqrt(len(gain)):.2f})"
+
+print(f"Fraction treated by the policy: {assign_policy.mean():.0%}")
+print("Policy against treating nobody:", mean_and_se(net_gain))
+print("Treating all against treating nobody:", mean_and_se(eval_score - cost))
+print("Policy against treating all:", mean_and_se(paired_gain))
+# Fraction treated by the policy: 66%
+# Policy against treating nobody: 1.26 (SE 0.15)
+# Treating all against treating nobody: 0.90 (SE 0.17)
+# Policy against treating all: 0.36 (SE 0.10)
 ```
 
 <InsightBox>
@@ -523,9 +613,32 @@ def evaluate_insurance(realism):
     return np.sqrt(np.mean((predicted - actual)**2)), predicted.std(), actual.std()
 
 insurance_results = {level: evaluate_insurance(level) for level in ("moderate", "full")}
-for level, result in insurance_results.items():
-    print(level, "RMSE, predicted SD, true SD:", result)
+for level, (rmse, predicted_sd, true_sd) in insurance_results.items():
+    print(f"{level}: RMSE {rmse:.3f}, spread {predicted_sd:.3f}, true spread {true_sd:.3f}")
+# moderate: RMSE 0.226, spread 0.021, true spread 0.000
+# full: RMSE 0.354, spread 0.126, true spread 0.197
 ```
+
+Is that good? The table sets two least-squares regressions beside the forest, with the same controls and an intercept per product, on 40 draws of the generator. One regression has a single slope for all products, the other a slope for each.
+
+{/* begin table: ch09_insurance */}
+
+**Distance from the true direct effect, months 90 to 119, 40 draws**
+
+| Method | RMSE | Error of the mean | Spread of estimates | True spread |
+|---|---:|---:|---:|---:|
+| *Moderate generator: one effect for all products* | | | | |
+| Causal forest | 0.11 | 0.10 | 0.02 | 0.00 |
+| Regression, one slope | 0.01 | 0.01 | 0.00 | 0.00 |
+| Regression, a slope per product | 0.06 | 0.01 | 0.06 | 0.00 |
+| *Full generator: the effect differs by product and period* | | | | |
+| Causal forest | 0.37 | 0.27 | 0.06 | 0.23 |
+| Regression, one slope | 0.26 | 0.11 | 0.00 | 0.23 |
+| Regression, a slope per product | 0.28 | 0.11 | 0.42 | 0.23 |
+
+{/* end table: ch09_insurance */}
+
+**A single slope beats the forest in both generators.** The direct effect enters linearly here, which the regression assumes. The forest has 1,740 training rows from 87 months, and in the full generator it misses the *mean* effect by 0.27 on average, more than the products differ (0.23). Even where the effects truly differ, the regression with a slope per product is further off than the single slope: its slopes are too noisy. Before you report differences between products, show that they predict better than one common effect.
 
 ## Summary
 
@@ -545,6 +658,7 @@ This chapter extended DML from average effects to heterogeneous effects:
 - CausalForestDML is discussed through EconML, not implemented in this repo.
 - EconML's X/W split distinguishes effect modifiers from controls.
 - A held-out BLP tests whether the frozen score tracks treatment-effect differences.
+- Set one effect for everybody beside every estimated effect function.
 - Policy trees are deferred optional work for this companion repo.
 
 </ResultBox>

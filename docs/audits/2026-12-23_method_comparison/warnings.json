@@ -1,0 +1,59 @@
+{
+ "cross_section, hidden, n=1000, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 5
+ },
+ "cross_section, interaction, n=1000, folds=10": {},
+ "cross_section, interaction, n=1000, folds=2": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 6
+ },
+ "cross_section, interaction, n=1000, folds=5": {},
+ "cross_section, interaction, n=250, folds=10": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 4
+ },
+ "cross_section, interaction, n=250, folds=2": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 16
+ },
+ "cross_section, interaction, n=250, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 10
+ },
+ "cross_section, interaction, n=4000, folds=5": {},
+ "cross_section, linear, n=1000, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 28
+ },
+ "cross_section, many controls, n=500, folds=5": {},
+ "cross_section, smooth, n=1000, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 2
+ },
+ "cross_section, varying effect, n=1000, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 646
+ },
+ "cross_section, weak overlap, n=1000, folds=5": {
+  "RuntimeWarning: # of # propensity scores lie outside [#.#, #.#] and were set to the bound: overlap is weak": 1562
+ },
+ "dynamic_treatments, interaction, n=500, folds=5": {},
+ "dynamic_treatments, linear, n=500, folds=5": {},
+ "impulse_responses, interaction, n=600, folds=5": {
+  "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -#.": 56
+ },
+ "impulse_responses, linear, n=600, folds=5": {
+  "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -#.": 88
+ },
+ "panel, linear, n=100, folds=5": {},
+ "panel, square, n=100, folds=5": {},
+ "time_series, feedback, n=600, folds=5": {},
+ "time_series, hidden, n=600, folds=5": {},
+ "time_series, interaction, n=200, folds=5": {
+  "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -#.": 1
+ },
+ "time_series, interaction, n=2000, folds=5": {},
+ "time_series, interaction, n=600, folds=5": {},
+ "time_series, linear, n=600, folds=5": {},
+ "time_series, many series, n=200, folds=5": {
+  "ConvergenceWarning: Objective did not converge. You might want to increase the number of iterations, check the": 815,
+  "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -#.": 2
+ },
+ "time_series, moving sums, n=600, folds=5": {},
+ "time_series, persistent, n=600, folds=5": {
+  "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -#.": 1
+ }
+}

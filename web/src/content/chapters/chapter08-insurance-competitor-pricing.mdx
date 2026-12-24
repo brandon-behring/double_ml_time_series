@@ -9,7 +9,7 @@ description: "Synthesizing the toolkit on insurance/annuity competitor pricing: 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_08.tex
-source_sha256: 32904b1dc0e4bbf016c418de9acfa3a27e59b5d9a678708c1c8860082d4205a1
+source_sha256: cad5ca020adeeabce54c0bf34dd3c6acae69d2fc064593f7dcc7f6599ad720b7
 provenance:
   ai_tools:
     - Claude Code
@@ -325,9 +325,10 @@ model = PanelDML(
 result = model.fit(dgp.Y[kept], dgp.T[kept], X_full,
                    dgp.product_index[kept], dgp.time_index[kept])
 print(f"With macro controls: theta = {result.theta:.3f} ({result.ci_lower:.3f}, {result.ci_upper:.3f})")
+# With macro controls: theta = -0.443 (-0.698, -0.188)
 ```
 
-The synthetic FRED series of this listing are not the macro series the insurance design was drawn from, so the fit shows how to assemble the controls and not what they recover.
+The interval misses the true effect of $-0.8$, and it has to. The synthetic FRED series of this listing are not the macro series the insurance design was drawn from, so the confounding by those series stays in. The fit shows how to assemble the controls, and not what they recover.
 
 ### Control sets under two nuisance treatments
 

@@ -21,10 +21,12 @@ The class used in this chapter, \texttt{TemporalPLRDML}, is a \emph{scalar} part
 \keyresult{
 \textbf{Chapter Objectives:}
 \begin{itemize}
-    \item Understand why standard cross-fitting fails with time series data
+    \item Say what the estimated slope means, and what has to be controlled for
+    \item Understand what serial dependence does to cross-fitting, and what each kind of fold assumes
     \item Implement time series cross-validation with purging and blocking
     \item Derive HAC (Newey-West) standard errors for autocorrelation-robust inference
     \item Apply TemporalPLRDML to estimate scalar temporal PLR effects
+    \item Compare it with the regressions, impulse responses and other learners one would otherwise use
     \item Use simulations as implementation checks, not proof of universal validity
 \end{itemize}
 }
@@ -39,7 +41,7 @@ Y_t = \tau \cdot T_t + g(X_t, T_{t-1}, \ldots, T_{t-L}) + \varepsilon_t
 Temporal ordering raises two questions for this estimator.
 
 \begin{enumerate}
-    \item \textbf{Which observations train the nuisance models?} A random fold can use future observations to predict an earlier outcome or treatment. Forward splits reproduce the information available at each prediction date.
+    \item \textbf{Which observations train the nuisance models?} The dates next to a scored date share part of its noise. Random folds train on them.
 
     \item \textbf{Which observations contribute to uncertainty?} Each scored date contributes an influence score to the effect estimate. Covariance between scores at different dates enters its sampling variance.
 \end{enumerate}
@@ -48,59 +50,108 @@ Temporal ordering raises two questions for this estimator.
 An outcome can remain persistent even when the influence scores are uncorrelated across dates. In \cref{sec:monte_carlo_validation}, two simulations show how the residual treatment and the outcome error jointly determine the uncertainty in the estimated effect.
 }
 
+\subsection{What the Slope Means}\label{sec:ch05_estimand}
+
+Write \(Y_t(d)\) for the outcome at date \(t\) if the treatment at that date were \(d\) and everything
+before it as it was. The slope \(\tau\) is \(Y_t(d+1) - Y_t(d)\), the effect of today's treatment on
+\textbf{today's} outcome. Let \(W_t\) collect the controls: \(X_t\) and the lags. The causal reading needs three
+things:
+
+\begin{enumerate}
+\item \textbf{A treatment that is as good as random, given the controls.} Among dates with equal \(W_t\), the treatment
+  must not depend on what the outcome would have been: \(Y_t(d) \perp T_t \mid W_t\).
+\item \textbf{Controls that come first.} Everything in \(X_t\) is settled before \(T_t\), or at least does not
+  respond to it. A control that reacts to the treatment within the period takes part of the effect away.
+\item \textbf{The relevant past among the controls.} \texttt{TemporalPLRDML} adds lags of the treatment and nothing else.
+  If the treatment responds to earlier \textbf{outcomes}, as policies, prices and dosages usually do, the
+  lagged outcome is a confounder, and has to be given as a column of \(X\). The same holds for lags of
+  the controls.
+\end{enumerate}
+
+If the effect differs between dates, the slope averages it over the scored dates, with more weight
+where the controls leave more variation in the treatment. The first block of dates is never scored,
+and is not part of that average.
+
+Two other questions need other tools. What today's treatment does to a \textbf{later} outcome is an
+impulse response, for which Section~\ref{sec:ch05_comparison} uses the same residuals. What treatments in \textbf{several}
+periods do, each with the later ones held fixed, is the subject of the g-estimation in \cref{sec:ch06_dynamic_g}.
+
 \subsection{Chapter Roadmap}
 
 \begin{itemize}
-    \item \textbf{Section 5.2}: Time Series Cross-Validation---purging, blocking, and embargo
+    \item \textbf{Section 5.2}: Time Series Cross-Validation---which rows may train the nuisance models
     \item \textbf{Section 5.3}: HAC Standard Errors---Newey-West estimation for autocorrelation
     \item \textbf{Section 5.4}: TemporalPLRDML Framework---combining the components
     \item \textbf{Section 5.5}: Monte Carlo Validation---measuring interval coverage under two dependence structures
-    \item \textbf{Section 5.6}: Practical Recommendations
-    \item \textbf{Section 5.7}: Exercises
+    \item \textbf{Section 5.6}: Comparison with Other Methods---regressions, folds, learners and impulse responses
+    \item \textbf{Section 5.7}: Practical Recommendations
+    \item \textbf{Section 5.8}: Exercises
 \end{itemize}
 
 % ============================================================================
 \section{Time Series Cross-Validation}\label{sec:ts_cross_validation}
 % ============================================================================
 
-\subsection{The Data Leakage Problem}
+\subsection{Which Rows May Train the Nuisance Models?}\label{sec:ch05_folds}
 
-Standard K-fold cross-validation randomly assigns observations to folds. With time series data, this means the model predicting $Y_{100}$ might train on $\{Y_{99}, Y_{101}, Y_{102}\}$---data that would be unavailable in a real forecasting scenario.
+Cross-fitting works because the noise of a row has no part in the prediction for that row. With
+independent rows it is enough to leave the row itself out. In a time series, the rows \textbf{next to} it
+carry part of the same noise: if \(\varepsilon_t\) and \(\varepsilon_{t+1}\) are correlated, a learner that was trained on
+date \(t+1\) has seen something of \(\varepsilon_t\). With five random folds, 96\% of the dates have a neighbour in their
+training data.
 
-\begin{example}[Data Leakage Illustration]
+Four published schemes deal with this. Each rests on a condition of its own.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-fitting schemes for one series, and the condition each author gives}
+\label{tab:fold_schemes}
+\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.36\linewidth}p{0.29\linewidth}@{}}
+\toprule
+Source & Trains on & Condition \\
+\midrule
+\textcite{lewisSyrgkanis2021} & the earlier blocks; scores the second half of the blocks & the scores are martingale differences \\
+\textcite{semenova2023orthoml} & both sides, without the neighbouring blocks & dependence dies out with distance (beta-mixing) \\
+\textcite{ballinari2025dmlirf} & both sides, without a buffer of dates on each side & weak dependence; a buffer no shorter than the horizon \\
+\textcite{ciganovic2026dmltimeseries} & the longer side, without a buffer & stability of the learners instead of independence \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Training on later dates is not in itself a mistake.} The question here is an effect, not a forecast. If
+the relations are stable, the dates after \(t\) say as much about \(\mathbb{E}[T_t \mid W_t]\) as the dates before it.
+Forward folds are required if the result has to reflect what was known at each date, as in the evaluation of a
+rule that is applied in real time, and if the argument for the interval rests on martingale differences. They have a cost:
+the first block is never scored, and the early folds are trained on few rows.
+
+\begin{example}[Three Ways to Fold Ten Dates]
 \label{ex:data_leakage}
-Consider a 10-observation time series with 2-fold CV:
-
-\textbf{Random splitting} (WRONG for time series):
+One fold of each scheme:
 \begin{verbatim}
-Fold 1: Train on {t=2,3,5,7,9}, Test on {t=1,4,6,8,10}
-Fold 2: Train on {t=1,4,6,8,10}, Test on {t=2,3,5,7,9}
+Random folds      score {1,4,6,8,10}  train on {2,3,5,7,9}
+Forward folds     score {6,7,8,9,10}  train on {1,2,3,4,5}
+Two-sided, gap 1  score {4,5,6}       train on {1,2,8,9,10}
 \end{verbatim}
-
-When testing $t=4$, the model trains on $t=5,7,9$---\textbf{future data}!
-
-\textbf{Temporal splitting} (CORRECT):
-\begin{verbatim}
-Fold 1: Train on {t=1,2,3,4,5}, Test on {t=6,7,8,9,10}
-\end{verbatim}
-
-Now testing never uses future training data.
+With random folds, every scored date has neighbours among the training rows. Forward folds train on earlier dates only, and never score the dates 1 to 5. The two-sided fold trains on both sides, without the dates 3 and 7. \texttt{TemporalPLRDML} uses forward folds. \Cref{sec:ch05_comparison} sets the three schemes side by side.
 \end{example}
+
+\Cref{fig:ch05_folds} shows all five folds of each scheme.
+
+\begin{figure}[htbp]
+\makebox[\linewidth][l]{\includegraphics{figures/ch05_folds.pdf}}
+\caption{Three ways to cross-fit 40 dates with five folds. The tall dark dates of a row are scored by learners that were trained on the low blue ones. Forward folds never score the first ten dates.}
+\label{fig:ch05_folds}
+\end{figure}
 
 \subsection{Time Series Cross-Validation Strategies}
 
-\begin{remark}[Companion v1.1.0]
-As of companion release 1.1.0, the temporal-validation infrastructure in
-this chapter --- cross-validation splitters, HAC/Newey--West inference, and
-stationarity diagnostics --- is consumed from the \texttt{temporalcv}
-library rather than maintained inside the companion. Each migration was
-gated on golden snapshots of the estimators' numerical output; the one
-deliberate behavioral change (the forward-only purged walk replacing a
-bidirectional purged K-fold) is a leakage \emph{correction}, documented
-where it appears below.
+\begin{remark}
+The splitters, the HAC variance and the stationarity diagnostics of this chapter come from the
+\texttt{temporalcv} library.
 \end{remark}
 
-Three strategies are available (implemented upstream in \texttt{temporalcv}):
+Three forward schemes are common. All of them train on earlier dates only:
 
 \begin{definition}[Expanding Window CV]
 \label{def:expanding_cv}
@@ -125,7 +176,7 @@ Like expanding window, but with fixed training size $w$:
 The window ``slides'' forward, discarding old data to maintain adaptivity to regime changes.
 \end{definition}
 
-\begin{definition}[Purged Walk-Forward CV \cite{dePrado2018}]
+\begin{definition}[Purged Walk-Forward CV, \cite{dePrado2018}]
 \label{def:purged_cv}
 For data with overlapping labels or leakage concerns, a forward-only walk
 with purging:
@@ -139,35 +190,34 @@ with purging:
 \end{definition}
 
 \begin{remark}
-De Prado's original formulation is a \emph{bidirectional} purged K-fold
-(training on both sides of each test fold, with a post-test embargo). For
-nuisance estimation in temporal DML that bidirectionality is itself
-lookahead: an earlier revision of this companion's \texttt{purged\_cv}
-strategy trained nuisances on observations after the test window, and was
-replaced by the forward-only walk above.
+De Prado's original formulation is a \emph{two-sided} purged K-fold, which trains on both sides of each
+test fold with an embargo after it. The companion's \texttt{purged\_cv} is the forward-only walk above. That
+keeps the order of the information, at the price of the early rows; the estimate of an effect does not always
+need it, as \cref{sec:ch05_folds} explains.
 \end{remark}
 
 \subsection{Python Implementation}
 
 \begin{minted}[fontsize=\small]{python}
+import numpy as np
 from temporalcv import TimeSeriesCrossValidator
 
-# Expanding window with 5 folds and 2-period gap
-cv = TimeSeriesCrossValidator(
-    n_splits=5,
-    gap=2,          # Periods between train end and test start
-    expanding=True, # True for expanding, False for sliding
-    min_train_size=50
-)
-
-# Generate train/test indices
-for train_idx, test_idx in cv.split(X):
-    print(f"Train: {train_idx[:5]}...{train_idx[-5:]}")
-    print(f"Test:  {test_idx[:5]}...{test_idx[-5:]}")
+# Five expanding windows, with a gap of 2 periods before each scored block
+cv = TimeSeriesCrossValidator(n_splits=5, gap=2, expanding=True, min_train_size=50)
+for train, test in cv.split(np.zeros((600, 1))):
+    print(f"train on {train[0]} to {train[-1]}, score {test[0]} to {test[-1]}")
+# train on 0 to 97, score 100 to 199
+# train on 0 to 197, score 200 to 299
+# train on 0 to 297, score 300 to 399
+# train on 0 to 397, score 400 to 499
+# train on 0 to 497, score 500 to 599
 \end{minted}
 
 \begin{remark}
-The \texttt{gap} parameter is critical for applications where predictions take time to materialize (e.g., quarterly economic forecasts, insurance claims with reporting lag). Setting \texttt{gap=1} prevents any overlap between training and testing periods.
+The \texttt{gap} leaves out the dates next to the scored block. It is needed when one row spans several dates, for
+example when the outcome lies \(h\) periods ahead or is a sum over \(h\) periods: then use a gap of at least \(h\). For
+serial correlation alone it had no systematic benefit in the simulations of the repository's mathematical
+review, because the rows it removes carry information, too.
 \end{remark}
 
 % ============================================================================
@@ -184,7 +234,13 @@ An estimate of the effect averages contributions from many dates. Even when $\E[
 
 \begin{theorem}[HAC Variance of DML Estimator]
 \label{thm:hac_variance}
-Under regularity conditions, the DML estimator satisfies:
+Suppose that
+\begin{enumerate}
+\item the series is strictly stationary, its dependence dies out geometrically with distance (geometric beta-mixing), the scores have more than two moments, and $\E[v_t^2] > 0$;
+\item both nuisance errors vanish in \(L_2\), and their product vanishes faster than \(1/\sqrt{n}\), as in Chapter 2;
+\item the rows that train a nuisance function are, in the limit, independent of the rows it is applied to, for instance because the neighbouring blocks are left out.
+\end{enumerate}
+Then
 \[
 \sqrt{n}(\hat{\tau} - \tau_0) \convd N(0, \Omega)
 \]
@@ -195,13 +251,31 @@ where $\Omega$ is the \textbf{long-run variance}:
 with $\gamma_k = \Cov(\psi_t, \psi_{t-k})$ the autocovariance at lag $k$.
 \end{theorem}
 
+\begin{proof}[Idea of the proof]
+The expansion of the score in Chapter 2 is algebra, and holds for every row. By the third condition the fitted functions
+can be treated as fixed on the rows they are applied to, up to an error that vanishes with the distance between the blocks. The terms that are
+linear in a nuisance error then have mean zero, and by the first two conditions their average is of smaller order than
+\(1/\sqrt{n}\). The remaining drift is the product of two errors. What is left is the average of $\psi_t$, whose limit is
+the central limit theorem for mixing sequences, with all autocovariances in the variance. \textcite{semenova2023orthoml}
+and \textcite{ballinari2025dmlirf} state such results with all their conditions.
+\end{proof}
+
+\begin{remark}[Which Theorem Covers the Package?]
+There is a second route. If the controls hold all of the past that matters, so that nobody could predict $v_t\varepsilon_t$
+from earlier dates, the scores are martingale differences. Then forward folds need no gap, every $\gamma_k$ with $k>0$ is zero, and
+$\Omega=\gamma_0$. \textcite{lewisSyrgkanis2021} give this result for one series. \texttt{TemporalPLRDML} combines forward
+folds without a gap with a HAC variance. That combination is covered when the scores are martingale differences, where the HAC
+terms do no harm in large samples. When the scores are autocorrelated, no theorem known to us covers it exactly, and its justification is the
+simulation in \cref{sec:monte_carlo_validation}.
+\end{remark}
+
 The lag-zero standard error uses only $\gamma_0$. A positive sum of lagged score autocovariances raises the long-run variance above $\gamma_0$. A negative sum lowers it. When the sum is zero, the lag-zero variance suffices for this part of inference. Autocorrelation in $Y_t$ or $\varepsilon_t$ alone does not determine the sign or size of the adjustment.
 
 \subsection{Newey-West Estimation}
 
 We cannot sum to infinity, so we truncate with a kernel weighting scheme:
 
-\begin{definition}[Newey-West HAC Estimator \cite{newey1987}]
+\begin{definition}[Newey-West HAC Estimator, \cite{newey1987}]
 \label{def:newey_west}
 The HAC variance estimator is:
 \begin{equation}
@@ -243,16 +317,24 @@ Three commonly used kernels (implemented upstream in \texttt{temporalcv}):
     Optimal for minimizing MSE; non-truncating.
 \end{enumerate}
 
-\begin{figure}[htbp]
+\begin{table}[htbp]
 \centering
-% Placeholder for kernel comparison figure
-\begin{tabular}{ccc}
-\textbf{Bartlett} & \textbf{Parzen} & \textbf{Quadratic Spectral} \\
-Linear decay & Smooth decay & Optimal MSE
+\caption{Kernel weights. The implementation evaluates the kernel at \(x = k/(B+1)\) and uses the lags \(k \leq B\).}
+\label{tab:kernel_comparison}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\(x\) & 0.10 & 0.25 & 0.50 & 0.75 & 1.00 \\
+\midrule
+Bartlett & 0.90 & 0.75 & 0.50 & 0.25 & 0.00 \\
+Parzen & 0.95 & 0.72 & 0.25 & 0.03 & 0.00 \\
+Quadratic spectral & 0.99 & 0.91 & 0.69 & 0.40 & 0.14 \\
+\bottomrule
 \end{tabular}
-\caption{Comparison of HAC kernel functions. All decay to zero as lag increases, but with different rates and smoothness properties.}
-\label{fig:kernel_comparison}
-\end{figure}
+\end{table}
+
+At the same bandwidth the kernels keep different shares of the covariances. With positively autocorrelated scores the
+Bartlett and Parzen weights understate the variance in small samples, because they shrink every lag. The quadratic
+spectral kernel shrinks the near lags least, but cut off at the bandwidth it can give a negative variance, which the library reports as an error.
 
 \subsection{Bandwidth Selection}
 
@@ -283,18 +365,28 @@ The implementation clips $\hat\rho$ to $[-0.99,0.99]$ and caps the bandwidth at 
 \begin{minted}[fontsize=\small]{python}
 from temporalcv import newey_west_se
 
-result = newey_west_se(
-    influence_scores,
-    bandwidth="auto",   # floor(n^(1/3)), with n scored dates
-    kernel="bartlett",
-)
+# Scores with autocorrelation 0.5. The true standard error of their mean is 0.089.
+rng = np.random.default_rng(0)
+scores = np.zeros(500)
+for t in range(1, 500):
+    scores[t] = 0.5 * scores[t - 1] + rng.normal()
 
-# HACResult separates the three scales explicitly:
-print(f"Long-run variance (Omega):      {result.long_run_variance:.4f}")
-print(f"Variance of the mean (Omega/n): {result.variance:.4f}")
-print(f"HAC SE = sqrt(Omega/n):         {result.se:.4f}")
-print(f"Bandwidth used:                 {result.bandwidth}")
+for bandwidth in (0, "auto", 20):   # "auto": floor(n^(1/3))
+    result = newey_west_se(scores, bandwidth=bandwidth, kernel="bartlett")
+    print(f"bandwidth {result.bandwidth}: SE of the mean {result.se:.4f}")
+# bandwidth 0: SE of the mean 0.0515
+# bandwidth 7: SE of the mean 0.0795
+# bandwidth 20: SE of the mean 0.0795
+
+# The result keeps three scales apart
+print(f"long-run variance {result.long_run_variance:.2f}")
+print(f"variance of the mean {result.variance:.4f}, its root {result.se:.4f}")
+# long-run variance 3.16
+# variance of the mean 0.0063, its root 0.0795
 \end{minted}
+
+A standard error that ignores the autocorrelation (bandwidth 0) is too small by two fifths. Over 1,000 such series its 95\% interval covers the mean in 72\%, and those with bandwidth 7 and 20 in 92\% and 93\%: the HAC standard error repairs most of the
+damage, and is still a little too small.
 
 \begin{remark}
 The explicit \texttt{long\_run\_variance} / \texttt{variance} /
@@ -404,6 +496,11 @@ Nuisance Model Diagnostics:
 HAC Inference:
   Bandwidth:             7
   CV Strategy:           time_series_split
+
+Interpretation:
+  A one-unit increase in treatment is associated with a
+  2.1831 unit change in outcome (p=0.0000).
+  Standard errors are HAC-corrected for serial correlation.
 \end{verbatim}
 
 \begin{remark}
@@ -509,13 +606,298 @@ The companion simulation driver reproduces both designs and the table.
 \noindent{\footnotesize\nolinkurl{docs/audits/2026-11-19_time_series_dml/chapter5_check.py}}
 
 % ============================================================================
+\section{Comparison with Other Methods}\label{sec:ch05_comparison}
+% ============================================================================
+
+The two simulations above check one estimator. This section sets it beside the regressions, folds and learners that one could use instead, on designs whose effect is known.
+
+\subsection{Seven Designs for One Series}
+
+In every design the treatment keeps half of its last value, and moves the outcome of the same period one for one. There are 600 periods and four autoregressive controls, unless the list says otherwise. Each design adds one difficulty:
+
+\begin{itemize}
+\item \textbf{Linear.} The current controls act linearly on treatment and outcome.
+\item \textbf{Interaction.} Two controls confound only together: treatment and outcome rise where both are above zero.
+\item \textbf{Persistent.} The controls have the autoregressive coefficient 0.98 in place of 0.6.
+\item \textbf{Feedback.} The outcome keeps half of its last value, and the treatment leans against it.
+\item \textbf{Moving sums.} The errors of both equations are sums over four periods.
+\item \textbf{Many series.} There are 40 controls for 200 periods, and five of them confound weakly.
+\item \textbf{Hidden.} An autoregressive confounder is not among the controls.
+\end{itemize}
+
+Every method but the first gets the \textbf{history} of a date: its controls, and the last period's controls, treatment and outcome. \Cref{sec:ch03_designs} explains the rows for regressions, double selection and plug-in boosting. The function \texttt{compare\_time\_series} runs them all on one series, and \texttt{repeat\_comparison} repeats that on many:
+
+\begin{minted}[fontsize=\small]{python}
+import numpy as np
+
+from dml_ts.validation.comparison_designs import TIME_SERIES
+from dml_ts.validation.method_comparison import (
+    compare_time_series, default_learners, repeat_comparison
+)
+
+learners = {name: default_learners()[name] for name in ("lasso", "boosting")}
+
+def compare_once(rng):
+    data = TIME_SERIES["feedback"](600, rng)
+    return compare_time_series(data.Y, data.T, data.X, truth=data.truth, learners=learners)
+
+summary = repeat_comparison(compare_once, replications=20)
+print(summary[["bias", "sd", "rmse", "coverage"]].round(2))
+\end{minted}
+
+\textbf{Output:}
+
+\begin{verbatim}
+                                          bias    sd  rmse  coverage
+method
+No controls                              -0.21  0.06  0.22       0.1
+OLS, current controls                    -0.45  0.04  0.45       0.0
+OLS, history                              0.01  0.05  0.05       0.9
+OLS, spline terms of the history          0.01  0.05  0.05       0.9
+OLS, squares and products of the history  0.01  0.06  0.05      0.95
+Lasso, double selection                   0.01  0.05  0.05      0.85
+Boosting, plug-in                        -0.20  0.06  0.21      <NA>
+DML, shuffled folds, lasso                0.01  0.05  0.05      0.95
+DML, shuffled folds, boosting            -0.06  0.06  0.08      0.65
+DML, shuffled folds, stack                0.01  0.05  0.05      0.95
+DML, forward folds, lasso                 0.00  0.06  0.06       0.9
+DML, forward folds, boosting             -0.09  0.06  0.11       0.5
+DML, forward folds, stack                 0.00  0.06  0.06       0.9
+DML, two-sided folds, lasso               0.01  0.05  0.05       0.9
+DML, two-sided folds, boosting           -0.06  0.07  0.09       0.7
+DML, two-sided folds, stack               0.01  0.05  0.05       0.9
+\end{verbatim}
+
+This is the design with feedback. The static regression, on the current controls alone, is worse than no controls at all, because the last outcome drives both the treatment and the outcome.
+
+The full study uses 400 series for each design, and more learners. \Cref{tab:ch05_designs,tab:ch05_designs_coverage} show its results.
+
+% begin table: ch05_designs
+\begin{table}[htbp]
+\centering
+\caption{RMSE around the true effect of 1, one series, 400 series for each design}
+\label{tab:ch05_designs}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Method & Linear & Interaction & Persistent & Feedback & Moving sums & Many series & Hidden \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Regression}} \\
+Current controls & 0.03 & 0.25 & 0.03 & 0.45 & 0.04 & 0.06 & 0.24 \\
+History & 0.04 & 0.33 & 0.04 & 0.04 & 0.04 & 0.10 & 0.19 \\
+Spline terms of the history & 0.04 & 0.26 & 0.04 & 0.05 & 0.04 & --- & 0.19 \\
+Squares and products & 0.04 & 0.26 & 0.04 & 0.04 & 0.04 & --- & 0.19 \\
+Lasso, double selection & 0.04 & 0.33 & 0.04 & 0.04 & 0.11 & 0.09 & 0.22 \\
+Boosting, plug-in & 0.05 & 0.04 & 0.10 & 0.21 & 0.19 & 0.18 & 0.16 \\
+\multicolumn{8}{@{}l}{\textit{DML, forward folds}} \\
+Lasso & 0.05 & 0.33 & 0.08 & 0.05 & 0.05 & 0.19 & 0.20 \\
+Forest & 0.11 & 0.06 & 0.69 & 0.09 & 0.22 & 0.15 & 0.32 \\
+Boosting & 0.07 & 0.06 & 0.65 & 0.11 & 0.09 & 0.13 & 0.25 \\
+Stack & 0.05 & 0.06 & 0.07 & 0.05 & 0.05 & 0.16 & 0.20 \\
+\multicolumn{8}{@{}l}{\textit{DML, two-sided folds}} \\
+Lasso & 0.04 & 0.33 & 0.04 & 0.04 & 0.04 & 0.09 & 0.19 \\
+Forest & 0.07 & 0.05 & 0.52 & 0.08 & 0.20 & 0.13 & 0.28 \\
+Boosting & 0.05 & 0.04 & 0.46 & 0.08 & 0.07 & 0.11 & 0.22 \\
+Stack & 0.04 & 0.04 & 0.04 & 0.04 & 0.04 & 0.09 & 0.19 \\
+\multicolumn{8}{@{}l}{\textit{True nuisance functions}} \\
+Partially linear & 0.04 & 0.04 & 0.04 & 0.04 & --- & 0.07 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_designs
+
+% begin table: ch05_designs_coverage
+\begin{table}[htbp]
+\centering
+\caption{Coverage of the 95\% HAC interval, one series, 400 series for each design}
+\label{tab:ch05_designs_coverage}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Method & Linear & Interaction & Persistent & Feedback & Moving sums & Many series & Hidden \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Regression}} \\
+Current controls & 95\% & 0\% & 96\% & 0\% & 92\% & 92\% & 0\% \\
+History & 94\% & 0\% & 95\% & 94\% & 94\% & 93\% & 1\% \\
+Spline terms of the history & 93\% & 0\% & 94\% & 94\% & 95\% & --- & 2\% \\
+Squares and products & 94\% & 0\% & 96\% & 94\% & 93\% & --- & 2\% \\
+Lasso, double selection & 93\% & 0\% & 95\% & 95\% & 53\% & 90\% & 0\% \\
+Boosting, plug-in & --- & --- & --- & --- & --- & --- & --- \\
+\multicolumn{8}{@{}l}{\textit{DML, forward folds}} \\
+Lasso & 94\% & 0\% & 86\% & 93\% & 92\% & 79\% & 2\% \\
+Forest & 58\% & 88\% & 6\% & 66\% & 17\% & 68\% & 0\% \\
+Boosting & 80\% & 91\% & 3\% & 51\% & 85\% & 75\% & 1\% \\
+Stack & 94\% & 85\% & 89\% & 93\% & 92\% & 78\% & 2\% \\
+\multicolumn{8}{@{}l}{\textit{DML, two-sided folds}} \\
+Lasso & 94\% & 0\% & 95\% & 94\% & 94\% & 86\% & 0\% \\
+Forest & 81\% & 91\% & 5\% & 66\% & 11\% & 74\% & 0\% \\
+Boosting & 92\% & 94\% & 8\% & 68\% & 90\% & 84\% & 0\% \\
+Stack & 94\% & 95\% & 94\% & 94\% & 94\% & 86\% & 0\% \\
+\multicolumn{8}{@{}l}{\textit{True nuisance functions}} \\
+Partially linear & 94\% & 96\% & 95\% & 94\% & --- & 92\% & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_designs_coverage
+
+\begin{enumerate}
+\item \textbf{Where the relations are linear, a regression on the history is enough.} In the linear, persistent, feedback and moving-sums designs its error is 0.04, and its interval covers in 94\% or 95\%. DML with a lasso and two-sided folds equals it. With forward folds the error is larger.
+\item \textbf{The controls must hold what the treatment responds to.} With feedback that is the last outcome. The regression on the current controls lacks it, is off by 0.45, and never covers.
+\item \textbf{Trees find the interaction.} All regressions of the table and DML with a lasso never cover there. DML with the stack and two-sided folds covers in 95\%.
+\item \textbf{Trees fail on the persistent controls.} DML with trees has errors of 0.46 to 0.69 there. The lasso and the stack have 0.04 to 0.08. \Cref{sec:ch05_slow} finds two reasons.
+\item \textbf{The stack adapts.} With two-sided folds its error is in every design as small as that of its best learner in the table.
+\item \textbf{Selection can drop what matters.} With moving sums, double selection covers in 53\%. It keeps the last outcome and drops most of the last controls. The regression with both is unbiased, and without the last controls it is off by 0.13.
+\item \textbf{Many controls and few periods are hard for DML.} With 40 controls and 200 periods its intervals cover in 68\% to 86\%, and in 92\% with the true nuisance functions. The regression on the whole history covers in 93\%, and its error is about that of DML with a lasso and two-sided folds.
+\item \textbf{A hidden confounder defeats every method}, as it does with independent rows.
+\end{enumerate}
+
+\subsection{Which Folds?}
+
+\Cref{sec:ch05_folds} described three ways to fold a series. Here they are with the same learners on the same series. \texttt{TemporalPLRDML} uses forward folds. The two-sided folds are a computation of this comparison and not an option of the class: blocks
+of dates, trained on both sides, without the date next to the block.
+
+% begin table: ch05_folds
+\begin{table}[htbp]
+\centering
+\caption{RMSE (and coverage) by fold scheme, 600 periods, 400 series for each design}
+\label{tab:ch05_folds}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Learner & \shortstack[r]{Interaction\\shuffled} & \shortstack[r]{Interaction\\two-sided} & \shortstack[r]{Interaction\\forward} & \shortstack[r]{Persistent\\shuffled} & \shortstack[r]{Persistent\\two-sided} & \shortstack[r]{Persistent\\forward} \\
+\midrule
+Lasso & 0.33 (0\%) & 0.33 (0\%) & 0.33 (0\%) & 0.04 (96\%) & 0.04 (95\%) & 0.08 (86\%) \\
+Forest & 0.05 (92\%) & 0.05 (91\%) & 0.06 (88\%) & 0.35 (0\%) & 0.52 (5\%) & 0.69 (6\%) \\
+Boosting & 0.04 (93\%) & 0.04 (94\%) & 0.06 (91\%) & 0.20 (13\%) & 0.46 (8\%) & 0.65 (3\%) \\
+Ridge + boosting & 0.06 (82\%) & 0.06 (81\%) & 0.09 (62\%) & 0.04 (94\%) & 0.04 (94\%) & 0.09 (83\%) \\
+Stack & 0.04 (95\%) & 0.04 (95\%) & 0.06 (85\%) & 0.04 (95\%) & 0.04 (94\%) & 0.07 (89\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_folds
+
+\begin{enumerate}
+\item \textbf{Forward folds are the least precise.} Where a learner fits, their error is a quarter larger than with two-sided folds at best, and twice as large at worst. The first sixth of the series is never scored, and the early folds learn from few periods. In the other five designs, too, no learner does better with forward folds than with two-sided ones.
+\item \textbf{Two-sided folds equal shuffled ones where the learner fits.} For trees on the persistent series they do not, and neither estimate is usable.
+\item \textbf{The learner matters more than the folds.} On the persistent series, a lasso in place of a forest divides the error by 9 to 13, whatever the folds. Other folds divide the error of either learner by 2 at most.
+\end{enumerate}
+
+All seven designs are stationary: their relations never change. The comparison says nothing about series in which they do.
+
+\subsection{Why Trees Fail on the Persistent Series}\label{sec:ch05_slow}
+
+The persistent design differs from the linear one in two ways. Its controls are \emph{slow}: each keeps 0.98 of its last value, instead of 0.6. And they are \emph{wide}: the same shocks give them four times the standard deviation. \Cref{tab:ch05_slow} separates the two. This study was added after the results of the large one were known.
+
+% begin table: ch05_slow
+\begin{table}[htbp]
+\centering
+\caption{RMSE (and coverage) by speed and standard deviation (sd) of the controls, 600 periods, 100 series for each column}
+\label{tab:ch05_slow}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Learner & Fast: sd 1 & Slow: sd 1 & Fast: sd 4 & Slow: sd 4 \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Shuffled folds}} \\
+Lasso & 0.04 (95\%) & 0.04 (95\%) & 0.04 (94\%) & 0.04 (95\%) \\
+Forest & 0.06 (87\%) & 0.06 (84\%) & 0.27 (16\%) & 0.35 (0\%) \\
+Boosting & 0.05 (93\%) & 0.05 (95\%) & 0.21 (10\%) & 0.20 (15\%) \\
+Stack & 0.04 (95\%) & 0.04 (95\%) & 0.04 (94\%) & 0.04 (95\%) \\
+Dates beyond the training range & 1\% & 1\% & 1\% & 1\% \\
+\multicolumn{5}{@{}l}{\textit{Two-sided folds}} \\
+Lasso & 0.04 (94\%) & 0.04 (92\%) & 0.04 (95\%) & 0.04 (93\%) \\
+Forest & 0.07 (83\%) & 0.15 (43\%) & 0.28 (20\%) & 0.50 (8\%) \\
+Boosting & 0.05 (96\%) & 0.11 (70\%) & 0.23 (5\%) & 0.46 (10\%) \\
+Stack & 0.04 (94\%) & 0.04 (92\%) & 0.04 (95\%) & 0.04 (93\%) \\
+Dates beyond the training range & 1\% & 9\% & 1\% & 9\% \\
+\multicolumn{5}{@{}l}{\textit{Forward folds}} \\
+Lasso & 0.05 (92\%) & 0.06 (88\%) & 0.05 (93\%) & 0.07 (86\%) \\
+Forest & 0.12 (53\%) & 0.30 (17\%) & 0.50 (2\%) & 0.71 (9\%) \\
+Boosting & 0.07 (86\%) & 0.25 (26\%) & 0.42 (0\%) & 0.68 (7\%) \\
+Stack & 0.05 (92\%) & 0.06 (91\%) & 0.05 (93\%) & 0.06 (86\%) \\
+Dates beyond the training range & 2\% & 23\% & 2\% & 23\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_slow
+
+\begin{enumerate}
+\item \textbf{Wide controls defeat trees at any speed.} A tree follows a line by steps. The further the controls move the treatment and the outcome, the more the steps leave in both residuals, and the noise does not grow with it. With fast controls the errors of the trees are 0.05 to 0.12 for a standard deviation of 1, and 0.21 to 0.50 for 4. Standardizing the controls does not help: a tree uses only their order.
+\item \textbf{Slow controls hurt trees where whole blocks are left out.} With shuffled folds and a standard deviation of 1 the errors are the same for slow and fast controls. With two-sided folds slow controls more than double them, and with forward folds they multiply them by about three. A slow control stays on one side for a long time, so a block can hold levels that the training dates lack. A tree predicts there what it learned at the edge. With two-sided folds this concerns 9\% of the scored dates, with forward folds 23\%.
+\item \textbf{A linear part protects against both.} The lasso and the stack that contains it have an error of 0.04 in all four columns, and of 0.05 to 0.07 with forward folds.
+\end{enumerate}
+
+\subsection{Effects on Later Outcomes}\label{sec:ch05_responses}
+
+What does today's treatment do to the outcome \(h\) periods later? A \textbf{local projection} \parencite{jorda2005estimation} answers with one regression for every horizon: \(Y_{t+h}\) on \(T_t\) and the history at \(t\). It holds the past fixed, and not the later treatments: if \(T_t\) raises
+\(T_{t+1}\), the effect of that is included. A \textbf{vector autoregression} estimates the equations for one period, and iterates them \(h\) times. In large samples, with enough lags, both give the same responses \parencite{plagborg2021local}.
+
+DML fits in without a new theory. Take \(Y_{t+h}\) as the outcome, learn both nuisance functions of the history at \(t\), and regress residual on residual. Two settings change with the horizon:
+
+\begin{itemize}
+\item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates.
+\item \textbf{The bandwidth} is at least \(h\). The outcomes \(Y_{t+h}\) of nearby dates share shocks, so the scores are correlated over \(h\) periods.
+\end{itemize}
+
+With \texttt{TemporalPLRDML} these are the arguments \texttt{gap} and \texttt{hac\_bandwidth}. The function \texttt{compare\_impulse\_responses} sets both, and puts the three methods side by side. In its two designs treatment and outcome each keep half of their last value. One unit of treatment moves the outcome by 1 in the same period and again by 1 in the next, and then its effect dies out.
+
+% begin table: ch05_responses
+\begin{table}[htbp]
+\centering
+\caption{RMSE (and coverage) for the effects 1.00, 1.00, 0.31, 0.04 after 0, 1, 4 and 8 periods}
+\label{tab:ch05_responses}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Same period & \shortstack[r]{1 period\\later} & 4 periods & 8 periods \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Linear design}} \\
+Local projection & 0.04 (94\%) & 0.09 (95\%) & 0.17 (94\%) & 0.18 (94\%) \\
+Vector autoregression & 0.04 (95\%) & 0.08 (96\%) & 0.12 (96\%) & 0.05 (94\%) \\
+DML, lasso & 0.04 (95\%) & 0.11 (95\%) & 0.22 (94\%) & 0.23 (93\%) \\
+DML, forest & 0.26 (11\%) & 0.29 (43\%) & 0.27 (86\%) & 0.25 (91\%) \\
+DML, boosting & 0.14 (61\%) & 0.19 (76\%) & 0.27 (88\%) & 0.25 (92\%) \\
+DML, ridge + boosting & 0.05 (94\%) & 0.10 (94\%) & 0.22 (93\%) & 0.24 (92\%) \\
+\multicolumn{5}{@{}l}{\textit{Interaction design}} \\
+Local projection & 0.33 (0\%) & 0.23 (26\%) & 0.14 (92\%) & 0.14 (94\%) \\
+Vector autoregression & 0.33 (0\%) & 0.21 (26\%) & 0.11 (90\%) & 0.04 (97\%) \\
+DML, lasso & 0.33 (0\%) & 0.28 (24\%) & 0.21 (87\%) & 0.18 (93\%) \\
+DML, forest & 0.20 (23\%) & 0.18 (79\%) & 0.20 (92\%) & 0.19 (92\%) \\
+DML, boosting & 0.13 (58\%) & 0.15 (86\%) & 0.19 (93\%) & 0.19 (93\%) \\
+DML, ridge + boosting & 0.10 (64\%) & 0.16 (76\%) & 0.19 (92\%) & 0.18 (94\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_responses
+
+\Cref{fig:ch05_responses} sets the three methods beside the true effect.
+
+\begin{figure}[htbp]
+\makebox[\linewidth][l]{\includegraphics{figures/ch05_responses.pdf}}
+\caption{Estimates of the effect after 0, 1, 4 and 8 periods: mean of 400 series, and 1.96 standard deviations to either side.}
+\label{fig:ch05_responses}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{If the one-period model is right, iterate it.} In the linear design the error of the autoregression 8 periods ahead is 0.05, and that of the local projection 0.18.
+\item \textbf{Trees need a linear part here too.} In the linear design DML with a forest or with boosting covers the effect of the same period in 11\% and 61\%. Ridge + boosting fits a line first and trees to the rest. It covers in 94\%, like the regressions.
+\item \textbf{With the interaction only DML reduces the bias, and it does not remove it.} In the same period both regressions are off by 0.33 and never cover. DML with ridge + boosting has an error of 0.10, and covers in 64\%.
+\item \textbf{Far ahead the noise decides.} After four and eight periods the error of every DML row is 0.18 or more, for effects of 0.31 and 0.04. The autoregression is more precise there, even with the interaction.
+\end{enumerate}
+
+% ============================================================================
 \section{Practical Recommendations}\label{sec:recommendations}
 % ============================================================================
 
 \subsection{When to Use TemporalPLRDML}
 
 \begin{enumerate}
-    \item \textbf{Time series data}: Any setting with temporal ordering
+    \item \textbf{One series, one effect}: A treatment that varies over time, and controls that explain why it does
     \item \textbf{Score dependence}. Inspect fitted scores in time order.
     \item \textbf{Lagged treatment controls}: When prior treatments are confounders or state variables for the current scalar effect
     \item \textbf{Macro/finance applications}: Interest rates, prices, policies over time
@@ -531,11 +913,11 @@ The companion simulation driver reproduces both designs and the table.
 \hline
 \textbf{Parameter} & \textbf{Default} & \textbf{Guidance} \\
 \hline
-\texttt{n\_lags} & 1 & Increase for longer-memory effects \\
-\texttt{cv\_strategy} & time\_series\_split & Use purged\_cv for financial data \\
-\texttt{gap} & 0 & Set to forecast horizon \\
-\texttt{hac\_bandwidth} & auto & Manual for specific autocorrelation patterns \\
-\texttt{hac\_kernel} & bartlett & parzen for smoother estimates \\
+\texttt{n\_lags} & 1 & Past treatments that still act on treatment and outcome \\
+\texttt{cv\_strategy} & time\_series\_split & Every choice trains on earlier dates only \\
+\texttt{gap} & 0 & At least \(h\) if the outcome reaches \(h\) periods ahead \\
+\texttt{hac\_bandwidth} & None & Automatic, \(\lfloor n^{1/3}\rfloor\); report others beside it \\
+\texttt{hac\_kernel} & bartlett & Or parzen, quadratic\_spectral \\
 \hline
 \end{tabular}
 \end{table}
@@ -545,7 +927,7 @@ The companion simulation driver reproduces both designs and the table.
 Before reporting results, verify:
 
 \begin{enumerate}
-    \item \textbf{Nuisance model fit}: Check cross-validated $R^2$ for both outcome and treatment models. Poor fit ($R^2 < 0.1$) suggests missing confounders or model misspecification.
+    \item \textbf{Nuisance model fit}: Compare the held-out \(R^2\) of several learners, for the outcome and for the treatment. A learner that others clearly beat has missed something, and what it missed may confound. A low \(R^2\) of the treatment is no fault by itself: it can mean that little about the treatment is predictable.
 
     \item \textbf{Score autocorrelation}. Plot the autocorrelation function of the out-of-fold influence scores. Persistence beyond the bandwidth suggests the variance calculation may omit relevant lags.
 
@@ -570,14 +952,17 @@ Consider a dataset with $n=100$ observations indexed $t=1,\ldots,100$. You want 
 \textbf{Solution to Exercise~\ref{ex:ts_cv}:}
 
 \begin{enumerate}
-    \item[(a)] With 5 folds and gap=2:
+    \item[(a)] The scored blocks are equally long, \(\lfloor 100/6\rfloor=16\) dates, and end at date 100:
     \begin{itemize}
-        \item Fold 1: Train $\{1,\ldots,16\}$, Test $\{19,\ldots,36\}$ (after gap)
-        \item Fold 2: Train $\{1,\ldots,34\}$, Test $\{37,\ldots,54\}$
-        \item ...continuing pattern
+        \item Fold 1: train $\{1,\ldots,18\}$, test $\{21,\ldots,36\}$
+        \item Fold 2: train $\{1,\ldots,34\}$, test $\{37,\ldots,52\}$
+        \item Fold 3: train $\{1,\ldots,50\}$, test $\{53,\ldots,68\}$
+        \item Fold 4: train $\{1,\ldots,66\}$, test $\{69,\ldots,84\}$
+        \item Fold 5: train $\{1,\ldots,82\}$, test $\{85,\ldots,100\}$
     \end{itemize}
+    \texttt{TimeSeriesCrossValidator(n\_splits=5, gap=2)} gives this split.
 
-    \item[(b)] Each test fold contains approximately $n/K \approx 20$ observations (exact depends on rounding).
+    \item[(b)] 16. The dates 1 to 20 are never scored, so the estimate rests on 80 of the 100 dates.
 
     \item[(c)] The gap prevents data leakage when there's a delay between when information is available and when predictions are needed (e.g., quarterly economic data released with lag).
 \end{enumerate}
@@ -639,7 +1024,7 @@ A researcher estimates $\hat{\tau} = 1.5$ using DML and reports two standard err
 This chapter extended DML to time series settings through three key innovations:
 
 \begin{enumerate}
-    \item \textbf{Time Series Cross-Validation}: Expanding/sliding windows with purging prevent data leakage while maintaining temporal ordering
+    \item \textbf{Time Series Cross-Validation}: Folds of whole blocks keep the noise of a scored date out of its own prediction. Forward folds also keep the order of the information, and pay for it with the early rows
 
     \item \textbf{HAC standard errors} estimate the long-run variance from lagged influence-score covariances. Interval coverage also depends on estimator bias, bandwidth, and sample size.
 
@@ -648,8 +1033,8 @@ This chapter extended DML to time series settings through three key innovations:
 
 \textbf{Key Takeaways:}
 \begin{itemize}
-    \item Standard random-fold DML can create future-data leakage and misleading uncertainty for ordered data
-    \item Time series CV with gaps prevents future information leakage
+    \item What belongs among the controls matters more than the folds: the lagged outcome, whenever the treatment responds to it
+    \item Random folds train on the neighbours of nearly every scored date. A standard error for independent rows is wrong if the scores are autocorrelated, whatever the folds
     \item Compare lag-zero and HAC standard errors on the same ordered scores to measure the contribution of lagged covariances
     \item TemporalPLRDML reports lag rows and temporal-CV rows dropped before final residual regression
 \end{itemize}

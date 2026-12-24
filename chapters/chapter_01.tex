@@ -24,14 +24,14 @@ by developing three core concepts:
 \def\labelenumi{\arabic{enumi}.}
 \item
   \textbf{The Potential Outcomes Framework}
-  \cite{rubin1974estimating,holland1986statistics}: A rigorous
+  \parencite{rubin1974estimating,holland1986statistics}: A rigorous
   mathematical language for defining causal effects
 \item
   \textbf{The Fundamental Problem of Causal Inference}: Why causal
   inference is inherently a missing data problem
 \item
   \textbf{The Frisch-Waugh-Lovell Theorem}
-  \cite{frisch1933partial,lovell1963seasonal}: A classical
+  \parencite{frisch1933partial,lovell1963seasonal}: A classical
   regression result that motivates the DML approach
 \end{enumerate}
 
@@ -80,7 +80,7 @@ Framework}\label{_the_potential_outcomes_framework}
 \subsection{Definition}\label{_definition}
 
 The potential outcomes framework, developed by Neyman (1923) for
-experiments and extended by Rubin \cite{rubin1974estimating} to
+experiments and extended by \textcite{rubin1974estimating} to
 observational studies, defines causality through counterfactuals.
 
 \begin{definition}[Potential Outcomes]
@@ -129,7 +129,7 @@ This is the difference in outcomes under treatment versus control \textbf{for th
 Inference}\label{_the_fundamental_problem_of_causal_inference}
 
 \marginwarning[Critical]{This is \emph{not} a statistical problem---no amount of data can solve it!}%
-\textbf{Fundamental Problem} \cite{holland1986statistics}:
+\textbf{Fundamental Problem} \parencite{holland1986statistics}:
 \textbf{We can never observe both potential outcomes for the same unit
 at the same time.}
 
@@ -195,8 +195,9 @@ estimated by comparing treated and control groups:
 &= \mathbb{E}[Y_i | T_i = 1] - \mathbb{E}[Y_i | T_i = 0] \quad \text{(under randomization)}
 \end{align}
 
-The second line holds \textbf{if and only if} treatment assignment is
-randomized (or "as-if" randomized after conditioning on confounders).
+The second line holds if treatment assignment is randomized. If it is only as good as
+random among units with equal confounders, the comparison has to be made at equal
+confounders, which is the subject of the next section.
 
 \textbf{Intuition}: In a randomized experiment:
 \begin{itemize}
@@ -228,10 +229,11 @@ on observed covariates \(X\):
 assignment is "as-if randomized"---it does not depend on the potential
 outcomes.
 
-\textbf{Example}: In our insurance pricing example: * \(X_i\) includes
-macroeconomic conditions (VIX, interest rates, consumer sentiment) *
-Assumption: Conditional on these, competitor pricing is unrelated to
-potential sales outcomes
+\textbf{Example}: In our insurance pricing example:
+\begin{itemize}
+\item \(X_i\) includes macroeconomic conditions (VIX, interest rates, consumer sentiment)
+\item Assumption: Conditional on these, competitor pricing is unrelated to potential sales outcomes
+\end{itemize}
 
 This is a \textbf{strong assumption} and must be justified by domain
 knowledge.
@@ -247,10 +249,11 @@ For all \(x\) in the support of \(X\):
 
 \textbf{Interpretation}: Every unit has a positive probability of
 receiving treatment and control, regardless of covariates. Without
-overlap: * Some covariate values are only observed in treated group $\to$
-Cannot estimate \(\mathbb{E}[Y(0) | X = x\) * Some covariate values
-are only observed in control group $\to$ Cannot estimate
-\(\mathbb{E}[Y(1) | X = x\)
+overlap:
+\begin{itemize}
+\item Some covariate values are only observed in treated group $\to$ Cannot estimate \(\mathbb{E}[Y(0) | X = x]\)
+\item Some covariate values are only observed in control group $\to$ Cannot estimate \(\mathbb{E}[Y(1) | X = x]\)
+\end{itemize}
 
 Overlap ensures we can learn about both potential outcomes for all
 covariate values.
@@ -365,7 +368,7 @@ This is biased because:
 \def\labelenumi{\arabic{enumi}.}
 \item
   \textbf{Economic cycles}: Competitors raise prices during high-demand
-  periods (high VIX, low consumer sentiment)
+  periods (low VIX, high consumer sentiment)
 \item
   \textbf{Selection}: Weeks with \(T_i = 1\) differ systematically from
   weeks with \(T_i = 0\)
@@ -373,70 +376,40 @@ This is biased because:
   \textbf{Confounding}: \(X_i\) affects both \(T_i\) and \(Y_i\)
 \end{enumerate}
 
-\textbf{Numerical example}:
+\textbf{Numerical example}: Suppose sales are higher in calm markets whatever
+competitors charge, and competitors charge high prices mostly in calm markets.
 
-Suppose the data shows: * Average sales when \(T_i = 1\):
-\(\bar{Y}_{\text{high}} = 240\) * Average sales when \(T_i = 0\):
-\(\bar{Y}_{\text{low}} = 190\) * Naive difference: \(240 - 190 = 50\)
-
-But if we stratify by VIX:
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\caption{Sales by Competitor Price and VIX}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-VIX Level
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-\(T=0\) avg sales
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-\(T=1\) avg sales
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Difference
-\end{minipage} \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-VIX Level
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-\(T=0\) avg sales
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-\(T=1\) avg sales
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Difference
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Low (\textless{} 15) & 210 & 270 & +60 \\
-High ($\geq$ 15) & 170 & 210 & +40 \\
-\end{longtable}
-
-\textbf{Key observation}: Within each VIX stratum, the treatment effect
-is positive (high competitor prices $\to$ more sales). But:
+\begin{table}[htbp]
+\centering
+\caption{Average sales by competitor price and VIX}
+\label{tab:ch01_confounding}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Average sales} & \multicolumn{2}{c}{Share of the weeks} \\
+VIX level & \(T=0\) & \(T=1\) & Difference & with \(T=0\) & with \(T=1\) \\
+\midrule
+Low (\(<15\)) & 210 & 270 & \(+60\) & 25\% & 75\% \\
+High (\(\geq 15\)) & 170 & 210 & \(+40\) & 75\% & 25\% \\
+\midrule
+All weeks & 180 & 255 & \(+75\) & 100\% & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{itemize}
-\item
-  Competitors tend to raise prices when VIX is low (high demand periods)
-\item
-  Low VIX weeks have higher baseline sales regardless of competitor
-  pricing
-\item
-  The naive comparison confounds the treatment effect with the VIX
-  effect
+\item \textbf{The naive comparison} gives \(255 - 180 = 75\). The first average is
+  \(0.75 \cdot 270 + 0.25 \cdot 210 = 255\), the second \(0.25 \cdot 210 + 0.75 \cdot 170 = 180\).
+\item \textbf{The average effect} is \((60 + 40)/2 = 50\), if there are as many weeks with high
+  as with low prices, so that half of all weeks have a low VIX.
+\item The difference of 25 is \textbf{confounding bias}. Weeks with high competitor prices
+  are mostly calm weeks, and calm weeks sell more at any price.
 \end{itemize}
 
-\textbf{True ATE} (averaging within-stratum effects):
-\(\frac{60 + 40}{2} = 50\)
-
-In this simple example, the naive and conditional estimates coincide
-\textbf{by accident}. In practice, with continuous confounders and
-nonlinear relationships, the bias can be severe.
+Comparing weeks within each VIX level removes the bias, because the example has one
+confounder with two levels. With several continuous confounders no two weeks are alike,
+and a model has to say what sales would have been at equal confounders. The rest of the
+chapter, and Double ML, are about that model.
 
 \subsection{Verifying Assumptions}\label{_verifying_assumptions}
 
@@ -463,7 +436,7 @@ nonlinear relationships, the bias can be severe.
 \item
   \textbf{Violated}: If competitors \textbf{never} raise prices when VIX
   \textgreater{} 25 $\to$ No treated units with high VIX $\to$ Cannot estimate
-  \(\mathbb{E}[Y(1) | \text{VIX} > 25\)
+  \(\mathbb{E}[Y(1) | \text{VIX} > 25]\)
 \end{itemize}
 
 We'll explore overlap violations in detail next.
@@ -593,7 +566,7 @@ new medication to patients over age 75 (concern about kidney function).
 \begin{itemize}
 \item
   For \(\text{age} > 75\): \(e(x) = 0\) $\to$ No treated patients $\to$ Cannot
-  estimate \(\mathbb{E}[Y(1) | \text{age} > 75\)
+  estimate \(\mathbb{E}[Y(1) | \text{age} > 75]\)
 \item
   Cannot estimate treatment effect for elderly patients without
   extrapolation
@@ -670,14 +643,15 @@ Suppose competitor pricing depends deterministically on VIX:
 0 & \text{if VIX}_i \geq 20
 \end{cases}\]
 
-Now: * For \(\text{VIX} < 20\): \(e(x) = 1\) $\to$ All weeks have high
-competitor prices $\to$ Never observe \(Y_i(0)\) * For
-\(\text{VIX} \geq 20\): \(e(x) = 0\) $\to$ All weeks have low competitor
-prices $\to$ Never observe \(Y_i(1)\)
+Now:
+\begin{itemize}
+\item For \(\text{VIX} < 20\): \(e(x) = 1\) $\to$ All weeks have high competitor prices $\to$ Never observe \(Y_i(0)\)
+\item For \(\text{VIX} \geq 20\): \(e(x) = 0\) $\to$ All weeks have low competitor prices $\to$ Never observe \(Y_i(1)\)
+\end{itemize}
 
 \textbf{Implication}: We cannot estimate
-\(\mathbb{E}[Y(0) | \text{VIX} < 20\) or
-\(\mathbb{E}[Y(1) | \text{VIX} \geq 20\).
+\(\mathbb{E}[Y(0) | \text{VIX} < 20]\) or
+\(\mathbb{E}[Y(1) | \text{VIX} \geq 20]\).
 
 The ATE is \textbf{not identified} without additional assumptions (e.g.,
 parametric extrapolation).
@@ -689,10 +663,10 @@ In practice, overlap often holds technically but is weak:
 \begin{itemize}
 \item
   \(e(x) = 0.02\): Only 2\% of units with \(X = x\) are treated $\to$ Huge
-  variance in \(\hat{\mathbb{E}}[Y(1) | X = x\)
+  variance in \(\hat{\mathbb{E}}[Y(1) | X = x]\)
 \item
   \(e(x) = 0.98\): Only 2\% of units with \(X = x\) are controls $\to$ Huge
-  variance in \(\hat{\mathbb{E}}[Y(0) | X = x\)
+  variance in \(\hat{\mathbb{E}}[Y(0) | X = x]\)
 \end{itemize}
 
 \textbf{Solution approaches}:
@@ -833,7 +807,7 @@ causal inference from observational data.
 Theorem}\label{_the_frisch_waugh_lovell_theorem}
 
 The Frisch-Waugh-Lovell (FWL) theorem
-\cite{frisch1933partial,lovell1963seasonal} is a classical result in
+\parencite{frisch1933partial,lovell1963seasonal} is a classical result in
 regression analysis that provides geometric intuition for how Double ML
 isolates treatment effects.
 
@@ -843,9 +817,13 @@ Consider the linear regression:
 
 \[Y_i = \beta_0 + \beta_1 T_i + \beta_2' X_i + \epsilon_i\]
 
-where: * \(Y_i\): Outcome * \(T_i\): Treatment (scalar) * \(X_i\):
-Confounders (vector) * \(\beta_1\): Treatment effect parameter of
-interest
+where:
+\begin{itemize}
+\item \(Y_i\): Outcome
+\item \(T_i\): Treatment (scalar)
+\item \(X_i\): Confounders (vector)
+\item \(\beta_1\): Treatment effect parameter of interest
+\end{itemize}
 
 \textbf{Question}: Can we estimate \(\beta_1\) without explicitly
 controlling for \(X_i\) in the same regression?
@@ -990,16 +968,18 @@ linear regression on the confounders. The residual variance
 computed. It does not measure how much \(T\) varies for a given \(X\):
 with \(X\) standard normal and \(T = X^2\), \(X\) determines \(T\), and
 yet in a large sample \(R^2_{T \sim X}\) is near 0 and the residual variance is close to
-\(\Var_n(T)\). For causal inference: * \(R^2_{T \sim X} \approx 0\): \(X\)
-explains little of \(T\) linearly, which alone does not show weak
-confounding * \(R^2_{T \sim X} \approx 1\): \(X\) explains most of \(T\) linearly $\to$ Small
-residual variation $\to$ Larger standard errors for a given noise in \(Y\)
+\(\Var_n(T)\). For causal inference:
+\begin{itemize}
+\item \(R^2_{T \sim X} \approx 0\): \(X\) explains little of \(T\) linearly, which alone does not show weak confounding
+\item \(R^2_{T \sim X} \approx 1\): \(X\) explains most of \(T\) linearly $\to$ Small residual variation $\to$ Larger standard errors for a given noise in \(Y\)
+\end{itemize}
 
-\textbf{Example}: In our insurance pricing setup: * If VIX, sentiment,
-and rates strongly predict competitor pricing (\(R^2 = 0.85\)), only
-15\% of treatment variation is left by the linear regression on the confounders * This 15\%
-residual variation is what \(\hat{\beta}_1\) is computed from * Large
-\(R^2\) is good for prediction, but makes causal inference harder
+\textbf{Example}: In our insurance pricing setup:
+\begin{itemize}
+\item If VIX, sentiment, and rates strongly predict competitor pricing (\(R^2 = 0.85\)), only 15\% of treatment variation is left by the linear regression on the confounders
+\item This 15\% residual variation is what \(\hat{\beta}_1\) is computed from
+\item Large \(R^2\) is good for prediction, but makes causal inference harder
+\end{itemize}
 
 \subsection{Orthogonal Decomposition
 (Advanced)}\label{_orthogonal_decomposition_advanced}
@@ -1042,7 +1022,7 @@ are orthogonal to confounders.
 Learning}\label{_connection_to_double_machine_learning}
 
 FWL theorem motivates the Double ML approach
-\cite{chernozhukov2018double}:
+\parencite{chernozhukov2018double}:
 
 \begin{itemize}
 \item
@@ -1054,20 +1034,21 @@ FWL theorem motivates the Double ML approach
 \end{itemize}
 
 Why ML? When \(X\) is high-dimensional or the functional forms
-\(\mathbb{E}[T|X]\) and \(\mathbb{E}[Y|X\) are nonlinear, linear
+\(\mathbb{E}[T|X]\) and \(\mathbb{E}[Y|X]\) are nonlinear, linear
 regression is misspecified. ML methods can approximate these conditional
 expectations flexibly.
 
-\textbf{Crucial addition}: Double ML adds sample splitting and
-cross-fitting to avoid overfitting bias, which we'll develop in Chapter
-2.
+\textbf{Two crucial additions}: Double ML estimates the effect from an equation in which the
+errors of the learners enter only as products, and it uses cross-fitting, so that no unit is
+residualized by a model that has seen it. Chapter 2 develops both.
 
 \subsection{Why Machine Learning? The Nonlinearity
 Problem}\label{_why_machine_learning_the_nonlinearity_problem}
 
-Linear regression for partialling out assumes \(\mathbb{E}[T|X]\) and
-\(\mathbb{E}[Y|X\) are linear in \(X\). When this fails, FWL produces
-biased estimates.
+Linear partialling out removes the confounding if one of
+\(\mathbb{E}[T|X]\) and \(\mathbb{E}[Y|X] - \beta_1 \mathbb{E}[T|X]\) is linear in \(X\). If what the
+linear fits leave out of the one is correlated with what they leave out of the other, FWL is
+biased.
 
 \textbf{Example: Nonlinear confounding}
 
@@ -1078,25 +1059,61 @@ T_i &= X_{i1}^2 + X_{i2} + \epsilon_i^T \\
 Y_i &= 2 T_i + X_{i1}^2 + X_{i2}^3 + \epsilon_i^Y
 \end{align}
 
-where: * \(\mathbb{E}[T|X]\) is quadratic in \(X_1\) *
-\(\mathbb{E}[Y|X]\) is cubic in \(X_2\) * True treatment effect
-\(\beta_1 = 2\)
+with independent standard normal \(X_{i1}\), \(X_{i2}\), \(\epsilon_i^T\) and \(\epsilon_i^Y\). The
+true treatment effect is \(\beta_1 = 2\).
 
-\textbf{Linear FWL fails}:
-\begin{enumerate}
-\item Regress $T$ on $X$ (linear regression) $\to$ Misspecified, underestimates $\E[T \mid X]$
-\item Regress $Y$ on $X$ (linear regression) $\to$ Misspecified, underestimates $\E[Y \mid X]$
-\item Residuals $\tilde{T}, \tilde{Y}$ still contain confounding from $X$
-\item Final estimate $\hat{\beta}_1 \neq 2$ is biased
-\end{enumerate}
+\textbf{Linear FWL fails}: The linear fits leave \(r_T = X_1^2 - 1\) in the treatment, and in the
+outcome, beyond what the treatment accounts for, \(r_Y = (X_1^2 - 1) + (X_2^3 - 3X_2)\). In a
+large sample
+\[
+\hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
+\]
+The square does the harm, because it is in both equations. The cube is left out as well, and
+does none: it has nothing to do with the treatment.
 
-\textbf{Machine learning solution}:
-\begin{itemize}
-\item Use \textbf{random forests} or \textbf{boosting} to estimate $\E[T \mid X]$ nonparametrically
-\item Use \textbf{neural networks} or \textbf{splines} to estimate $\E[Y \mid X]$ flexibly
-\item Residuals properly remove nonlinear confounding
-\item Final estimate converges to $\beta_1 = 2$
-\end{itemize}
+\Cref{fig:ch01_partialling_out} shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
+
+\begin{figure}[htbp]
+\makebox[\linewidth][l]{\includegraphics{figures/ch01_partialling_out.pdf}}
+\caption{One dataset of 500 rows with an effect of 2. Left: treatment and outcome around their means. Middle: what linear regressions on the controls leave of both. Right: what a cross-fitted lasso on cubic terms leaves.}
+\label{fig:ch01_partialling_out}
+\end{figure}
+
+\textbf{Flexible learners help as far as they fit}: Double ML with three learners, and
+with a weighted average of the three, gives
+
+% begin table: ch01_nonlinear
+\begin{table}[htbp]
+\centering
+\caption{Estimates of an effect of 2 under nonlinear confounding, 200 datasets of each size}
+\label{tab:ch01_nonlinear}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & \shortstack[r]{Mean, n\\= 1,000} & Coverage & \shortstack[r]{Mean, n\\= 4,000} & Coverage \\
+\midrule
+Linear FWL & 2.67 & 0\% & 2.67 & 0\% \\
+FWL with spline terms & 2.00 & 96\% & 2.00 & 93\% \\
+DML, random forest & 2.33 & 7\% & 2.20 & 0\% \\
+DML, boosted trees & 2.29 & 6\% & 2.10 & 10\% \\
+DML, lasso on cubic terms & 2.00 & 95\% & 2.00 & 94\% \\
+DML, the three stacked & 2.00 & 96\% & 2.00 & 94\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch01_nonlinear
+
+Trees approximate the square by steps. With 1,000 rows the steps are too coarse, a part of the confounding
+stays in both residuals, and the interval does not say so. More data help slowly. The lasso is offered squares
+and cubes, finds them, and is right on average, with intervals that cover about as often as they should. The
+method does not relieve us of the question whether the learner can represent what confounds; it lets us use
+any learner that can.
+
+Two rows put this in proportion. FWL with \textbf{spline terms} does as well as the best learner. With two controls
+that act one at a time, nobody needs machine learning: it is for many controls, and for controls that act
+together. The \textbf{stack} weights the three learners by how well they predict rows they have not seen. It is as good as
+the best of them, and nobody had to say which one that is.
 
 \subsection{The High-Dimensional
 Setting}\label{_the_high_dimensional_setting}
@@ -1133,72 +1150,82 @@ Modern applications often have:
 Problem}\label{subsec:ch01_regularization_bias}
 \marginwarning[Key Problem]{This is why naive ML fails for causal inference. Chapter 2 shows how DML solves it.}%
 
-When using regularized estimators (Lasso, Ridge, neural networks), a new
+When penalized learners (Lasso, Ridge, neural networks) take the place of the regressions, a new
 problem emerges: \textbf{regularization bias}.
 
-\textbf{The issue}: Suppose we use Lasso to estimate
-\(\hat{m}(X) = \mathbb{E}[Y|X\). The Lasso estimate is:
+\textbf{The issue}: Suppose \(\E[Y \mid X] = X'\gamma\), and we estimate \(\gamma\) by a Lasso:
 
-\[\hat{m}(X) = \arg\min_m \mathbb{E}[(Y - m(X))^2] + \lambda \|m\|_1\]
+\[\hat{\gamma} = \arg\min_b \frac{1}{n}\sum_{i=1}^n (Y_i - X_i'b)^2 + \lambda \|b\|_1\]
 
-The penalty term \(\lambda \|m\|_1\) introduces bias:
+The penalty shrinks the coefficients towards zero. At a fixed \(\lambda\) this bias stays, however
+large the sample. If \(\lambda\) falls as the sample grows the bias vanishes, but more slowly than the
+sampling error of a mean, \(1/\sqrt{n}\), and that is the scale on which confidence intervals are
+built.
 
-\[\mathbb{E}[\hat{m}(X)] \neq \mathbb{E}[Y|X]\]
-
-even with infinite data!
-
-\textbf{Naive FWL with Lasso}:
+\textbf{A naive plug-in}:
 \begin{enumerate}
-\item Estimate $\hat{m}_T(X)$ with Lasso $\to$ biased toward zero
-\item Compute $\tilde{T}_i = T_i - \hat{m}_T(X_i)$ $\to$ Residuals \textbf{not} mean-zero
-\item Estimate $\hat{\beta}_1$ $\to$ Biased due to regularization bias in step 1
+\item Estimate how the outcome depends on $X$, giving $\hat{g}(X)$
+\item Regress $Y - \hat{g}(X)$ on $T$
+\item Whatever $\hat{g}$ misses is still in the outcome. It is correlated with $T$, because $T$ depends on $X$, and goes into $\hat{\beta}_1$ at full size
 \end{enumerate}
 
-\textbf{Double ML solution (preview)}:
+\textbf{The Double ML solution (preview)} \parencite{chernozhukov2018double}: Residualize both variables,
+and solve \(\E[\psi] = 0\) for the score
 
-The key insight \cite{chernozhukov2018double} is that the treatment
-effect \(\beta_1\) is \textbf{orthogonal} to the nuisance parameters
-\(m_T(X), m_Y(X)\) in the sense that:
+\[\psi(W; \beta, m_T, m_Y) = \bigl(Y - m_Y(X) - \beta\,(T - m_T(X))\bigr)\bigl(T - m_T(X)\bigr),\]
 
-\[\frac{\partial}{\partial m} \mathbb{E}[(Y - \beta_1 T - m(X))^2] \bigg|_{m = m_0} = 0\]
+where \(m_T(X) = \E[T \mid X]\) and \(m_Y(X) = \E[Y \mid X]\). If the two functions are wrong by small
+amounts \(r h_T(X)\) and \(r h_Y(X)\), the expected score does not change to first order:
 
-This \textbf{Neyman orthogonality} means that small errors in
-\(\hat{m}(X)\) don't affect \(\hat{\beta}_1\) to first order.
+\[\frac{\partial}{\partial r} \E\bigl[\psi(W; \beta_1, m_T + r h_T, m_Y + r h_Y)\bigr] \bigg|_{r = 0} = 0\]
 
-\textbf{Solution approach}:
+This property of the score is \textbf{Neyman orthogonality}. The errors of the learners enter
+\(\hat{\beta}_1\) only through products of two errors.
+
+\textbf{Two safeguards against two problems}:
 \begin{enumerate}
-\item \textbf{Sample splitting}: Use different data for estimating $\hat{m}(X)$ and $\hat{\beta}_1$
-\item \textbf{Cross-fitting}: Repeat with role reversal and average
-\item \textbf{Result}: Regularization bias cancels out, $\hat{\beta}_1 \to \beta_1$
+\item \textbf{The orthogonal score} turns the bias of regularized learners into a product of two small numbers
+\item \textbf{Cross-fitting} removes overfitting: the residuals of a unit come from models that were fitted without it
 \end{enumerate}
 
-We'll develop this rigorously in Chapter 2 with the Neyman orthogonality
-condition and the DML algorithm.
+Neither rescues a learner that cannot represent the confounding, as the table above shows. Chapter 2
+develops both safeguards.
 
 \subsection{When to Use Linear FWL vs. Double
 ML}\label{_when_to_use_linear_fwl_vs_double_ml}
 
-\textbf{Use linear FWL when}: * \(p\) is small (\textless{} 10
-confounders) * Relationships are approximately linear * Sample size is
-moderate (linear regression requires \(n > p\)) * Interpretability is
-crucial (coefficients have direct meaning)
+\textbf{Linear FWL (multiple regression) suffices when}:
+\begin{itemize}
+\item \(p\) is small relative to \(n\)
+\item You can defend the linear form, or a short list of squares and products
+\end{itemize}
+It is then at least as precise as Double ML, and nothing has to be tuned.
 
-\textbf{Use Double ML when}: * \(p\) is large (hundreds or thousands of
-confounders) * Relationships are nonlinear (interactions, polynomials,
-thresholds) * Sample size is large (ML methods need data to learn
-flexibly) * Prediction accuracy is more important than interpretability
+\textbf{Double ML is worth its cost when}:
+\begin{itemize}
+\item \(p\) is large relative to \(n\), or
+\item The way in which the confounders act is unknown (interactions, thresholds, curvature)
+\item The sample is large enough for a learner to find it
+\end{itemize}
 
-\textbf{Example: Insurance pricing}: * \textbf{Linear FWL}: If only VIX,
-sentiment, treasury rates (3 confounders) * \textbf{Double ML}: If using
-hundreds of macro indicators, competitor product features, regional
-demographics
+The coefficient \(\beta_1\) means the same in both. The choice of the method is about how the
+confounders are modelled, not about whether the answer can be interpreted.
 
-\textbf{Example: Healthcare}: * \textbf{Linear FWL}: If only age,
-baseline HbA1c, BMI (3 confounders) * \textbf{Double ML}: If using full
-EHR (thousands of diagnosis codes, lab values, medications)
+\textbf{Example: Insurance pricing}:
+\begin{itemize}
+\item \textbf{Linear FWL}: If only VIX, sentiment, treasury rates (3 confounders)
+\item \textbf{Double ML}: If using hundreds of macro indicators, competitor product features, regional demographics
+\end{itemize}
 
-\textbf{Rule of thumb}: \(p > 20\) or suspected nonlinearity $\to$ Try
-Double ML
+\textbf{Example: Healthcare}:
+\begin{itemize}
+\item \textbf{Linear FWL}: If only age, baseline HbA1c, BMI (3 confounders)
+\item \textbf{Double ML}: If using full EHR (thousands of diagnosis codes, lab values, medications)
+\end{itemize}
+
+\textbf{Rule of thumb}: Fit both. A difference that their standard errors do not explain says that
+the linear terms miss something, or that the learner does. Chapter 3 compares them, and other
+methods, where the truth is known.
 
 \subsection{Computational
 Considerations}\label{_computational_considerations}
@@ -1229,8 +1256,8 @@ Considerations}\label{_computational_considerations}
 \textbf{Practical workflow}:
 \begin{enumerate}
 \item Start with linear FWL (fast baseline)
-\item Try Random Forest DML (good default for nonlinearity)
-\item Use neural networks only if RF insufficient and computational budget allows
+\item Add Double ML with two kinds of learners: one with a linear part, such as a lasso on squares and products, and one made of trees
+\item Use neural networks only if these disagree and the sample is very large
 \end{enumerate}
 
 \section{Python Implementation: FWL
@@ -1256,7 +1283,7 @@ X_T = np.column_stack([T, X])
 reg_full = LinearRegression().fit(X_T, Y)
 beta1_full = reg_full.coef_[0]
 
-print(f"Method 1 (Full regression): $\beta$$_1$ = {beta1_full:.4f}")
+print(f"Method 1 (Full regression): beta_1 = {beta1_full:.4f}")
 
 # Method 2: FWL two-step procedure
 # Step 1: Residualize T on X
@@ -1271,7 +1298,7 @@ Y_resid = Y - reg_Y.predict(X)
 reg_resid = LinearRegression().fit(T_resid.reshape(-1, 1), Y_resid)
 beta1_fwl = reg_resid.coef_[0]
 
-print(f"Method 2 (FWL two-step): $\beta$$_1$ = {beta1_fwl:.4f}")
+print(f"Method 2 (FWL two-step): beta_1 = {beta1_fwl:.4f}")
 print(f"Difference: {abs(beta1_full - beta1_fwl):.2e}")
 print(f"True effect: 2.0000")
 \end{minted}
@@ -1279,9 +1306,9 @@ print(f"True effect: 2.0000")
 \textbf{Expected output}:
 
 \begin{verbatim}
-Method 1 (Full regression): $\beta$$_1$ = 1.9845
-Method 2 (FWL two-step): $\beta$$_1$ = 1.9845
-Difference: 0.00e+00
+Method 1 (Full regression): beta_1 = 2.0202
+Method 2 (FWL two-step): beta_1 = 2.0202
+Difference: 4.44e-16
 True effect: 2.0000
 \end{verbatim}
 
@@ -1333,12 +1360,13 @@ empirically checked}
 
 Unconfoundedness \(\{Y_i(0), Y_i(1)\} \perp\!\!\!\perp T_i \mid X_i\) is
 never directly testable---it involves counterfactuals. However, its
-plausibility can be assessed: * \textbf{Domain knowledge}: Do we believe
-all confounders are observed? * \textbf{Sensitivity analysis}: How much
-unobserved confounding would be needed to overturn conclusions? *
-\textbf{Overlap diagnostics}: Are propensity scores well-behaved? (We
-can test this!) * \textbf{Placebo tests}: Do we find effects where we
-shouldn't? (Falsification)
+plausibility can be assessed:
+\begin{itemize}
+\item \textbf{Domain knowledge}: Do we believe all confounders are observed?
+\item \textbf{Sensitivity analysis}: How much unobserved confounding would be needed to overturn conclusions?
+\item \textbf{Overlap diagnostics}: Are propensity scores well-behaved? (We can test this!)
+\item \textbf{Placebo tests}: Do we find effects where we shouldn't? (Falsification)
+\end{itemize}
 
 Overlap \(0 < e(x) < 1\) \textbf{is} testable: We can directly examine
 the empirical propensity score distribution and check for violations or
@@ -1364,32 +1392,31 @@ $\E[T \mid X]$ and $\E[Y \mid X]$
 \end{itemize}
 
 But naively replacing linear regression with ML introduces
-\textbf{regularization bias}---penalized estimators (Lasso, Ridge,
-neural nets) are biased even asymptotically. Double ML solves this
-through Neyman orthogonality and cross-fitting.
+\textbf{regularization bias}, which vanishes more slowly than the sampling error.
+Double ML reduces it to a product of two errors through Neyman orthogonality, and
+removes overfitting through cross-fitting.
 
 \subsection{Roadmap to Chapter 2}\label{_roadmap_to_chapter_2}
 
 Chapter 2 develops the Double Machine Learning framework rigorously:
 
-\textbf{Neyman Orthogonality}: We'll show why the treatment effect
-$\beta_1$ is \textbf{orthogonal} to nuisance parameters
-$\E[T \mid X]$, $\E[Y \mid X]$ in a
-precise sense. This orthogonality means regularization bias in nuisance
-estimation doesn't contaminate $\hat{\beta}_1$ to first order.
+\textbf{Neyman Orthogonality}: We'll show in what sense the score that
+defines $\beta_1$ is insensitive to the nuisance functions
+$\E[T \mid X]$ and $\E[Y \mid X]$. Regularization bias in their estimates
+does not contaminate $\hat{\beta}_1$ to first order.
 
 \textbf{The DML Algorithm}: The complete procedure with:
 \begin{enumerate}
 \item \textbf{Sample splitting}: Divide data into $K$ folds
-\item \textbf{Cross-fitting}: Estimate nuisance parameters on one fold, treatment effect on another
-\item \textbf{Aggregation}: Average across folds
+\item \textbf{Cross-fitting}: Residualize every fold with nuisance functions fitted on the others
+\item \textbf{Aggregation}: Estimate one effect from the residuals of all folds
 \end{enumerate}
 
 \textbf{Theoretical guarantees}: Under high-level conditions:
 \begin{itemize}
 \item $\sqrt{n}$-consistency and asymptotic normality
 \item Valid confidence intervals using cross-fit standard errors
-\item Robustness to slow convergence of ML estimators
+\item Nuisance estimates may converge more slowly than \(1/\sqrt{n}\), as long as the product of their errors is small enough
 \end{itemize}
 
 \textbf{Python implementation}: Working code using EconML with:
@@ -1399,9 +1426,8 @@ estimation doesn't contaminate $\hat{\beta}_1$ to first order.
 \item Comparison to naive approaches
 \end{itemize}
 
-By the end of Chapter 2, you'll have a complete, validated DML
-implementation ready for the insurance competitor pricing application in
-Chapter 4.
+Chapter 3 then tests the implementation where the truth is known, and Chapter 4 applies it to
+retail prices.
 
 \section{Exercises}\label{sec:ch01_exercises}
 
@@ -1455,12 +1481,17 @@ and sales?
 
 \textbf{Solution}: Suppose competitors have access to a proprietary
 consumer confidence survey (not publicly available) that predicts
-insurance demand. They use this to set prices: * High survey confidence
-$\to$ Competitors raise prices (high demand expected) * Low survey
-confidence $\to$ Competitors lower prices (low demand expected)
+insurance demand. They use this to set prices:
+\begin{itemize}
+\item High survey confidence $\to$ Competitors raise prices (high demand expected)
+\item Low survey confidence $\to$ Competitors lower prices (low demand expected)
+\end{itemize}
 
-This survey also affects our sales: * High confidence $\to$ More consumers
-buy (including from us) * Low confidence $\to$ Fewer consumers buy
+This survey also affects our sales:
+\begin{itemize}
+\item High confidence $\to$ More consumers buy (including from us)
+\item Low confidence $\to$ Fewer consumers buy
+\end{itemize}
 
 Now unconfoundedness is violated:
 \begin{itemize}
@@ -1484,7 +1515,7 @@ prices (\(e(x) = 0\) for VIX \textgreater{} 25). Can we still estimate:
 \[\text{ATE} = \mathbb{E}_X[\mathbb{E}[Y(1) | X] - \mathbb{E}[Y(0) | X]]\]
 
 For VIX \textgreater{} 25, we cannot estimate
-\(\mathbb{E}[Y(1) | \text{VIX} > 25\) (no treated units with high
+\(\mathbb{E}[Y(1) | \text{VIX} > 25]\) (no treated units with high
 VIX). Without this, the full ATE is not identified.
 
 (b) \textbf{Yes}. The conditional ATE is:
@@ -1493,8 +1524,8 @@ VIX). Without this, the full ATE is not identified.
 
 Within the VIX \textless{} 25 subpopulation, overlap holds (both high
 and low competitor prices observed). We can estimate both
-\(\mathbb{E}[Y(1) | X, \text{VIX} < 25\) and
-\(\mathbb{E}[Y(0) | X, \text{VIX} < 25\).
+\(\mathbb{E}[Y(1) | X, \text{VIX} < 25]\) and
+\(\mathbb{E}[Y(0) | X, \text{VIX} < 25]\).
 
 \textbf{Caveat}: This changes the estimand from "ATE for all weeks" to
 "ATE for low-VIX weeks".
@@ -1586,18 +1617,16 @@ Y = 2 * T + X[:, 0]**2 + X[:, 1]**3 + np.random.randn(n)  # True effect = 2
 Does linear FWL recover the true effect \(\beta_1 = 2\)? If not, what
 estimator would work?
 
-\textbf{Solution}: Linear FWL will be biased because: 1. Regressing
-\(T\) on \(X\) (linear) cannot capture \(\mathbb{E}[T|X] = X_1^2 + X_2\)
-2. Regressing \(Y\) on \(X\) (linear) cannot capture
-\(\mathbb{E}[Y|X] = 2\mathbb{E}[T|X] + X_1^2 + X_2^3\)
-3. Residuals \(\tilde{T}, \tilde{Y}\) still
-contain nonlinear confounding
+\textbf{Solution}: No. Linear FWL converges to 2.67, as Section~\ref{_why_machine_learning_the_nonlinearity_problem}
+derives: the square \(X_1^2\) is in both equations, and no linear regression on \(X_1\) removes it. The
+cube \(X_2^3\) is missed as well, and is harmless.
 
-\textbf{What would work}: * \textbf{Polynomial regression}: Include
-\(X_1^2, X_2^3\) in the regression * \textbf{Random Forest}: Use
-RandomForestRegressor to estimate \(\mathbb{E}[T|X]\) and
-\(\mathbb{E}[Y|X\) * \textbf{Double ML}: Use flexible ML in
-cross-fitting framework (Chapter 2)
+\textbf{What works}:
+\begin{itemize}
+\item \textbf{Polynomial regression}: Include \(X_1^2\) in the regression. Adding \(X_2^3\) removes no bias, but it lowers the standard error
+\item \textbf{Double ML with a lasso on polynomial terms}: 2.00 on average (Table~\ref{tab:ch01_nonlinear})
+\item \textbf{Double ML with trees}: Only in part at these sample sizes, as the same table shows
+\end{itemize}
 
 \textbf{Exercise 1.8} (Effective Sample Size): In the propensity score
 example, we computed effective sample sizes of 210/259 for treated and

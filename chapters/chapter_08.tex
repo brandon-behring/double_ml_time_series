@@ -357,10 +357,11 @@ model = PanelDML(
 result = model.fit(dgp.Y[kept], dgp.T[kept], X_full,
                    dgp.product_index[kept], dgp.time_index[kept])
 print(f"With macro controls: theta = {result.theta:.3f} ({result.ci_lower:.3f}, {result.ci_upper:.3f})")
+# With macro controls: theta = -0.443 (-0.698, -0.188)
 \end{minted}
 
-The synthetic FRED series of this listing are not the macro series the insurance design was drawn from,
-so the fit shows how to assemble the controls and not what they recover.
+The interval misses the true effect of \(-0.8\), and it has to. The synthetic FRED series of this listing are not the macro series the insurance design was drawn from, so the confounding by those series stays in. The fit shows how to assemble the controls, and not
+what they recover.
 
 \subsection{Control Sets Under Two Nuisance Treatments}
 

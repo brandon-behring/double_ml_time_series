@@ -406,7 +406,23 @@ def cell_table(cell: pd.DataFrame) -> list[str]:
     return lines
 
 
-def write_report(summary: pd.DataFrame, path: Path) -> None:
+def weighted_effect(draws: pd.DataFrame) -> list[str]:
+    """How often the intervals contain the variance-weighted effect, where the effect varies."""
+    cell = draws[(draws["family"] == "cross_section") & (draws["design"] == "varying effect")]
+    lines = [
+        "| Method | Contains the weighted effect | Contains the average effect |",
+        "|---|---|---|",
+    ]
+    for method, group in cell[cell["se"].notna()].groupby("method", sort=False):
+        shares = [
+            np.mean((group["estimate"] - target).abs() <= CRITICAL * group["se"])
+            for target in (SLOPE_OF_VARYING_EFFECT, 1.0)
+        ]
+        lines.append(f"| {method} | " + " | ".join(f"{100 * x:.1f}%" for x in shares) + " |")
+    return lines
+
+
+def write_report(summary: pd.DataFrame, draws: pd.DataFrame, path: Path) -> None:
     checked = predictions(summary)
     lines = [
         "# Method comparison: results",
@@ -421,6 +437,16 @@ def write_report(summary: pd.DataFrame, path: Path) -> None:
             f"| {k} | {text} | {'yes' if held else '**no**'} | {n} |"
             for k, text, held, n in checked
         ),
+    ]
+    lines += [
+        "",
+        "## Added after the results were read",
+        "",
+        "In the design with a varying effect, a regression slope estimates the average weighted by "
+        f"the variance of the treatment, {SLOPE_OF_VARYING_EFFECT:.2f}, and not the average effect "
+        "of 1. Share of the 95% intervals that contain each number:",
+        "",
+        *weighted_effect(draws),
     ]
     largest = summary["coverage_mc"].max()
     lines += [
@@ -449,9 +475,10 @@ def write_report(summary: pd.DataFrame, path: Path) -> None:
 
 
 def main(folder: Path, note: Callable[[str], None] = print) -> None:
-    summary = summarize(pd.read_csv(folder / "draws.csv.gz"))
+    draws = pd.read_csv(folder / "draws.csv.gz")
+    summary = summarize(draws)
     summary.to_csv(folder / "summary.csv", index=False, float_format="%.6g")
-    write_report(summary, folder / "report.md")
+    write_report(summary, draws, folder / "report.md")
     for number, _, held, numbers in predictions(summary):
         note(f"{number:>3} {'held' if held else 'FAILED'}: {numbers}")
 

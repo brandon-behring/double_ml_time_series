@@ -39,6 +39,7 @@ Chapter 5 introduced TemporalPLRDML for single time series with autocorrelation.
     \item Derive cluster-robust standard errors for panel data
     \item Apply rolling window DML for time-varying treatment effects
     \item Handle structural breaks and regime changes
+    \item Set each estimator beside the regressions it should improve on
 \end{itemize}
 }
 
@@ -254,6 +255,67 @@ The pooled slope averages 2.481 because treatment and the omitted unit effect ar
 
 The companion script \nolinkurl{scripts/mc_panel_dml_table.py} reproduces the table, under the protocol \nolinkurl{docs/plans/active/2026-11-29_chapter_tables_protocol.md}, which fixed its configuration before it ran. The November 2026 audit archives all 300 intervals in \nolinkurl{docs/audits/2026-11-19_time_series_dml/panel-draws.csv}.
 
+\subsection{Comparison with Fixed-Effects Regressions}\label{sec:ch06_panel_comparison}
+
+A pooled fit is an easy opponent. Applied work would use first differences or a regression with unit effects. The function \texttt{compare\_panel} fits them beside \texttt{PanelDML}, all with standard errors clustered by unit. In this design the control acts through its square:
+
+\begin{minted}[fontsize=\small]{python}
+import numpy as np
+
+from dml_ts.validation.comparison_designs import PANEL
+from dml_ts.validation.method_comparison import compare_panel, repeat_comparison
+
+def compare_once(rng):
+    data = PANEL["square"](100, rng)
+    return compare_panel(data.Y, data.T, data.X, data.unit, data.date, truth=data.truth[0])
+
+summary = repeat_comparison(compare_once, replications=20)
+print(summary[["bias", "sd", "rmse", "coverage"]].round(2))
+\end{minted}
+
+\textbf{Output:}
+
+\begin{verbatim}
+                                 bias    sd  rmse  coverage
+method
+Pooled OLS, linear terms         1.38  0.05  1.38       0.0
+First differences, linear terms  1.11  0.09  1.11       0.0
+Unit effects, linear terms       1.12  0.08  1.12       0.0
+Unit effects, cubic terms        0.00  0.03  0.03       1.0
+PanelDML, ridge                  0.01  0.03  0.03       1.0
+PanelDML, lasso                  0.00  0.03  0.03       1.0
+\end{verbatim}
+
+The table repeats this on 400 panels of 100 units and 6 periods, and adds a design in which the control acts linearly.
+
+% begin table: ch06_panel
+\begin{table}[htbp]
+\centering
+\caption{Two panels of 100 units, 400 datasets each}
+\label{tab:ch06_panel}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Linear: bias & RMSE & Coverage & Square: bias & RMSE & Coverage \\
+\midrule
+Pooled regression & $+0.99$ & 0.99 & 0\% & $+1.38$ & 1.38 & 0\% \\
+First differences & 0.00 & 0.05 & 95\% & $+1.13$ & 1.13 & 0\% \\
+Unit effects, linear terms & 0.00 & 0.04 & 94\% & $+1.13$ & 1.13 & 0\% \\
+Unit effects, cubic terms & 0.00 & 0.04 & 94\% & 0.00 & 0.05 & 94\% \\
+PanelDML, ridge on polynomials & 0.00 & 0.04 & 94\% & 0.00 & 0.05 & 93\% \\
+PanelDML, lasso on polynomials & 0.00 & 0.04 & 93\% & 0.00 & 0.05 & 93\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch06_panel
+
+\begin{enumerate}
+\item \textbf{Unit effects remove what is constant within a unit.} In the linear design the pooled regression is off by 0.99, and all other methods are right.
+\item \textbf{They do not remove a control that changes over time and enters with the wrong shape.} If it acts through its square, first differences and unit effects with a linear term are off by 1.13, and never cover.
+\item \textbf{With the right terms the regression is as good as DML.} Unit effects with cubic terms and \texttt{PanelDML} have the same error in both designs. Neither design needs DML.
+\end{enumerate}
+
 % ============================================================================
 \section{Cluster-Robust Inference}\label{sec:cluster_robust}
 % ============================================================================
@@ -366,39 +428,101 @@ For window size $w$ and step size $s$:
 \subsection{Implementation}
 
 \begin{minted}[fontsize=\small]{python}
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingRegressor
 from dml_ts import RollingWindowDML
+from dml_ts.validation.classical_estimators import ols_effect
 
-# Fit rolling window DML
-model = RollingWindowDML(
-    window_size=100,   # 100 observations per window
-    step_size=20,      # Move 20 observations between estimates
-    model_y="ridge",
-    model_t="ridge"
-)
+# The effect rises from 0.5 to 2.5. Two controls confound only together.
+rng = np.random.default_rng(0)
+n, window = 1500, 300
+X = rng.normal(size=(n, 3))
+together = (X[:, 0] > 0) & (X[:, 1] > 0)
+effect = np.linspace(0.5, 2.5, n)
+T = 1.5 * together + rng.normal(size=n)
+Y = effect * T + 2.5 * together + 0.5 * X[:, 2] + rng.normal(size=n)
 
-model.fit(Y, T, X, time_index=time)
+trees = HistGradientBoostingRegressor(max_depth=3, early_stopping=True, random_state=0)
+model = RollingWindowDML(window_size=window, step_size=200, model_y=trees,
+                         model_t=trees, random_state=0)
+centers, theta, se = model.fit(Y, T, X).get_effects()
 
-# Get time series of local effects
-time_centers, theta_series, se_series = model.get_effects()
-
-# Plot time-varying effects
-import matplotlib.pyplot as plt
-
-plt.figure(figsize=(10, 5))
-plt.plot(time_centers, theta_series, 'b-', label='Window estimate')
-plt.fill_between(
-    time_centers,
-    theta_series - 1.96 * se_series,
-    theta_series + 1.96 * se_series,
-    alpha=0.3
-)
-plt.axhline(true_tau, color='r', linestyle='--', label='True ATE')
-plt.xlabel('Time')
-plt.ylabel('Treatment Effect')
-plt.legend()
-plt.title('Rolling Window DML: Time-Varying Treatment Effect')
-plt.show()
+print("center  effect  DML          regression")
+for center, estimate, error in zip(centers, theta, se):
+    rows = slice(center - window // 2, center + window // 2)
+    plain = ols_effect(Y[rows], T[rows], X[rows], hac=True)
+    print(f"{center:6d}  {effect[center]:.2f}    {estimate:.2f} ({error:.2f})  "
+          f"{plain.value:.2f} ({plain.se:.2f})")
+# center  effect  DML          regression
+#    150  0.70    1.00 (0.07)  1.12 (0.07)
+#    350  0.97    1.16 (0.09)  1.43 (0.07)
+#    550  1.23    1.38 (0.07)  1.63 (0.05)
+#    750  1.50    1.51 (0.08)  1.77 (0.06)
+#    950  1.77    1.85 (0.08)  2.02 (0.07)
+#   1150  2.03    2.16 (0.08)  2.39 (0.07)
+#   1350  2.30    2.39 (0.07)  2.61 (0.07)
 \end{minted}
+
+A plain regression in the same windows follows the rise at a distance of about 0.3, because it cannot remove the joint confounding. Boosted trees come closer, but are still too high in six of the seven windows: 300 rows are too few to
+learn the joint confounding, and each window starts from nothing.
+
+\subsection{Learning Once, Estimating by Window}
+
+If the controls act in the same way throughout, the nuisance functions can be learned \emph{once}, from all periods, with time as one more control. Only the slope of the residuals is then estimated by window:
+
+\begin{minted}[fontsize=\small]{python}
+from dml_ts import double_ml
+
+once = double_ml(Y, T, np.column_stack([X, np.arange(n)]), model=trees)
+for center in centers:
+    rows = slice(center - window // 2, center + window // 2)
+    y, t = once.Y_residual[rows], once.T_residual[rows]
+    print(f"{center:6d}  {effect[center]:.2f}    {t @ y / (t @ t):.2f}")
+#    150  0.70    0.77
+#    350  0.97    1.06
+#    550  1.23    1.32
+#    750  1.50    1.43
+#    950  1.77    1.64
+#   1150  2.03    2.08
+#   1350  2.30    2.33
+\end{minted}
+
+The table repeats all of this on 100 series. The regression over all periods returns one number, which is set against the effect at each center. \texttt{examples/example\_rolling\_window\_dml.py} shows the calculation.
+
+% begin table: ch06_rolling
+\begin{table}[htbp]
+\centering
+\caption{An effect that rises from 0.5 to 2.5, estimated in 7 windows of 300 periods, 100 series}
+\label{tab:ch06_rolling}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Bias & RMSE & Coverage \\
+\midrule
+One regression, all periods & $+0.32$ & 0.63 & 13\% \\
+Regression by window & $+0.33$ & 0.33 & 0\% \\
+DML by window, ridge & $+0.37$ & 0.38 & 0\% \\
+DML by window, boosting & $+0.12$ & 0.14 & 61\% \\
+DML learned once, boosting, slope by window & 0.00 & 0.06 & 95\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch06_rolling
+
+\Cref{fig:ch06_rolling} shows three of the methods window by window.
+
+\begin{figure}[htbp]
+\makebox[\linewidth][l]{\includegraphics{figures/ch06_rolling.pdf}}
+\caption{The rising effect by window: mean of 100 series, and 1.96 standard deviations to either side. DML by window uses boosted trees.}
+\label{fig:ch06_rolling}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{A window is a small sample.} DML in each window repairs a part of the regression's bias. Learned once, the same trees leave almost none.
+\item \textbf{Learning once assumes more:} that the relation of the controls to treatment and outcome is stable, or changes with time in a way the learner can follow. If you doubt it, compare the two.
+\item \textbf{The folds of \texttt{double\_ml} are random.} That is right here, because the noise is independent from period to period. With autocorrelated noise use two-sided folds (\Cref{sec:ch05_folds}).
+\end{itemize}
 
 \subsection{Detecting Structural Breaks}
 
@@ -452,7 +576,7 @@ For formal structural break testing, use the Chow test or Bai-Perron procedure. 
 \section{Recursive Dynamic G-Estimation}\label{sec:ch06_dynamic_g}
 % ============================================================================
 
-The estimators so far return a \emph{single} scalar effect. Many dynamic problems instead ask for a \emph{sequence} of period-specific effects: when a treatment is applied over $m$ periods and can alter both the outcome and the future state of the treated unit, what is the effect of the period-$\tau$ treatment? This is the dynamic treatment-effect setting of Lewis and Syrgkanis~\cite{lewisSyrgkanis2021}, and the companion class \texttt{DynamicGEstimationDML} implements their recursive g-estimation.
+The estimators so far return a \emph{single} scalar effect. Many dynamic problems instead ask for a \emph{sequence} of period-specific effects: when a treatment is applied over $m$ periods and can alter both the outcome and the future state of the treated unit, what is the effect of the period-$\tau$ treatment? Structural nested mean models and their g-estimation go back to \textcite{robins1994correcting}. \textcite{lewisSyrgkanis2021} combine them with DML, and the companion class \texttt{DynamicGEstimationDML} implements their recursive g-estimation.
 
 \keyresult{
 \texttt{DynamicGEstimationDML} is the recursive dynamic g-estimator that the previous chapter's scalar \texttt{TemporalPLRDML} is \emph{not}: it recovers period-specific blips $\theta_1,\dots,\theta_m$ for a linear structural nested mean model, with valid inference. The constant (homogeneous) blip is implemented; heterogeneous blips $\theta_\tau(X)$ remain future work.
@@ -500,11 +624,123 @@ result = est.fit(data.Y, data.T, data.X, groups=data.groups)
 print(result.summary())
 \end{minted}
 
-The estimator recovers the true \emph{total} blips $(2.20, 2.90, 1.50)$ --- the direct coefficients plus the indirect path through the treatment-dependent state --- to within Monte Carlo error, whereas a naive pooled regression that ignores the sequential structure is badly biased. A reference path, \texttt{fit\_econml\_reference}, wraps EconML's \texttt{DynamicDML} (the reference Lewis--Syrgkanis implementation, optional via the \texttt{full} extra) and agrees with the native estimator to within sampling error --- a custom-versus-reference numerical cross-check.
+Output, without the header:
 
-\keyresult{
-\textbf{Match the nuisance learner to the confounding.} Recursive peeling amplifies nuisance approximation error, so a flexible learner on a simple linear DGP can be \emph{worse} than a correctly specified linear one. Use \texttt{ridge} or linear nuisances for linear confounding, and \texttt{random\_forest} or \texttt{gradient\_boosting} only when the confounding is genuinely nonlinear.
-}
+\begin{verbatim}
+Recursive Dynamic G-Estimation (Lewis-Syrgkanis)
+========================================================
+Backend: custom   Mode: panel   Units: 1500   Periods (m): 3
+
+period    theta_t        se             [95% CI]        p
+     0     2.1764    0.0678       [2.044, 2.309]   0.0000
+     1     2.8554    0.0534       [2.751, 2.960]   0.0000
+     2     1.5097    0.0256       [1.460, 1.560]   0.0000
+--------------------------------------------------------
+Cumulative effect: 6.5416 (se 0.0549)
+\end{verbatim}
+
+The three intervals contain the true \emph{total} blips, 2.20, 2.90 and 1.50: the direct coefficients plus the indirect path through the treatment-dependent state.
+
+\subsection{Comparison with Regressions}\label{sec:ch06_dynamic_comparison}
+
+What would a regression of the final outcome on the three treatments say? That depends on which states it is given. \texttt{compare\_dynamic\_treatments} fits the candidates to the same data:
+
+\begin{minted}[fontsize=\small]{python}
+import numpy as np
+from sklearn.linear_model import RidgeCV
+from dml_ts.validation.method_comparison import Learner, compare_dynamic_treatments
+
+learners = {"ridge": Learner(RidgeCV(alphas=np.logspace(-3, 3, 13)))}
+print(compare_dynamic_treatments(data.Y, data.T, data.X, data.groups,
+                                 truth=data.theta_t, learners=learners))
+\end{minted}
+
+\textbf{Output:}
+
+\begin{verbatim}
+ period                      method estimate    se   95% interval  error covers
+      1 All treatments, no controls    1.903 0.051 [1.802, 2.004] -0.297     no
+      2 All treatments, no controls    2.588 0.054 [2.482, 2.694] -0.312     no
+      3 All treatments, no controls    2.032 0.037 [1.959, 2.105] +0.532     no
+      1 All treatments, first state    1.864 0.058 [1.751, 1.978] -0.336     no
+      2 All treatments, first state    2.587 0.053 [2.483, 2.690] -0.313     no
+      3 All treatments, first state    2.025 0.037 [1.953, 2.097] +0.525     no
+      1 All treatments, every state    1.050 0.043 [0.965, 1.135] -1.150     no
+      2 All treatments, every state    0.477 0.043 [0.394, 0.561] -2.423     no
+      3 All treatments, every state    1.506 0.026 [1.456, 1.557] +0.006    yes
+      1         Linear g-estimation    2.175 0.068 [2.042, 2.309] -0.025    yes
+      2         Linear g-estimation    2.857 0.054 [2.752, 2.962] -0.043    yes
+      3         Linear g-estimation    1.506 0.026 [1.456, 1.557] +0.006    yes
+      1          Dynamic DML, ridge    2.177 0.068 [2.044, 2.309] -0.023    yes
+      2          Dynamic DML, ridge    2.855 0.053 [2.751, 2.960] -0.045    yes
+      3          Dynamic DML, ridge    1.510 0.026 [1.460, 1.560] +0.010    yes
+\end{verbatim}
+
+That was one dataset. Over 100 datasets of this design, with 1,500 units each:
+
+% begin table: ch06_dynamics
+\begin{table}[htbp]
+\centering
+\caption{Effects of three treatments, 100 datasets}
+\label{tab:ch06_dynamics}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & \shortstack[r]{Period 1 (2.2)\\bias} & Coverage & \shortstack[r]{Period 2 (2.9)\\bias} & Coverage & \shortstack[r]{Period 3 (1.5)\\bias} & Coverage \\
+\midrule
+Regression, no controls & $-0.28$ & 0\% & $-0.30$ & 0\% & $+0.53$ & 0\% \\
+Regression, first state & $-0.31$ & 0\% & $-0.31$ & 0\% & $+0.53$ & 0\% \\
+Regression, every state & $-1.20$ & 0\% & $-2.40$ & 0\% & 0.00 & 95\% \\
+Linear g-estimation & 0.00 & 96\% & 0.00 & 92\% & 0.00 & 95\% \\
+DynamicGEstimationDML, ridge & 0.00 & 96\% & 0.00 & 90\% & 0.00 & 95\% \\
+DynamicDML of EconML, ridge & 0.00 & 97\% & 0.00 & 91\% & 0.00 & 95\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch06_dynamics
+
+\begin{enumerate}
+\item \textbf{No single regression gives all three effects.} Without the later states, the later treatments are confounded. With every state, the effect of the last treatment is right, but the earlier ones lose what runs through the later states:
+  about 1.20 of 2.20 and 2.40 of 2.90.
+\item \textbf{G-estimation gives all three.} It works backwards, and controls each treatment only for what came before it.
+\item \textbf{Where the confounding is linear, linear g-estimation is enough.} Cross-fitted ridge regressions give the same answer.
+\item \textbf{The reference agrees.} \texttt{fit\_econml\_reference} wraps the \texttt{DynamicDML} class of EconML (optional, installed by the \texttt{full} extra), which implements the same method.
+\end{enumerate}
+
+The next table leaves that design. In every period two controls confound only together: the treatment, the next state and the final outcome rise where both are above zero. The true effects are 0.8, 1.1 and 0.5.
+
+% begin table: ch06_joint
+\begin{table}[htbp]
+\centering
+\caption{Three treatments, confounding through an interaction, 400 datasets of 500 units}
+\label{tab:ch06_joint}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & \shortstack[r]{Period 1 (0.8)\\bias} & Coverage & \shortstack[r]{Period 2 (1.1)\\bias} & Coverage & \shortstack[r]{Period 3 (0.5)\\bias} & Coverage \\
+\midrule
+Regression, no controls & $-0.16$ & 24\% & $+0.10$ & 65\% & $+0.81$ & 0\% \\
+Regression, first state & $-0.19$ & 21\% & $+0.09$ & 70\% & $+0.81$ & 0\% \\
+Regression, every state & $-0.31$ & 0\% & $-0.60$ & 0\% & $+0.29$ & 0\% \\
+Linear g-estimation & $-0.04$ & 93\% & $+0.16$ & 36\% & $+0.29$ & 0\% \\
+Dynamic DML, lasso & $-0.04$ & 94\% & $+0.16$ & 37\% & $+0.29$ & 0\% \\
+Dynamic DML, forest & 0.00 & 94\% & $-0.06$ & 88\% & $+0.15$ & 19\% \\
+Dynamic DML, boosting & $-0.04$ & 91\% & $+0.02$ & 92\% & $+0.12$ & 35\% \\
+Dynamic DML, ridge + boosting & $-0.01$ & 94\% & $+0.02$ & 92\% & $+0.06$ & 74\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch06_joint
+
+\begin{enumerate}
+\item \textbf{Linear g-estimation is no longer enough.} In the second and third period it is off by 0.16 and 0.29, and covers in 36\% and 0\%. Dynamic DML with a lasso on the same controls does the same.
+\item \textbf{Trees reduce the bias.} With boosting it is 0.02 and 0.12 in these periods. With ridge + boosting, which fits a line first and trees to the rest, it is 0.02 and 0.06.
+\item \textbf{They do not remove it.} In the third period the best interval covers in 74\%. With 500 units the learners still miss a part of the confounding.
+\end{enumerate}
+
+\textbf{Match the learner to the confounding.} The true effects are unknown in practice, but the held-out losses are not. A learner that predicts treatment and outcome clearly better than another has found something that the other missed.
 
 A single long, stationary series is also supported (the \texttt{series} mode), where the blips become distributed-lag effects $Y_t = \sum_k \theta_{k+1}\, T_{t-k} + g(X_t) + U_t$ estimated with HAC inference.
 
@@ -591,9 +827,11 @@ This chapter extended DML to panel data and time-varying effects:
 
     \item \textbf{Cluster-Robust SE}: Aggregate the fitted scores along the dimensions of dependence; with few clusters the normal intervals are too narrow
 
-    \item \textbf{Rolling Window DML}: Local estimation reveals how treatment effects change over time
+    \item \textbf{Rolling Window DML}: Estimates by window show how an effect changes. If the other relations are stable, learn the nuisance functions once from all periods, and estimate only the slope by window
 
-    \item \textbf{Structural Breaks}: Rolling windows provide visual and approximate detection of regime changes
+    \item \textbf{Structural Breaks}: Rolling windows show a break roughly, not to the date
+
+    \item \textbf{Dynamic Treatments}: G-estimation gives the effect of each period's treatment with the later ones held fixed. No single regression gives them all
 \end{enumerate}
 
 \textbf{Key Takeaways:}

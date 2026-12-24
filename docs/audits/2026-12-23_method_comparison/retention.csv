@@ -1,0 +1,13 @@
+design,treatment,method,bias,sd,rmse,coverage,datasets,failed
+as printed,price,No controls,-0.0001,0.0301,0.0301,0.942,1000,0
+as printed,price,Regression,-0.0012,0.0437,0.0437,0.938,1000,0
+as printed,price,Pipeline,-0.003,0.0476,0.0477,0.944,1000,0
+as printed,offer,No controls,-0.0009,0.0479,0.0479,0.954,1000,0
+as printed,offer,Regression,-0.0008,0.049,0.0489,0.952,1000,0
+as printed,offer,Pipeline,-0.0006,0.0582,0.0582,0.953,1000,0
+confounded,price,No controls,0.0754,0.027,0.0801,0.23,1000,0
+confounded,price,Regression,0.0,0.0406,0.0406,0.951,1000,0
+confounded,price,Pipeline,0.0001,0.045,0.045,0.946,1000,0
+confounded,offer,No controls,0.0365,0.0474,0.0598,0.884,1000,0
+confounded,offer,Regression,-0.0041,0.0477,0.0479,0.956,1000,0
+confounded,offer,Pipeline,-0.0025,0.058,0.058,0.952,1000,0

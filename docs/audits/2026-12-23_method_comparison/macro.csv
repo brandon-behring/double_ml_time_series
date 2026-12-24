@@ -1,0 +1,39 @@
+confounding,method,bias,sd,rmse,coverage,datasets,failed
+linear,No controls,0.6912,0.0797,0.6957,0.0,200,0
+linear,"OLS, current controls",0.0122,0.0721,0.073,0.945,200,0
+linear,"OLS, history",0.0118,0.0717,0.0725,0.945,200,0
+linear,"OLS, spline terms of the history",0.0151,0.0803,0.0815,0.935,200,0
+linear,"OLS, squares and products of the history",0.012,0.0786,0.0793,0.955,200,0
+linear,"Lasso, double selection",0.0113,0.0718,0.0725,0.95,200,0
+linear,"Boosting, plug-in",0.0318,0.0908,0.096,,200,0
+linear,"DML, shuffled folds, lasso",0.0135,0.0741,0.0751,0.94,200,0
+linear,"DML, shuffled folds, boosting",0.1589,0.0883,0.1816,0.57,200,0
+linear,"DML, shuffled folds, ridge + boosting",-0.0001,0.0773,0.0771,0.935,200,0
+linear,"DML, shuffled folds, stack",0.0124,0.0742,0.075,0.94,200,0
+linear,"DML, forward folds, lasso",0.0217,0.1847,0.1855,0.785,200,0
+linear,"DML, forward folds, boosting",0.4561,0.0882,0.4645,0.01,200,0
+linear,"DML, forward folds, ridge + boosting",0.0238,0.1311,0.133,0.855,200,0
+linear,"DML, forward folds, stack",0.0257,0.1079,0.1107,0.875,200,0
+linear,"DML, two-sided folds, lasso",0.0146,0.0748,0.076,0.92,200,0
+linear,"DML, two-sided folds, boosting",0.2201,0.098,0.2408,0.385,200,0
+linear,"DML, two-sided folds, ridge + boosting",0.0069,0.0796,0.0797,0.885,200,0
+linear,"DML, two-sided folds, stack",0.0145,0.0751,0.0763,0.925,200,0
+joint,No controls,0.5019,0.0769,0.5077,0.0,200,0
+joint,"OLS, current controls",0.3784,0.0804,0.3868,0.005,200,0
+joint,"OLS, history",0.3583,0.0811,0.3673,0.005,200,0
+joint,"OLS, spline terms of the history",0.2429,0.0919,0.2597,0.26,200,0
+joint,"OLS, squares and products of the history",0.2743,0.0896,0.2885,0.165,200,0
+joint,"Lasso, double selection",0.3751,0.0832,0.3841,0.01,200,0
+joint,"Boosting, plug-in",0.0024,0.0922,0.092,,200,0
+joint,"DML, shuffled folds, lasso",0.3618,0.0835,0.3712,0.01,200,0
+joint,"DML, shuffled folds, boosting",0.0329,0.0873,0.0931,0.855,200,0
+joint,"DML, shuffled folds, ridge + boosting",0.0968,0.0867,0.1298,0.72,200,0
+joint,"DML, shuffled folds, stack",0.043,0.0865,0.0964,0.85,200,0
+joint,"DML, forward folds, lasso",0.5259,0.3396,0.6255,0.18,200,0
+joint,"DML, forward folds, boosting",0.3138,0.097,0.3283,0.16,200,0
+joint,"DML, forward folds, ridge + boosting",0.3884,0.2636,0.4691,0.235,200,0
+joint,"DML, forward folds, stack",0.2574,0.0925,0.2734,0.185,200,0
+joint,"DML, two-sided folds, lasso",0.4141,0.0912,0.424,0.01,200,0
+joint,"DML, two-sided folds, boosting",0.0475,0.0863,0.0984,0.87,200,0
+joint,"DML, two-sided folds, ridge + boosting",0.1258,0.0912,0.1553,0.575,200,0
+joint,"DML, two-sided folds, stack",0.0576,0.0858,0.1031,0.83,200,0

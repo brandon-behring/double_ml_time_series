@@ -4,6 +4,13 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-12-23 Double machine learning beside other methods](2026-12-23_method_comparison/README.md)
+  — 28 cells of 400 simulated datasets under a protocol frozen before the run: independent rows,
+  one series, impulse responses, a panel and treatments in several periods, each with
+  regressions, selection, weighting, matching or autoregressions beside DML. The folder also holds
+  the National Supported Work comparison, the small studies behind the tables of the book, and the
+  scripts that write those tables and draw the figures. All 23 predictions held, but a pilot had
+  shown the outcome of twelve in whole or in part.
 - [2026-12-03 Literature audit](2026-12-03_literature_audit/README.md)
   — the two literature reviews of 2 December 2026 checked and corrected (27 corrections, each
   review with errata), 46 quotations from cached sources that a program checks against the

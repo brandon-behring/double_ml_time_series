@@ -22,6 +22,7 @@ Chapters 5--6 developed time series and panel DML methods using synthetic data. 
     \item Handle frequency conversion and missing data alignment
     \item Apply macro controls to time series and panel DML
     \item Validate with synthetic FRED-like data for testing
+    \item Compare DML with regressions and autoregressions on quarterly U.S.\ data
 \end{itemize}
 }
 
@@ -65,7 +66,8 @@ Omitting these creates \textbf{omitted variable bias} even with sophisticated ML
     \item \textbf{Section 7.4}: Data Alignment and Preprocessing---frequency conversion, transforms
     \item \textbf{Section 7.5}: Integration with Time Series DML
     \item \textbf{Section 7.6}: Applications
-    \item \textbf{Section 7.7}: Exercises
+    \item \textbf{Section 7.7}: A Comparison on Quarterly U.S.\ Data
+    \item \textbf{Section 7.8}: Exercises
 \end{itemize}
 
 % ============================================================================
@@ -105,7 +107,7 @@ The DML moment condition is:
 E[\psi(W_t; \tau, \hat{\eta})] = E[(Y_t - \tau T_t - \hat{m}(X_t))(T_t - \hat{\ell}(X_t))]
 \]
 
-With omitted $M_t$, the residual $Y_t - \tau_0 T_t - \hat{m}(X_t) = g(X_t, M_t) - \hat{m}(X_t) + \varepsilon_t$ contains the macro component. Since $T_t$ also depends on $M_t$ through (\ref{eq:treatment_model}), the treatment residual $\tilde{T}_t$ correlates with this omitted component, violating the orthogonality condition.
+With omitted $M_t$, the residual $Y_t - \tau_0 T_t - \hat{m}(X_t) = g(X_t, M_t) - \hat{m}(X_t) + \varepsilon_t$ contains the macro component. Since $T_t$ also depends on $M_t$ through (\ref{eq:treatment_model}), the treatment residual $\tilde{T}_t$ correlates with this omitted component, and the moment is not zero at $\tau_0$. Solving it for $\tau$ gives the stated limit. Orthogonality does not help: it protects against small errors in fitting $\hat{m}$ and $\hat{\ell}$, not against a confounder that neither of them was given.
 \end{proof}
 
 \begin{remark}
@@ -120,7 +122,7 @@ Including $M_t$ in the control set restores identification:
 \label{cor:macro_dml}
 Under conditional independence given $(X_t, M_t)$:
 \begin{equation}
-Y_t(t) \indep T_t \mid X_t, M_t
+Y_t(d) \indep T_t \mid X_t, M_t
 \end{equation}
 the DML estimator with augmented controls $\tilde{X}_t = (X_t, M_t)$ is consistent:
 \begin{equation}
@@ -323,7 +325,9 @@ Converting from lower to higher frequency (upsampling) uses forward-fill.
 \end{definition}
 
 \begin{remark}
-Quarterly GDP is repeated for each month within the quarter when converting to monthly frequency. This introduces measurement staleness but preserves information content.
+The loader gives a quarter's value to each month of that quarter. January is then paired with the growth of a quarter that ends in
+March and is published in April. If the treatment in January can move output by March, this control comes after the treatment, and
+takes a part of the effect away. Lag the series by one quarter in that case.
 \end{remark}
 
 \subsection{Transformations}
@@ -394,95 +398,87 @@ Combining macro controls with TemporalPLRDML:
 
 \begin{minted}[fontsize=\small]{python}
 import numpy as np
-from dml_ts.data import FREDLoader, create_synthetic_fred_data
 from dml_ts import TemporalPLRDML
+from dml_ts.data import create_synthetic_fred_data
 
-# Get macro controls (or use synthetic for testing)
-# For production: loader = FREDLoader(); macro = loader.get_macro_controls(...)
+# Synthetic series; with an API key: FREDLoader().get_macro_controls(...)
 macro = create_synthetic_fred_data(
-    start_date="2015-01-01",
-    end_date="2023-12-31",
-    frequency="M",
-    seed=42
+    start_date="2015-01-01", end_date="2023-12-31", frequency="M", seed=42
 )
-
-# Your treatment/outcome data (must align temporally)
+fed_funds = macro.data["FEDFUNDS"].to_numpy()
 n = len(macro.data)
-np.random.seed(42)
 
-# Simulate: macro conditions affect both treatment AND outcome
-T = 0.3 * macro.data["FEDFUNDS"].values + np.random.randn(n)
-Y = 2.0 * T + 0.5 * macro.data["GDPC1"].values + np.random.randn(n)
+# A seed of its own. With 42, the noise would repeat the macro shocks.
+rng = np.random.default_rng(7)
 
-# Firm-specific controls
-X_firm = np.random.randn(n, 3)
+# The interest rate moves treatment AND outcome; the effect is 2
+T = 0.6 * fed_funds + rng.normal(size=n)
+Y = 2.0 * T + 1.0 * fed_funds + rng.normal(size=n)
+X_firm = rng.normal(size=(n, 3))
+X_full = np.column_stack([X_firm, macro.data.to_numpy()])
 
-# WITHOUT macro controls: BIASED
-model_naive = TemporalPLRDML(n_lags=2, model_y="ridge", model_t="ridge")
-result_naive = model_naive.fit(Y, T, X_firm)
-print(f"Naive (no macro): theta = {result_naive.theta:.3f}")  # Biased!
-
-# WITH macro controls: UNBIASED
-X_full = np.column_stack([X_firm, macro.data.values])
-model_macro = TemporalPLRDML(n_lags=2, model_y="ridge", model_t="ridge")
-result_macro = model_macro.fit(Y, T, X_full)
-print(f"With macro:       theta = {result_macro.theta:.3f}")  # Close to 2.0
+for name, X in (("Firm controls only", X_firm), ("With macro controls", X_full)):
+    model = TemporalPLRDML(n_lags=2, model_y="ridge", model_t="ridge")
+    result = model.fit(Y, T, X)
+    print(f"{name}: {result.theta:.3f} (SE {result.se:.3f})")
+# Firm controls only: 2.493 (SE 0.152)
+# With macro controls: 2.121 (SE 0.098)
 \end{minted}
+
+Over 200 such draws the mean error is 0.30 without the macro controls and 0.02 with them. An estimate from 108 months
+is still rough. Its spread between draws is 0.15, where a linear regression with the same controls has 0.11, and its 95\% interval covers in
+177 of the 200 draws, that of the regression in 186. Section~\ref{sec:ch07_comparison} returns to this price of forward folds.
 
 \subsection{Regularization Considerations}
 
-Adding macro controls increases dimensionality. Regularization prevents overfitting:
+\texttt{TemporalPLRDML} takes a learner by name, with fixed settings, or any scikit-learn estimator. With macro series an
+estimator that chooses its own penalty is the better choice, and scaling matters, because rates, growth and index levels have different units:
 
 \begin{minted}[fontsize=\small]{python}
-# Current TemporalPLRDML accepts built-in nuisance model names.
-# Use "ridge" when macro controls should be retained with shrinkage.
-model_ridge = TemporalPLRDML(
-    n_lags=2,
-    model_y="ridge",
-    model_t="ridge"
-)
+from sklearn.linear_model import LassoCV, RidgeCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-# Use "lasso" only when a sparse-control assumption is defensible.
-model_lasso = TemporalPLRDML(
-    n_lags=2,
-    model_y="lasso",
-    model_t="lasso"
-)
+ridge = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-2, 3, 30)))
+lasso = make_pipeline(StandardScaler(), LassoCV(cv=5))
+
+model_ridge = TemporalPLRDML(n_lags=2, model_y=ridge, model_t=ridge)
+model_lasso = TemporalPLRDML(n_lags=2, model_y=lasso, model_t=lasso)
 \end{minted}
 
 \insight{
 \textbf{Ridge vs.\ Lasso for Macro Controls}
 
 \begin{itemize}
-    \item \textbf{Ridge} (recommended): Keeps all macro controls with shrinkage. Safer when unsure which controls matter.
-    \item \textbf{Lasso}: May drop important confounders if coefficient is small but non-zero. Use only when confident in sparsity.
+    \item \textbf{Ridge} keeps every control and shrinks all of them. It suits many controls that each matter a little.
+    \item \textbf{Lasso} keeps a few. It suits many controls of which few matter.
 \end{itemize}
 
-For causal inference, Ridge's ``keep everything'' approach is typically safer than Lasso's selection.
+Neither choice alone decides the bias. The orthogonal score is off by the \emph{product} of the errors of the two nuisance models, so a
+confounder dropped by one of them does little harm as long as the other keeps it. Compare the two on held-out rows, for treatment and
+outcome.
 }
 
 \subsection{HAC Inference with Macro Controls}
 
-Macro variables are highly persistent (autocorrelated), which affects standard errors:
+Macro variables are persistent. The standard error, however, depends on the persistence of the influence \emph{scores}, and these can be uncorrelated even
+if every control is a slow series. Whether the bandwidth matters is seen by varying it:
 
 \begin{minted}[fontsize=\small]{python}
-from dml_ts import TemporalPLRDML
-
-# Longer bandwidth for persistent macro controls
-model = TemporalPLRDML(
-    n_lags=3,
-    hac_kernel="bartlett",
-    hac_bandwidth="auto",  # Andrews' optimal bandwidth
-    model_y="ridge",
-    model_t="ridge"
-)
-
-result = model.fit(Y, T, X_with_macro)
-print(f"HAC SE: {result.se:.4f}, bandwidth: {result.hac_bandwidth}")
+for bandwidth in (0, None, 8, 12):   # None: floor(n^(1/3)) of the scored dates
+    model = TemporalPLRDML(n_lags=2, model_y="ridge", model_t="ridge",
+                           hac_bandwidth=bandwidth)
+    result = model.fit(Y, T, X_full)
+    print(f"bandwidth {result.hac_bandwidth}: SE {result.se:.4f}")
+# bandwidth 0: SE 0.0967
+# bandwidth 4: SE 0.0983
+# bandwidth 8: SE 0.0912
+# bandwidth 12: SE 0.0987
 \end{minted}
 
 \begin{remark}
-The optimal HAC bandwidth often increases when macro controls are included, reflecting the added autocorrelation structure. Let the automatic bandwidth selector adapt.
+The automatic bandwidth looks only at the number of scored dates, not at the data. It does not adapt to persistence, so report the standard error for
+several bandwidths. Here they agree, because the simulated noise is independent.
 \end{remark}
 
 % ============================================================================
@@ -494,45 +490,33 @@ The optimal HAC bandwidth often increases when macro controls are included, refl
 \textbf{Setting}: Estimate competitor price effect on annuity sales, controlling for interest rate confounding.
 
 \begin{itemize}
-    \item \textbf{Treatment} $T_t$: Competitor rate change (bps)
+    \item \textbf{Treatment} $T_t$: The rate that competitors credit
     \item \textbf{Outcome} $Y_t$: Our annuity sales (units)
-    \item \textbf{Confounders} $M_t$: Fed funds rate, 10-year Treasury, inflation
+    \item \textbf{Confounders} $M_t$: Fed funds rate and 10-year Treasury yield
 \end{itemize}
 
-\textbf{Confounding mechanism}: When rates rise, competitors may delay rate increases (lower $T_t$), while higher rates attract more annuity buyers (higher $Y_t$). Without controlling for rates, we underestimate the causal effect.
+\textbf{Confounding mechanism}: Suppose that competitors lag behind when market rates rise, so that their rate, relative to the market, is low when the Fed funds rate is
+high, and that high rates bring in more annuity buyers. Months with a low competitor rate are then months with high sales for a second reason, and without the market
+rates we overstate how much a competitor's rate hurts.
 
 \begin{minted}[fontsize=\small]{python}
-from dml_ts.data import create_synthetic_fred_data
-from dml_ts import TemporalPLRDML, PanelDML
-import numpy as np
-
-# Macro environment
 macro = create_synthetic_fred_data("2015-01-01", "2023-12-31", "M", seed=42)
-fed_funds = macro.data["FEDFUNDS"].values
-treasury_10y = fed_funds + 1.5 + np.random.randn(len(fed_funds)) * 0.3
+fed_funds = macro.data["FEDFUNDS"].to_numpy()
+n = len(fed_funds)
+rng = np.random.default_rng(7)
+treasury_10y = fed_funds + 1.5 + 0.3 * rng.normal(size=n)
 
-# Competitor pricing responds to rates (negative: delay increases when rates high)
-competitor_rate_change = -0.3 * fed_funds + np.random.randn(len(fed_funds)) * 2
+# Low competitor rates when market rates are high; a higher competitor rate costs us sales
+competitor_rate = -1.0 * fed_funds + rng.normal(size=n)
+our_sales = -0.8 * competitor_rate + 2.0 * fed_funds + rng.normal(size=n)
 
-# Our sales respond to both competitor AND rates (positive: high rates = more sales)
-true_effect = -0.8  # Competitor rate cuts hurt our sales
-our_sales = (
-    true_effect * competitor_rate_change +
-    2.0 * fed_funds +  # Confounding!
-    np.random.randn(len(fed_funds)) * 5
-)
-
-# Without macro controls
-X_naive = np.ones((len(fed_funds), 1))  # Intercept only
-model_naive = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
-result_naive = model_naive.fit(our_sales, competitor_rate_change, X_naive)
-print(f"Naive estimate: {result_naive.theta:.2f}")  # Biased toward zero
-
-# With rate controls
-X_rates = np.column_stack([fed_funds, treasury_10y])
-model_rates = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
-result_rates = model_rates.fit(our_sales, competitor_rate_change, X_rates)
-print(f"Rate-controlled: {result_rates.theta:.2f}")  # Close to -0.8
+rates = np.column_stack([fed_funds, treasury_10y])
+for name, X in (("Without market rates", np.ones((n, 1))), ("With market rates", rates)):
+    model = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
+    result = model.fit(our_sales, competitor_rate, X)
+    print(f"{name}: {result.theta:.2f} (SE {result.se:.2f})")
+# Without market rates: -1.50 (SE 0.17)
+# With market rates: -0.78 (SE 0.12)
 \end{minted}
 
 \subsection{Application 2: Macroeconomic Policy Effects}
@@ -546,27 +530,119 @@ print(f"Rate-controlled: {result_rates.theta:.2f}")  # Close to -0.8
 \end{itemize}
 
 \begin{minted}[fontsize=\small]{python}
-# Synthetic policy study
 macro = create_synthetic_fred_data("2000-01-01", "2023-12-31", "M", seed=123)
+n = len(macro.data)
+rng = np.random.default_rng(7)
 
-# Policy surprise (orthogonal to macro if Taylor rule holds)
-policy_surprise = np.random.randn(len(macro.data)) * 0.25
+# The surprise is random; output growth and unemployment move the return as well
+surprise = 0.25 * rng.normal(size=n)
+sp500_return = (-5.0 * surprise + 0.5 * macro.data["GDPC1"].to_numpy()
+                - 0.3 * macro.data["UNRATE"].to_numpy() + 3 * rng.normal(size=n))
 
-# Market return responds to surprise AND macro state
-true_policy_effect = -5.0  # 25bp surprise = -1.25% return
-sp500_return = (
-    true_policy_effect * policy_surprise +
-    0.5 * macro.data["GDPC1"].values +  # GDP matters
-    -0.3 * macro.data["UNRATE"].values +  # Unemployment matters
-    np.random.randn(len(macro.data)) * 3
-)
-
-# Full macro controls
-X_macro = macro.data.values
-model = TemporalPLRDML(n_lags=0, model_y="ridge", model_t="ridge")
-result = model.fit(sp500_return, policy_surprise, X_macro)
-print(f"Policy effect: {result.theta:.2f} ({result.ci_lower:.2f}, {result.ci_upper:.2f})")
+for name, X in (("No controls", np.ones((n, 1))), ("Macro controls", macro.data.to_numpy())):
+    result = TemporalPLRDML(n_lags=0, model_y="ridge", model_t="ridge").fit(
+        sp500_return, surprise, X)
+    print(f"{name}: {result.theta:.2f} (SE {result.se:.2f})")
+# No controls: -5.74 (SE 0.84)
+# Macro controls: -5.77 (SE 0.83)
 \end{minted}
+
+A surprise is, by its definition, what the economy did not predict. Then the controls have no bias to remove, and the two estimates agree. Controls that explain much of
+the outcome would shorten the interval; these explain little.
+
+% ============================================================================
+\section{A Comparison on Quarterly U.S.\ Data}\label{sec:ch07_comparison}
+
+Macroeconomic series are short and slow. The 202 quarters from 1959 to 2009 that come with the Python package
+\texttt{statsmodels} show what this means for the choice of a method. We take two steps: first an effect that we plant ourselves, so that every
+method can be judged, and then a question whose answer nobody knows. \texttt{examples/example\_compare\_macro\_data.py} runs both.
+
+\subsection{A Planted Effect}
+
+The controls are the real inflation, output growth and unemployment. The treatment and the outcome are simulated from them, with an
+effect of 1 and with noise that is independent from quarter to quarter. The controls act either \textbf{linearly}, or only \textbf{jointly}: when inflation is above and
+unemployment below its median, treatment and outcome both jump.
+
+% begin table: ch07_macro
+\begin{table}[htbp]
+\centering
+\caption{A planted effect of 1 on 202 real quarters, 200 draws. Controls: the last quarter of every series, and the current macro series}
+\label{tab:ch07_macro}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Linear: bias & Coverage & Joint: bias & Coverage \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Regressions}} \\
+OLS & $+0.01$ & 94\% & $+0.36$ & 0\% \\
+OLS, spline terms & $+0.02$ & 94\% & $+0.24$ & 26\% \\
+OLS, squares and products & $+0.01$ & 96\% & $+0.27$ & 16\% \\
+Lasso, double selection & $+0.01$ & 95\% & $+0.38$ & 1\% \\
+\multicolumn{5}{@{}l}{\textit{DML, shuffled folds}} \\
+Lasso & $+0.01$ & 94\% & $+0.36$ & 1\% \\
+Boosting & $+0.16$ & 57\% & $+0.03$ & 86\% \\
+Stack & $+0.01$ & 94\% & $+0.04$ & 85\% \\
+\multicolumn{5}{@{}l}{\textit{DML, two-sided folds}} \\
+Lasso & $+0.01$ & 92\% & $+0.41$ & 1\% \\
+Boosting & $+0.22$ & 38\% & $+0.05$ & 87\% \\
+Stack & $+0.01$ & 92\% & $+0.06$ & 83\% \\
+\multicolumn{5}{@{}l}{\textit{DML, forward folds}} \\
+Lasso & $+0.02$ & 78\% & $+0.53$ & 18\% \\
+Boosting & $+0.46$ & 1\% & $+0.31$ & 16\% \\
+Stack & $+0.03$ & 88\% & $+0.26$ & 18\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch07_macro
+
+\begin{enumerate}
+\item \textbf{If the controls act linearly, a regression is enough.} It is unbiased, and its interval covers as often as it should.
+\item \textbf{If they act jointly, every regression fails,} also with spline terms or with squares and products. Boosted trees find the jump and
+  reduce the error from 0.36 to 0.03 or 0.05.
+\item \textbf{Forward folds are the worst choice here, with every learner.} Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A
+  model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. \texttt{TemporalPLRDML}
+  uses forward folds. On a short and slow series, set its answer beside that of a regression and beside the two-sided folds that \texttt{compare\_time\_series} computes.
+\item \textbf{Shuffled folds do well because the planted noise is independent.} With autocorrelated noise they would train on a part of the noise that they are to
+  predict. \Cref{sec:ch05_comparison} measures that case.
+\end{enumerate}
+
+\subsection{An Open Question}
+
+By how many points does unemployment change when the Treasury bill rate rises by one point? The controls are two lags of the rate, of unemployment, of inflation and of output
+growth, and the current inflation and growth. The answer is causal only if what the history leaves unexplained in the rate has nothing to do with later unemployment. That is doubtful: a
+central bank acts on forecasts.
+
+% begin table: ch07_responses
+\begin{table}[htbp]
+\centering
+\caption{Change of unemployment, in points, after a rise of the bill rate by one point (standard error)}
+\label{tab:ch07_responses}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & \shortstack[r]{1 quarter\\later} & 4 quarters & 8 quarters & 12 quarters \\
+\midrule
+Local projection & $-0.12$ (0.04) & $-0.12$ (0.12) & $+0.15$ (0.07) & $+0.20$ (0.14) \\
+Vector autoregression & $-0.12$ (0.03) & $-0.10$ (0.06) & $+0.10$ (0.08) & $+0.20$ (0.08) \\
+DML projection, lasso & $-0.04$ (0.04) & $-0.43$ (0.13) & $+0.07$ (0.10) & $+0.25$ (0.15) \\
+DML projection, boosting & $+0.13$ (0.08) & $+0.24$ (0.08) & $+0.35$ (0.05) & $+0.39$ (0.07) \\
+DML projection, ridge + boosting & $+0.16$ (0.09) & $-0.06$ (0.11) & $+0.27$ (0.21) & $-0.64$ (0.47) \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch07_responses
+
+\begin{enumerate}
+\item \textbf{The two classical methods agree.} Unemployment is 0.12 points lower after one quarter and 0.20 points higher after three years. The fall at first is no surprise if the rate is raised
+  in good times that the controls do not fully describe.
+\item \textbf{DML has no single answer.} One quarter ahead, the three learners say \(-0.04\), \(+0.13\) and \(+0.16\); one year ahead, \(-0.43\), \(+0.24\) and \(-0.06\).
+\item \textbf{The planted effect says which to doubt.} On these very series, forward folds with boosted trees were off by 0.31 to 0.46.
+\end{enumerate}
+
+Two hundred quarters are not enough for flexible learners. Report the projection or the autoregression, and use DML for what it can still show: whether the answer depends on
+the form that one assumed.
 
 % ============================================================================
 \section{Exercises}\label{sec:ch07_exercises}
@@ -596,7 +672,8 @@ You're studying the effect of minimum wage increases on employment in the restau
         \item Regional unemployment if studying state-level variation
     \end{itemize}
 
-    \item[(c)] \textbf{Ridge} is recommended. Labor market confounders likely all matter to some degree. Lasso might drop unemployment if its coefficient is small but non-zero, inducing omitted variable bias. For causal inference, including a marginally relevant confounder is safer than accidentally omitting it.
+    \item[(c)] Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will.
+A confounder that lasso drops from one of the two nuisance models does harm only if the other misses it, too.
 \end{enumerate}
 
 \begin{exercise}[Frequency Alignment]
@@ -615,12 +692,9 @@ You have daily stock returns and want to control for quarterly GDP and monthly u
 \begin{enumerate}
     \item[(a)] \textbf{Monthly} is the best compromise. Daily would require excessive forward-filling of GDP (90 days stale). Monthly balances information content with temporal resolution.
 
-    \item[(b)] Forward-filling means January--March all use Q4 GDP (reported in January). This:
-    \begin{itemize}
-        \item Introduces 0--2 month staleness
-        \item May create artificial autocorrelation in residuals
-        \item Understates within-quarter variation
-    \end{itemize}
+    \item[(b)] The loader gives January to March the growth of the first quarter, which ends after January and is published in April. That is
+    knowledge nobody had, and the treatment may already have changed it. With a lag of one quarter, January to March use the fourth quarter, which is up to three months old. Either way the
+    control is constant within a quarter.
 
     \item[(c)] Alternatives:
     \begin{itemize}
@@ -637,7 +711,7 @@ Use \texttt{create\_synthetic\_fred\_data} to validate that macro controls elimi
 \begin{enumerate}
     \item[(a)] Generate synthetic data with known confounding structure
     \item[(b)] Estimate DML without and with macro controls
-    \item[(c)] Verify that the controlled estimate is unbiased and has correct coverage
+    \item[(c)] Is the controlled estimate unbiased? Does its interval cover as often as it should?
 \end{enumerate}
 \end{exercise}
 
@@ -648,37 +722,34 @@ import numpy as np
 from dml_ts.data import create_synthetic_fred_data
 from dml_ts import TemporalPLRDML
 
-# Monte Carlo validation
-n_sims = 200
 true_tau = 1.5
-results_naive = []
-results_controlled = []
-
-for sim in range(n_sims):
-    # Generate macro data
+naive, controlled, covered = [], [], []
+for sim in range(200):
     macro = create_synthetic_fred_data("2015-01-01", "2023-12-31", "M", seed=sim)
     n = len(macro.data)
+    fed_funds = macro.data["FEDFUNDS"].to_numpy()
+    rng = np.random.default_rng([7, sim])
 
-    # Confounded DGP
-    T = 0.5 * macro.data["FEDFUNDS"].values + np.random.randn(n)
-    Y = true_tau * T + 1.0 * macro.data["GDPC1"].values + np.random.randn(n)
+    # The interest rate confounds
+    T = 0.5 * fed_funds + rng.normal(size=n)
+    Y = true_tau * T + 1.0 * fed_funds + rng.normal(size=n)
 
-    # Naive estimate
-    X_naive = np.ones((n, 1))
-    model_n = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
-    res_n = model_n.fit(Y, T, X_naive)
-    results_naive.append(res_n.theta)
+    model = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
+    naive.append(model.fit(Y, T, np.ones((n, 1))).theta)
+    fit = model.fit(Y, T, macro.data.to_numpy())
+    controlled.append(fit.theta)
+    covered.append(fit.ci_lower <= true_tau <= fit.ci_upper)
 
-    # Controlled estimate
-    X_ctrl = macro.data.values
-    model_c = TemporalPLRDML(n_lags=1, model_y="ridge", model_t="ridge")
-    res_c = model_c.fit(Y, T, X_ctrl)
-    results_controlled.append(res_c.theta)
-
-print(f"Naive bias: {np.mean(results_naive) - true_tau:.3f}")
-print(f"Controlled bias: {np.mean(results_controlled) - true_tau:.3f}")
-# Expected: Naive bias >> 0, Controlled bias ~ 0
+print(f"Naive bias: {np.mean(naive) - true_tau:.3f}")
+print(f"Controlled bias: {np.mean(controlled) - true_tau:.3f}")
+print(f"Coverage: {np.mean(covered):.0%}")
+# Naive bias: 0.320
+# Controlled bias: 0.009
+# Coverage: 88%
 \end{minted}
+
+The bias is gone, and the interval is too short. The standard errors average 0.11, and the estimates spread by 0.13. A linear regression on the same draws spreads by 0.11 and covers in 92\%.
+With 600 months in place of 108, the coverage of DML rises to 94\%.
 
 % ============================================================================
 \section{Summary}\label{sec:summary_ch07}
@@ -694,15 +765,17 @@ This chapter integrated real macroeconomic data with time series DML:
     \item \textbf{Data Alignment}: Handling mixed-frequency data through resampling and appropriate transforms
 
     \item \textbf{DML Integration}: Augmenting control matrices with macro variables while managing dimensionality through regularization
+
+    \item \textbf{Comparison}: On 202 quarters, regressions are right under linear confounding, boosted trees under joint confounding, and forward folds under neither
 \end{enumerate}
 
 \textbf{Key Takeaways:}
 \begin{itemize}
-    \item Always include macro controls when treatment/outcome are economically determined
+    \item Include the macro series that move both treatment and outcome, and that the treatment does not move
     \item Start with \texttt{basic} control set; expand based on domain knowledge
-    \item Use Ridge regularization to avoid accidentally dropping confounders
+    \item Choose the learner by its predictions on held-out rows, and set a plain regression beside it
     \item Validate with synthetic data using \texttt{create\_synthetic\_fred\_data}
-    \item Let automatic HAC bandwidth adapt to added persistence
+    \item Vary the HAC bandwidth: the automatic one looks at the number of dates, not at their dependence
 \end{itemize}
 
 % ============================================================================
