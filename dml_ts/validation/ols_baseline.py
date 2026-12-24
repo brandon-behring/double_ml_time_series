@@ -9,14 +9,29 @@ Two variants:
 from datetime import datetime
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy import stats
-from sklearn.linear_model import LinearRegression
 
+from dml_ts.dml.fwl import fwl_estimate
 from dml_ts.validation._simulation_inference import percentile_interval
 from dml_ts.validation.bias_validation import assess_simulation_draws
 from dml_ts.validation.bootstrap_config import DEFAULT_BOOTSTRAP_CONFIG, BootstrapConfig
 from dml_ts.validation.dgp_generator import DGPGenerator
 from dml_ts.validation.validation_result import ValidationResult
+
+
+def _ols_slope(
+    Y: NDArray[np.float64], T: NDArray[np.float64], controls: NDArray[np.float64]
+) -> tuple[float, float]:
+    """Slope of T in the least-squares fit of Y on a constant, T and the controls.
+
+    The standard error is the homoskedastic one, with the constant counted in the design
+    and in the degrees of freedom. A draw whose treatment does not vary raises
+    ``ValueError``: it has no slope, and an interval of infinite width would count as one
+    that covers the effect.
+    """
+    fit = fwl_estimate(Y, T, controls)
+    return float(fit.theta), float(fit.se)
 
 
 class NaiveOLS:
@@ -81,23 +96,8 @@ class NaiveOLS:
         for _ in range(self.n_simulations):
             data = dgp.generate()
 
-            # Naive OLS: Y ~ T (no X controls)
-            model = LinearRegression()
-            T_reshaped = data.T.reshape(-1, 1)
-            model.fit(T_reshaped, data.Y)
-
-            # Point estimate
-            ate = float(model.coef_[0])
-
-            # Calculate residuals and standard error
-            y_pred = model.predict(T_reshaped)
-            residuals = data.Y - y_pred
-            n = len(data.Y)
-            mse_residuals = np.sum(residuals**2) / (n - 2)
-
-            # SE for slope = sqrt(mse / sum((T - mean(T))^2))
-            T_var = np.sum((data.T - np.mean(data.T)) ** 2)
-            se = np.sqrt(mse_residuals / T_var) if T_var > 0 else np.inf
+            # Naive OLS: Y ~ 1 + T (no X controls)
+            ate, se = _ols_slope(data.Y, data.T, np.empty((len(data.Y), 0)))
 
             # Confidence interval
             ci_lower = ate - z_critical * se
@@ -175,14 +175,11 @@ class OLSWithControls:
     """
     OLS estimator with controls: Y ~ T + X.
 
-    Standard econometrics approach that controls for observed confounders.
-    Should have less bias than NaiveOLS but more than DML (less efficient).
-
-    Known defect (#61): the standard error is computed from a design matrix
-    without the fitted intercept, so the intervals are too short. ``validate``
-    reports this as a coverage verdict of FAIL even where the model is correct:
-    in Chapter 3's Experiment 3.1 its 95% intervals cover in 69 of 100 datasets,
-    and a reference interval that includes the intercept covers in 91.
+    Standard econometrics approach that controls for observed confounders. It is
+    unbiased when the outcome is linear in the treatment and the controls, and then
+    no method that estimates the nuisance functions flexibly is more precise. It is
+    biased when the controls act on the outcome and the treatment in a way the linear
+    terms do not describe.
 
     Args:
         n_simulations: Number of Monte Carlo simulations
@@ -240,27 +237,8 @@ class OLSWithControls:
         for _ in range(self.n_simulations):
             data = dgp.generate()
 
-            # OLS with controls: Y ~ T + X
-            X_with_T = np.column_stack([data.T, data.X])
-            model = LinearRegression()
-            model.fit(X_with_T, data.Y)
-
-            # ATE = coefficient on T (first column)
-            ate = float(model.coef_[0])
-
-            # Calculate residuals and standard error
-            y_pred = model.predict(X_with_T)
-            residuals = data.Y - y_pred
-            n = len(data.Y)
-            k = X_with_T.shape[1]
-            mse_residuals = np.sum(residuals**2) / (n - k)
-
-            # SE for slope: sqrt(mse * (X'X)^(-1)[0,0])
-            try:
-                XtX_inv = np.linalg.inv(X_with_T.T @ X_with_T)
-                se = np.sqrt(mse_residuals * XtX_inv[0, 0])
-            except np.linalg.LinAlgError:
-                se = np.inf
+            # OLS with controls: Y ~ 1 + T + X
+            ate, se = _ols_slope(data.Y, data.T, data.X)
 
             # Confidence interval
             ci_lower = ate - z_critical * se
