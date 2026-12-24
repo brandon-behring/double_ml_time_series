@@ -35,6 +35,13 @@ are the compatibility contract).
   the spread and the coverage of every method.
 - `dml_ts.validation.comparison_designs`: the simulated designs for those tables, with their true
   effects and, where they are known, the true nuisance functions.
+- Eight examples that set double machine learning beside other methods (`examples/example_compare_*.py`):
+  independent rows, 401(k) eligibility, effect functions (S-, T-, X-, DR- and R-learner), one series,
+  impulse responses, a panel, treatments in several periods, and quarterly macroeconomic data.
+- A guide to these comparisons (`docs/sphinx/user_guide/comparing_methods.rst`), and sections on the
+  interactive model and on comparisons in the quickstart and the README.
+- `test/docs/test_page_listings.py` runs the Python listings of the README, the quickstart and the user
+  guide, and compares what they print with the output that the page shows.
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;
@@ -124,6 +131,7 @@ are the compatibility contract).
 
 ### Changed
 
+- CI runs the examples four at a time.
 - **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
   the controls, which is biased when the confounding is not linear in them: with 40 units, 15
   periods and a confounder `x**2`, the default forest gave a bias of +1.07 for a slope of 2
@@ -343,6 +351,17 @@ are the compatibility contract).
 
 ### Fixed
 
+- The tutorial `docs/sphinx/user_guide/fwl_to_dml.rst` is rewritten. It showed a design without
+  confounding bias as proof that linear residualization fails (one unlucky dataset; the mean error
+  is zero), printed a score that is not orthogonal and is not the one the code uses, credited
+  cross-fitting with removing regularization bias, asked for a treatment R² above 0.1, and had a
+  listing that stopped with an error. Every output on the page is now what its listing prints.
+- `docs/sphinx/user_guide/time_series_dml.rst` and the index listed recursive dynamic g-estimation as
+  future work, although `DynamicGEstimationDML` implements it. The guide now also covers what the
+  history has to hold, the price of forward folds, slow controls, and effects some periods later.
+- `examples/example_fwl_to_dml.py` averages over datasets in place of one, and
+  `examples/example_rolling_window_dml.py` has an effect that moves, beside a rolling regression.
+- The README and `CLAUDE.md` named a module `cross_fitting.py` that does not exist.
 - Two validation baselines that estimators are compared with (#61, items 1 and 3).
   - `OLSWithControls` counts the intercept in its standard error. It fitted one and left it out of
     the covariance, so its 95% intervals covered in 76% of 300 datasets where the model is

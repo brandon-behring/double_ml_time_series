@@ -39,10 +39,23 @@ nuisance functions :math:`g(X)` and :math:`m(X)`.
 Double Machine Learning (``dml_ts.dml.double_ml``)
 --------------------------------------------------
 
-Cross-fitted DML with Neyman orthogonal scores. Resolves the overfitting bias
-of the Robinson estimator via sample splitting.
+Cross-fitted DML with the partialling-out score. Cross-fitting removes the bias that
+arises when a learner is evaluated on the rows it was fitted on.
 
 .. automodule:: dml_ts.dml.double_ml
+   :members:
+   :undoc-members: False
+   :show-inheritance:
+
+----
+
+Interactive Model (``dml_ts.dml.interactive``)
+----------------------------------------------
+
+Average effect of a 0/1 treatment, over all units or over the treated, from the cross-fitted
+AIPW score. The effect may differ between units.
+
+.. automodule:: dml_ts.dml.interactive
    :members:
    :undoc-members: False
    :show-inheritance:
@@ -54,8 +67,8 @@ Temporal PLR DML (``dml_ts.dml.temporal_plr_dml``)
 
 Scalar temporal partially linear DML with lagged treatment controls,
 time-series cross-fitting, and HAC inference. This module also contains
-rolling-window and panel companion estimators. It is not a true dynamic
-g-estimation implementation.
+rolling-window and panel companion estimators. For the effects of several
+treatments in a row see ``dml_ts.dml.dynamic_g_estimation`` below.
 
 .. automodule:: dml_ts.dml.temporal_plr_dml
    :members:

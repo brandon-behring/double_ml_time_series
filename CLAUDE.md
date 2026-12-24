@@ -19,6 +19,8 @@ canonical and the MDX is a parallel port. See [web/CLAUDE.md](web/CLAUDE.md).
 Current core:
 
 - FWL, Robinson, and cross-sectional/i.i.d.-style `double_ml`
+- `double_ml_interactive`: average effect of a 0/1 treatment (ATE or ATT) from the cross-fitted
+  AIPW score
 - `TemporalPLRDML`: scalar temporal PLR DML with lagged treatment controls,
   temporal cross-fitting, and HAC inference
 - `RollingWindowDML` and `PanelDML` as companion estimators
@@ -26,6 +28,8 @@ Current core:
   period-specific blips `theta_1..theta_m` for a linear SNMM, panel + single-series, with
   a joint sandwich variance and a gated EconML `DynamicDML` cross-check
 - Time-series CV, HAC/Newey-West, synthetic macro controls, and validation helpers
+- `dml_ts.validation.method_comparison`: DML and the classical methods on the same rows, for
+  independent rows, series, impulse responses, panels and treatments in several periods
 
 Do not describe this repo as production-grade. Do not describe `TemporalPLRDML` as
 recursive dynamic g-estimation or as estimating period-specific `theta_t` — it is a
@@ -91,9 +95,11 @@ dml_ts/dml/
   fwl.py                 FWL residualization baseline
   robinson.py            Robinson partially linear estimator
   double_ml.py           Cross-fitted i.i.d.-style PLR DML
-  cross_fitting.py       Time-series CV helpers
+  interactive.py         Cross-fitted AIPW for a 0/1 treatment
+  cv_factory.py          Time-series CV helpers
   inference.py           HAC causal-layer helper (primitives via temporalcv)
   temporal_plr_dml.py    TemporalPLRDML, RollingWindowDML, PanelDML
+  dynamic_g_estimation.py  DynamicGEstimationDML
 
 dml_ts/data/                FRED loader, OJ loader, synthetic macro controls
 dml_ts/validation/          DGPs and validation helpers (stationarity diagnostics

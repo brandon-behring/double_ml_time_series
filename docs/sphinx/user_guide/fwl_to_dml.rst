@@ -1,351 +1,365 @@
-From FWL to Double Machine Learning
-====================================
+From FWL to double machine learning
+===================================
 
-This tutorial traces the pedagogical progression from the Frisch-Waugh-Lovell
-theorem through Robinson's semiparametric estimator to Double Machine Learning.
-Each step resolves a limitation of the previous approach.
+This tutorial builds double machine learning (DML) for independent rows in steps: residualizing
+by linear regression, replacing the regression by a learner, and the two properties that make the
+result valid, an orthogonal score and cross-fitting. It ends with effects that differ between
+units and with what to check on your own data. The listings run in order, and the output below
+each one is what it prints.
 
 .. contents:: Contents
    :local:
-   :depth: 2
+   :depth: 1
 
 ----
 
-1. The FWL Theorem
-------------------
+1. The Frisch-Waugh-Lovell theorem
+----------------------------------
 
-1.1 Statement
-~~~~~~~~~~~~~
-
-Consider the linear model:
+Regress an outcome :math:`Y` on a treatment :math:`T` and controls :math:`X`, with an intercept
+among the controls:
 
 .. math::
 
-   Y = X\beta + T\theta + \epsilon
+   Y = \theta T + X\beta + \varepsilon .
 
-where :math:`T` is the treatment of interest and :math:`X` is a matrix of controls.
-The **Frisch-Waugh-Lovell theorem** states that :math:`\hat\theta` can be obtained
-equivalently by:
+The theorem says that three smaller regressions give the coefficient :math:`\hat\theta` of this
+one:
 
-1. Regress :math:`Y` on :math:`X`, obtain residuals :math:`\tilde{Y} = M_X Y`
-2. Regress :math:`T` on :math:`X`, obtain residuals :math:`\tilde{T} = M_X T`
-3. Regress :math:`\tilde{Y}` on :math:`\tilde{T}`: the coefficient equals :math:`\hat\theta_{\text{OLS}}`
+1. Regress :math:`Y` on :math:`X` and keep the residuals :math:`\tilde Y = M_X Y`.
+2. Regress :math:`T` on :math:`X` and keep the residuals :math:`\tilde T = M_X T`.
+3. Regress :math:`\tilde Y` on :math:`\tilde T`.
 
-where :math:`M_X = I - X(X'X)^{-1}X'` is the annihilator (residual-maker) matrix.
+Here :math:`M_X = I - X(X'X)^{-1}X'` maps a variable to its residuals. The proof takes one line.
+Multiply :math:`Y = \hat\theta T + X\hat\beta + \hat\varepsilon` by :math:`M_X`: the term with
+:math:`X` vanishes and :math:`\hat\varepsilon` stays, because it is orthogonal to :math:`X`. So
+:math:`\tilde Y = \hat\theta\tilde T + \hat\varepsilon` with :math:`\hat\varepsilon` orthogonal to
+:math:`\tilde T`, and that is the regression of step 3.
 
-1.2 Proof Sketch
-~~~~~~~~~~~~~~~~
-
-The OLS normal equations for the full model give:
-
-.. math::
-
-   \begin{pmatrix} X'X & X'T \\ T'X & T'T \end{pmatrix}
-   \begin{pmatrix} \hat\beta \\ \hat\theta \end{pmatrix}
-   =
-   \begin{pmatrix} X'Y \\ T'Y \end{pmatrix}
-
-From the second block equation:
-
-.. math::
-
-   T'T\hat\theta + T'X\hat\beta = T'Y
-
-Substituting :math:`\hat\beta` from the first block and simplifying:
-
-.. math::
-
-   \hat\theta = (T'M_X T)^{-1}(T'M_X Y) = (\tilde{T}'\tilde{T})^{-1}(\tilde{T}'\tilde{Y})
-
-This is precisely OLS of :math:`\tilde{Y}` on :math:`\tilde{T}`. The algebraic
-equivalence holds **exactly** — not approximately.
-
-.. tip::
-
-   **Why FWL matters for causal inference**: Residualization isolates the variation
-   in :math:`T` that is orthogonal to :math:`X`. If :math:`X` contains all
-   confounders, this variation is "as-if random" — the identification strategy
-   for selection-on-observables designs.
-
-1.3 Worked Example: Linear DGP
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-When the data generating process is truly linear, FWL recovers the exact treatment effect:
+This is an identity between two computations. It holds whether or not the linear model is true.
 
 .. code-block:: python
 
    import numpy as np
+
    from dml_ts.dml.fwl import fwl_estimate, fwl_vs_ols_comparison
 
-   np.random.seed(42)
-   n = 1000
-   X = np.random.randn(n, 3)
-   T = 0.5 * X[:, 0] + 0.3 * X[:, 1] + np.random.randn(n)
-   Y = 2.0 * T + X @ np.array([1.0, -0.5, 0.3]) + np.random.randn(n)
+   rng = np.random.default_rng(0)
+   X = rng.normal(size=(1000, 3))
+   T = 0.5 * X[:, 0] + 0.3 * X[:, 1] + rng.normal(size=1000)
+   Y = 1.0 * T + X @ [1.0, -0.5, 0.3] + rng.normal(size=1000)
 
    result = fwl_estimate(Y, T, X)
-   print(f"FWL estimate: {result.theta:.4f}")  # ≈ 2.0
-   print(f"OLS estimate: {result.theta:.4f}")  # Identical (FWL theorem)
+   check = fwl_vs_ols_comparison(Y, T, X)
+   print(f"FWL estimate {result.theta:.3f}, standard error {result.se:.3f}")
+   print(f"Equal to the coefficient of multiple regression: {check['match']}")
 
-   # Verify algebraic equivalence
-   comparison = fwl_vs_ols_comparison(Y, T, X)
-   print(f"Max difference: {comparison.max_diff:.2e}")  # ~1e-14
+.. code-block:: text
+
+   FWL estimate 1.061, standard error 0.031
+   Equal to the coefficient of multiple regression: True
 
 ----
 
-2. When Linear Fails
+2. When linear terms are not enough
+-----------------------------------
+
+Let the controls act through unknown functions:
+
+.. math::
+
+   Y &= \theta T + g(X) + \varepsilon, \qquad & \E{\varepsilon \mid X, T} &= 0,\\
+   T &= m(X) + \eta, & \E{\eta \mid X} &= 0.
+
+This is the **partially linear model**. Write :math:`r_g` and :math:`r_m` for what the best linear
+approximations leave out of :math:`g` and :math:`m`. In large samples the FWL coefficient is
+
+.. math::
+
+   \theta + \frac{\E{r_m(X)\, r_g(X)}}{\E{r_m(X)^2} + \E{\eta^2}} .
+
+The bias needs **both** remainders, and a correlation between them. A nonlinear outcome alone
+does no harm. In the listing the square of a control moves the outcome in both cases, and moves
+the treatment as well in the second. There the formula gives :math:`2 / (2 + 1) = 0.67`.
+
+.. code-block:: python
+
+   def dataset(seed, shared, n=1000):
+       rng = np.random.default_rng(seed)
+       X = rng.normal(size=(n, 5))
+       square = X[:, 1] ** 2
+       T = 0.5 * X[:, 0] + shared * square + rng.normal(size=n)
+       Y = 1.0 * T + square + rng.normal(size=n)
+       return Y, T, X
+
+
+   for shared in (False, True):
+       estimates = [
+           fwl_estimate(*dataset(seed, shared)).theta for seed in range(200)
+       ]
+       error = np.mean(estimates) - 1.0
+       print(f"square moves the treatment too: {shared!s:5}  mean error {error:+.2f}")
+
+.. code-block:: text
+
+   square moves the treatment too: False  mean error -0.00
+   square moves the treatment too: True   mean error +0.66
+
+----
+
+3. A learner in place of the regression
+---------------------------------------
+
+Take conditional expectations of the outcome equation. With :math:`\ell(X) = \E{Y \mid X} =
+\theta m(X) + g(X)`,
+
+.. math::
+
+   Y - \ell(X) = \theta\,\bigl(T - m(X)\bigr) + \varepsilon .
+
+This is FWL with conditional means in place of linear projections. Robinson (1988) estimated
+:math:`\ell` and :math:`m` by kernel regression and showed that :math:`\hat\theta` still converges
+at the rate :math:`\sqrt n`, under smoothness conditions that become harder to meet with every
+further control. Any learner can take the place of the kernels. That raises two questions:
+
+- A learner's error shrinks more slowly than :math:`1/\sqrt n`. Why does the error of
+  :math:`\hat\theta` not inherit that? Because of the score (section 4).
+- A learner that has seen a row fits part of its noise. What does that do to the residual?
+  Cross-fitting removes the problem (section 5).
+
+``double_ml`` has both. On five datasets of the second kind, with three learners:
+
+.. code-block:: python
+
+   from sklearn.linear_model import LassoCV
+   from sklearn.pipeline import make_pipeline
+   from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+   from dml_ts import double_ml
+   from dml_ts.validation.method_comparison import default_learners
+
+   boosting = default_learners()["boosting"].regressor
+   squares = make_pipeline(PolynomialFeatures(2), StandardScaler(), LassoCV())
+   learners = {
+       "random forest (the default)": None,
+       "boosted trees": boosting,
+       "lasso on squares, products": squares,
+   }
+   datasets = [dataset(seed, shared=True) for seed in range(5)]
+   linear = np.mean([fwl_estimate(*d).theta for d in datasets])
+   print(f"{'FWL':29s}{linear:.2f}")
+   for name, learner in learners.items():
+       fits = [
+           double_ml(*d, outcome_model=learner, treatment_model=learner)
+           for d in datasets
+       ]
+       mean = np.mean([fit.theta for fit in fits])
+       right = sum(fit.ci_lower < 1 < fit.ci_upper for fit in fits)
+       print(
+           f"{name:29s}{mean:.2f}, {right} of 5 intervals contain the true 1"
+       )
+
+.. code-block:: text
+
+   FWL                          1.67
+   random forest (the default)  1.14, 1 of 5 intervals contain the true 1
+   boosted trees                1.17, 0 of 5 intervals contain the true 1
+   lasso on squares, products   1.00, 4 of 5 intervals contain the true 1
+
+All three remove most of the bias. The two tree learners keep a part of it, and most of their
+intervals are wrong: trees approximate the square by steps, which at 1,000 rows are too coarse
+where few rows lie. The interval accounts for sampling error, not for a learner that is not good
+enough yet. Section 8 says what to do about that when the truth is unknown.
+
+----
+
+4. The orthogonal score
+-----------------------
+
+The estimate solves :math:`\sum_i \psi_i = 0` with
+
+.. math::
+
+   \psi(W; \theta, \ell, m) = \bigl(Y - \ell(X) - \theta\,(T - m(X))\bigr)\,\bigl(T - m(X)\bigr).
+
+Put learners with errors :math:`\Delta_\ell = \hat\ell - \ell` and :math:`\Delta_m = \hat m - m`
+into it. At the true :math:`\theta` its mean becomes
+
+.. math::
+
+   \E{\psi(W; \theta, \hat\ell, \hat m)} = \E{\Delta_m(X)\,\Delta_\ell(X)} - \theta\,\E{\Delta_m(X)^2}.
+
+Every term is a **product of two errors**. The derivative with respect to either error, at zero
+error, is zero: the score is **Neyman orthogonal**. If both errors shrink faster than
+:math:`n^{-1/4}`, the products shrink faster than :math:`n^{-1/2}` and are negligible beside the
+sampling error.
+
+Residualizing only the outcome, and regressing :math:`Y - \hat g(X)` on :math:`T`, has no such
+protection. Its error, :math:`-\E{m(X)\,\Delta_g(X)} / \E{T^2}`, is of first order. Learners shrink
+what they estimate. The listing gives both estimators nuisance functions that are too small by
+the same share:
+
+.. code-block:: python
+
+   rng = np.random.default_rng(1)
+   x = rng.normal(size=400_000)
+   T = x + rng.normal(size=x.size)              # m(x) = x
+   Y = 1.0 * T + x + rng.normal(size=x.size)    # g(x) = x, so l(x) = 2 x
+
+   print("too small by   outcome only   both residuals")
+   for share in (0.4, 0.2, 0.1, 0.05):
+       kept = 1 - share
+       one = np.mean(T * (Y - kept * x)) / np.mean(T**2)
+       T_residual, Y_residual = T - kept * x, Y - kept * 2 * x
+       both = np.mean(T_residual * Y_residual) / np.mean(T_residual**2)
+       print(f"{share:12.0%} {one - 1:+14.3f} {both - 1:+16.3f}")
+
+.. code-block:: text
+
+   too small by   outcome only   both residuals
+            40%         +0.200           +0.138
+            20%         +0.100           +0.039
+            10%         +0.050           +0.010
+             5%         +0.025           +0.003
+
+Halving the mistake halves the error in the first column and divides it by about four in the
+second.
+
+----
+
+5. Cross-fitting
+----------------
+
+Orthogonality is a statement about the mean of the score. It does not help if the learner has
+adapted to the noise of the very rows whose residuals it forms. Cross-fitting prevents that:
+
+1. Split the rows into :math:`K` folds.
+2. For every fold, fit :math:`\hat\ell` and :math:`\hat m` on the other folds and form the residuals
+   of the fold with them.
+3. Compute :math:`\hat\theta` from all residuals together.
+
+Cross-fitting does not remove the bias that a learner has because it is regularized. That is the
+work of the orthogonal score, and only to first order. Here the same boosted trees are used
+without and with cross-fitting, on data in which the controls act linearly:
+
+.. code-block:: python
+
+   from dml_ts.dml.robinson import robinson_estimator
+   from dml_ts.validation.comparison_designs import CROSS_SECTION
+
+   errors = {"in sample": [], "cross-fitted": []}
+   for seed in range(10):
+       d = CROSS_SECTION["linear"](2000, np.random.default_rng(seed))
+       seen = robinson_estimator(d.Y, d.T, d.X, model=boosting)
+       held_out = double_ml(
+           d.Y, d.T, d.X, outcome_model=boosting, treatment_model=boosting
+       )
+       errors["in sample"].append(seen.theta - d.truth)
+       errors["cross-fitted"].append(held_out.theta - d.truth)
+   for name, error in errors.items():
+       print(f"{name:12s} mean error {np.mean(error):+.2f}")
+
+.. code-block:: text
+
+   in sample    mean error -0.08
+   cross-fitted mean error -0.01
+
+----
+
+6. The standard error
 ---------------------
 
-2.1 Nonlinear Confounding
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-FWL assumes the nuisance relationship :math:`\E{Y \mid X}` is linear in :math:`X`.
-When confounders enter nonlinearly, FWL is biased:
+If the learners converge as section 4 demands, and :math:`\E{\eta^2} > 0`, the estimate behaves in
+large samples as if :math:`\ell` and :math:`m` had been known:
 
 .. math::
 
-   Y = \theta_0 T + \underbrace{\cos(X_1) + X_2^2}_{\text{nonlinear } g(X)} + \epsilon
+   \sqrt n\,(\hat\theta - \theta) \overset{d}{\to}
+   \N\!\left(0, \frac{\E{\varepsilon^2\eta^2}}{\E{\eta^2}^2}\right).
 
-Linear residualization cannot capture :math:`\cos(X_1)` or :math:`X_2^2`,
-leaving confounding variation in the residuals. The resulting :math:`\hat\theta`
-is biased because :math:`\tilde{Y}` still contains confounding signal.
+``double_ml`` puts residuals in place of :math:`\varepsilon` and :math:`\eta`. The standard error
+allows the error variance to depend on the controls and the treatment. It assumes independent
+rows: for a series use ``TemporalPLRDML``, for a panel ``PanelDML``. No other regular estimator of
+this model has a smaller large-sample variance if the error variance is constant; if it is not,
+weighting could do better.
+
+----
+
+7. Effects that differ between units
+------------------------------------
+
+The partially linear model has one :math:`\theta` for everybody. If the effect of a 0/1 treatment
+is :math:`\tau(X)` instead, ``double_ml`` estimates the average of :math:`\tau(X)` weighted by the
+variance of the treatment, :math:`m(X)(1 - m(X))`: units whose treatment is nearly certain hardly
+count. That can be far from the average effect.
+
+``double_ml_interactive`` estimates the average effect, or the average over the treated units. It
+fits the outcome in each arm, :math:`g_1(X)` and :math:`g_0(X)`, and the propensity
+:math:`m(X) = P(T = 1 \mid X)`, and averages
+
+.. math::
+
+   g_1(X) - g_0(X) + \frac{T\,(Y - g_1(X))}{m(X)} - \frac{(1 - T)\,(Y - g_0(X))}{1 - m(X)} .
+
+This is the augmented inverse-propensity-weighted (AIPW) score. It is orthogonal too: its error
+is a product of the propensity's error and the outcome's. The price is that it divides by
+:math:`m(X)` and :math:`1 - m(X)`, so it needs units of both kinds at every :math:`X`.
+
+In the next design the effect is :math:`1 + X_0`, and units with a large :math:`X_0` are treated
+more often. The average effect is 1, the variance-weighted one 1.40 and the average over the
+treated larger still.
 
 .. code-block:: python
 
-   # Nonlinear DGP — FWL will be biased
-   X = np.random.randn(n, 5)
-   T = np.sin(X[:, 0]) + 0.5 * X[:, 1] + np.random.randn(n) * 0.5
-   Y = 2.0 * T + np.cos(X[:, 0]) + X[:, 1] ** 2 + np.random.randn(n) * 0.5
+   from dml_ts.dml import double_ml_interactive
 
-   result_fwl = fwl_estimate(Y, T, X)
-   print(f"FWL estimate: {result_fwl.theta:.3f}")  # Biased — not 2.0
+   d = CROSS_SECTION["varying effect"](5000, np.random.default_rng(0))
+   fits = {
+       "partially linear": double_ml(d.Y, d.T, d.X, model="ridge"),
+       "interactive, all units": double_ml_interactive(
+           d.Y, d.T, d.X, model="ridge"
+       ),
+       "interactive, treated": double_ml_interactive(
+           d.Y, d.T, d.X, model="ridge", target="att"
+       ),
+   }
+   for name, fit in fits.items():
+       interval = f"{fit.ci_lower:.2f} to {fit.ci_upper:.2f}"
+       print(f"{name:23s}{fit.theta:.2f}, 95% interval {interval}")
 
-----
+.. code-block:: text
 
-3. Robinson's Semiparametric Estimator
---------------------------------------
-
-3.1 The Partially Linear Model
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Robinson (1988) proposed the **partially linear model**:
-
-.. math::
-
-   Y = \theta_0 T + g_0(X) + \epsilon, \quad \E{\epsilon \mid X, T} = 0
-
-   T = m_0(X) + \eta, \quad \E{\eta \mid X} = 0
-
-where :math:`g_0(\cdot)` and :math:`m_0(\cdot)` are unknown functions estimated
-nonparametrically. The key insight: replace linear projections with flexible
-ML estimators.
-
-3.2 Estimation Procedure
-~~~~~~~~~~~~~~~~~~~~~~~~~
-
-1. Estimate :math:`\hat{g}(X) \approx \E{Y \mid X}` using ML (random forest, etc.)
-2. Estimate :math:`\hat{m}(X) \approx \E{T \mid X}` using ML
-3. Form residuals: :math:`\tilde{Y} = Y - \hat{g}(X)`, :math:`\tilde{T} = T - \hat{m}(X)`
-4. Regress :math:`\tilde{Y}` on :math:`\tilde{T}` to obtain :math:`\hat\theta`
-
-.. code-block:: python
-
-   from dml_ts.dml.robinson import robinson_estimator
-   from sklearn.ensemble import RandomForestRegressor
-
-   result_robinson = robinson_estimator(
-       Y, T, X,
-       model=RandomForestRegressor(n_estimators=200, random_state=42),
-   )
-   print(f"Robinson estimate: {result_robinson.theta:.3f}")
-
-3.3 The Overfitting Problem
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Robinson's estimator uses **in-sample** predictions :math:`\hat{g}(X_i)` where
-observation :math:`i` was used to fit :math:`\hat{g}`. This creates
-**regularization bias**:
-
-.. math::
-
-   \hat\theta_{\text{Robinson}} - \theta_0 =
-   \underbrace{\frac{1}{n}\sum_i \tilde{T}_i \epsilon_i}_{\text{noise (vanishes)}}
-   + \underbrace{\frac{1}{n}\sum_i \tilde{T}_i [g_0(X_i) - \hat{g}(X_i)]}_{\text{regularization bias}}
-
-The second term does **not** vanish at :math:`\sqrt{n}` rate because in-sample
-predictions :math:`\hat{g}(X_i)` overfit: they capture some of the noise
-:math:`\epsilon_i`, creating a correlation between the residuals
-:math:`\tilde{T}_i` and the estimation error :math:`g_0(X_i) - \hat{g}(X_i)`.
-
-.. tip::
-
-   **Intuition**: A random forest predicting :math:`Y` in-sample partially
-   memorizes :math:`\epsilon_i`. When you subtract :math:`\hat{g}(X_i)` from
-   :math:`Y_i`, you remove too much — biasing :math:`\tilde{Y}` and hence
-   :math:`\hat\theta`.
+   partially linear       1.38, 95% interval 1.30 to 1.46
+   interactive, all units 0.97, 95% interval 0.87 to 1.07
+   interactive, treated   1.55, 95% interval 1.46 to 1.65
 
 ----
 
-4. Double Machine Learning
---------------------------
+8. On your own data
+-------------------
 
-4.1 The Cross-Fitting Solution
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Chernozhukov et al. (2018) resolved the overfitting bias with **cross-fitting**
-(sample splitting):
-
-**Algorithm** (K-fold DML):
-
-1. Partition :math:`\{1, \ldots, n\}` into :math:`K` folds :math:`I_1, \ldots, I_K`
-2. For each fold :math:`k`:
-
-   a. Fit :math:`\hat{g}^{(-k)}` on :math:`\{I_j : j \neq k\}` (all data except fold :math:`k`)
-   b. Fit :math:`\hat{m}^{(-k)}` on :math:`\{I_j : j \neq k\}`
-   c. For :math:`i \in I_k`: compute :math:`\tilde{Y}_i = Y_i - \hat{g}^{(-k)}(X_i)`,
-      :math:`\tilde{T}_i = T_i - \hat{m}^{(-k)}(X_i)`
-
-3. Pool all residuals: :math:`\hat\theta = (\sum_i \tilde{T}_i^2)^{-1} \sum_i \tilde{T}_i \tilde{Y}_i`
-
-Because :math:`\hat{g}^{(-k)}` never sees observation :math:`i \in I_k`, the
-regularization bias term vanishes.
-
-4.2 Neyman Orthogonal Score
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-DML uses the **Neyman orthogonal** moment condition:
-
-.. math::
-
-   \psi(W; \theta, \hat\eta) = (Y - g(X) - \theta T)(T - m(X))
-
-where :math:`\hat\eta = (\hat{g}, \hat{m})` are the nuisance parameters.
-Orthogonality means:
-
-.. math::
-
-   \left.\frac{\partial}{\partial t} \E{\psi(W; \theta_0, \eta_0 + t(\hat\eta - \eta_0))}\right|_{t=0} = 0
-
-This ensures that first-order errors in nuisance estimation :math:`\hat\eta`
-do not affect :math:`\hat\theta`. Combined with cross-fitting, DML achieves:
-
-.. math::
-
-   \sqrt{n}(\hat\theta - \theta_0) \overset{d}{\to} \N(0, \sigma^2)
-
-where :math:`\sigma^2 = J^{-1} \Sigma J^{-1}` with :math:`J = \E{\tilde{T}^2}`
-and :math:`\Sigma = \E{\psi^2}`.
-
-4.3 Worked Example
-~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   from dml_ts import double_ml
-
-   result_dml = double_ml(
-       Y, T, X,
-       outcome_model=RandomForestRegressor(n_estimators=200, random_state=42),
-       treatment_model=RandomForestRegressor(n_estimators=200, random_state=42),
-       n_folds=5,
-   )
-
-   print(f"DML estimate: {result_dml.theta:.3f}")
-   print(f"SE: {result_dml.se:.3f}")
-   print(f"95% CI: [{result_dml.ci_lower:.3f}, {result_dml.ci_upper:.3f}]")
-   print(f"Covers true (2.0): {result_dml.ci_lower <= 2.0 <= result_dml.ci_upper}")
-
-4.4 Influence Function Standard Errors
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-DML standard errors come from the **influence function**:
-
-.. math::
-
-   \hat\sigma^2 = \frac{1}{n} \sum_{i=1}^n \hat\psi_i^2
-
-where :math:`\hat\psi_i = \hat{J}^{-1}(Y_i - \hat{g}(X_i) - \hat\theta T_i)(T_i - \hat{m}(X_i))`.
-
-This is the semiparametrically efficient variance — it achieves the
-Cramér-Rao lower bound for the partially linear model.
+- **Name the confounders first.** Every method on this page assumes that the controls hold all of
+  them. No diagnostic can show that one is missing, and the methods do not disagree when it is:
+  they all move together.
+- **Leave out consequences of the treatment.** A control that the treatment changes takes part of
+  the effect away.
+- **Compare learners, and combine them.** You cannot see the bias of a learner, but you can see
+  that two learners disagree. :doc:`comparing_methods` fits several of them, their stacked
+  combination, and the classical methods to the same rows.
+- **Look at the treatment's residual.** ``result.treatment_r2_cv`` near 1 means that the controls
+  nearly fix the treatment. What is left to learn from is little, and the standard error is
+  large. A value near 0 is no defect: it is what a randomized treatment gives.
+- **Look at the propensities** of ``double_ml_interactive``. The result counts how many were set
+  to a bound (``n_clipped``). If there are many, the average over all units is an extrapolation.
+- **Change the seed of the folds.** If the estimate moves by more than a fraction of its standard
+  error, report the median over several splits.
 
 ----
 
-5. Diagnostic Checklist
-------------------------
-
-After running DML, verify these conditions:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 40 30
-
-   * - Diagnostic
-     - What to Check
-     - API
-   * - First-stage :math:`R^2`
-     - :math:`R^2_Y > 0.1`, :math:`R^2_T > 0.1`
-     - ``result.r2_y``, ``result.r2_t``
-   * - Residual independence
-     - :math:`\text{Corr}(\tilde{Y}, \tilde{T})` should be near :math:`\hat\theta \cdot \text{Var}(\tilde{T})`
-     - Check residual plots
-   * - Coverage
-     - 95% CI should cover true :math:`\theta_0` in ~95% of MC runs
-     - Monte Carlo simulation
-   * - Stability across folds
-     - Per-fold :math:`\hat\theta_k` should not vary excessively
-     - ``result.fold_estimates``
-   * - Sensitivity
-     - How large must unmeasured confounding be to overturn result?
-     - :class:`~dml_ts.sensitivity.rosenbaum.RosenbaumBounds`
-
-----
-
-6. Full Worked Example: The Complete Progression
--------------------------------------------------
-
-Putting it all together — one DGP, three estimators, clear winner:
-
-.. code-block:: python
-
-   import numpy as np
-   from sklearn.ensemble import RandomForestRegressor
-   from dml_ts.dml.fwl import fwl_estimate
-   from dml_ts.dml.robinson import robinson_estimator
-   from dml_ts import double_ml
-
-   # DGP with nonlinear confounding
-   np.random.seed(42)
-   n = 2000
-   X = np.random.randn(n, 5)
-   T = np.sin(X[:, 0]) + 0.5 * X[:, 1] + np.random.randn(n) * 0.5
-   Y = 2.0 * T + np.cos(X[:, 0]) + X[:, 1] ** 2 + np.random.randn(n) * 0.5
-
-   TRUE_THETA = 2.0
-   rf = lambda: RandomForestRegressor(n_estimators=200, random_state=42)
-
-   # 1. FWL — biased (can't handle nonlinearity)
-   r_fwl = fwl_estimate(Y, T, X)
-   print(f"FWL:      θ = {r_fwl.theta:.3f}  (bias: {r_fwl.theta - TRUE_THETA:+.3f})")
-
-   # 2. Robinson — less biased but overfits
-   r_rob = robinson_estimator(Y, T, X, model=rf())
-   print(f"Robinson: θ = {r_rob.theta:.3f}  (bias: {r_rob.theta - TRUE_THETA:+.3f})")
-
-   # 3. DML — unbiased with valid inference
-   r_dml = double_ml(Y, T, X, outcome_model=rf(), treatment_model=rf(), n_folds=5)
-   print(f"DML:      θ = {r_dml.theta:.3f}  (bias: {r_dml.theta - TRUE_THETA:+.3f})")
-   print(f"          SE = {r_dml.se:.3f}")
-   print(f"          CI = [{r_dml.ci_lower:.3f}, {r_dml.ci_upper:.3f}]")
-
-Expected output pattern: FWL shows substantial bias, Robinson shows moderate
-bias, DML estimate is close to 2.0 with a confidence interval that covers it.
-
-----
-
-See Also
+See also
 --------
 
-- :doc:`/api/dml` — Full API reference for all estimators
-- :doc:`time_series_dml` — Time series extensions (temporal CV, HAC SE)
-- :doc:`production_pipeline` — Production deployment of DML models
+- :doc:`comparing_methods`: DML beside regressions, matching, weighting and lasso selection.
+- :doc:`time_series_dml`: ordered data, panels and treatments in several periods.
+- :doc:`/api/dml`: the estimators.
+- ``examples/example_fwl_to_dml.py`` repeats sections 2, 3 and 5 over many datasets.

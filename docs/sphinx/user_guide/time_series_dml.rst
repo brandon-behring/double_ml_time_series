@@ -1,108 +1,235 @@
-Temporal PLR DML
-================
+DML for ordered data
+====================
 
-This guide describes the current implemented time-series workflow. The central
-class is :class:`~dml_ts.dml.temporal_plr_dml.TemporalPLRDML`, which estimates a
-scalar partially linear treatment effect using lagged treatment controls,
-temporal cross-fitting, and HAC inference.
+One series, panels, and treatments in several periods. The estimators are
+:class:`~dml_ts.dml.temporal_plr_dml.TemporalPLRDML`,
+:class:`~dml_ts.dml.temporal_plr_dml.RollingWindowDML`,
+:class:`~dml_ts.dml.temporal_plr_dml.PanelDML` and
+:class:`~dml_ts.dml.dynamic_g_estimation.DynamicGEstimationDML`. The listings run in order, and the
+output below a listing is what it prints. :doc:`fwl_to_dml` explains the score and cross-fitting,
+which are the same here.
 
-It is intentionally not documented as true Lewis-Syrgkanis dynamic g-estimation.
-The current result object has a scalar ``theta`` and does not expose
-period-specific ``theta_t`` effects.
+.. contents:: Contents
+   :local:
+   :depth: 1
 
-Implemented Scope
------------------
+----
 
-The current implementation supports:
+1. What is estimated in one series
+----------------------------------
 
-- lagged treatment controls through ``n_lags``
-- expanding-window temporal cross-fitting
-- gap handling through ``gap``
-- HAC/Newey-West-style inference via ``temporalcv.newey_west_se``
-- explicit reporting of early rows excluded because temporal CV cannot produce
-  out-of-fold predictions without training on future observations
+.. math::
 
-The current implementation does not automatically enforce stationarity,
-cointegration, overlap, or low-variance treatment checks. It may warn on cheap
-diagnostics, but users must still justify those assumptions in the chapter or
-analysis.
+   Y_t &= \theta T_t + g(H_t) + \varepsilon_t, \qquad & \E{\varepsilon_t \mid H_t, T_t} &= 0,\\
+   T_t &= m(H_t) + \eta_t, & \E{\eta_t \mid H_t} &= 0.
 
-Temporal Cross-Validation
--------------------------
+The **history** :math:`H_t` holds what was known before the treatment of period :math:`t`: controls
+that the treatment of the period cannot change, and earlier values of the controls, the
+treatment and the outcome. :math:`\theta` is the change of the outcome in the same period per unit
+of treatment, with the history held fixed. It is one number for all periods. It is not a
+long-run effect, and not the effect of a policy that changes later treatments too.
 
-.. code-block:: python
+----
 
-   import numpy as np
+2. The history must hold the confounders
+----------------------------------------
 
-   from temporalcv import TimeSeriesCrossValidator
-
-   X = np.arange(120).reshape(-1, 1)
-   cv = TimeSeriesCrossValidator(n_splits=4, gap=3, purge_length=2)
-
-   for train_idx, test_idx in cv.split(X):
-       assert train_idx[-1] + 3 + 2 <= test_idx[0]
-
-Expanding-window temporal CV naturally leaves early observations without
-out-of-fold predictions. ``TemporalPLRDML`` excludes those rows from the final
-residual regression and reports the count as ``result.dropped_initial_rows``.
-
-TemporalPLRDML
---------------
+``TemporalPLRDML(n_lags=k)`` appends ``k`` earlier **treatments** to the controls. Earlier outcomes
+and earlier controls are up to you: put them into ``X``. If the treatment reacts to the last
+outcome, and the outcome carries over, leaving the last outcome out is an ordinary omitted
+confounder:
 
 .. code-block:: python
 
    import numpy as np
 
    from dml_ts import TemporalPLRDML
+   from dml_ts.validation.classical_estimators import lagged
+   from dml_ts.validation.comparison_designs import TIME_SERIES
 
-   rng = np.random.default_rng(42)
-   n = 240
-   time_index = np.arange(n)
-   X = np.column_stack([rng.normal(size=n), np.sin(time_index / 12)])
-   T = 0.4 * X[:, 0] + rng.normal(size=n)
-   Y = 1.5 * T + X[:, 1] + rng.normal(size=n)
 
-   model = TemporalPLRDML(
-       n_lags=2,
-       model_y="ridge",
-       model_t="ridge",
-       n_splits=4,
-       gap=2,
-       hac_bandwidth=6,
-       random_state=42,
+   def fit(Y, T, X, **options):
+       options = {
+           "n_lags": 1,
+           "model_y": "ridge",
+           "model_t": "ridge",
+           **options,
+       }
+       return TemporalPLRDML(**options).fit(Y, T, X)
+
+
+   # The effect is 1.
+   d = TIME_SERIES["feedback"](1000, np.random.default_rng(0))
+   history = np.column_stack([d.X[1:], lagged(np.column_stack([d.X, d.Y]), 1)])
+   for name, result in {
+       "current controls": fit(d.Y, d.T, d.X),
+       "and the last outcome": fit(d.Y[1:], d.T[1:], history),
+   }.items():
+       print(
+           f"{name:21s}{result.theta:.2f}, 95% interval "
+           f"{result.ci_lower:.2f} to {result.ci_upper:.2f}"
+       )
+
+.. code-block:: text
+
+   current controls     0.40, 95% interval 0.33 to 0.47
+   and the last outcome 0.99, 95% interval 0.92 to 1.06
+
+----
+
+3. Folds
+--------
+
+``TemporalPLRDML`` uses **forward folds**: a block of periods is scored by learners that were
+fitted on the periods before it. ``gap`` leaves out periods between the two. The first block has
+nothing before it and is never scored; the result reports the number of periods lost.
+
+.. code-block:: python
+
+   result = fit(d.Y[1:], d.T[1:], history, n_splits=5, gap=2)
+   print(f"{len(history)} periods")
+   print(f"{result.lagged_rows_dropped} lost to the lag")
+   print(f"{result.dropped_initial_rows} without a score")
+   print(f"{result.n_periods} used")
+
+.. code-block:: text
+
+   999 periods
+   1 lost to the lag
+   168 without a score
+   830 used
+
+Forward folds have a price: the first learners see few periods, and all of them predict beyond
+the range of the past. Forecasting needs that. Estimating an effect does not: it needs learners
+that have not adapted to the noise of the scored periods. Blocks trained on **both sides**, at a
+distance, meet that too if the dependence fades with time. All three values of ``cv_strategy``
+train on the past only. ``compare_time_series`` computes the two-sided estimate as well, so you
+can see how much the folds matter for your data. Shuffled folds, as in ``double_ml``, scatter
+neighbours over training and scoring rows. What that does depends on how much the errors of
+neighbouring periods share.
+
+----
+
+4. Slow controls and learners
+-----------------------------
+
+Prices, rates and unemployment wander. A later period then has control values that no earlier
+period had, and a tree predicts a constant beyond the data that it has seen. The next design is
+linear, and its controls have autoregressive coefficient 0.98:
+
+.. code-block:: python
+
+   from dml_ts.validation.method_comparison import (
+       compare_time_series,
+       default_learners,
    )
-   result = model.fit(Y, T, X, time_index=time_index)
 
-   print(result.theta)
-   print(result.se)
-   print(result.dropped_initial_rows)
+   d = TIME_SERIES["persistent"](600, np.random.default_rng(0))
+   every = default_learners()
+   learners = {
+       name: every[name] for name in ("lasso", "boosting", "ridge + boosting")
+   }
+   table = compare_time_series(
+       d.Y, d.T, d.X, truth=d.truth, learners=learners
+   ).table
+   table = table.set_index("method")
+   for folds in ("forward", "two-sided"):
+       for name in (*learners, "stack"):
+           row = table.loc[f"DML, {folds} folds, {name}"]
+           estimate, error = row["estimate"], row["se"]
+           print(f"{folds:10s}{name:17s}{estimate:5.2f}  (standard error {error:.2f})")
 
-The fitted residual regression uses only rows with valid temporal out-of-fold
-predictions. ``result.n_periods`` is therefore the number of rows used after
-lag construction and temporal-CV filtering, not simply ``len(Y) - n_lags``.
+.. code-block:: text
 
-Rolling Windows
----------------
+   forward   lasso             1.07  (standard error 0.05)
+   forward   boosting          2.01  (standard error 0.09)
+   forward   ridge + boosting  1.07  (standard error 0.05)
+   forward   stack             1.07  (standard error 0.05)
+   two-sided lasso             1.06  (standard error 0.05)
+   two-sided boosting          1.75  (standard error 0.18)
+   two-sided ridge + boosting  1.04  (standard error 0.04)
+   two-sided stack             1.06  (standard error 0.05)
 
-``RollingWindowDML`` estimates a local scalar effect per window. It is useful as
-a descriptive stability diagnostic; it should not be described as a formal
-period-specific dynamic treatment-effect estimator.
+Boosted trees leave the slow part of the controls in both residuals, and their standard error
+does not warn. The other two contain a linear fit, which extrapolates. The stack chooses by
+prediction error and avoids the trees here. Differencing the data, or adding a trend, are other
+ways out; each changes the model, and has to be argued for.
+
+----
+
+5. The standard error
+---------------------
+
+The scores :math:`\varepsilon_t \eta_t` may be correlated over time. ``TemporalPLRDML`` therefore uses
+Newey and West's heteroskedasticity- and autocorrelation-consistent (HAC) variance, with a
+bandwidth equal to the integer part of :math:`n^{1/3}`. That is a rule of thumb and not chosen from
+the data; ``hac_bandwidth`` overrides it. If the history holds everything that makes the errors
+predictable, the scores are uncorrelated and the correction only adds noise. In short series the
+interval is somewhat too narrow, as with every HAC estimator.
+
+----
+
+6. Effects some periods later
+-----------------------------
+
+For the effect of :math:`T_t` on :math:`Y_{t+h}`, use the later outcome with the same history. Leave a
+gap of :math:`h` periods, so that no training outcome falls into the scored block, and let the
+bandwidth reach :math:`h`, because the outcomes overlap:
+
+.. code-block:: python
+
+   d = TIME_SERIES["linear"](2000, np.random.default_rng(0))
+   history = np.column_stack([d.X[1:], lagged(np.column_stack([d.X, d.Y]), 1)])
+   Y, T = d.Y[1:], d.T[1:]
+   for h in (0, 1, 2):
+       later, now, before = Y[h:], T[: len(T) - h], history[: len(T) - h]
+       result = fit(later, now, before, gap=h, hac_bandwidth=max(h, 12))
+       print(
+           f"after {h} periods: {result.theta:.2f} "
+           f"(standard error {result.se:.2f}), true {0.5**h:.2f}"
+       )
+
+.. code-block:: text
+
+   after 0 periods: 0.99 (standard error 0.02), true 1.00
+   after 1 periods: 0.55 (standard error 0.05), true 0.50
+   after 2 periods: 0.35 (standard error 0.07), true 0.25
+
+The treatment keeps half of its value from one period to the next in this design, and that later
+treatment is part of the effect. ``compare_impulse_responses`` sets such estimates beside local
+projections and a vector autoregression.
+
+----
+
+7. Effects that move
+--------------------
+
+``RollingWindowDML`` fits one effect for every window of consecutive periods. It describes how
+stable the effect is. Neighbouring windows share data, so their estimates are correlated, and
+every window has to learn the nuisance functions from its own rows.
 
 .. code-block:: python
 
    from dml_ts import RollingWindowDML
 
    rolling = RollingWindowDML(
-       window_size=100,
-       step_size=20,
-       model_y="ridge",
-       model_t="ridge",
-       random_state=42,
+       window_size=500, step_size=500, model_y="ridge", model_t="ridge"
    )
-   rolling.fit(Y, T, X, time_index=time_index)
-   centers, theta_series, se_series = rolling.get_effects()
+   centers, estimates, errors = rolling.fit(Y, T, history).get_effects()
+   for center, estimate, error in zip(centers, estimates, errors):
+       print(
+           f"period {center:4.0f}: {estimate:.2f} (standard error {error:.2f})"
+       )
 
-Panel DML
+.. code-block:: text
+
+   period  250: 1.07 (standard error 0.04)
+   period  750: 1.01 (standard error 0.05)
+   period 1250: 0.96 (standard error 0.04)
+
+----
+
+8. Panels
 ---------
 
 ``PanelDML`` estimates one effect in a partially linear panel model with unit effects
@@ -158,10 +285,19 @@ object is taken as it is given.
    unit_id = np.repeat(np.arange(n_units), n_periods)
    time_id = np.tile(np.arange(n_periods), n_units)
    unit_effect = np.repeat(rng.normal(size=n_units), n_periods)
-   X_panel = (1.2 * unit_effect + rng.normal(size=n_units * n_periods))[:, None]
-   T_panel = unit_effect + 0.8 * X_panel[:, 0] ** 2 + rng.normal(size=n_units * n_periods)
-   Y_panel = 1.2 * T_panel + unit_effect + X_panel[:, 0] ** 2 + rng.normal(
-       size=n_units * n_periods
+   X_panel = (1.2 * unit_effect + rng.normal(size=n_units * n_periods))[
+       :, None
+   ]
+   T_panel = (
+       unit_effect
+       + 0.8 * X_panel[:, 0] ** 2
+       + rng.normal(size=n_units * n_periods)
+   )
+   Y_panel = (
+       1.2 * T_panel
+       + unit_effect
+       + X_panel[:, 0] ** 2
+       + rng.normal(size=n_units * n_periods)
    )
 
    learner = RidgeCV(alphas=np.logspace(-3, 3, 13))
@@ -175,26 +311,84 @@ object is taken as it is given.
        random_state=42,
    )
    result = panel.fit(Y_panel, T_panel, X_panel, unit_id, time_id)
+   interval = f"{result.ci_lower:.2f} to {result.ci_upper:.2f}"
+   print(f"{result.theta:.2f}, 95% interval {interval}")
 
-Methodology Checklist
----------------------
+.. code-block:: text
 
-Before making chapter or README claims from a temporal estimate, record:
+   1.17, 95% interval 1.05 to 1.28
 
-- whether the treatment and outcome series are stationary or transformed
-- whether nonstationary series are plausibly cointegrated or otherwise justified
-- whether temporal CV geometry avoids look-ahead leakage for the target estimand
-- whether treatment residual variation is sufficient after controls and lags
-- whether nuisance diagnostics are reasonable under temporal CV
-- which rows were dropped by lag construction and temporal-CV coverage
+The true effect is 1.2. ``compare_panel`` sets the estimate beside pooled regression, first
+differences and unit effects.
 
-Deferred Work
--------------
+----
 
-The following are future work, not current implemented claims:
+9. Treatments in several periods
+--------------------------------
 
-- recursive dynamic g-estimation
-- period-specific ``theta_t`` effects from a DynamicDML class
-- automatic stationarity or cointegration blocking gates
-- temporal CV support inside ``double_ml``
-- full optional EconML heterogeneity workflows
+Let each unit be treated in several periods, let a treatment change the state on which the next
+one is decided, and ask for the effect of **each** treatment on the final outcome. No single
+regression answers that. Without the later states the later treatments are confounded; with
+them, the part of an early effect that runs through those states is taken out.
+
+``DynamicGEstimationDML`` implements the recursive g-estimation of Lewis and Syrgkanis (2021) for
+a constant effect per period. It estimates the effect of the last treatment, subtracts it from
+the outcome, and goes back one period at a time, with cross-fitted learners in every step:
+
+.. code-block:: python
+
+   from dml_ts import DynamicGEstimationDML
+   from dml_ts.validation.comparison_designs import DYNAMIC_TREATMENTS
+
+   d = DYNAMIC_TREATMENTS["linear"](1000, np.random.default_rng(0))
+   estimator = DynamicGEstimationDML(
+       model_y="ridge", model_t="ridge", random_state=0
+   )
+   result = estimator.fit(d.Y, d.T, d.X, groups=d.unit)
+   rows = zip((1, 2, 3), result.theta_t, result.se_t, d.truth)
+   for period, estimate, error, true in rows:
+       print(
+           f"treatment {period}: {estimate:.2f} "
+           f"(standard error {error:.2f}), true {true:.2f}"
+       )
+
+.. code-block:: text
+
+   treatment 1: 0.95 (standard error 0.07), true 0.80
+   treatment 2: 1.17 (standard error 0.06), true 1.10
+   treatment 3: 0.50 (standard error 0.03), true 0.50
+
+It also takes one long series (``mode="series"``) and then estimates the effects of the last few
+treatments. ``TemporalPLRDML`` is not this estimator: it returns one effect, of the treatment of
+the same period.
+
+----
+
+10. Before you report an estimate
+---------------------------------
+
+- Say which effect it is: of the same period, of a later one, or of one treatment among several.
+- List what is in the history, and why nothing else moved the treatment and the outcome.
+- Plot the controls. If they wander, compare a learner with a linear part against a tree learner.
+- Compare fold schemes and learners with ``compare_time_series``, beside a plain regression on the
+  same history. Explain large differences before choosing a row.
+- Report the periods lost to lags and folds, the bandwidth, and the held-out R² of both nuisance
+  functions.
+
+Not implemented
+---------------
+
+- Checks that stop an analysis of nonstationary or cointegrated series. ``TemporalPLRDML`` warns
+  about a poor held-out fit and about a treatment that the history almost determines. It does not
+  test for either property, and it always returns an estimate.
+- Forward or two-sided folds in ``double_ml``; two-sided folds in ``TemporalPLRDML``.
+- Effects of a period that differ between units, in ``DynamicGEstimationDML``.
+- Estimators of effect functions, such as causal forests.
+
+See also
+--------
+
+- :doc:`comparing_methods`
+- ``examples/example_compare_time_series.py``, ``example_compare_impulse_responses.py``,
+  ``example_compare_panel.py``, ``example_compare_dynamic_treatments.py`` and
+  ``example_compare_macro_data.py``
