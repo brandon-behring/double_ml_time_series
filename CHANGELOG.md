@@ -10,6 +10,21 @@ are the compatibility contract).
 
 ### Added
 
+- `double_ml_interactive` and `InteractiveDMLResult` (`dml_ts.dml.interactive`): cross-fitted AIPW
+  for a binary treatment, the interactive model of Chernozhukov et al. (2018, Section 5). It
+  estimates the average effect or the average effect on the treated when the effect varies from
+  unit to unit; `double_ml` estimates a variance-weighted average there. Folds are stratified by
+  treatment, propensities outside `[trim, 1 - trim]` are set to the bound and counted in a
+  warning and in the result. Estimate and standard error equal DoubleML's `DoubleMLIRM` on the
+  same folds to 1e-9.
+- `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
+  `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
+- `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
+  product terms, lasso selection with the plug-in penalty (single and double selection),
+  inverse-propensity weighting, parametric AIPW, bias-adjusted nearest-neighbour matching, and
+  impulse responses of a vector autoregression. Each is checked against an implementation from
+  outside this package: statsmodels, or the R packages `hdm` and `Matching`
+  (`test/fixtures/r_references/`).
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;
@@ -318,6 +333,16 @@ are the compatibility contract).
 
 ### Fixed
 
+- Two validation baselines that estimators are compared with (#61, items 1 and 3).
+  - `OLSWithControls` counts the intercept in its standard error. It fitted one and left it out of
+    the covariance, so its 95% intervals covered in 76% of 300 datasets where the model is
+    correct (`DGPGenerator(n=200, p=5)`); they now cover at the nominal rate, and `validate()`
+    returns PASS there. The estimates are unchanged.
+  - `IPWEstimator` normalizes the weights in each arm (the Hájek form), in the estimate and in its
+    bootstrap. Adding 10 to every outcome moved the earlier estimate by -0.579 on average; it now
+    leaves it unchanged. Estimates and intervals of this baseline change.
+  - A draw in which the treatment does not vary raises `ValueError` in the two OLS baselines. It
+    received an infinite interval, which was counted as one that covers the effect.
 - `create_time_series_cv("sliding")` returns sliding folds (#119). It returned expanding ones:
   before temporalcv 2.5.0, `TimeSeriesCrossValidator(expanding=False)` never moved the start of the
   training window, which grew in every fold (temporalcv#62). A test checks that the training length
