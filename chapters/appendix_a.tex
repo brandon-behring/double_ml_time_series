@@ -468,7 +468,8 @@ to_table = jl.seval("""(names, cols) ->
 X = to_table([str(name) for name in df.columns],
              [column.to_numpy() for _, column in df.items()])
 
-# Call Julia DMLres = jl.fit_dml(dml, X, T, Y)
+# Call Julia DML
+res = jl.fit_dml(dml, X, T, Y)
 ate, se = res.ate, res.se
 \end{minted}
 

@@ -7,9 +7,11 @@ in ``shown``, every printed line must appear there, in order, with the same word
 with decimals within 0.02. The others must run. ``skipped`` says which do not, and why.
 """
 
+import builtins
 import contextlib
 import io
 import re
+import symtable
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,6 +33,14 @@ def test_both_editions_have_the_same_listings(number):
     listings = [code.strip() for code in MINTED.findall(printed)]
     assert listings
     assert listings == [code.strip() for code, _ in _listings(f"chapter{number:02}")]
+
+
+@pytest.mark.tier1
+def test_the_python_listings_of_appendix_a_use_only_names_that_they_define():
+    """The last one needs Julia to run. The second and the last also use the reader's own objects."""
+    printed = (ROOT / "chapters/appendix_a.tex").read_text(encoding="utf-8")
+    expected = [set(), {"X", "y", "model", "preds"}, set(), {"df", "T", "Y", "dml"}]
+    assert [_undefined(code) for code in MINTED.findall(printed)] == expected
 
 
 @dataclass(frozen=True)
@@ -126,6 +136,26 @@ def test_the_simulated_market_of_chapter_4_gives_the_numbers_in_the_text():
     (page,) = CHAPTERS.glob("chapter04*.mdx")
     text = page.read_text(encoding="utf-8").replace("−", "-")
     assert [number for number in printed if number not in text] == []
+
+
+def _undefined(code: str) -> set[str]:
+    """The names that a listing reads and neither defines nor imports."""
+    module = symtable.symtable(code, "listing", "exec")
+    defined = {name.get_name() for name in module.get_symbols() if _is_bound(name)}
+
+    def read(table: symtable.SymbolTable) -> set[str]:
+        free = {
+            name.get_name()
+            for name in table.get_symbols()
+            if name.is_referenced() and (name.is_global() or (table is module))
+        }
+        return free.union(*(read(child) for child in table.get_children()))
+
+    return read(module) - defined - set(dir(builtins))
+
+
+def _is_bound(name: symtable.Symbol) -> bool:
+    return name.is_assigned() or name.is_imported() or name.is_namespace()
 
 
 def _listings(prefix: str) -> list[tuple[str, list[str]]]:
