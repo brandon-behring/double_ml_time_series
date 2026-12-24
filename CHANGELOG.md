@@ -15,8 +15,8 @@ are the compatibility contract).
   estimates the average effect or the average effect on the treated when the effect varies from
   unit to unit; `double_ml` estimates a variance-weighted average there. Folds are stratified by
   treatment, propensities outside `[trim, 1 - trim]` (for the treated: above `1 - trim`) are set to
-  the bound and counted in a warning and in the result. Estimate and standard error equal DoubleML's `DoubleMLIRM` on the
-  same folds to 1e-9.
+  the bound and counted in a warning and in the result. Estimate and standard error equal
+  DoubleML's `DoubleMLIRM` on the same folds to 1e-9.
 - `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
   `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
 - `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
@@ -31,6 +31,8 @@ are the compatibility contract).
   `compare_time_series`, `compare_impulse_responses`, `compare_panel` and
   `compare_dynamic_treatments`. A method that fails keeps its row, with the message; a method that
   does not apply is listed with the reason. Several learners are combined by short-stacking.
+  `repeat_comparison` runs one of them on many datasets with a known effect and returns the bias,
+  the spread and the coverage of every method.
 - `dml_ts.validation.comparison_designs`: the simulated designs for those tables, with their true
   effects and, where they are known, the true nuisance functions.
 - Documentation only: a literature audit of 3 December 2026

@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 from scipy.optimize import minimize
+from scipy.special import expit, logit
 from sklearn.linear_model import LinearRegression, LogisticRegression, RidgeCV
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.tree import DecisionTreeRegressor
@@ -29,6 +30,7 @@ from dml_ts.validation.method_comparison import (
     compare_panel,
     compare_time_series,
     default_learners,
+    repeat_comparison,
     stacking_weights,
 )
 
@@ -71,6 +73,17 @@ def test_ridge_then_boosting_continues_a_line_beyond_the_training_rows():
     assert model.predict([[5.0]])[0] == pytest.approx(15, abs=0.5)
     trees = default_learners()["boosting"].regressor.fit(X, 3 * X[:, 0])
     assert trees.predict([[5.0]])[0] < 3.5
+
+
+def test_the_logistic_lasso_is_calibrated_when_few_rows_are_treated():
+    """Penalized intercepts overstate rare treatments, and accuracy cannot choose a penalty."""
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(3_000, 5))
+    T = (rng.random(3_000) < expit(-4.5 + X[:, 0])).astype(float)
+    assert 30 < T.sum() < 80
+    propensity = default_learners()["lasso"].classifier.fit(X, T).predict_proba(X)[:, 1]
+    assert propensity.sum() == pytest.approx(T.sum(), rel=0.02)
+    assert np.corrcoef(logit(propensity), X[:, 0])[0, 1] > 0.95
 
 
 # --------------------------------------------------------------------------- cross-section
@@ -500,3 +513,61 @@ def test_linear_g_estimation_standard_errors_agree_with_a_bootstrap(dynamic):
         draws.append([e.value for e in linear_g_estimation(final[sample], T[sample], X[sample])])
     reported = [e.se for e in linear_g_estimation(final, T, X)]
     np.testing.assert_allclose(reported, np.std(draws, axis=0), rtol=0.12)
+
+
+# --------------------------------------------------------------------------- repeated datasets
+
+
+def test_repeated_comparisons_summarize_the_errors_of_every_method():
+    tables = []
+
+    def once(rng):
+        d = designs.CROSS_SECTION["linear"](200, rng)
+        comparison = compare_cross_section(d.Y, d.T, d.X, truth=d.truth, learners={})
+        tables.append(rows(comparison))
+        return comparison
+
+    summary = repeat_comparison(once, replications=6, seed=4)
+    assert list(summary.index) == list(tables[0].index)
+    errors = np.array([t.loc["OLS, linear terms", "error"] for t in tables])
+    assert len(set(errors)) == 6
+    row = summary.loc["OLS, linear terms"]
+    assert row["bias"] == pytest.approx(errors.mean())
+    assert row["sd"] == pytest.approx(errors.std(ddof=1))
+    assert row["rmse"] == pytest.approx(np.sqrt(np.mean(errors**2)))
+    assert row["coverage"] == np.mean([t.loc["OLS, linear terms", "covers"] for t in tables])
+    again = repeat_comparison(once, replications=6, seed=4)
+    pd.testing.assert_frame_equal(again, summary)
+
+
+def test_a_failed_fit_counts_as_not_covered():
+    """Every second dataset has arms that the first control separates."""
+    calls = iter(range(4))
+
+    def once(rng):
+        X = rng.normal(size=(80, 2))
+        chance = (X[:, 0] > 0) if next(calls) % 2 else np.full(80, 0.5)
+        T = (rng.random(80) < chance).astype(float)
+        return compare_cross_section(T + rng.normal(size=80), T, X, truth=1.0, learners={})
+
+    row = repeat_comparison(once, replications=4).loc["Inverse propensity weighting"]
+    assert row["failed"] == 2
+    assert row["coverage"] <= 0.5
+    assert np.isfinite(row["bias"])
+
+
+def test_repeated_comparisons_keep_horizons_apart():
+    def once(rng):
+        d = designs.IMPULSE_RESPONSES["linear"](200, rng)
+        truth = [designs.impulse_response(h) for h in (0, 2)]
+        return compare_impulse_responses(d.Y, d.T, d.X, (0, 2), truth=truth, learners={})
+
+    summary = repeat_comparison(once, replications=3)
+    assert summary.index.names == ["horizon", "method"]
+    assert len(summary) == 4
+
+
+def test_repeating_needs_the_known_effect(cross_section):
+    d = cross_section
+    with pytest.raises(ValueError, match="as truth"):
+        repeat_comparison(lambda rng: compare_cross_section(d.Y, d.T, d.X, learners={}), 2)

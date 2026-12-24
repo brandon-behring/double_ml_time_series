@@ -175,4 +175,22 @@ changed after it.
 
 ## 8. Amendments
 
-None.
+**1. The logistic lasso (2026-12-23, before any draw was read).** The default learners fitted a
+0/1 treatment with `LogisticRegressionCV`, which chooses its penalty by the share of rows
+classified correctly unless told otherwise, and whose solver also penalizes the intercept. On the
+National Supported Work data (`nsw.py` in the audit folder), where 1% of the rows are treated, the
+propensities came out nearly constant and summed to 18 times the number of treated. In the designs
+of this study the same fault made the propensities of the lasso worse than those of an unpenalized
+logistic regression (root mean squared error 0.053 against 0.051 in the linear design, other
+seeds). The penalty is now chosen by the log loss of held-out rows, from 13 values, and the penalty
+on the intercept is divided by 100. A test requires calibrated propensities.
+
+The run from commit `5739b83` was stopped after 79 of its 1,120 blocks. They had not been read. The
+run starts again from the beginning, with the same seeds, from the commit that adds this
+amendment. That commit also holds what the package gained in between: effects on the treated, which
+no cell asks for. Designs, cells, measures and predictions are unchanged. The 79 blocks are kept
+for a check: their rows must equal those of the new run for every method that uses neither the
+logistic lasso nor the stack.
+
+Before the restart the held-out predictions of all learners were compared with the true
+conditional means, on other seeds (77 and 78). No further fault was found.

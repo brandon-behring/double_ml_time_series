@@ -8,7 +8,7 @@ Five functions fit every method that applies to a dataset and return one table:
 - :func:`compare_panel`: units observed over time, with fixed effects.
 - :func:`compare_dynamic_treatments`: units treated in several periods, one effect per period.
 
-Every method is given the same controls. The classical ones come from
+:func:`repeat_comparison` runs one of them on many datasets with a known effect. Every method is given the same controls. The classical ones come from
 ``dml_ts.validation.classical_estimators``, the others are the estimators of ``dml_ts.dml``.
 
 What a table can show
@@ -48,7 +48,8 @@ from scipy.optimize import nnls
 from scipy.stats import norm
 from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.linear_model import LassoCV, LogisticRegressionCV, RidgeCV
+from sklearn.linear_model import LassoCV, LogisticRegression, RidgeCV
+from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 from temporalcv import PurgedKFold, newey_west_se
@@ -131,7 +132,7 @@ def default_learners(random_state: int = 0) -> dict[str, Learner]:
     """The learners of the comparisons.
 
     - ``lasso``: penalty chosen by five-fold cross-validation, on standardized controls; for a 0/1
-      treatment a logistic lasso.
+      treatment a logistic lasso, its penalty chosen by the likelihood of the held-out rows.
     - ``forest``: the default learner of ``double_ml`` and ``TemporalPLRDML``, 100 trees of depth
       at most 5.
     - ``boosting``: trees of depth at most 3. A tenth of the training rows, drawn at random, decides
@@ -140,18 +141,23 @@ def default_learners(random_state: int = 0) -> dict[str, Learner]:
     """
     boosting = {"max_depth": 3, "early_stopping": True, "random_state": random_state}
     classifier = HistGradientBoostingClassifier(**boosting)
+    # LogisticRegressionCV would choose the penalty by the share of rows classified correctly,
+    # which says little about probabilities and nothing when few rows are treated. The solver
+    # penalizes the intercept too; the scaling divides that penalty by 100.
+    logistic = LogisticRegression(
+        penalty="l1",
+        solver="liblinear",
+        intercept_scaling=100.0,
+        max_iter=1000,
+        random_state=random_state,  # the solver visits the coefficients in random order
+    )
+    penalties = {"C": np.logspace(-4, 2, 13)}
     return {
         "lasso": Learner(
             make_pipeline(StandardScaler(), LassoCV(cv=5)),
             make_pipeline(
                 StandardScaler(),
-                LogisticRegressionCV(
-                    Cs=10,
-                    cv=5,
-                    penalty="l1",
-                    solver="liblinear",
-                    random_state=random_state,  # the solver visits the coefficients at random
-                ),
+                GridSearchCV(logistic, penalties, scoring="neg_log_loss", cv=5),
             ),
         ),
         "forest": Learner(get_nuisance_model("random_forest", random_state)),
@@ -204,11 +210,12 @@ class MethodComparison:
     """One row per method.
 
     Attributes:
-        table: Columns ``horizon`` or ``period`` where effects differ by one, ``method``, ``family``, ``estimand``, ``estimate``, ``se``, ``ci_lower``,
-            ``ci_upper``, ``rows`` (used by the final estimate), ``seconds`` and ``note``. With a
-            known effect also ``error`` and ``covers``. A method that raised an error keeps its
-            row: its numbers are NaN, ``covers`` is False, and ``note`` holds the message.
-            A method without a valid standard error has a NaN there, and no ``covers``.
+        table: Columns ``horizon`` or ``period`` where effects differ by one, ``method``,
+            ``family``, ``estimand``, ``estimate``, ``se``, ``ci_lower``, ``ci_upper``, ``rows``
+            (used by the final estimate), ``seconds`` and ``note``. With a known effect also
+            ``error`` and ``covers``. A method that raised an error keeps its row: its numbers
+            are NaN, ``covers`` is False, and ``note`` holds the message. A method without a
+            valid standard error has a NaN there, and no ``covers``.
         left_out: Methods that do not apply to the dataset, with the reason.
         level: Level of the intervals.
     """
@@ -235,6 +242,60 @@ class MethodComparison:
         lines += [f"Failed: {row.method}: {row.note}" for row in failed.itertuples()]
         lines += [f"Left out: {method}: {reason}" for method, reason in self.left_out.items()]
         return "\n".join(lines)
+
+
+def repeat_comparison(
+    compare_once: Callable[[np.random.Generator], MethodComparison],
+    replications: int,
+    seed: int = 0,
+) -> pd.DataFrame:
+    """Bias, spread and coverage of every method over independent datasets with a known effect.
+
+    One table shows how far a method was from the effect once. Repeated datasets show how far it
+    is on average, and how often its interval is right.
+
+    Args:
+        compare_once: Draws a dataset from the generator that it is given and returns the
+            comparison for it, made with ``truth``.
+        replications: Number of datasets.
+        seed: Every dataset has its own random stream, spawned from this seed.
+
+    Returns:
+        One row per method, and per ``horizon`` or ``period`` where there are several. ``bias``,
+        ``sd`` and ``rmse`` are the mean, the standard deviation and the root mean square of the
+        errors, and ``coverage`` is the share of intervals that contain the effect. ``failed``
+        counts the datasets on which the method raised an error. They have no error to average,
+        and they count as not covered.
+
+    Examples:
+        >>> from dml_ts.validation.comparison_designs import CROSS_SECTION
+        >>> def compare_once(rng):
+        ...     d = CROSS_SECTION["varying effect"](500, rng)
+        ...     return compare_cross_section(d.Y, d.T, d.X, truth=d.truth, learners={})
+        >>> summary = repeat_comparison(compare_once, replications=40)
+        >>> bool(summary.loc["OLS, linear terms", "coverage"] < 0.6)
+        True
+        >>> bool(summary.loc["AIPW, linear and logit", "coverage"] > 0.8)
+        True
+    """
+    streams = np.random.SeedSequence(seed).spawn(replications)
+    tables = [compare_once(np.random.default_rng(stream)).table for stream in streams]
+    draws = pd.concat(tables, ignore_index=True)
+    if "error" not in draws:
+        raise ValueError("compare_once must hand the known effect to the comparison, as truth")
+    keys = [key for key in ("horizon", "period", "method") if key in draws]
+    draws["failed"] = draws["note"] != ""
+    draws["square"] = draws["error"] ** 2
+    groups = draws.groupby(keys, sort=False)
+    return pd.DataFrame(
+        {
+            "bias": groups["error"].mean(),
+            "sd": groups["error"].std(),
+            "rmse": np.sqrt(groups["square"].mean()),
+            "coverage": groups["covers"].mean(),
+            "failed": groups["failed"].sum(),
+        }
+    )
 
 
 @dataclass
