@@ -216,6 +216,16 @@ def test_a_method_without_a_standard_error_has_no_coverage(cross_section):
     assert plug_in["covers"] is pd.NA
 
 
+def test_a_seed_fixes_the_table():
+    """Two calls agree in every digit, with all default learners."""
+    d = designs.CROSS_SECTION["linear"](200, np.random.default_rng(8))
+    one, two = (
+        compare_cross_section(d.Y, d.T, d.X, random_state=4).table.drop(columns="seconds")
+        for _ in range(2)
+    )
+    pd.testing.assert_frame_equal(one, two, check_exact=True)
+
+
 # --------------------------------------------------------------------------- one series
 
 

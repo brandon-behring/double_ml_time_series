@@ -145,7 +145,13 @@ def default_learners(random_state: int = 0) -> dict[str, Learner]:
             make_pipeline(StandardScaler(), LassoCV(cv=5)),
             make_pipeline(
                 StandardScaler(),
-                LogisticRegressionCV(Cs=10, cv=5, penalty="l1", solver="liblinear"),
+                LogisticRegressionCV(
+                    Cs=10,
+                    cv=5,
+                    penalty="l1",
+                    solver="liblinear",
+                    random_state=random_state,  # the solver visits the coefficients at random
+                ),
             ),
         ),
         "forest": Learner(get_nuisance_model("random_forest", random_state)),
