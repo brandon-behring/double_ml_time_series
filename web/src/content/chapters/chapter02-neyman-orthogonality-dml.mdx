@@ -9,7 +9,7 @@ description: "Regularization bias in ML nuisance estimation, Neyman orthogonalit
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_02.tex
-source_sha256: ef5acbd70242905d4f24c72ca6764b934195423ce2168f36e20faf27b81d75e3
+source_sha256: c863863c9e1b19bb26ce8ea755f5a5eb62c9ffb676de6f8fdea2fd7b81739cf2
 provenance:
   ai_tools:
     - Claude Code
@@ -24,6 +24,8 @@ import NoteBox from '@brandon_m_behring/book-scaffold-astro/components/NoteBox.a
 import InsightBox from '@brandon_m_behring/book-scaffold-astro/components/InsightBox.astro';
 import WarnBox from '@brandon_m_behring/book-scaffold-astro/components/WarnBox.astro';
 import ResultBox from '@brandon_m_behring/book-scaffold-astro/components/ResultBox.astro';
+import Cite from '@brandon_m_behring/book-scaffold-astro/components/Cite.astro';
+import Figure from '@brandon_m_behring/book-scaffold-astro/components/Figure.astro';
 
 # Neyman Orthogonality and Double Machine Learning
 
@@ -58,7 +60,7 @@ Regularized prediction can shrink estimated conditional means toward simpler fun
 1. **Neyman orthogonality**: structure the estimation problem so that first-order bias in nuisance functions doesn't affect the treatment effect estimate.
 2. **Sample splitting (cross-fitting)**: use different data to estimate nuisance functions and the final parameter, preventing overfitting bias.
 
-The result is a $\sqrt{n}$-consistent, asymptotically normal estimator for $\tau$ even when using flexible machine learning methods with regularization bias.
+If the learners converge fast enough, the result is a $\sqrt{n}$-consistent, asymptotically normal estimator of $\tau$, although regularization biases every one of them. How fast is fast enough is stated below, for two models: one with a single effect, and one in which the effect may vary.
 
 This chapter develops these ideas rigorously, starting with the mathematical concept of Neyman orthogonality.
 
@@ -157,7 +159,7 @@ where $\eta = (\ell, m)$ and:
 
 Under the model, $\ell_0(X) = \mathbb{E}[Y \mid X] = \tau_0 \cdot m_0(X) + g_0(X)$.
 
-With binary treatment, heterogeneous effects change the interpretation of the slope. Suppose two equally sized groups have treatment probabilities 0.1 and 0.5 and effects 0 and 2. The population average effect is 1. The partially linear score weights the groups by their conditional treatment variances, 0.09 and 0.25, and gives a slope of 1.470588 even with both population nuisance functions. An average effect requires a score targeting the population mean contrast.
+With binary treatment, heterogeneous effects change the interpretation of the slope. Suppose two equally sized groups have treatment probabilities 0.1 and 0.5 and effects 0 and 2. The population average effect is 1. The partially linear score weights the groups by their conditional treatment variances, 0.09 and 0.25, and gives a slope of 1.470588 even with both population nuisance functions. An average effect requires a score targeting the population mean contrast, which the interactive model below provides.
 
 <Theorem kind="theorem" n="2.1" name="Neyman Orthogonality of DML Score" id="thm-dml-orthogonality">
 
@@ -225,6 +227,82 @@ $$
 \|a\|_2(\|b\|_2+|\tau_0|\,\|a\|_2)=o_p(n^{-1/2}).
 $$
 Both errors being $o_p(n^{-1/4})$ suffices. Other combinations can also satisfy the product condition. The condition bounds the drift and nothing else: with $\tau_0=0$ it reduces to $\|a\|_2\|b\|_2=o_p(n^{-1/2})$, which a fast enough treatment fit meets even when the outcome fit does not converge. The usual DML regularity conditions therefore also require each error to vanish, $\|a\|_2=o_p(1)$ and $\|b\|_2=o_p(1)$, which is what controls the empirical score with fitted nuisances. No learner family alone guarantees a rate. Identification and variation in residual treatment are further requirements.
+
+### The interactive model: averages of varying effects
+
+The partially linear model gives every unit the same effect. For a binary treatment, the **interactive model** drops that restriction:
+
+$$
+Y = g_0(T,X) + \epsilon,\quad \mathbb{E}[\epsilon \mid T, X] = 0,
+\qquad m_0(X) = \mathbb{P}(T=1 \mid X),\quad 0 < m_0(X) < 1.
+$$
+
+The effect at $X$ is $g_0(1,X) - g_0(0,X)$, which may be any function of $X$. The target is its average over the population, $\theta_0 = \mathbb{E}[g_0(1,X) - g_0(0,X)]$. Under unconfoundedness this is the average treatment effect. Its score is that of **augmented inverse propensity weighting** (AIPW) from <Cite key="robins1994estimation" />, which <Cite key="chernozhukov2018double" /> combine with cross-fitting:
+
+$$
+\begin{aligned}
+\psi_{\mathrm{AIPW}}(W;\theta,g,m) ={}& g(1,X) - g(0,X) - \theta \\
+&+ \frac{T\,(Y - g(1,X))}{m(X)} - \frac{(1-T)\,(Y - g(0,X))}{1-m(X)}.
+\end{aligned}
+$$
+
+The first line is the effect that the outcome regressions predict. The second line corrects the prediction by what the regressions miss: the residuals of the treated and of the untreated units, weighted so that each group stands for the whole population.
+
+**Why this score is orthogonal.** Average over $Y$ and $T$ at a given $X$, then over $X$. For any two functions $g$ and $m$, the treated part has the mean
+
+$$
+\mathbb{E}\Big[g(1,X) + \frac{T\,(Y-g(1,X))}{m(X)}\Big]
+= \mathbb{E}[g_0(1,X)] + \mathbb{E}\Big[\frac{(g(1,X)-g_0(1,X))\,(m(X)-m_0(X))}{m(X)}\Big],
+$$
+
+and the untreated part has the same form with $1-m$ and $1-m_0$ in place of $m$ and $m_0$. Wrong functions therefore add to the score only a **product** of an error in the outcome regression and an error in the propensity. Its derivative at the true functions is zero, and the rate condition is the familiar one: the product of the two errors has to be $o_p(n^{-1/2})$.
+
+If one of the two functions is exactly right the product is zero, however wrong the other is. This is called **double robustness**. The partialling-out score is protected on one side only. With the right $m$ its drift $\mathbb{E}[a(b-\tau_0 a)]$ vanishes for any $\ell$; with the right $\ell$ and a wrong $m$, the part $-\tau_0\mathbb{E}[a^2]$ remains.
+
+**The price is in the denominators.** Where $m_0(X)$ is close to 0 or 1, a few units of the rare group carry very large weights. The standard error grows, and small errors in the propensity matter. The partially linear slope has no such denominators, because it gives these units little weight. Its price is that, when the effect varies, it answers a different question.
+
+**The effect on the treated.** Often the question is what the treatment did for those who received it, $\mathbb{E}[g_0(1,X) - g_0(0,X) \mid T=1]$. With $p = \mathbb{P}(T=1)$ its score is
+
+$$
+\psi_{\mathrm{ATT}}(W;\theta,g,m) = \frac{1}{p}\Big[T\,(Y - g(0,X) - \theta) - \frac{m(X)}{1-m(X)}\,(1-T)\,(Y-g(0,X))\Big].
+$$
+
+It needs no outcome regression for the treated, and only $m_0(X) < 1$: there must be untreated units like the treated ones, not the other way round.
+
+The function `double_ml_interactive` fits both. The two groups described above, with treatment probabilities 0.1 and 0.5 and effects 0 and 2, show what each estimator reports:
+
+```python
+import numpy as np
+from sklearn.linear_model import LinearRegression, LogisticRegression
+
+from dml_ts.dml import double_ml, double_ml_interactive
+
+rng = np.random.default_rng(42)
+n = 20_000
+group = rng.integers(0, 2, n)                          # two groups of equal size
+T = rng.binomial(1, np.where(group == 1, 0.5, 0.1))    # treated: 10% and 50%
+effect = np.where(group == 1, 2.0, 0.0)
+Y = effect * T + group + rng.normal(size=n)
+X = group.reshape(-1, 1).astype(float)
+
+line, logit = LinearRegression(), LogisticRegression()
+slope = double_ml(Y, T, X, outcome_model=line, treatment_model=line)
+ate = double_ml_interactive(Y, T, X, outcome_model=line, propensity_model=logit)
+att = double_ml_interactive(Y, T, X, outcome_model=line, propensity_model=logit, target="att")
+print(f"Partially linear slope:       {slope.theta:.3f} (SE {slope.se:.3f})")
+print(f"Average effect:               {ate.theta:.3f} (SE {ate.se:.3f})")
+print(f"Average effect, treated only: {att.theta:.3f} (SE {att.se:.3f})")
+```
+
+**Measured output**
+
+```
+Partially linear slope:       1.464 (SE 0.020)
+Average effect:               1.019 (SE 0.020)
+Average effect, treated only: 1.660 (SE 0.020)
+```
+
+With one binary covariate, the regressions can represent the conditional means exactly, so none of the differences comes from machine learning. The three numbers answer three questions. The slope weights the groups by their treatment variance (1.471 in the population), the average effect by their size (1), and the effect on the treated by their number of treated units (1.667). If the effect is the same for everyone, the three agree. If it is not, say which one you report.
 
 ## The Double Machine Learning algorithm
 
@@ -454,6 +532,38 @@ intervals miss 2.5. A single realization can reverse an ordering seen in
 another design. Compare methods over repeated datasets and report both
 effect error and interval calibration.
 
+### The same comparison on 200 datasets
+
+One dataset cannot say which method is right on average. The table repeats the design of the listings 200 times, and adds other methods. DML is `double_ml` with the learners of the listing above, and with a fifth: the lasso on the controls with their squares and products. *Plug-in* fits one model of the outcome, on treatment and controls together, and averages how its prediction changes when only the treatment moves. The RMSE is the root mean squared error, which counts bias and spread together.
+
+{/* begin table: ch02_learners */}
+
+**The design of the listings, 200 datasets**
+
+| Method | Bias | RMSE | Coverage |
+|---|---:|---:|---:|
+| OLS, no controls | +0.056 | 0.060 | 27% |
+| OLS, linear terms | +0.056 | 0.059 | 16% |
+| OLS, spline terms | +0.003 | 0.022 | 94% |
+| OLS, squares and products | +0.002 | 0.027 | 94% |
+| Boosting, plug-in | −0.086 | 0.089 | — |
+| DML, ridge | +0.056 | 0.059 | 14% |
+| DML, lasso | +0.057 | 0.060 | 18% |
+| DML, forest | −0.015 | 0.041 | 88% |
+| DML, boosting | −0.182 | 0.187 | 0% |
+| DML, lasso on squares and products | +0.002 | 0.026 | 90% |
+| DML, the five stacked | +0.002 | 0.026 | 91% |
+| DML, true nuisance functions | +0.002 | 0.025 | 92% |
+
+{/* end table: ch02_learners */}
+
+1. **The printed dataset misled.** There, linear regression, ridge and lasso were off by 0.002 or less. On average they are off by 0.056, and their intervals contain the truth in 14% to 18% of the datasets. The control `X[:, 1]` enters the treatment as a square and the outcome through an exponential. Linear terms miss what the two curves share. Without the exponential the bias of the regression would be 0.002.
+2. **With the right terms a regression is enough.** Splines remove the bias, and the interval covers in 94%. DML with a lasso on squares and products does the same, and no better.
+3. **Flexible is not the same as accurate.** Boosting with the settings above has three times the bias of the linear methods, and covers in 1 of 200 datasets. The forest covers in 88%. What the trees leave unexplained in the treatment is related to what they leave unexplained in the outcome, and orthogonality does not remove that product if both errors are large.
+4. **The stack finds the right learner by itself.** It weights the five so that the held-out loss of their combination is smallest. In the 20 datasets where we looked at the weights, at least 94% went to the lasso on squares and products. The loss does not need the true effect, so the same rule can be applied to real data.
+
+With 200 datasets a coverage of 95% is measured with a standard error of 1.5 points.
+
 ### Inspecting first-stage fit quality
 
 Good DML performance requires good first-stage predictions. Let's diagnose:
@@ -526,6 +636,40 @@ Use held-out prediction losses for the two nuisance roles, residual treatment
 variation for support, and paired effect error and interval coverage when
 truth is available. Identification assumptions about assignment, observation
 and timing are still required.
+
+### Where a regression fails and DML does not
+
+This design has ten controls and a 0/1 treatment with an effect of 1. Two of the controls act as a pair: where both are above zero, a unit is treated with probability 0.77 instead of 0.31, and its outcome is 2.5 higher. The table compares estimators on 400 datasets at each of three sample sizes. *Matching* compares each unit with the four units of the other group whose controls are nearest, and a linear regression corrects for the distance that is left. *AIPW, linear and logit* uses the score from the beginning of this chapter with a linear regression in each arm and a logistic regression for the treatment.
+
+{/* begin table: ch02_sizes */}
+
+**Confounding through an interaction, by sample size, 400 datasets each**
+
+| Method | 250 rows: RMSE | Coverage | 1,000 rows: RMSE | Coverage | 4,000 rows: RMSE | Coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| OLS, linear terms | 0.57 | 11% | 0.55 | 0% | 0.54 | 0% |
+| OLS, spline terms | 0.46 | 43% | 0.44 | 0% | 0.43 | 0% |
+| OLS, squares and products | 0.47 | 41% | 0.44 | 0% | 0.43 | 0% |
+| Matching, 4 neighbours | 0.49 | 38% | 0.43 | 0% | 0.39 | 0% |
+| AIPW, linear and logit | 0.55 | 12% | 0.54 | 0% | 0.53 | 0% |
+| DML, lasso | 0.56 | 12% | 0.55 | 0% | 0.54 | 0% |
+| DML, forest | 0.16 | 92% | 0.08 | 95% | 0.03 | 96% |
+| DML, boosting | 0.17 | 92% | 0.08 | 92% | 0.03 | 96% |
+| DML, stack | 0.16 | 92% | 0.08 | 93% | 0.03 | 96% |
+| DML, true nuisance functions | 0.13 | 95% | 0.07 | 94% | 0.03 | 96% |
+
+{/* end table: ch02_sizes */}
+
+The figure draws four of the rows.
+
+<Figure src="/figures/ch02_sizes.svg" id="fig-ch02_sizes" caption="Error and coverage by sample size where two controls act as a pair, for four of the methods. More rows help DML, and hardly the regressions." alt="Two line charts against 250, 1,000 and 4,000 rows. The RMSE of DML with the stack falls from 0.16 to 0.03 and stays close to that of the true nuisance functions. The RMSE of the regressions stays above 0.4, and their coverage falls to zero." />
+
+1. **More data does not repair a wrong model.** The three regressions and AIPW have no term for the jump. Their error hardly falls: from between 0.46 and 0.57 with 250 rows to between 0.43 and 0.54 with 4,000. Their intervals become shorter all the same, and so contain the truth less often: in 11% to 43% of the datasets with 250 rows, and in none with 4,000.
+2. **Matching misses the jump for another reason.** It needs near neighbours, and with ten controls the nearest units are not near in the two that matter. The linear correction has no term for the jump. With 4,000 rows its bias is 0.39. If it is given only these two controls it is 0.06, and the interval covers in 143 of 200 datasets.
+3. **With trees DML gets better with the data.** Its error falls from 0.16 or 0.17 to 0.03. At 1,000 and 4,000 rows it is about as small as with the true nuisance functions.
+4. **With the wrong learner DML is a regression.** A lasso on the ten controls has the error of the linear regression at every sample size.
+
+This design was chosen to suit trees, and the shape of the jump matters. Chapter 3 shows three other ways in which two or three controls act together, and the same trees miss all three. It also compares nineteen estimators on seven designs. On several of them a regression is as good as DML, or better.
 
 ## Heterogeneous treatment effects with DML
 
@@ -733,6 +877,91 @@ Change as percent of true effect: +14.5%
 
 The difference between these two fits measures the change on this simulated dataset. Its population counterpart is the omitted-variable shift derived above. In observed data an analyst can compare tipping-point strengths with substantively credible confounders. A benchmark covariate alone cannot establish that stronger confounding is absent.
 
+### An instrument for a hidden confounder
+
+If an important confounder is not observed, no learner helps. An **instrument** can. This is a variable $Z$ that, with $X$ held fixed, moves the treatment, reaches the outcome only through the treatment, and has nothing to do with the hidden confounders. The employer's offer of a savings plan is used as an instrument for taking part in it.
+
+<Cite key="chernozhukov2018double" /> keep the outcome equation $Y = \tau T + g_0(X) + \epsilon$, and ask for $\mathbb{E}[\epsilon \mid X, Z] = 0$ in place of $\mathbb{E}[\epsilon \mid X, T] = 0$. Write $\tilde{Y}$, $\tilde{T}$ and $\tilde{Z}$ for what is left of the three variables after their means given $X$ are subtracted. Then
+
+$$
+\tau = \frac{\mathbb{E}[\tilde{Z}\tilde{Y}]}{\mathbb{E}[\tilde{Z}\tilde{T}]}
+     = \frac{\mathbb{E}[\tilde{Z}\tilde{Y}] \,/\, \mathbb{E}[\tilde{Z}^2]}{\mathbb{E}[\tilde{Z}\tilde{T}] \,/\, \mathbb{E}[\tilde{Z}^2]} .
+$$
+
+The right side divides two slopes: the outcome on the instrument, and the treatment on the instrument. `double_ml` estimates both. In this example $U$ is hidden, and the effect is 1:
+
+```python
+import numpy as np
+from sklearn.linear_model import LassoCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from dml_ts import double_ml
+
+rng = np.random.default_rng(3)
+n = 2000
+X = rng.normal(size=(n, 5))
+U = rng.normal(size=n)                      # never observed
+Z = X[:, 0]**2 + rng.normal(size=n)         # the instrument
+T = Z + X[:, 1] + U + rng.normal(size=n)
+Y = 1.0 * T + 2 * X[:, 0]**2 + X[:, 1] + U + rng.normal(size=n)
+
+lasso = make_pipeline(PolynomialFeatures(2), StandardScaler(), LassoCV(cv=5))
+models = dict(outcome_model=lasso, treatment_model=lasso)
+direct = double_ml(Y, T, X, **models)       # U confounds this one
+outcome = double_ml(Y, Z, X, **models)      # what the instrument does to the outcome
+first = double_ml(T, Z, X, **models)        # and to the treatment
+
+effect = outcome.theta / first.theta
+scores = (outcome.influence_scores - effect * first.influence_scores) / first.theta
+se = scores.std() / np.sqrt(n)
+print(f"DML without the instrument: {direct.theta:.2f} (SE {direct.se:.2f})")
+print(f"Treatment on instrument: {first.theta:.2f} (SE {first.se:.2f})")
+print(f"DML with the instrument: {effect:.2f} (SE {se:.2f})")
+```
+
+**Output:**
+
+```
+DML without the instrument: 1.36 (SE 0.02)
+Treatment on instrument: 1.03 (SE 0.03)
+DML with the instrument: 1.04 (SE 0.03)
+```
+
+The standard error is that of the ratio. It comes from the influence values of the two slopes: what each row contributes to the error of an estimate (see the section on influence functions below). Both calls use the same folds. On the same folds the DoubleML package gives the same estimate and the same standard error (its class is `DoubleMLPLIV`).
+
+**Beside other methods.** Two-stage least squares is the classical estimator with an instrument. Here the instrument depends on the square of a control, and so does the outcome. The table shows 200 datasets of this design:
+
+{/* begin table: ch02_instrument */}
+
+**A hidden confounder and an instrument, 200 datasets of 2,000 rows, true effect 1**
+
+| Method | Bias | SD | RMSE | Coverage |
+|---|---:|---:|---:|---:|
+| *Without the instrument* | | | | |
+| Regression, linear terms | +1.003 | 0.042 | 1.004 | 0% |
+| DML, forest | +0.406 | 0.027 | 0.407 | 0% |
+| DML, boosting | +0.390 | 0.029 | 0.391 | 0% |
+| DML, lasso on squares and products | +0.333 | 0.016 | 0.334 | 0% |
+| *With the instrument* | | | | |
+| Two-stage least squares, linear terms | +1.334 | 0.051 | 1.335 | 0% |
+| Two-stage least squares, squares and products | −0.005 | 0.030 | 0.031 | 94% |
+| Ratio of DML slopes, forest | +0.142 | 0.061 | 0.155 | 28% |
+| Ratio of DML slopes, boosting | +0.197 | 0.072 | 0.209 | 8% |
+| Ratio of DML slopes, lasso on squares and products | −0.004 | 0.030 | 0.030 | 96% |
+
+{/* end table: ch02_instrument */}
+
+1. **Without the instrument every method is wrong.** The better the learner captures the observed controls, the closer the bias comes to $1/3$. That is the part due to $U$, and no learner removes it.
+2. **The instrument does not replace the controls.** Two-stage least squares with linear terms is off by 1.33, more than the regression without an instrument. The square of $X_0$ moves both the instrument and the outcome.
+3. **With the right terms, two-stage least squares and DML agree.** Both have an RMSE of 0.03, and their intervals cover in 94% and 96%.
+4. **The learner decides here too.** With a forest or boosting the ratio is still off by 0.14 and 0.20 at 2,000 rows.
+
+**Three limits.**
+
+1. **The data cannot test the instrument.** That it has no other path to the outcome, and nothing to do with the hidden confounders, are assumptions, and need an argument from the subject.
+2. **A weak instrument breaks the ratio.** If the slope of the treatment on the instrument is only a few standard errors from zero, the interval above fails. The interval of <Cite key="anderson1949estimation" /> still holds: it contains every value $\tau$ for which the instrument has no significant effect on $Y - \tau T$.
+3. **If the effect varies, the ratio is not the average effect.** With a 0/1 instrument that nobody defies, divide two calls of `double_ml_interactive` instead. This gives the average effect on the *compliers*, who take the treatment because of the instrument (<Cite key="angrist2009mostly" />). Chapter 3 does so for the savings plan.
+
 ## Influence functions and asymptotic theory
 
 For readers interested in deeper theory, we develop the **influence function** perspective on DML.
@@ -790,37 +1019,19 @@ The central limit theorem applies to the leading mean-zero sum. A consistent est
 
 ## Practical tips for DML implementation
 
-Based on extensive simulation studies and real-world applications, here are best practices for implementing DML.
+The advice in this section rests on the theory above and on the measured comparisons of this chapter and the next.
 
 ### Choosing the right ML method
 
-**Lasso / Ridge** (linear + regularization):
+No learner is best for every design, and a wrong one is not flagged by its own interval. What the common families can and cannot do:
 
-- **Pros**: fast, interpretable, works well with many weak predictors.
-- **Cons**: cannot capture nonlinearity, feature selection can be unstable.
-- **Best for**: high-dimensional linear settings ($p > n$), sparse signals.
-- **Tuning**: use cross-validation for $\lambda$ (penalty parameter).
+- **Lasso and ridge** see only the terms they are given. On the raw controls they are penalized linear regressions, and miss curvature and interactions as OLS does. On a dictionary of squares, products or splines they are strong competitors, also with more terms than observations. Choose the penalty by cross-validation.
+- **Random forests** need no dictionary. They find thresholds, and interactions in which each control also matters by itself. They approximate a smooth or linear function by steps, and with shallow trees or few observations part of the confounding stays in the residuals. Smaller leaves and deeper trees reduce that bias at the price of more variance.
+- **Boosted trees** have the same strength and a milder form of the same weakness: they need many small steps for a linear trend. Fitting a ridge regression first, and trees to what it leaves, helps where the trend is strong: with the slow series of Chapter 5 and two-sided folds the RMSE falls from 0.46 to 0.04. It is no general cure. In the linear design of Chapter 3 the partially linear estimate has an RMSE of 0.08 with either. Choose the number of trees by early stopping, with patience: `early_stopping=True`, `max_iter=1000` and `n_iter_no_change=100`. With scikit-learn's own values, at most 100 trees and a stop after ten without gain, it comes too soon for some interactions. Patience has a price too, the largest where a score divides by the propensity. Experiment 3.9 measures both.
+- **Trees on products of the controls** find interactions that trees on the controls miss (Chapter 3 has the table). With $p$ controls there are $p(p+1)/2$ squares and products, so this is for few controls.
+- **Neural networks** can represent almost anything, and need more observations and more tuning than the other three. This book does not test them.
 
-**Random Forest**:
-
-- **Pros**: handles nonlinearity automatically, robust to overfitting (with enough trees), no feature scaling needed.
-- **Cons**: can struggle with linear relationships, memory-intensive for large $n$.
-- **Best for**: nonlinear confounding, mixed continuous/categorical features.
-- **Tuning**: `n_estimators=100-500`, `max_depth=5-10`, `min_samples_leaf=20-50`.
-
-**Gradient Boosting** (XGBoost / LightGBM / CatBoost):
-
-- **Pros**: often most accurate, handles nonlinearity and interactions well.
-- **Cons**: sensitive to hyperparameters, can overfit easily, slower training.
-- **Best for**: when maximum accuracy is critical, well-tuned hyperparameters available.
-- **Tuning**: `learning_rate=0.01-0.1`, `max_depth=3-6`, `n_estimators=100-1000`.
-
-**Neural Networks**:
-
-- **Pros**: ultimate flexibility, can learn complex patterns.
-- **Cons**: requires large $n$, difficult hyperparameter tuning, black box.
-- **Best for**: very large datasets ($n > 10{,}000$), image/text confounders.
-- **Tuning**: architecture search, regularization (dropout, L2), learning rate scheduling.
+**Use several.** Fit learners of different kinds, and weight them by how well they predict held-out data. This is **stacking**. <Cite key="ahrens2025model" /> study it together with DML. In the table of Chapter 1's nonlinear example the stack of three learners is as good as the best of them, without knowing in advance which one that is.
 
 ### Hyperparameter tuning strategy
 
@@ -841,39 +1052,64 @@ After obtaining $\hat{\tau}_{\text{DML}}$, always check the following.
 **1. First-stage fit quality**
 
 ```python
-# Report held-out loss for each nuisance and its design-specific baseline.
-# Inspect residual treatment variation and overlap on the scored units.
+from sklearn.linear_model import LassoCV
+from dml_ts import double_ml
+
+# Y, T, X and the fit "direct" are those of the last example, without its instrument
+raw = double_ml(Y, T, X, model=LassoCV(cv=5))
+for name, fit in (("raw controls", raw), ("squares and products", direct)):
+    print(f"Lasso, {name}: estimate {fit.theta:.2f}")
+    print(f"  held-out R^2 {fit.treatment_r2_cv:.2f} for T, {fit.outcome_r2_cv:.2f} for Y")
+    print(f"  SD of T {T.std():.2f}, of its residual {fit.T_residual.std():.2f}")
+# Lasso, raw controls: estimate 2.02
+#   held-out R^2 0.18 for T, 0.15 for Y
+#   SD of T 2.45, of its residual 2.23
+# Lasso, squares and products: estimate 1.36
+#   held-out R^2 0.51 for T, 0.76 for Y
+#   SD of T 2.45, of its residual 1.72
 ```
+
+The second learner predicts both variables better, so the first one misses a relation. Here it is the square of $X_0$, and it confounds. The spread of the residual is the part of the treatment that the estimate can learn from. If it is close to zero, the controls determine the treatment, and the data hold no answer. No number in this output points to the hidden $U$, which leaves even the better estimate a third too high.
 
 **2. Residual patterns**
 
 ```python
 import matplotlib.pyplot as plt
-# After fitting DML, compute residuals
-T_resid = T - model_t.predict(X)
-Y_resid = Y - model_y.predict(X)
-# Plot residuals vs. fitted values
-fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-axes[0].scatter(model_t.predict(X), T_resid, alpha=0.3)
-axes[0].set_xlabel('Fitted T')
-axes[0].set_ylabel('T Residuals')
-axes[0].set_title('Treatment Residuals')
-axes[0].axhline(y=0, color='r', linestyle='--')
-axes[1].scatter(model_y.predict(X), Y_resid, alpha=0.3)
-axes[1].set_xlabel('Fitted Y')
-axes[1].set_ylabel('Y Residuals')
-axes[1].set_title('Outcome Residuals')
-axes[1].axhline(y=0, color='r', linestyle='--')
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+for ax, name, values, residual in ((axes[0], "treatment", T, fit.T_residual),
+                                   (axes[1], "outcome", Y, fit.Y_residual)):
+    ax.scatter(values - residual, residual, alpha=0.3)
+    ax.axhline(0, color="red", linestyle="--")
+    ax.set_xlabel(f"Predicted {name}")
+    ax.set_ylabel(f"Residual of the {name}")
 plt.tight_layout()
-# Look for:
-# - Patterns in residuals (suggest misspecification)
-# - Heteroskedasticity (non-constant variance)
-# - Outliers (extreme leverage points)
+# A curve: the learner misses a part of the relation.
+# A funnel: the noise varies. The robust standard error allows for that.
+# A few points far out: check whether the estimate hangs on them.
 ```
 
-**3. Sensitivity to fold assignment.** Run DML with different random seeds for fold splitting. If $\hat{\tau}$ varies substantially (more than 10%), you may have: too few folds (try increasing `cv=5` to `cv=10`), a small sample size relative to model complexity, or instability in first-stage estimates.
+**3. Sensitivity to Fold Assignment**
 
-**4. Comparison to naive estimators.** Compare $\hat{\tau}_{\text{DML}}$ to the naive OLS estimate $\hat{\tau}_{\text{OLS}}$ (regressing $Y$ on $T$ and $X$) and an IPW estimator $\hat{\tau}_{\text{IPW}}$ (using propensity scores). If all three are similar, confounding is likely modest. If DML differs substantially, nonlinearity or regularization bias is important.
+The estimate depends on the random partition into folds. Repeat the fit with several partitions, and report the median of the estimates, as <Cite key="chernozhukov2018double" /> do. The standard error should then also account for the differences between partitions:
+
+```python
+fits = [double_ml(Y, T, X, random_state=seed) for seed in range(11)]
+theta = np.median([fit.theta for fit in fits])
+se = np.sqrt(np.median([fit.se**2 + (fit.theta - theta) ** 2 for fit in fits]))
+```
+
+Estimates that differ between partitions by as much as their standard error point to learners that are unstable at this sample size. More folds help a little, because each learner then sees more data.
+
+**4. Comparison to Other Estimators**
+
+Compare $\hat{\tau}_{\text{DML}}$ with the unadjusted estimate, with OLS on $T$ and $X$, and for a binary treatment with inverse propensity weighting and matching. Each difference has its own meaning:
+
+- **Unadjusted against adjusted**: how much the **measured** confounders matter.
+- **OLS against DML**: whether the linear terms miss something, or the learner does. The difference does not say which.
+- **All adjusted estimates agree**: the way of adjusting matters little. It says nothing about confounders that were not measured, because every one of these methods omits the same ones.
+
+`compare_cross_section` in `dml_ts.validation` fits them all to the same rows.
 
 ### Common pitfalls and how to avoid them
 
@@ -887,20 +1123,34 @@ plt.tight_layout()
 
 </WarnBox>
 
-**Mistake**: proceeding with DML when $R^2 < 0.05$ for treatment prediction.
+**Mistake**: Judging the treatment model by a high $R^2$.
 
-- **Why it's wrong**: weak first stages amplify variance, making $\hat{\tau}$ imprecise and sensitive to outliers.
-- **Fix**: add more confounders; check if treatment is actually randomized (if so, simple difference-in-means is better); use an instrumental variables approach if appropriate.
+**Why it's wrong**: The treatment model is not the first stage of an instrumental variables regression. The effect is learned from the part of the treatment that the controls do **not** explain. An $R^2$ near 1 leaves little of it, and the standard error is large. An $R^2$ near 0 is what a randomized experiment gives. In observational data it can also mean that the learner has missed the confounding.
+
+**Fix**:
+
+- Compare the held-out $R^2$ of several learners. A value that one of them exceeds clearly shows what the others miss
+- If $R^2$ is close to 1, ask which units provide the remaining variation in the treatment, and whether they are the ones you care about
 
 **Mistake**: running DML without verifying that $0 < P(T=1 \mid X) < 1$ for all $X$.
 
-- **Why it's wrong**: extrapolation to regions with no treated or control units is unreliable.
-- **Fix**: plot the propensity score distribution for treated and control groups; trim observations with extreme propensity scores (e.g., below 0.05 or above 0.95); report the trimmed analysis alongside main results.
+**Why it's wrong**: Extrapolation to regions with no treated or control units is unreliable.
 
-**Mistake**: setting `cv=2` to speed up computation.
+**Fix**:
 
-- **Why it's wrong**: with only 2 folds, each nuisance estimate uses 50% of data, reducing accuracy.
-- **Fix**: use `cv=5` as default (good balance); increase to `cv=10` for larger datasets ($n > 5{,}000$); leave-one-out (`cv=n`) is expensive, and the fixed-$K$ argument above does not cover it.
+- Plot the fitted propensities of the treated and of the untreated units
+- If some are extreme, report the effect among units with propensities between two bounds, say 0.05 and 0.95. The effect on the treated helps only if the extreme ones are near 0: it still divides by the probability of no treatment. In the design with weak overlap of Chapter 3, with the true nuisance functions and propensities kept between 0.01 and 0.99, the RMSE is 0.14 for all units, 0.18 for the treated and 0.10 between 0.05 and 0.95. Each choice changes the population that the answer is about, so name it
+- Read the count of clipped propensities (`n_clipped`) in the result of `double_ml_interactive`
+
+**Mistake**: Spending the computing time on more folds instead of on better learners.
+
+**Why it's wrong**: Two folds are valid, and train each learner on half of the data; five use 80%, ten 90%. That matters in small samples and hardly at all in large ones. In Experiment 3.3 no number of folds repairs the coverage of a forest that does not fit, and two folds are enough for a learner that does.
+
+**Fix**:
+
+- Use `cv=5`, or `cv=10` if the sample is small
+- Repeat the partition, as described above, before increasing the number of folds further
+- Leave-one-out (`cv=n`) is expensive, and the fixed-$K$ argument above does not cover it
 
 ### When to use DML vs. alternatives
 
@@ -923,8 +1173,8 @@ This chapter developed the theoretical foundation for Double Machine Learning.
 
 1. **Neyman orthogonality**: structure estimation to be robust to first-order bias in nuisance functions.
 2. **Sample splitting**: use held-out predictions to limit own-observation overfitting.
-3. **Asymptotic properties**: DML achieves $\sqrt{n}$-consistency and asymptotic normality with flexible ML.
-4. **Implementation**: EconML provides established tools with automatic inference.
+3. **Asymptotic Properties**: If the error of the treatment model, times either of the two errors, vanishes faster than $1/\sqrt{n}$, the estimate is $\sqrt{n}$-consistent and asymptotically normal
+4. **Two Models**: The partially linear model estimates one slope. The interactive model estimates the average effect of a binary treatment when the effect varies
 5. **Diagnostics**: check first-stage fit quality and compare ML methods.
 
 </ResultBox>
@@ -938,15 +1188,13 @@ This chapter developed the theoretical foundation for Double Machine Learning.
 
 ## Roadmap to Chapter 3
 
-Chapter 3 develops a **comprehensive validation battery** to verify that our DML implementations are correct:
+Chapter 3 tests estimators where the answer is known:
 
-1. **Published results replication**: reproduce the Chernozhukov et al. (2018) simulation.
-2. **Synthetic Monte Carlo**: 1,000 runs with known true $\tau$, check 95% coverage.
-3. **Cross-implementation**: compare manual DML vs. EconML vs. R DoubleML.
-4. **Diagnostics**: first-stage fit, residual analysis, sensitivity checks.
-5. **Real-world benchmarks**: public datasets with a published comparison or randomized assignment.
-6. **DGP generator**: parametric data generator with unit tests.
-7. **Confidence interval coverage**: measure coverage of nominal intervals across independent draws.
+1. **Simulation**: 100 or more datasets from one design; bias, RMSE and coverage, with their Monte Carlo error.
+2. **Methods side by side**: regression, weighting, matching and DML on the same datasets, over seven designs.
+3. **What the result depends on**: the number of folds, the learner, the strength of the confounding, the sample size.
+4. **Published results**: the 401(k) example of <Cite key="chernozhukov2018double" />, repeated with their own code.
+5. **A randomized answer**: the training program of <Cite key="lalonde1986evaluating" />, where an experiment gives the benchmark.
 
 These checks evaluate the stated estimators and data-generating processes. A real pricing analysis also needs its own assignment, timing and support evidence.
 
@@ -1017,7 +1265,7 @@ Cross-fitted: 3.174 (absolute error 0.174)
 Same sample: 3.177 (absolute error 0.177)
 ```
 
-These are absolute errors on one dataset. Cross-fitting removes direct reuse of a scored observation in its nuisance fit. It carries no guarantee that every single estimate lies closer to the truth. A bias or coverage comparison needs repeated independent datasets.
+These are absolute errors on one dataset, and one dataset cannot show what cross-fitting is for. The next exercise ends with a table over 200 datasets.
 
 ### Exercise 2.4: First-stage importance (computational)
 
@@ -1048,4 +1296,23 @@ Deep tree: 1.877 (absolute error 1.123)
 Random forest: 3.180 (absolute error 0.180)
 ```
 
-The shallow tree had the smallest absolute error here. The ranking refers to this realized dataset. Repeating the comparison on common independent draws allows separate assessment of signed bias, RMSE and interval coverage. Changing one learner at a time can distinguish the contribution of each nuisance.
+The shallow tree is closest in this draw. Over 200 datasets of the same design, with and without cross-fitting, and with a second forest whose trees may grow to full depth (both forests have 50 trees):
+
+{/* begin table: ch02_splitting */}
+
+**Five learners with and without cross-fitting, 200 datasets**
+
+| Learner | Same rows: bias | RMSE | Coverage | Cross-fitted: bias | RMSE | Coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| Ridge | +0.66 | 0.66 | 0% | +0.66 | 0.66 | 0% |
+| Shallow tree | −0.03 | 0.37 | 52% | +0.09 | 0.27 | 68% |
+| Deep tree | −0.79 | 0.81 | 0% | −1.00 | 1.01 | 0% |
+| Forest, depth 5 | +0.17 | 0.18 | 14% | +0.25 | 0.27 | 14% |
+| Forest, full depth | −0.06 | 0.11 | 81% | +0.06 | 0.10 | 96% |
+
+{/* end table: ch02_splitting */}
+
+1. **One draw misled.** The shallow tree came closest in the printed dataset. Over 200 datasets its estimates spread by 0.25, and its interval covers in 68%.
+2. **The learner matters most.** Ridge cannot see the squares, and a single deep tree predicts too noisily. They are off by 0.66 and 1.00 with cross-fitting, and by 0.66 and 0.79 without.
+3. **Cross-fitting makes the good learner honest.** With the full-depth forest the interval covers in 96% with cross-fitting and in 81% without. A forest that predicts its own training rows has already absorbed a part of their noise.
+4. **Cross-fitting does not cure a bias.** With the forest of depth 5 the estimate is even closer to the truth without it. Reusing the rows pulls both forests' estimates down, by 0.08 and 0.11, and here that hides a part of the confounding which the forest has left. Neither interval covers.

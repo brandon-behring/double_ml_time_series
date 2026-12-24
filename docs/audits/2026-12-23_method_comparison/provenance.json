@@ -1,0 +1,210 @@
+{
+ "config": {
+  "master_seed": 20261223,
+  "pilot_seed": 902,
+  "replications": 400,
+  "repeated_replications": 40,
+  "block": 10,
+  "level": 0.95,
+  "folds": 5,
+  "horizons": [
+   0,
+   1,
+   4,
+   8
+  ],
+  "cells": [
+   [
+    "cross_section",
+    "linear",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "smooth",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "interaction",
+    250,
+    5
+   ],
+   [
+    "cross_section",
+    "interaction",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "interaction",
+    4000,
+    5
+   ],
+   [
+    "cross_section",
+    "varying effect",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "weak overlap",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "hidden",
+    1000,
+    5
+   ],
+   [
+    "cross_section",
+    "many controls",
+    500,
+    5
+   ],
+   [
+    "cross_section",
+    "interaction",
+    250,
+    2
+   ],
+   [
+    "cross_section",
+    "interaction",
+    250,
+    10
+   ],
+   [
+    "cross_section",
+    "interaction",
+    1000,
+    2
+   ],
+   [
+    "cross_section",
+    "interaction",
+    1000,
+    10
+   ],
+   [
+    "time_series",
+    "linear",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "interaction",
+    200,
+    5
+   ],
+   [
+    "time_series",
+    "interaction",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "interaction",
+    2000,
+    5
+   ],
+   [
+    "time_series",
+    "persistent",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "feedback",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "moving sums",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "hidden",
+    600,
+    5
+   ],
+   [
+    "time_series",
+    "many series",
+    200,
+    5
+   ],
+   [
+    "impulse_responses",
+    "linear",
+    600,
+    5
+   ],
+   [
+    "impulse_responses",
+    "interaction",
+    600,
+    5
+   ],
+   [
+    "panel",
+    "linear",
+    100,
+    5
+   ],
+   [
+    "panel",
+    "square",
+    100,
+    5
+   ],
+   [
+    "dynamic_treatments",
+    "linear",
+    500,
+    5
+   ],
+   [
+    "dynamic_treatments",
+    "interaction",
+    500,
+    5
+   ]
+  ]
+ },
+ "seed": 20261223,
+ "replications": 400,
+ "commit": "da22194dd6528ef5c9b4aa3fe56ff91e09cddfeb",
+ "sha256": {
+  "run.py": "872069008a011e14231cf3e354da6c079431d417da6ac198c11bb71ea6f22588",
+  "method_comparison.py": "63f182ff89b7da53fcbec9c8c56abdcc51b496c3aae95fd86239ad5010546f7a",
+  "comparison_designs.py": "e3f824a633f2e5abfa971723bf405468c010a492e2b3f61d218ac8eaf6d4066d",
+  "draws.csv.gz": "0b83174550aa2bf4e18d348e610e6f70b6c9c8269f3dfa20796ea59e3b7613d2"
+ },
+ "versions": {
+  "python": "3.13.17",
+  "numpy": "2.4.6",
+  "pandas": "3.0.3",
+  "scipy": "1.17.1",
+  "sklearn": "1.6.1",
+  "temporalcv": "2.5.0"
+ },
+ "threads": {
+  "OPENBLAS_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "DML_N_JOBS": "1"
+ }
+}

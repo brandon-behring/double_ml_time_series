@@ -1,0 +1,16 @@
+method,bias,sd,rmse,coverage,datasets,failed
+No controls,0.0563,0.0223,0.0605,0.27,200,0
+"OLS, linear terms",0.0558,0.0193,0.059,0.16,200,0
+"OLS, spline terms",0.0026,0.0222,0.0223,0.94,200,0
+"OLS, squares and products",0.0018,0.0267,0.0267,0.935,200,0
+"Lasso, single selection",0.0556,0.0193,0.0588,0.17,200,0
+"Lasso, double selection",0.0515,0.0207,0.0554,0.305,200,0
+"Boosting, plug-in",-0.0865,0.0205,0.0889,,200,0
+"Boosting, no cross-fitting",-0.2164,0.0534,0.2229,0.0,200,0
+"DML-PLR, lasso",0.0567,0.0196,0.06,0.175,200,0
+"DML-PLR, ridge",0.0559,0.0193,0.0592,0.145,200,0
+"DML-PLR, forest",-0.0153,0.0379,0.0408,0.88,200,0
+"DML-PLR, boosting",-0.1816,0.0456,0.1872,0.005,200,0
+"DML-PLR, lasso on squares and products",0.0015,0.0264,0.0264,0.905,200,0
+"DML-PLR, stack",0.0015,0.0264,0.0264,0.91,200,0
+"True nuisances, PLR",0.0018,0.0246,0.0246,0.915,200,0

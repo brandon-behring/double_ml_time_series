@@ -18,11 +18,23 @@ from dml_ts.validation.dgp_generator import DGPGenerator
 from dml_ts.validation.validation_result import ValidationResult
 
 
+def _weighted_contrast(Y: np.ndarray, T: np.ndarray, ps: np.ndarray) -> float:
+    """Difference of the arms' outcome means under normalized inverse-propensity weights.
+
+    Dividing the weighted sum by the sum of the weights, and not by the sample size, makes
+    the contrast invariant to a shift of the outcome. With the sample size in the
+    denominator, adding 10 to every outcome moved the mean estimate by -0.579 (#61).
+    """
+    return float(np.average(Y, weights=T / ps) - np.average(Y, weights=(1 - T) / (1 - ps)))
+
+
 class IPWEstimator:
     """
     Inverse propensity weighting estimator.
 
     Estimates treatment effect by weighting observations by inverse propensity scores.
+    The weights are normalized to sum to one in each arm (the Hájek form), so adding a
+    constant to every outcome leaves the estimate unchanged.
     Provides consistent estimation when propensity score model is correct.
     Sensitive to overlap violations (extreme propensity scores).
 
@@ -87,11 +99,7 @@ class IPWEstimator:
             propensity_scores = np.clip(propensity_scores, 1e-6, 1 - 1e-6)
 
             # Step 2: IPW estimator
-            # E[Y * T / P(T=1|X)] - E[Y * (1-T) / (1-P(T=1|X))]
-            weights_t = data.T / propensity_scores
-            weights_0 = (1 - data.T) / (1 - propensity_scores)
-
-            ate = np.mean(data.Y * weights_t) - np.mean(data.Y * weights_0)
+            ate = _weighted_contrast(data.Y, data.T, propensity_scores)
 
             # Step 3: Approximate CI via bootstrap
             ci_lower, ci_upper = self._calculate_ci_bootstrap(
@@ -162,16 +170,16 @@ class IPWEstimator:
         bootstrap_estimates = np.zeros(n_bootstrap)
 
         for i in range(n_bootstrap):
-            # Resample with replacement
+            # Resample with replacement; a resample without both arms has no contrast
             indices = self._rng.choice(len(Y), size=len(Y), replace=True)
+            while np.ptp(T[indices]) == 0:
+                indices = self._rng.choice(len(Y), size=len(Y), replace=True)
             Y_boot = Y[indices]
             T_boot = T[indices]
             ps_boot = ps[indices]
 
             # Calculate IPW estimator on bootstrap sample
-            weights_t = T_boot / ps_boot
-            weights_0 = (1 - T_boot) / (1 - ps_boot)
-            bootstrap_estimates[i] = np.mean(Y_boot * weights_t) - np.mean(Y_boot * weights_0)
+            bootstrap_estimates[i] = _weighted_contrast(Y_boot, T_boot, ps_boot)
 
         # Calculate percentile CI
         return percentile_interval(bootstrap_estimates, self.alpha)

@@ -1,98 +1,75 @@
-"""FWL → Robinson → DML Progression.
+"""From FWL to double machine learning, in three steps that each remove one error.
 
-Demonstrates the pedagogical progression from Frisch-Waugh-Lovell through
-Robinson's semiparametric estimator to Double Machine Learning. Each step
-resolves a limitation of the previous approach.
+    1. FWL. Residualizing outcome and treatment on the controls by linear regression, and
+       regressing one residual on the other, gives the coefficient of multiple regression. That
+       is an identity, whatever the data are.
+    2. A flexible learner in place of the linear regression (Robinson 1988 used kernels). It
+       matters if what the linear terms leave out of the outcome is correlated with what they
+       leave out of the treatment. A nonlinear outcome alone adds noise and no bias.
+    3. Cross-fitting: every residual comes from a fit that has not seen its row. It matters if
+       the learner can adapt to the noise of the rows it is fitted on, above all when there are
+       many controls.
 
-Key takeaways:
-    1. FWL is exact when confounding is linear
-    2. FWL is biased when confounding is nonlinear
-    3. Robinson handles nonlinearity but overfits (in-sample nuisance)
-    4. DML eliminates overfitting bias via cross-fitting
+One dataset cannot show a bias, so every number below is an average over datasets with a known
+effect of 1, with the standard error of that average.
 
 Usage:
-    python examples/example_fwl_to_dml.py
+    venv/bin/python examples/example_fwl_to_dml.py
 """
 
 import numpy as np
-from sklearn.ensemble import RandomForestRegressor
+import pandas as pd
 
 from dml_ts.dml import double_ml
 from dml_ts.dml.fwl import fwl_estimate, fwl_vs_ols_comparison
 from dml_ts.dml.robinson import robinson_estimator
+from dml_ts.validation.comparison_designs import CROSS_SECTION, ComparisonData
+from dml_ts.validation.method_comparison import default_learners
+
+EFFECT, DATASETS = 1.0, 15
+BOOSTING = default_learners()["boosting"].regressor
+
+
+def nonlinear_outcome_only(n, rng):
+    """The outcome is far from linear, but nothing nonlinear moves the treatment as well."""
+    X = rng.normal(size=(n, 5))
+    T = np.sin(X[:, 0]) + 0.5 * X[:, 1] + 0.5 * rng.normal(size=n)
+    Y = EFFECT * T + np.cos(X[:, 0]) + X[:, 1] ** 2 + 0.5 * rng.normal(size=n)
+    return ComparisonData(Y, T, X, EFFECT, EFFECT)
+
+
+DESIGNS = {
+    "linear confounding": (CROSS_SECTION["linear"], 1000),
+    "nonlinear outcome only": (nonlinear_outcome_only, 1000),
+    "two controls confound jointly": (CROSS_SECTION["interaction"], 1000),
+    "250 controls, 500 rows": (CROSS_SECTION["many controls"], 500),
+}
+
+
+def estimates(d):
+    """The estimates of the three steps."""
+    held_out = double_ml(d.Y, d.T, d.X, outcome_model=BOOSTING, treatment_model=BOOSTING)
+    return {
+        "1 linear (FWL)": fwl_estimate(d.Y, d.T, d.X).theta,
+        "2 boosting, in sample": robinson_estimator(d.Y, d.T, d.X, model=BOOSTING).theta,
+        "3 boosting, cross-fitted (DML)": held_out.theta,
+    }
 
 
 def main() -> None:
-    """Run the FWL → Robinson → DML progression."""
-    TRUE_THETA = 2.0
-    np.random.seed(42)
+    d = CROSS_SECTION["linear"](1000, np.random.default_rng(0))
+    check = fwl_vs_ols_comparison(d.Y, d.T, d.X)
+    print(f"FWL and multiple regression differ by {check['difference']:.0e}")
 
-    # ── Part 1: FWL on a Linear DGP ──────────────────────────────────────
-    print("=" * 60)
-    print("Part 1: FWL on Linear DGP (should be exact)")
-    print("=" * 60)
-
-    n = 1000
-    X = np.random.randn(n, 3)
-    T = 0.5 * X[:, 0] + 0.3 * X[:, 1] + np.random.randn(n)
-    Y = TRUE_THETA * T + X @ np.array([1.0, -0.5, 0.3]) + np.random.randn(n)
-
-    result_fwl_linear = fwl_estimate(Y, T, X)
-    comparison = fwl_vs_ols_comparison(Y, T, X)
-
-    print(f"  FWL estimate:  {result_fwl_linear.theta:.4f} (true: {TRUE_THETA})")
-    print(f"  OLS-FWL diff:  {comparison['difference']:.2e} (should be ~1e-14)")
-    print(f"  Match: {comparison['match']}")
-    print()
-
-    # ── Part 2: FWL Fails on Nonlinear DGP ───────────────────────────────
-    print("=" * 60)
-    print("Part 2: Nonlinear DGP — FWL vs Robinson vs DML")
-    print("=" * 60)
-
-    n = 2000
-    X = np.random.randn(n, 5)
-    T = np.sin(X[:, 0]) + 0.5 * X[:, 1] + np.random.randn(n) * 0.5
-    Y = TRUE_THETA * T + np.cos(X[:, 0]) + X[:, 1] ** 2 + np.random.randn(n) * 0.5
-
-    # FWL — biased (can't handle nonlinearity)
-    r_fwl = fwl_estimate(Y, T, X)
-    print(f"  FWL:      θ = {r_fwl.theta:.3f}  (bias: {r_fwl.theta - TRUE_THETA:+.3f})")
-
-    # Robinson — less biased but overfits in-sample
-    r_rob = robinson_estimator(
-        Y,
-        T,
-        X,
-        model=RandomForestRegressor(n_estimators=200, random_state=42),
-    )
-    print(f"  Robinson: θ = {r_rob.theta:.3f}  (bias: {r_rob.theta - TRUE_THETA:+.3f})")
-
-    # DML — unbiased with valid inference via cross-fitting
-    r_dml = double_ml(
-        Y,
-        T,
-        X,
-        outcome_model=RandomForestRegressor(n_estimators=200, random_state=42),
-        treatment_model=RandomForestRegressor(n_estimators=200, random_state=42),
-        n_folds=5,
-    )
-    print(f"  DML:      θ = {r_dml.theta:.3f}  (bias: {r_dml.theta - TRUE_THETA:+.3f})")
-    print(f"            SE = {r_dml.se:.3f}")
-    print(f"            CI = [{r_dml.ci_lower:.3f}, {r_dml.ci_upper:.3f}]")
-    covers = r_dml.ci_lower <= TRUE_THETA <= r_dml.ci_upper
-    print(f"            Covers true θ: {covers}")
-    print()
-
-    # ── Part 3: Diagnostics ──────────────────────────────────────────────
-    print("=" * 60)
-    print("Part 3: DML Diagnostics")
-    print("=" * 60)
-    print(f"  Outcome R² (CV):   {r_dml.outcome_r2_cv:.3f}")
-    print(f"  Treatment R² (CV): {r_dml.treatment_r2_cv:.3f}")
-    print(f"  t-statistic:       {r_dml.t_stat:.3f}")
-    print(f"  p-value:           {r_dml.p_value:.4f}")
-    print(f"  n_folds:           {r_dml.n_folds}")
+    rows = []
+    for design, (draw, n) in DESIGNS.items():
+        for seed in range(DATASETS):
+            for step, theta in estimates(draw(n, np.random.default_rng(seed))).items():
+                rows.append((design, step, theta - EFFECT))
+    errors = pd.DataFrame(rows, columns=["design", "step", "error"])
+    summary = errors.groupby(["design", "step"], sort=False)["error"].agg(["mean", "sem"])
+    print(f"\nMean error over {DATASETS} datasets of each design, and its standard error")
+    print(summary.round(2).to_string())
 
 
 if __name__ == "__main__":

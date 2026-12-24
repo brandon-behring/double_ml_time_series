@@ -2,7 +2,8 @@
 
 They classified the bias p-value alone, so ``coverage_status`` was ``None`` and the overall
 status ignored the intervals: ``OLSWithControls.validate()`` returned PASS with 76% of its 95%
-intervals covering the truth, and ``NaiveOLS`` returned PASS with 34%.
+intervals covering the truth (its standard error left out the intercept then, #61), and
+``NaiveOLS`` returned PASS with 34%.
 """
 
 import sys
@@ -10,6 +11,7 @@ import warnings
 
 import numpy as np
 import pytest
+import statsmodels.api as sm
 from scipy import stats
 
 from dml_ts.validation._bootstrap_folds import original_fold_ids
@@ -112,22 +114,87 @@ def test_assessment_refuses_draws_it_cannot_count(spoil, message):
 
 
 @pytest.mark.tier2
-@pytest.mark.parametrize("baseline,coverage", [(OLSWithControls, 0.76), (NaiveOLS, 0.34)])
-def test_an_unbiased_baseline_with_short_intervals_fails(baseline, coverage):
-    """The stored check of the end-to-end review: status PASS at 76% and at 34% coverage.
+@pytest.mark.parametrize(
+    "baseline,coverage,verdict", [(OLSWithControls, 0.95, "PASS"), (NaiveOLS, 0.34, "FAIL")]
+)
+def test_the_coverage_verdict_separates_a_biased_ols_fit_from_a_correct_one(
+    baseline, coverage, verdict
+):
+    """``DGPGenerator`` redraws its coefficients on every draw, so both mean errors are near zero.
 
-    ``DGPGenerator`` redraws its coefficients on every draw, so the mean error is near zero
-    and the bias verdict passes for both. Their intervals do not cover: naive OLS ignores the
-    confounders, and ``OLSWithControls`` leaves the intercept out of its standard error (#61).
+    The bias verdict therefore passes for both, and only the intervals tell them apart: naive
+    OLS ignores the confounders. ``OLSWithControls`` covered in 76% here while its standard
+    error left out the intercept (#61).
     """
     dgp = DGPGenerator(n=200, p=5, true_effect=1.0, random_state=42)
     result = baseline(n_simulations=300, random_state=42).validate(dgp)
-    assert result.coverage == pytest.approx(coverage, abs=0.005)
+    assert result.coverage == pytest.approx(coverage, abs=0.02)
     assert result.bias_status == "PASS"
-    assert result.coverage_status == "FAIL"
-    assert result.status == "FAIL"
+    assert result.coverage_status == verdict
+    assert result.status == verdict
     covered = round(result.coverage * 300)
     assert result.coverage_p_value == stats.binomtest(covered, 300, 0.95).pvalue
+
+
+class OneDraw:
+    """A generator that hands out one fixed dataset."""
+
+    n, p, true_effect, confounding_strength = 200, 5, 1.0, 1.0
+
+    def __init__(self, data):
+        self.data = data
+
+    def generate(self):
+        return self.data
+
+
+def estimate_and_interval(baseline, data, monkeypatch, **options):
+    """What a baseline hands to the assessment for one dataset."""
+    seen = []
+
+    def recording(errors, bounds, true_effect, nominal):
+        seen.append((errors[0] + true_effect, *bounds[0]))
+        return SimulationVerdicts("PASS", "PASS"), 0.5, 0.5
+
+    monkeypatch.setattr(sys.modules[baseline.__module__], "assess_simulation_draws", recording)
+    baseline(n_simulations=1, random_state=0, **options).validate(OneDraw(data))
+    return seen[0]
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("baseline,with_controls", [(NaiveOLS, False), (OLSWithControls, True)])
+def test_the_ols_intervals_are_those_of_an_independent_regression(
+    baseline, with_controls, monkeypatch
+):
+    data = DGPGenerator(n=200, p=5, true_effect=1.0, random_state=1).generate()
+    data.X[:] += 3.0  # controls with a mean, so that leaving the constant out would show
+    design = [np.ones(200), data.T] + ([*data.X.T] if with_controls else [])
+    reference = sm.OLS(data.Y, np.column_stack(design)).fit()
+    slope, half_width = reference.params[1], stats.norm.ppf(0.975) * reference.bse[1]
+    assert estimate_and_interval(baseline, data, monkeypatch) == pytest.approx(
+        (slope, slope - half_width, slope + half_width), rel=1e-9
+    )
+
+
+@pytest.mark.tier2
+@pytest.mark.parametrize("baseline", [NaiveOLS, OLSWithControls])
+def test_an_ols_draw_with_one_treatment_arm_is_refused(baseline):
+    """It received an infinite interval, which was counted as one that covers the effect."""
+    data = DGPGenerator(n=200, p=5, true_effect=1.0, random_state=1).generate()
+    data.T[:] = 1
+    with pytest.raises(ValueError, match="no variation"):
+        baseline(n_simulations=1, random_state=0).validate(OneDraw(data))
+
+
+@pytest.mark.tier2
+def test_the_weighting_estimate_and_its_interval_ignore_a_shift_of_the_outcome(monkeypatch):
+    """Adding 10 to every outcome moved the unnormalized weighting estimate by -0.579 (#61)."""
+    data = DGPGenerator(n=200, p=5, true_effect=1.0, random_state=1).generate()
+    config = BootstrapConfig(n_bootstrap_bias=5, n_bootstrap_ci=50)
+    before = estimate_and_interval(IPWEstimator, data, monkeypatch, bootstrap_config=config)
+    data.Y[:] += 10.0
+    after = estimate_and_interval(IPWEstimator, data, monkeypatch, bootstrap_config=config)
+    assert after == pytest.approx(before, abs=1e-9)
 
 
 @pytest.mark.tier2

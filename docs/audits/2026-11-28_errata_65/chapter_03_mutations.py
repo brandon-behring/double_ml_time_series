@@ -56,7 +56,6 @@ EDITS = {
     "summary: what fell -> sampling error": [(BOTH, "What fell was mostly the spread of its bias across designs.", "What fell was mostly sampling error.")],
     "pooled over these designs -> the three fixed designs": [(BOTH, "Pooled over these designs, the standard", "Pooled over the three fixed designs, the standard")],
     "does not separate them -> separates them": [(BOTH, "and the experiment does not separate them", "and the experiment separates them")],
-    "tex roadmap: 2-10 folds -> 2-20": [(("tex",), "(2-10 folds)", "(2-20 folds)")],
     "falls as K grows -> rises": [(BOTH, "falls as $K$ grows", "rises as $K$ grows")],
     "half the fits -> a tenth": [(BOTH, "with half the fits", "with a tenth of the fits")],
     "the three seeds held fixed -> four": [(BOTH, "The three seeds held fixed", "The four seeds held fixed")],

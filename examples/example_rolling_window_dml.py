@@ -1,55 +1,93 @@
-"""Rolling-window DML: tracing a treatment effect over time.
+"""An effect that moves over time: rolling-window DML beside a rolling regression.
 
-Demonstrates ``RollingWindowDML``, which refits a partially-linear DML estimate
-on a sliding window of the series to show how the scalar treatment effect moves
-across the sample.
+The effect rises from 0.5 to 2.5 over 1,500 periods. One regression over the whole sample can
+only return an average of it. ``RollingWindowDML`` and an ordinary regression are therefore fitted
+to the same windows of 300 periods. The confounder is a jump where two controls are both above zero.
+The regression cannot remove it in any window: it follows the rise, at a distance.
+
+How the folds of a window are cut matters as much. ``RollingWindowDML`` uses forward folds. The first
+75 rows of a window only train, and the next 75 are predicted from them alone. Of so few rows a tenth,
+eight rows, decides when boosting stops, and it stops too soon. Without early stopping the trees learn
+more of the jump. And because the first rows are never scored, the estimate belongs to dates after the
+center of the window, where the effect is higher. No learner repairs that. With random folds, as
+``double_ml`` cuts them, every row is scored, and predicted from 240 others. The same trees then leave
+little of the bias. Random folds are right here because the noise is independent from period to period.
+
+If the controls act in the same way throughout, the nuisance functions can also be learned once from
+all periods, with time as one more control. Only the slope of the residuals is then estimated by
+window. The last method does this.
 
 Usage:
     venv/bin/python examples/example_rolling_window_dml.py
 """
 
 import numpy as np
+import pandas as pd
+from sklearn.base import clone
 
-from dml_ts.dml import RollingWindowDML
+from dml_ts.dml import RollingWindowDML, double_ml
+from dml_ts.validation.classical_estimators import ols_effect
+from dml_ts.validation.method_comparison import default_learners
+
+PERIODS, WINDOW, STEP = 1500, 300, 200
+
+
+def draw(rng):
+    X = rng.normal(size=(PERIODS, 3))
+    together = (X[:, 0] > 0) & (X[:, 1] > 0)
+    effect = np.linspace(0.5, 2.5, PERIODS)
+    T = 1.5 * together + rng.normal(size=PERIODS)
+    Y = effect * T + 2.5 * together + 0.5 * X[:, 2] + rng.normal(size=PERIODS)
+    return Y, T, X, effect
+
+
+def windows(Y, T, X, effect):
+    """One row per window: the effect at its center and the estimate of every method."""
+    boosting = default_learners()["boosting"].regressor
+    learners = {"ridge": "ridge", "boosting": boosting}
+    learners["no early stop"] = clone(boosting).set_params(early_stopping=False)  # all 100 trees
+    columns = {}
+    for name, learner in learners.items():
+        name = f"DML, {name}"
+        model = RollingWindowDML(WINDOW, STEP, model_y=learner, model_t=learner, random_state=0)
+        centers, estimates, errors = model.fit(Y, T, X).get_effects()
+        columns[name], columns[f"{name}: se"] = estimates, errors
+    rows = [slice(center - WINDOW // 2, center + WINDOW // 2) for center in centers]
+    random_folds = [double_ml(Y[w], T[w], X[w], model=boosting) for w in rows]
+    columns["DML, random folds"] = [fit.theta for fit in random_folds]
+    columns["DML, random folds: se"] = [fit.se for fit in random_folds]
+    once = double_ml(Y, T, np.column_stack([X, np.arange(PERIODS)]), model=boosting)
+    slopes = {"regression": (Y, T, X)}
+    slopes["DML, learned once"] = (once.Y_residual, once.T_residual, np.empty((PERIODS, 0)))
+    for name, (y, t, controls) in slopes.items():
+        fits = [ols_effect(y[w], t[w], controls[w], hac=True) for w in rows]
+        columns[name] = [fit.value for fit in fits]
+        columns[f"{name}: se"] = [fit.se for fit in fits]
+    table = pd.DataFrame(columns, index=pd.Index(centers, name="center"))
+    table.insert(0, "effect", effect[centers])
+    return table
 
 
 def main() -> None:
-    """Run the rolling-window DML pipeline on synthetic data."""
-    TRUE_THETA = 1.5
+    data = draw(np.random.default_rng(0))
+    whole = ols_effect(*data[:3], hac=True)
+    print(f"One regression over all periods: {whole.value:.2f} (standard error {whole.se:.2f})")
+    print("\n=== One series, by window ===")
+    table = windows(*data)
+    print(table[[name for name in table if not name.endswith("se")]].round(2).to_string())
 
-    # ── Synthetic series with a known constant effect ────────────────────
-    print("=" * 60)
-    print("Rolling-Window DML")
-    print("=" * 60)
-
-    rng = np.random.default_rng(42)
-    n = 400
-    X = rng.standard_normal((n, 3))
-    T = 0.6 * X[:, 0] + rng.standard_normal(n)
-    Y = TRUE_THETA * T + X[:, 1] - 0.5 * X[:, 2] + rng.standard_normal(n)
-    print(f"  n_periods:   {n}")
-    print(f"  n_features:  {X.shape[1]}")
-    print(f"  True effect: {TRUE_THETA}")
-    print()
-
-    # ── Fit a sliding-window DML ─────────────────────────────────────────
-    model = RollingWindowDML(
-        window_size=150,
-        step_size=50,
-        model_y="ridge",
-        model_t="ridge",
-        n_folds=3,
-        random_state=42,
-    )
-    model.fit(Y, T, X)
-    centers, thetas, ses = model.get_effects()
-
-    print(f"  Windows fit: {len(centers)}")
-    print(f"  Mean theta:  {thetas.mean():.3f} (true: {TRUE_THETA})")
-    print()
-    print("  Per-window estimates:")
-    for center, theta, se in zip(centers, thetas, ses):
-        print(f"    center={int(center):4d}  theta={theta:+.3f}  se={se:.3f}")
+    errors, covered = [], []
+    for seed in range(1, 11):
+        table = windows(*draw(np.random.default_rng(seed)))
+        methods = [name for name in table if name != "effect" and not name.endswith("se")]
+        errors.append(table[methods].sub(table["effect"], axis=0))
+        inside = {name: errors[-1][name].abs() < 1.96 * table[f"{name}: se"] for name in methods}
+        covered.append(pd.DataFrame(inside))
+    errors = pd.concat(errors)
+    print(f"\n=== 10 series, {len(errors)} windows ===")
+    summary = {"bias": errors.mean(), "rmse": np.sqrt((errors**2).mean())}
+    summary["coverage"] = pd.concat(covered).mean()
+    print(pd.DataFrame(summary).round(2).to_string())
 
 
 if __name__ == "__main__":

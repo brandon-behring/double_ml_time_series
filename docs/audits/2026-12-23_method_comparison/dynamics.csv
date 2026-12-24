@@ -1,0 +1,19 @@
+method,period,bias,sd,rmse,coverage,datasets,failed
+"All treatments, no controls",1,-0.2828,0.0541,0.2878,0.0,100,0
+"All treatments, no controls",2,-0.3006,0.0615,0.3068,0.0,100,0
+"All treatments, no controls",3,0.5316,0.0414,0.5332,0.0,100,0
+"All treatments, first state",1,-0.3095,0.0608,0.3153,0.0,100,0
+"All treatments, first state",2,-0.3078,0.0595,0.3135,0.0,100,0
+"All treatments, first state",3,0.5286,0.04,0.5301,0.0,100,0
+"All treatments, every state",1,-1.2017,0.0458,1.2026,0.0,100,0
+"All treatments, every state",2,-2.4024,0.0486,2.4029,0.0,100,0
+"All treatments, every state",3,-0.0019,0.0247,0.0246,0.95,100,0
+Linear g-estimation,1,-0.0037,0.0678,0.0676,0.96,100,0
+Linear g-estimation,2,-0.0024,0.0618,0.0615,0.92,100,0
+Linear g-estimation,3,-0.0019,0.0247,0.0246,0.95,100,0
+"Dynamic DML, ridge",1,-0.0032,0.068,0.0678,0.96,100,0
+"Dynamic DML, ridge",2,-0.0022,0.0621,0.0618,0.9,100,0
+"Dynamic DML, ridge",3,-0.0021,0.0248,0.0248,0.95,100,0
+"DynamicDML of EconML, ridge",1,-0.0039,0.0714,0.0711,0.97,100,0
+"DynamicDML of EconML, ridge",2,-0.0008,0.0695,0.0691,0.91,100,0
+"DynamicDML of EconML, ridge",3,-0.0032,0.0339,0.0339,0.95,100,0

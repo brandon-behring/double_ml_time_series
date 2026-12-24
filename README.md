@@ -3,21 +3,23 @@
 Book-grade companion code for a Double Machine Learning manuscript. This repository is
 not a deployable production package and does not currently expose a stable public API.
 
-The current verified core is:
+| Data | Question | Estimator |
+|---|---|---|
+| independent rows | one effect, partially linear model | `double_ml` |
+| independent rows, 0/1 treatment | average effect, or its average over the treated | `double_ml_interactive` |
+| one ordered series | one effect, given the history | `TemporalPLRDML` |
+| one ordered series | the same in moving windows | `RollingWindowDML` |
+| panel | one effect, with unit (and period) effects | `PanelDML` |
+| treatments in several periods | the effect of each treatment on the final outcome | `DynamicGEstimationDML` |
 
-- Cross-sectional partially linear DML via `double_ml`
-- FWL and Robinson-estimator teaching implementations
-- Temporal partially linear DML via `TemporalPLRDML`
-- Time-series cross-validation helpers and HAC/Newey-West inference utilities
-- Synthetic data generators and book examples (stationarity diagnostics via temporalcv)
+Beside them stand teaching versions of FWL and of Robinson's estimator, time-series
+cross-validation and HAC (Newey-West) standard errors through `temporalcv`, data generators with
+known effects, and a [comparison with the classical methods](#dml-beside-other-methods).
 
-The temporal estimator `TemporalPLRDML` estimates a scalar partially linear treatment
-effect with lagged treatment controls, temporal cross-fitting, and HAC inference. True
-Lewis-Syrgkanis recursive dynamic g-estimation with period-specific `theta_t` blips is
-implemented separately as `DynamicGEstimationDML` (constant-blip linear SNMM, panel +
-single-series, with a gated EconML cross-check). Heterogeneous `theta_t(X)`, causal
-forests, BLP/policy-tree workflows, blocking stationarity gates, and production
-deployment remain deferred work unless a specific module or example proves otherwise.
+`TemporalPLRDML` returns one number. It is not recursive dynamic g-estimation; that is
+`DynamicGEstimationDML` (Lewis and Syrgkanis, linear structural nested mean model with a constant
+effect per period). Causal forests, estimators of effect functions, policy trees and checks that
+enforce stationarity are not implemented, and nothing here is meant for deployment.
 
 ## Current Status
 
@@ -52,8 +54,7 @@ venv/bin/python -c "from dml_ts.dml import double_ml, TemporalPLRDML, RollingWin
 
 ### Cross-Sectional PLR DML
 
-`double_ml` is the i.i.d.-style partially linear DML helper. It does not perform temporal
-cross-validation in this remediation milestone.
+`double_ml` is for independent rows: its folds are drawn at random.
 
 ```python
 import numpy as np
@@ -74,8 +75,9 @@ print(f"95% CI: [{result.ci_lower:.3f}, {result.ci_upper:.3f}]")
 
 ### Temporal PLR DML
 
-Use `TemporalPLRDML` for ordered data when lagged treatment controls, temporal
-cross-fitting, and HAC standard errors are part of the chapter claim.
+`TemporalPLRDML` is for one ordered series. It adds lagged treatments to the controls, trains on
+the past only, and uses standard errors that allow for autocorrelation. Earlier outcomes belong
+into `X` if the treatment reacts to them.
 
 ```python
 import numpy as np
@@ -138,22 +140,83 @@ print(macro.data.columns.tolist())
 Live FRED access uses `FREDLoader.get_macro_controls(...)` and requires a configured FRED
 API key.
 
+## DML Beside Other Methods
+
+`dml_ts.validation.method_comparison` fits DML and the classical methods to the same data and returns
+one table. In this design treatment and outcome jump where two controls are both above zero. The true
+effect is 1:
+
+```python
+import numpy as np
+
+from dml_ts.validation.comparison_designs import CROSS_SECTION
+from dml_ts.validation.method_comparison import compare_cross_section, default_learners
+
+d = CROSS_SECTION["interaction"](1000, np.random.default_rng(0))
+boosting = {"boosting": default_learners()["boosting"]}
+print(compare_cross_section(d.Y, d.T, d.X, truth=d.truth, learners=boosting))
+```
+
+```text
+                      method estimate    se   95% interval  error covers
+                 No controls    1.806 0.098 [1.614, 1.998] +0.806     no
+           OLS, linear terms    1.428 0.087 [1.257, 1.599] +0.428     no
+           OLS, spline terms    1.266 0.085 [1.100, 1.432] +0.266     no
+   OLS, squares and products    1.301 0.084 [1.136, 1.466] +0.301     no
+     Lasso, single selection    1.422 0.086 [1.253, 1.591] +0.422     no
+     Lasso, double selection    1.422 0.086 [1.253, 1.591] +0.422     no
+      Matching, 4 neighbours    1.276 0.097 [1.085, 1.467] +0.276     no
+Inverse propensity weighting    1.374 0.083 [1.212, 1.537] +0.374     no
+      AIPW, linear and logit    1.418 0.088 [1.246, 1.590] +0.418     no
+           Boosting, plug-in    0.948                      -0.052
+  Boosting, no cross-fitting    0.882 0.065 [0.756, 1.009] -0.118    yes
+           DML-PLR, boosting    0.967 0.068 [0.834, 1.100] -0.033    yes
+          DML-AIPW, boosting    1.004 0.072 [0.862, 1.145] +0.004    yes
+```
+
+There are functions for series, impulse responses, panels and treatments in several periods too,
+and a script for each: `examples/example_compare_*.py`. The guide is
+[docs/sphinx/user_guide/comparing_methods.rst](docs/sphinx/user_guide/comparing_methods.rst).
+
+One dataset shows one draw. A study whose protocol was written before it ran repeats the comparison
+on 400 datasets of each design. The effect is 1 on average, and the errors are root mean squared:
+
+- **DML wins where its learner finds how the controls act, and a regression has no term for it.** In the
+  design above the best regression has an error of 0.44, and DML with boosted trees 0.08. As they are
+  set here the same trees miss other shapes: if treatment and outcome jump where two controls have the
+  same sign, their error is 0.50 even with 4,000 rows. If they may go on for longer it is 0.06, and with
+  the products of the controls as further columns 0.04 (`examples/example_compare_interactions.py`).
+- **A regression is as good, or better, where its terms are right.** In the linear design linear terms
+  have 0.07, and DML between 0.07 and 0.13. In a smooth design spline terms have 0.07, and DML at best
+  0.10.
+- **No learner is safe alone.** Trees fail on persistent time series, with errors of 0.20 to 0.69, and
+  the lasso fails with interactions. A stack of the learners stays close to the best of them in most
+  designs.
+- **Nothing repairs a hidden confounder** except other information, such as an instrument
+  (`examples/example_compare_instrument.py`).
+
+The tables are in the guide and in Chapters 3 and 5 of the book; protocol, scripts and results are in
+[docs/audits/2026-12-23_method_comparison](docs/audits/2026-12-23_method_comparison/README.md).
+
 ## Repository Map
 
 ```text
 dml_ts/dml/
   fwl.py                 Linear residualization baseline
   robinson.py            Robinson partially linear estimator
-  double_ml.py           Cross-fitted i.i.d.-style PLR DML
-  cross_fitting.py       Time-series CV helpers
+  double_ml.py           Cross-fitted partially linear DML, independent rows
+  interactive.py         Cross-fitted AIPW: average effect of a 0/1 treatment
+  cv_factory.py          Time-series CV helpers
   inference.py           HAC causal-layer helper (primitives via temporalcv)
   temporal_plr_dml.py    TemporalPLRDML, RollingWindowDML, PanelDML
+  dynamic_g_estimation.py  DynamicGEstimationDML
 
 dml_ts/data/                FRED loader, OJ loader, synthetic macro data
-dml_ts/validation/          DGPs, diagnostics, validation helpers
+dml_ts/validation/          DGPs, diagnostics, classical estimators, method comparison
 dml_ts/production/          Research/demo pipeline utilities, not deployment guarantees
 examples/                Runnable companion examples
 chapters/                LaTeX manuscript chapters
+figures/                 Figures of the book, drawn by the benchmark's figures.py
 docs/sphinx/             Sphinx API/user docs
 docs/audits/             Audit reports and evidence
 docs/archive/            Superseded reports and roadmaps

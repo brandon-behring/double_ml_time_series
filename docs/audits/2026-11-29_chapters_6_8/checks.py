@@ -746,7 +746,7 @@ def check_tables(runs: dict) -> None:
         )
     ]
     for chapter, label, header, want in (
-        (6, "tab:panel_monte_carlo", "| Method | Bias |", want6),
+        (6, "tab:panel_monte_carlo", "| Method | Bias | Empirical SD |", want6),
         (8, "tab:macro_monte_carlo", "| Treatment | Controls |", want8),
         (8, "tab:rolling_monte_carlo", "| Windows | Count |", want_roll),
     ):
@@ -922,7 +922,7 @@ def prose_checks(
         add(
             "Chapter 6 g-estimation: the true total blips",
             6,
-            r"blips \((\d\.\d\d), (\d\.\d\d), (\d\.\d\d)\) — the direct coefficients",
+            r"the true \*?total\*? blips, (\d\.\d\d), (\d\.\d\d) and (\d\.\d\d): the direct coefficients",
             tuple(f"{v:.2f}" for v in g["theta_t"]),
         )
     code6 = MINTED.findall(EDITIONS[6][0].read_text(encoding="utf-8"))

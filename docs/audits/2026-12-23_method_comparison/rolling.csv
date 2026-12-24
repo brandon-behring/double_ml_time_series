@@ -1,0 +1,64 @@
+method,center,bias,sd,rmse,coverage,datasets,failed
+"DML, ridge",150,0.3751,0.0625,0.3802,0.0,100,0
+"DML, ridge",350,0.3794,0.0802,0.3877,0.0,100,0
+"DML, ridge",550,0.3722,0.08,0.3806,0.0,100,0
+"DML, ridge",750,0.3655,0.0747,0.373,0.0,100,0
+"DML, ridge",950,0.3734,0.0796,0.3817,0.0,100,0
+"DML, ridge",1150,0.3688,0.0764,0.3766,0.0,100,0
+"DML, ridge",1350,0.3623,0.0787,0.3707,0.0,100,0
+"DML, boosting",150,0.1159,0.0701,0.1353,0.65,100,0
+"DML, boosting",350,0.1309,0.0829,0.1548,0.56,100,0
+"DML, boosting",550,0.122,0.0816,0.1465,0.58,100,0
+"DML, boosting",750,0.1038,0.0788,0.1301,0.69,100,0
+"DML, boosting",950,0.1295,0.0836,0.1539,0.55,100,0
+"DML, boosting",1150,0.1208,0.0863,0.1482,0.6,100,0
+"DML, boosting",1350,0.1086,0.0848,0.1375,0.67,100,0
+"DML, no early stop",150,0.0598,0.0716,0.093,0.83,100,0
+"DML, no early stop",350,0.0734,0.0763,0.1056,0.82,100,0
+"DML, no early stop",550,0.0701,0.0808,0.1067,0.76,100,0
+"DML, no early stop",750,0.0441,0.0769,0.0883,0.89,100,0
+"DML, no early stop",950,0.0737,0.0762,0.1057,0.85,100,0
+"DML, no early stop",1150,0.0641,0.0806,0.1026,0.84,100,0
+"DML, no early stop",1350,0.0441,0.0783,0.0895,0.87,100,0
+"DML, random folds",150,0.0183,0.0673,0.0694,0.92,100,0
+"DML, random folds",350,0.0187,0.0648,0.0672,0.94,100,0
+"DML, random folds",550,0.0211,0.0625,0.0657,0.93,100,0
+"DML, random folds",750,0.0069,0.0735,0.0734,0.88,100,0
+"DML, random folds",950,0.0324,0.0791,0.0851,0.86,100,0
+"DML, random folds",1150,0.0237,0.0712,0.0747,0.89,100,0
+"DML, random folds",1350,0.0138,0.069,0.07,0.94,100,0
+regression,150,0.3273,0.0653,0.3337,0.0,100,0
+regression,350,0.3295,0.0649,0.3357,0.0,100,0
+regression,550,0.3235,0.0672,0.3303,0.0,100,0
+regression,750,0.3216,0.0674,0.3286,0.0,100,0
+regression,950,0.3283,0.0726,0.3361,0.0,100,0
+regression,1150,0.3266,0.0699,0.334,0.0,100,0
+regression,1350,0.3192,0.0621,0.3251,0.01,100,0
+"DML, learned once",150,-0.0015,0.0663,0.066,0.97,100,0
+"DML, learned once",350,0.008,0.0566,0.0569,0.97,100,0
+"DML, learned once",550,0.0045,0.0621,0.0619,0.96,100,0
+"DML, learned once",750,-0.0024,0.0654,0.0651,0.94,100,0
+"DML, learned once",950,0.0112,0.0702,0.0708,0.89,100,0
+"DML, learned once",1150,0.0042,0.0628,0.0626,0.94,100,0
+"DML, learned once",1350,-0.0049,0.0612,0.0611,0.97,100,0
+one regression,150,1.1254,0.0377,1.126,0.0,100,0
+one regression,350,0.8586,0.0377,0.8594,0.0,100,0
+one regression,550,0.5917,0.0377,0.5929,0.0,100,0
+one regression,750,0.3249,0.0377,0.327,0.0,100,0
+one regression,950,0.058,0.0377,0.0691,0.94,100,0
+one regression,1150,-0.2088,0.0377,0.2121,0.0,100,0
+one regression,1350,-0.4757,0.0377,0.4771,0.0,100,0
+"DML, boosting, effect of its scored rows",150,0.0666,0.0701,0.0964,0.85,100,0
+"DML, boosting, effect of its scored rows",350,0.0816,0.0829,0.116,0.83,100,0
+"DML, boosting, effect of its scored rows",550,0.0726,0.0816,0.1089,0.82,100,0
+"DML, boosting, effect of its scored rows",750,0.0545,0.0788,0.0955,0.83,100,0
+"DML, boosting, effect of its scored rows",950,0.0801,0.0836,0.1155,0.77,100,0
+"DML, boosting, effect of its scored rows",1150,0.0714,0.0863,0.1117,0.81,100,0
+"DML, boosting, effect of its scored rows",1350,0.0592,0.0848,0.1031,0.88,100,0
+"DML, no early stop, effect of its scored rows",150,0.0104,0.0716,0.072,0.91,100,0
+"DML, no early stop, effect of its scored rows",350,0.024,0.0763,0.0796,0.9,100,0
+"DML, no early stop, effect of its scored rows",550,0.0208,0.0808,0.083,0.91,100,0
+"DML, no early stop, effect of its scored rows",750,-0.0052,0.0769,0.0767,0.91,100,0
+"DML, no early stop, effect of its scored rows",950,0.0243,0.0762,0.0797,0.9,100,0
+"DML, no early stop, effect of its scored rows",1150,0.0147,0.0806,0.0815,0.9,100,0
+"DML, no early stop, effect of its scored rows",1350,-0.0053,0.0783,0.0781,0.91,100,0

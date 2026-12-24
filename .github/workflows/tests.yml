@@ -129,11 +129,16 @@ jobs:
           uv sync --locked --extra dev
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
+      # Four scripts at a time with one thread each. xargs exits non-zero if any script does.
       - name: Run examples
+        env:
+          DML_N_JOBS: '1'
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
         run: |
-          for f in examples/*.py; do
-            python "$f"
-          done
+          printf '%s\n' examples/*.py | xargs -P 4 -I{} sh -c '
+            python "$1" > "$1.log" 2>&1; code=$?
+            echo "=== $1: exit $code"; cat "$1.log"; exit $code' _ {}
 
   doctest:
     runs-on: ubuntu-latest

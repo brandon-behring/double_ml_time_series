@@ -1,0 +1,480 @@
+family,design,n,folds,method,seconds
+cross_section,linear,1000,5,No controls,0.0004
+cross_section,linear,1000,5,"OLS, linear terms",0.0006
+cross_section,linear,1000,5,"OLS, spline terms",0.0036
+cross_section,linear,1000,5,"OLS, squares and products",0.0028
+cross_section,linear,1000,5,"Lasso, single selection",0.0031
+cross_section,linear,1000,5,"Lasso, double selection",0.0036
+cross_section,linear,1000,5,"Matching, 4 neighbours",0.0223
+cross_section,linear,1000,5,Inverse propensity weighting,0.0018
+cross_section,linear,1000,5,"AIPW, linear and logit",0.0021
+cross_section,linear,1000,5,"Boosting, plug-in",0.0602
+cross_section,linear,1000,5,"Boosting, no cross-fitting",0.087
+cross_section,linear,1000,5,"DML-PLR, lasso",0.9165
+cross_section,linear,1000,5,"DML-PLR, forest",3.2609
+cross_section,linear,1000,5,"DML-PLR, boosting",0.3684
+cross_section,linear,1000,5,"DML-PLR, ridge + boosting",0.2438
+cross_section,linear,1000,5,"DML-PLR, stack",0.0006
+cross_section,linear,1000,5,"DML-AIPW, lasso",1.091
+cross_section,linear,1000,5,"DML-AIPW, forest",3.4651
+cross_section,linear,1000,5,"DML-AIPW, boosting",0.4862
+cross_section,linear,1000,5,"DML-AIPW, ridge + boosting",0.3086
+cross_section,linear,1000,5,"DML-AIPW, stack",0.0008
+cross_section,linear,1000,5,"True nuisances, PLR",0.0002
+cross_section,linear,1000,5,"True nuisances, AIPW",0.0001
+cross_section,smooth,1000,5,No controls,0.0004
+cross_section,smooth,1000,5,"OLS, linear terms",0.0006
+cross_section,smooth,1000,5,"OLS, spline terms",0.0038
+cross_section,smooth,1000,5,"OLS, squares and products",0.0028
+cross_section,smooth,1000,5,"Lasso, single selection",0.0031
+cross_section,smooth,1000,5,"Lasso, double selection",0.0036
+cross_section,smooth,1000,5,"Matching, 4 neighbours",0.0231
+cross_section,smooth,1000,5,Inverse propensity weighting,0.0017
+cross_section,smooth,1000,5,"AIPW, linear and logit",0.0021
+cross_section,smooth,1000,5,"Boosting, plug-in",0.0605
+cross_section,smooth,1000,5,"Boosting, no cross-fitting",0.0869
+cross_section,smooth,1000,5,"DML-PLR, lasso",0.9278
+cross_section,smooth,1000,5,"DML-PLR, forest",3.3485
+cross_section,smooth,1000,5,"DML-PLR, boosting",0.3644
+cross_section,smooth,1000,5,"DML-PLR, ridge + boosting",0.3672
+cross_section,smooth,1000,5,"DML-PLR, stack",0.0007
+cross_section,smooth,1000,5,"DML-AIPW, lasso",1.1168
+cross_section,smooth,1000,5,"DML-AIPW, forest",3.5569
+cross_section,smooth,1000,5,"DML-AIPW, boosting",0.4777
+cross_section,smooth,1000,5,"DML-AIPW, ridge + boosting",0.4724
+cross_section,smooth,1000,5,"DML-AIPW, stack",0.0009
+cross_section,smooth,1000,5,"True nuisances, PLR",0.0002
+cross_section,smooth,1000,5,"True nuisances, AIPW",0.0001
+cross_section,interaction,250,5,No controls,0.0004
+cross_section,interaction,250,5,"OLS, linear terms",0.0004
+cross_section,interaction,250,5,"OLS, spline terms",0.0016
+cross_section,interaction,250,5,"OLS, squares and products",0.0013
+cross_section,interaction,250,5,"Lasso, single selection",0.0021
+cross_section,interaction,250,5,"Lasso, double selection",0.0029
+cross_section,interaction,250,5,"Matching, 4 neighbours",0.0037
+cross_section,interaction,250,5,Inverse propensity weighting,0.0009
+cross_section,interaction,250,5,"AIPW, linear and logit",0.0012
+cross_section,interaction,250,5,"Boosting, plug-in",0.023
+cross_section,interaction,250,5,"Boosting, no cross-fitting",0.0333
+cross_section,interaction,250,5,"DML-PLR, lasso",0.8289
+cross_section,interaction,250,5,"DML-PLR, forest",1.214
+cross_section,interaction,250,5,"DML-PLR, boosting",0.1503
+cross_section,interaction,250,5,"DML-PLR, ridge + boosting",0.1547
+cross_section,interaction,250,5,"DML-PLR, stack",0.0004
+cross_section,interaction,250,5,"DML-AIPW, lasso",1.0299
+cross_section,interaction,250,5,"DML-AIPW, forest",1.5197
+cross_section,interaction,250,5,"DML-AIPW, boosting",0.1994
+cross_section,interaction,250,5,"DML-AIPW, ridge + boosting",0.1832
+cross_section,interaction,250,5,"DML-AIPW, stack",0.0006
+cross_section,interaction,250,5,"True nuisances, PLR",0.0002
+cross_section,interaction,250,5,"True nuisances, AIPW",0.0001
+cross_section,interaction,1000,5,No controls,0.0004
+cross_section,interaction,1000,5,"OLS, linear terms",0.0006
+cross_section,interaction,1000,5,"OLS, spline terms",0.0036
+cross_section,interaction,1000,5,"OLS, squares and products",0.0028
+cross_section,interaction,1000,5,"Lasso, single selection",0.0031
+cross_section,interaction,1000,5,"Lasso, double selection",0.0036
+cross_section,interaction,1000,5,"Matching, 4 neighbours",0.0232
+cross_section,interaction,1000,5,Inverse propensity weighting,0.0017
+cross_section,interaction,1000,5,"AIPW, linear and logit",0.0021
+cross_section,interaction,1000,5,"Boosting, plug-in",0.0423
+cross_section,interaction,1000,5,"Boosting, no cross-fitting",0.0644
+cross_section,interaction,1000,5,"DML-PLR, lasso",0.948
+cross_section,interaction,1000,5,"DML-PLR, forest",3.2778
+cross_section,interaction,1000,5,"DML-PLR, boosting",0.2695
+cross_section,interaction,1000,5,"DML-PLR, ridge + boosting",0.3035
+cross_section,interaction,1000,5,"DML-PLR, stack",0.0006
+cross_section,interaction,1000,5,"DML-AIPW, lasso",1.116
+cross_section,interaction,1000,5,"DML-AIPW, forest",3.5482
+cross_section,interaction,1000,5,"DML-AIPW, boosting",0.3697
+cross_section,interaction,1000,5,"DML-AIPW, ridge + boosting",0.3729
+cross_section,interaction,1000,5,"DML-AIPW, stack",0.0008
+cross_section,interaction,1000,5,"True nuisances, PLR",0.0002
+cross_section,interaction,1000,5,"True nuisances, AIPW",0.0001
+cross_section,interaction,4000,5,No controls,0.0007
+cross_section,interaction,4000,5,"OLS, linear terms",0.0015
+cross_section,interaction,4000,5,"OLS, spline terms",0.0134
+cross_section,interaction,4000,5,"OLS, squares and products",0.0112
+cross_section,interaction,4000,5,"Lasso, single selection",0.0069
+cross_section,interaction,4000,5,"Lasso, double selection",0.0063
+cross_section,interaction,4000,5,"Matching, 4 neighbours",2.4428
+cross_section,interaction,4000,5,Inverse propensity weighting,0.0051
+cross_section,interaction,4000,5,"AIPW, linear and logit",0.0053
+cross_section,interaction,4000,5,"Boosting, plug-in",0.0784
+cross_section,interaction,4000,5,"Boosting, no cross-fitting",0.0989
+cross_section,interaction,4000,5,"DML-PLR, lasso",1.3518
+cross_section,interaction,4000,5,"DML-PLR, forest",12.9761
+cross_section,interaction,4000,5,"DML-PLR, boosting",0.3902
+cross_section,interaction,4000,5,"DML-PLR, ridge + boosting",0.4789
+cross_section,interaction,4000,5,"DML-PLR, stack",0.0012
+cross_section,interaction,4000,5,"DML-AIPW, lasso",1.5013
+cross_section,interaction,4000,5,"DML-AIPW, forest",13.0459
+cross_section,interaction,4000,5,"DML-AIPW, boosting",0.5209
+cross_section,interaction,4000,5,"DML-AIPW, ridge + boosting",0.5801
+cross_section,interaction,4000,5,"DML-AIPW, stack",0.0016
+cross_section,interaction,4000,5,"True nuisances, PLR",0.0002
+cross_section,interaction,4000,5,"True nuisances, AIPW",0.0001
+cross_section,varying effect,1000,5,No controls,0.0004
+cross_section,varying effect,1000,5,"OLS, linear terms",0.0005
+cross_section,varying effect,1000,5,"OLS, spline terms",0.0035
+cross_section,varying effect,1000,5,"OLS, squares and products",0.0027
+cross_section,varying effect,1000,5,"Lasso, single selection",0.003
+cross_section,varying effect,1000,5,"Lasso, double selection",0.0036
+cross_section,varying effect,1000,5,"Matching, 4 neighbours",0.0209
+cross_section,varying effect,1000,5,Inverse propensity weighting,0.0017
+cross_section,varying effect,1000,5,"AIPW, linear and logit",0.0022
+cross_section,varying effect,1000,5,"Boosting, plug-in",0.0555
+cross_section,varying effect,1000,5,"Boosting, no cross-fitting",0.0773
+cross_section,varying effect,1000,5,"DML-PLR, lasso",0.9352
+cross_section,varying effect,1000,5,"DML-PLR, forest",3.3227
+cross_section,varying effect,1000,5,"DML-PLR, boosting",0.3336
+cross_section,varying effect,1000,5,"DML-PLR, ridge + boosting",0.2498
+cross_section,varying effect,1000,5,"DML-PLR, stack",0.0007
+cross_section,varying effect,1000,5,"DML-AIPW, lasso",1.1276
+cross_section,varying effect,1000,5,"DML-AIPW, forest",3.4928
+cross_section,varying effect,1000,5,"DML-AIPW, boosting",0.4285
+cross_section,varying effect,1000,5,"DML-AIPW, ridge + boosting",0.2742
+cross_section,varying effect,1000,5,"DML-AIPW, stack",0.0008
+cross_section,varying effect,1000,5,"True nuisances, PLR",0.0002
+cross_section,varying effect,1000,5,"True nuisances, AIPW",0.0001
+cross_section,weak overlap,1000,5,No controls,0.0004
+cross_section,weak overlap,1000,5,"OLS, linear terms",0.0006
+cross_section,weak overlap,1000,5,"OLS, spline terms",0.0035
+cross_section,weak overlap,1000,5,"OLS, squares and products",0.0028
+cross_section,weak overlap,1000,5,"Lasso, single selection",0.0031
+cross_section,weak overlap,1000,5,"Lasso, double selection",0.0037
+cross_section,weak overlap,1000,5,"Matching, 4 neighbours",0.0216
+cross_section,weak overlap,1000,5,Inverse propensity weighting,0.002
+cross_section,weak overlap,1000,5,"AIPW, linear and logit",0.0023
+cross_section,weak overlap,1000,5,"Boosting, plug-in",0.0601
+cross_section,weak overlap,1000,5,"Boosting, no cross-fitting",0.1035
+cross_section,weak overlap,1000,5,"DML-PLR, lasso",0.9767
+cross_section,weak overlap,1000,5,"DML-PLR, forest",3.2662
+cross_section,weak overlap,1000,5,"DML-PLR, boosting",0.4468
+cross_section,weak overlap,1000,5,"DML-PLR, ridge + boosting",0.3133
+cross_section,weak overlap,1000,5,"DML-PLR, stack",0.0006
+cross_section,weak overlap,1000,5,"DML-AIPW, lasso",1.1615
+cross_section,weak overlap,1000,5,"DML-AIPW, forest",3.4578
+cross_section,weak overlap,1000,5,"DML-AIPW, boosting",0.5445
+cross_section,weak overlap,1000,5,"DML-AIPW, ridge + boosting",0.3658
+cross_section,weak overlap,1000,5,"DML-AIPW, stack",0.0008
+cross_section,weak overlap,1000,5,"True nuisances, PLR",0.0002
+cross_section,weak overlap,1000,5,"True nuisances, AIPW",0.0001
+cross_section,hidden,1000,5,No controls,0.0004
+cross_section,hidden,1000,5,"OLS, linear terms",0.0005
+cross_section,hidden,1000,5,"OLS, spline terms",0.0036
+cross_section,hidden,1000,5,"OLS, squares and products",0.0028
+cross_section,hidden,1000,5,"Lasso, single selection",0.0029
+cross_section,hidden,1000,5,"Lasso, double selection",0.0036
+cross_section,hidden,1000,5,"Matching, 4 neighbours",0.0218
+cross_section,hidden,1000,5,Inverse propensity weighting,0.0016
+cross_section,hidden,1000,5,"AIPW, linear and logit",0.0021
+cross_section,hidden,1000,5,"Boosting, plug-in",0.0512
+cross_section,hidden,1000,5,"Boosting, no cross-fitting",0.0776
+cross_section,hidden,1000,5,"DML-PLR, lasso",0.8977
+cross_section,hidden,1000,5,"DML-PLR, forest",3.2433
+cross_section,hidden,1000,5,"DML-PLR, boosting",0.3295
+cross_section,hidden,1000,5,"DML-PLR, ridge + boosting",0.2368
+cross_section,hidden,1000,5,"DML-PLR, stack",0.0006
+cross_section,hidden,1000,5,"DML-AIPW, lasso",1.1035
+cross_section,hidden,1000,5,"DML-AIPW, forest",3.4625
+cross_section,hidden,1000,5,"DML-AIPW, boosting",0.4236
+cross_section,hidden,1000,5,"DML-AIPW, ridge + boosting",0.289
+cross_section,hidden,1000,5,"DML-AIPW, stack",0.0008
+cross_section,hidden,1000,5,"True nuisances, PLR",0.0002
+cross_section,hidden,1000,5,"True nuisances, AIPW",0.0001
+cross_section,many controls,500,5,No controls,0.0004
+cross_section,many controls,500,5,"OLS, linear terms",0.0177
+cross_section,many controls,500,5,"Lasso, single selection",0.0095
+cross_section,many controls,500,5,"Lasso, double selection",0.0103
+cross_section,many controls,500,5,"Boosting, plug-in",0.4114
+cross_section,many controls,500,5,"Boosting, no cross-fitting",0.7735
+cross_section,many controls,500,5,"DML-PLR, lasso",2.8063
+cross_section,many controls,500,5,"DML-PLR, forest",26.1744
+cross_section,many controls,500,5,"DML-PLR, boosting",3.4887
+cross_section,many controls,500,5,"DML-PLR, ridge + boosting",1.7271
+cross_section,many controls,500,5,"DML-PLR, stack",0.0005
+cross_section,many controls,500,5,"True nuisances, PLR",0.0002
+cross_section,interaction,250,2,"DML-PLR, lasso",0.3176
+cross_section,interaction,250,2,"DML-PLR, forest",0.3863
+cross_section,interaction,250,2,"DML-PLR, boosting",0.0533
+cross_section,interaction,250,2,"DML-PLR, ridge + boosting",0.0507
+cross_section,interaction,250,2,"DML-PLR, stack",0.0004
+cross_section,interaction,250,2,"DML-AIPW, lasso",0.3928
+cross_section,interaction,250,2,"DML-AIPW, forest",0.5333
+cross_section,interaction,250,2,"DML-AIPW, boosting",0.0693
+cross_section,interaction,250,2,"DML-AIPW, ridge + boosting",0.0618
+cross_section,interaction,250,2,"DML-AIPW, stack",0.0005
+cross_section,interaction,250,10,"DML-PLR, lasso",1.6368
+cross_section,interaction,250,10,"DML-PLR, forest",2.5026
+cross_section,interaction,250,10,"DML-PLR, boosting",0.3052
+cross_section,interaction,250,10,"DML-PLR, ridge + boosting",0.3147
+cross_section,interaction,250,10,"DML-PLR, stack",0.0004
+cross_section,interaction,250,10,"DML-AIPW, lasso",2.0268
+cross_section,interaction,250,10,"DML-AIPW, forest",3.1531
+cross_section,interaction,250,10,"DML-AIPW, boosting",0.3866
+cross_section,interaction,250,10,"DML-AIPW, ridge + boosting",0.377
+cross_section,interaction,250,10,"DML-AIPW, stack",0.0006
+cross_section,interaction,1000,2,"DML-PLR, lasso",0.3405
+cross_section,interaction,1000,2,"DML-PLR, forest",0.8657
+cross_section,interaction,1000,2,"DML-PLR, boosting",0.0947
+cross_section,interaction,1000,2,"DML-PLR, ridge + boosting",0.101
+cross_section,interaction,1000,2,"DML-PLR, stack",0.0006
+cross_section,interaction,1000,2,"DML-AIPW, lasso",0.4169
+cross_section,interaction,1000,2,"DML-AIPW, forest",0.9696
+cross_section,interaction,1000,2,"DML-AIPW, boosting",0.1233
+cross_section,interaction,1000,2,"DML-AIPW, ridge + boosting",0.1205
+cross_section,interaction,1000,2,"DML-AIPW, stack",0.0007
+cross_section,interaction,1000,10,"DML-PLR, lasso",1.8617
+cross_section,interaction,1000,10,"DML-PLR, forest",7.2526
+cross_section,interaction,1000,10,"DML-PLR, boosting",0.5755
+cross_section,interaction,1000,10,"DML-PLR, ridge + boosting",0.6254
+cross_section,interaction,1000,10,"DML-PLR, stack",0.0006
+cross_section,interaction,1000,10,"DML-AIPW, lasso",2.2741
+cross_section,interaction,1000,10,"DML-AIPW, forest",7.7628
+cross_section,interaction,1000,10,"DML-AIPW, boosting",0.7627
+cross_section,interaction,1000,10,"DML-AIPW, ridge + boosting",0.7749
+cross_section,interaction,1000,10,"DML-AIPW, stack",0.0008
+time_series,linear,600,5,No controls,0.0005
+time_series,linear,600,5,"OLS, current controls",0.0004
+time_series,linear,600,5,"OLS, history",0.0005
+time_series,linear,600,5,"OLS, spline terms of the history",0.0024
+time_series,linear,600,5,"OLS, squares and products of the history",0.002
+time_series,linear,600,5,"Lasso, double selection",0.0043
+time_series,linear,600,5,"Boosting, plug-in",0.0467
+time_series,linear,600,5,"DML, shuffled folds, lasso",0.3636
+time_series,linear,600,5,"DML, shuffled folds, forest",2.0613
+time_series,linear,600,5,"DML, shuffled folds, boosting",0.3112
+time_series,linear,600,5,"DML, shuffled folds, ridge + boosting",0.1569
+time_series,linear,600,5,"DML, shuffled folds, stack",0.0005
+time_series,linear,600,5,"DML, forward folds, lasso",0.3638
+time_series,linear,600,5,"DML, forward folds, forest",1.5011
+time_series,linear,600,5,"DML, forward folds, boosting",0.2479
+time_series,linear,600,5,"DML, forward folds, ridge + boosting",0.1281
+time_series,linear,600,5,"DML, forward folds, stack",0.0005
+time_series,linear,600,5,"DML, two-sided folds, lasso",0.3657
+time_series,linear,600,5,"DML, two-sided folds, forest",2.0673
+time_series,linear,600,5,"DML, two-sided folds, boosting",0.3212
+time_series,linear,600,5,"DML, two-sided folds, ridge + boosting",0.1587
+time_series,linear,600,5,"DML, two-sided folds, stack",0.0006
+time_series,linear,600,5,True nuisances,0.0002
+time_series,interaction,200,5,No controls,0.0004
+time_series,interaction,200,5,"OLS, current controls",0.0004
+time_series,interaction,200,5,"OLS, history",0.0004
+time_series,interaction,200,5,"OLS, spline terms of the history",0.0015
+time_series,interaction,200,5,"OLS, squares and products of the history",0.0013
+time_series,interaction,200,5,"Lasso, double selection",0.0034
+time_series,interaction,200,5,"Boosting, plug-in",0.0227
+time_series,interaction,200,5,"DML, shuffled folds, lasso",0.3635
+time_series,interaction,200,5,"DML, shuffled folds, forest",1.0659
+time_series,interaction,200,5,"DML, shuffled folds, boosting",0.1666
+time_series,interaction,200,5,"DML, shuffled folds, ridge + boosting",0.146
+time_series,interaction,200,5,"DML, shuffled folds, stack",0.0004
+time_series,interaction,200,5,"DML, forward folds, lasso",0.3658
+time_series,interaction,200,5,"DML, forward folds, forest",0.9251
+time_series,interaction,200,5,"DML, forward folds, boosting",0.1252
+time_series,interaction,200,5,"DML, forward folds, ridge + boosting",0.1107
+time_series,interaction,200,5,"DML, forward folds, stack",0.0005
+time_series,interaction,200,5,"DML, two-sided folds, lasso",0.3599
+time_series,interaction,200,5,"DML, two-sided folds, forest",1.0564
+time_series,interaction,200,5,"DML, two-sided folds, boosting",0.1677
+time_series,interaction,200,5,"DML, two-sided folds, ridge + boosting",0.1423
+time_series,interaction,200,5,"DML, two-sided folds, stack",0.0005
+time_series,interaction,200,5,True nuisances,0.0002
+time_series,interaction,600,5,No controls,0.0005
+time_series,interaction,600,5,"OLS, current controls",0.0004
+time_series,interaction,600,5,"OLS, history",0.0005
+time_series,interaction,600,5,"OLS, spline terms of the history",0.0026
+time_series,interaction,600,5,"OLS, squares and products of the history",0.0021
+time_series,interaction,600,5,"Lasso, double selection",0.0043
+time_series,interaction,600,5,"Boosting, plug-in",0.0397
+time_series,interaction,600,5,"DML, shuffled folds, lasso",0.3708
+time_series,interaction,600,5,"DML, shuffled folds, forest",2.09
+time_series,interaction,600,5,"DML, shuffled folds, boosting",0.2744
+time_series,interaction,600,5,"DML, shuffled folds, ridge + boosting",0.2609
+time_series,interaction,600,5,"DML, shuffled folds, stack",0.0006
+time_series,interaction,600,5,"DML, forward folds, lasso",0.3708
+time_series,interaction,600,5,"DML, forward folds, forest",1.5407
+time_series,interaction,600,5,"DML, forward folds, boosting",0.2254
+time_series,interaction,600,5,"DML, forward folds, ridge + boosting",0.2036
+time_series,interaction,600,5,"DML, forward folds, stack",0.0006
+time_series,interaction,600,5,"DML, two-sided folds, lasso",0.3764
+time_series,interaction,600,5,"DML, two-sided folds, forest",2.0867
+time_series,interaction,600,5,"DML, two-sided folds, boosting",0.2721
+time_series,interaction,600,5,"DML, two-sided folds, ridge + boosting",0.2533
+time_series,interaction,600,5,"DML, two-sided folds, stack",0.0006
+time_series,interaction,600,5,True nuisances,0.0002
+time_series,interaction,2000,5,No controls,0.0008
+time_series,interaction,2000,5,"OLS, current controls",0.0006
+time_series,interaction,2000,5,"OLS, history",0.001
+time_series,interaction,2000,5,"OLS, spline terms of the history",0.0065
+time_series,interaction,2000,5,"OLS, squares and products of the history",0.0054
+time_series,interaction,2000,5,"Lasso, double selection",0.0072
+time_series,interaction,2000,5,"Boosting, plug-in",0.0626
+time_series,interaction,2000,5,"DML, shuffled folds, lasso",0.4092
+time_series,interaction,2000,5,"DML, shuffled folds, forest",6.3639
+time_series,interaction,2000,5,"DML, shuffled folds, boosting",0.3709
+time_series,interaction,2000,5,"DML, shuffled folds, ridge + boosting",0.3882
+time_series,interaction,2000,5,"DML, shuffled folds, stack",0.0007
+time_series,interaction,2000,5,"DML, forward folds, lasso",0.3839
+time_series,interaction,2000,5,"DML, forward folds, forest",4.0645
+time_series,interaction,2000,5,"DML, forward folds, boosting",0.3398
+time_series,interaction,2000,5,"DML, forward folds, ridge + boosting",0.3316
+time_series,interaction,2000,5,"DML, forward folds, stack",0.0007
+time_series,interaction,2000,5,"DML, two-sided folds, lasso",0.4064
+time_series,interaction,2000,5,"DML, two-sided folds, forest",6.3715
+time_series,interaction,2000,5,"DML, two-sided folds, boosting",0.3819
+time_series,interaction,2000,5,"DML, two-sided folds, ridge + boosting",0.4055
+time_series,interaction,2000,5,"DML, two-sided folds, stack",0.0009
+time_series,interaction,2000,5,True nuisances,0.0003
+time_series,persistent,600,5,No controls,0.0005
+time_series,persistent,600,5,"OLS, current controls",0.0004
+time_series,persistent,600,5,"OLS, history",0.0005
+time_series,persistent,600,5,"OLS, spline terms of the history",0.0024
+time_series,persistent,600,5,"OLS, squares and products of the history",0.002
+time_series,persistent,600,5,"Lasso, double selection",0.0073
+time_series,persistent,600,5,"Boosting, plug-in",0.0585
+time_series,persistent,600,5,"DML, shuffled folds, lasso",0.4108
+time_series,persistent,600,5,"DML, shuffled folds, forest",2.0636
+time_series,persistent,600,5,"DML, shuffled folds, boosting",0.4131
+time_series,persistent,600,5,"DML, shuffled folds, ridge + boosting",0.165
+time_series,persistent,600,5,"DML, shuffled folds, stack",0.0005
+time_series,persistent,600,5,"DML, forward folds, lasso",0.4028
+time_series,persistent,600,5,"DML, forward folds, forest",1.4959
+time_series,persistent,600,5,"DML, forward folds, boosting",0.3331
+time_series,persistent,600,5,"DML, forward folds, ridge + boosting",0.1376
+time_series,persistent,600,5,"DML, forward folds, stack",0.0006
+time_series,persistent,600,5,"DML, two-sided folds, lasso",0.4114
+time_series,persistent,600,5,"DML, two-sided folds, forest",2.0473
+time_series,persistent,600,5,"DML, two-sided folds, boosting",0.4166
+time_series,persistent,600,5,"DML, two-sided folds, ridge + boosting",0.1593
+time_series,persistent,600,5,"DML, two-sided folds, stack",0.0006
+time_series,persistent,600,5,True nuisances,0.0002
+time_series,feedback,600,5,No controls,0.0005
+time_series,feedback,600,5,"OLS, current controls",0.0004
+time_series,feedback,600,5,"OLS, history",0.0005
+time_series,feedback,600,5,"OLS, spline terms of the history",0.0024
+time_series,feedback,600,5,"OLS, squares and products of the history",0.002
+time_series,feedback,600,5,"Lasso, double selection",0.0041
+time_series,feedback,600,5,"Boosting, plug-in",0.0529
+time_series,feedback,600,5,"DML, shuffled folds, lasso",0.369
+time_series,feedback,600,5,"DML, shuffled folds, forest",2.1086
+time_series,feedback,600,5,"DML, shuffled folds, boosting",0.3591
+time_series,feedback,600,5,"DML, shuffled folds, ridge + boosting",0.1579
+time_series,feedback,600,5,"DML, shuffled folds, stack",0.0005
+time_series,feedback,600,5,"DML, forward folds, lasso",0.3657
+time_series,feedback,600,5,"DML, forward folds, forest",1.541
+time_series,feedback,600,5,"DML, forward folds, boosting",0.274
+time_series,feedback,600,5,"DML, forward folds, ridge + boosting",0.1337
+time_series,feedback,600,5,"DML, forward folds, stack",0.0006
+time_series,feedback,600,5,"DML, two-sided folds, lasso",0.3753
+time_series,feedback,600,5,"DML, two-sided folds, forest",2.0907
+time_series,feedback,600,5,"DML, two-sided folds, boosting",0.3467
+time_series,feedback,600,5,"DML, two-sided folds, ridge + boosting",0.1567
+time_series,feedback,600,5,"DML, two-sided folds, stack",0.0006
+time_series,feedback,600,5,True nuisances,0.0002
+time_series,moving sums,600,5,No controls,0.0005
+time_series,moving sums,600,5,"OLS, current controls",0.0004
+time_series,moving sums,600,5,"OLS, history",0.0005
+time_series,moving sums,600,5,"OLS, spline terms of the history",0.0026
+time_series,moving sums,600,5,"OLS, squares and products of the history",0.002
+time_series,moving sums,600,5,"Lasso, double selection",0.0043
+time_series,moving sums,600,5,"Boosting, plug-in",0.0578
+time_series,moving sums,600,5,"DML, shuffled folds, lasso",0.3762
+time_series,moving sums,600,5,"DML, shuffled folds, forest",2.08
+time_series,moving sums,600,5,"DML, shuffled folds, boosting",0.3987
+time_series,moving sums,600,5,"DML, shuffled folds, ridge + boosting",0.1532
+time_series,moving sums,600,5,"DML, shuffled folds, stack",0.0005
+time_series,moving sums,600,5,"DML, forward folds, lasso",0.3675
+time_series,moving sums,600,5,"DML, forward folds, forest",1.4989
+time_series,moving sums,600,5,"DML, forward folds, boosting",0.3189
+time_series,moving sums,600,5,"DML, forward folds, ridge + boosting",0.1324
+time_series,moving sums,600,5,"DML, forward folds, stack",0.0006
+time_series,moving sums,600,5,"DML, two-sided folds, lasso",0.3736
+time_series,moving sums,600,5,"DML, two-sided folds, forest",2.0625
+time_series,moving sums,600,5,"DML, two-sided folds, boosting",0.4202
+time_series,moving sums,600,5,"DML, two-sided folds, ridge + boosting",0.1631
+time_series,moving sums,600,5,"DML, two-sided folds, stack",0.0006
+time_series,hidden,600,5,No controls,0.0005
+time_series,hidden,600,5,"OLS, current controls",0.0004
+time_series,hidden,600,5,"OLS, history",0.0005
+time_series,hidden,600,5,"OLS, spline terms of the history",0.0025
+time_series,hidden,600,5,"OLS, squares and products of the history",0.002
+time_series,hidden,600,5,"Lasso, double selection",0.0045
+time_series,hidden,600,5,"Boosting, plug-in",0.048
+time_series,hidden,600,5,"DML, shuffled folds, lasso",0.3853
+time_series,hidden,600,5,"DML, shuffled folds, forest",2.0535
+time_series,hidden,600,5,"DML, shuffled folds, boosting",0.3293
+time_series,hidden,600,5,"DML, shuffled folds, ridge + boosting",0.1634
+time_series,hidden,600,5,"DML, shuffled folds, stack",0.0005
+time_series,hidden,600,5,"DML, forward folds, lasso",0.38
+time_series,hidden,600,5,"DML, forward folds, forest",1.5032
+time_series,hidden,600,5,"DML, forward folds, boosting",0.2553
+time_series,hidden,600,5,"DML, forward folds, ridge + boosting",0.1291
+time_series,hidden,600,5,"DML, forward folds, stack",0.0005
+time_series,hidden,600,5,"DML, two-sided folds, lasso",0.3787
+time_series,hidden,600,5,"DML, two-sided folds, forest",2.0569
+time_series,hidden,600,5,"DML, two-sided folds, boosting",0.3326
+time_series,hidden,600,5,"DML, two-sided folds, ridge + boosting",0.1563
+time_series,hidden,600,5,"DML, two-sided folds, stack",0.0006
+time_series,many series,200,5,No controls,0.0004
+time_series,many series,200,5,"OLS, current controls",0.0008
+time_series,many series,200,5,"OLS, history",0.002
+time_series,many series,200,5,"Lasso, double selection",0.0069
+time_series,many series,200,5,"Boosting, plug-in",0.0625
+time_series,many series,200,5,"DML, shuffled folds, lasso",0.8434
+time_series,many series,200,5,"DML, shuffled folds, forest",2.8767
+time_series,many series,200,5,"DML, shuffled folds, boosting",0.5181
+time_series,many series,200,5,"DML, shuffled folds, ridge + boosting",0.2202
+time_series,many series,200,5,"DML, shuffled folds, stack",0.0004
+time_series,many series,200,5,"DML, forward folds, lasso",1.275
+time_series,many series,200,5,"DML, forward folds, forest",1.846
+time_series,many series,200,5,"DML, forward folds, boosting",0.3083
+time_series,many series,200,5,"DML, forward folds, ridge + boosting",0.1614
+time_series,many series,200,5,"DML, forward folds, stack",0.0005
+time_series,many series,200,5,"DML, two-sided folds, lasso",0.8563
+time_series,many series,200,5,"DML, two-sided folds, forest",2.856
+time_series,many series,200,5,"DML, two-sided folds, boosting",0.5097
+time_series,many series,200,5,"DML, two-sided folds, ridge + boosting",0.2141
+time_series,many series,200,5,"DML, two-sided folds, stack",0.0005
+time_series,many series,200,5,True nuisances,0.0002
+impulse_responses,linear,600,5,Local projection,0.0028
+impulse_responses,linear,600,5,Vector autoregression,0.0323
+impulse_responses,linear,600,5,"DML local projection, lasso",1.5004
+impulse_responses,linear,600,5,"DML local projection, forest",6.0593
+impulse_responses,linear,600,5,"DML local projection, boosting",0.885
+impulse_responses,linear,600,5,"DML local projection, ridge + boosting",0.5546
+impulse_responses,interaction,600,5,Local projection,0.0031
+impulse_responses,interaction,600,5,Vector autoregression,0.0327
+impulse_responses,interaction,600,5,"DML local projection, lasso",1.5292
+impulse_responses,interaction,600,5,"DML local projection, forest",6.1073
+impulse_responses,interaction,600,5,"DML local projection, boosting",0.8354
+impulse_responses,interaction,600,5,"DML local projection, ridge + boosting",0.7108
+panel,linear,100,5,"Pooled OLS, linear terms",0.0009
+panel,linear,100,5,"First differences, linear terms",0.0006
+panel,linear,100,5,"Unit effects, linear terms",0.0007
+panel,linear,100,5,"Unit effects, cubic terms",0.0008
+panel,linear,100,5,"PanelDML, ridge",0.0337
+panel,linear,100,5,"PanelDML, lasso",0.3655
+panel,square,100,5,"Pooled OLS, linear terms",0.0008
+panel,square,100,5,"First differences, linear terms",0.0006
+panel,square,100,5,"Unit effects, linear terms",0.0007
+panel,square,100,5,"Unit effects, cubic terms",0.0007
+panel,square,100,5,"PanelDML, ridge",0.0334
+panel,square,100,5,"PanelDML, lasso",0.3564
+dynamic_treatments,linear,500,5,"All treatments, no controls",0.0009
+dynamic_treatments,linear,500,5,"All treatments, first state",0.0009
+dynamic_treatments,linear,500,5,"All treatments, every state",0.001
+dynamic_treatments,linear,500,5,Linear g-estimation,0.001
+dynamic_treatments,linear,500,5,"Dynamic DML, lasso",2.2583
+dynamic_treatments,linear,500,5,"Dynamic DML, forest",4.6604
+dynamic_treatments,linear,500,5,"Dynamic DML, boosting",1.5839
+dynamic_treatments,linear,500,5,"Dynamic DML, ridge + boosting",0.8215
+dynamic_treatments,interaction,500,5,"All treatments, no controls",0.0009
+dynamic_treatments,interaction,500,5,"All treatments, first state",0.0008
+dynamic_treatments,interaction,500,5,"All treatments, every state",0.001
+dynamic_treatments,interaction,500,5,Linear g-estimation,0.001
+dynamic_treatments,interaction,500,5,"Dynamic DML, lasso",2.2514
+dynamic_treatments,interaction,500,5,"Dynamic DML, forest",4.7244
+dynamic_treatments,interaction,500,5,"Dynamic DML, boosting",1.4931
+dynamic_treatments,interaction,500,5,"Dynamic DML, ridge + boosting",1.082

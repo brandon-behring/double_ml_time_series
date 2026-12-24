@@ -9,7 +9,7 @@ description: "Research-pipeline patterns for deployed causal inference (book-com
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_10.tex
-source_sha256: d9a3718ee156be50bc0b59d3150f7f8680f27146f50696b9cd768a06041e1562
+source_sha256: 7c3b7584e01bb6a7c10595d36a3fc901468f138cc22dde51d053cee801bfe35f
 provenance:
   ai_tools:
     - Claude Code
@@ -87,52 +87,38 @@ A deployment-oriented DML model would need to serialize:
 5. **Training metadata** (data snapshot, hyperparameters).
 
 ```python
+import hashlib
+import pickle
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
 @dataclass
 class DMLModelVersion:
-    """Versioned DML model with full serialization support."""
+    """A fitted DML model with what is needed to load it and to trace it."""
 
-    version_id: str  # Unique hash-based identifier
+    version_id: str                                  # hash of the content and the time
     created_at: str
-    model_type: str  # "double_ml", "temporal_plr_dml", etc.
-    n_folds: int
-
-    # Serialized nuisance models by fold
-    nuisance_models: Dict[int, Tuple[bytes, bytes]]
-
-    # Feature specification
-    feature_names: List[str]
+    model_type: str                                  # "double_ml", "temporal_plr_dml", ...
+    nuisance_models: dict[int, tuple[bytes, bytes]]  # fold -> (treatment, outcome) model
+    feature_names: list[str]
     treatment_name: str
     outcome_name: str
-
-    # Reproducibility
-    hyperparameters: Dict[str, Any]
-    metrics: Dict[str, float]  # R² propensity, R² outcome
+    hyperparameters: dict[str, Any]
+    metrics: dict[str, float] = field(default_factory=dict)  # held-out fit
 
     @classmethod
-    def create(
-        cls,
-        model_type: str,
-        nuisance_models: Dict[int, Tuple[Any, Any]],
-        feature_names: List[str],
-        treatment_name: str,
-        outcome_name: str,
-        hyperparameters: Dict[str, Any],
-        **kwargs,
-    ) -> "DMLModelVersion":
-        """Create versioned model with content-based hash."""
-        # Serialize nuisance models per fold
-        serialized = {}
-        for fold_idx, (prop, out) in nuisance_models.items():
-            serialized[fold_idx] = (
-                pickle.dumps(prop),
-                pickle.dumps(out),
-            )
-
-        # Generate version ID from content hash
-        timestamp = datetime.utcnow().isoformat()
-        version_id = f"dml-{compute_hash(...)[:12]}"
-
-        return cls(version_id=version_id, ...)
+    def create(cls, model_type, nuisance_models, **description):
+        """Serialize the models of every fold, and derive the version from their bytes."""
+        serialized = {
+            fold: (pickle.dumps(treatment), pickle.dumps(outcome))
+            for fold, (treatment, outcome) in nuisance_models.items()
+        }
+        created = datetime.now(timezone.utc).isoformat()
+        content = repr((model_type, serialized, description, created)).encode()
+        version_id = f"dml-{hashlib.sha256(content).hexdigest()[:12]}"
+        return cls(version_id=version_id, created_at=created, model_type=model_type,
+                   nuisance_models=serialized, **description)
 ```
 
 ### Model registry operations
@@ -363,13 +349,19 @@ def check_nuisance_degradation(
 
 <InsightBox>
 
-**Why we monitor nuisance $R^2$ instead of effect accuracy.** The DML bias term depends on the product of nuisance errors:
+**Why we monitor nuisance $R^2$ instead of effect accuracy.** The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times the error of the outcome model $\hat{\mu}$ times that of the propensity $\hat{e}$:
 
 $$
-\text{Bias} \propto \|\hat{m} - m_0\| \cdot \|\hat{e} - e_0\|
+\|\hat{\mu} - \mu_0\| \cdot \|\hat{e} - e_0\| .
 $$
 
-Poor nuisance fit indicates potential bias. But we cannot directly measure treatment effect accuracy because counterfactuals are unobserved.
+For the slope of a partially linear model, with $\hat{\ell}$ for the outcome and $\hat{m}$ for the treatment, it is at most a constant times
+
+$$
+\|\hat{m} - m_0\| \cdot \bigl( \|\hat{\ell} - \ell_0\| + |\theta|\, \|\hat{m} - m_0\| \bigr) ,
+$$
+
+so an error of the treatment model does harm even if the outcome model is perfect (Chapter 2). A poor fit is therefore a sign of possible bias. The bias itself cannot be measured, because counterfactuals are unobserved.
 
 </InsightBox>
 
@@ -659,13 +651,38 @@ with TemporaryDirectory() as registry:
 | Renewal offer | 0.2000 | 0.2325 | 0.0543 | [0.1261, 0.3390] |
 | Offer, outcome plus 100 | 0.2000 | 0.2325 | 0.0543 | [0.1261, 0.3390] |
 
-A price change of one dollar is one tenth of the first row's exposure contrast. Reporting price in dollars divides the slope, its SE and both interval endpoints by ten. The binary rows add 100 to every outcome as a check on the measurement scale. Both treatment-arm outcome models shift by the same amount, so the offer effect and its uncertainty stay the same. Each row summarizes a single simulated dataset. Repeated independent datasets would be needed to estimate coverage.
+A price change of one dollar is one tenth of the first row's exposure contrast. Reporting price in dollars divides the slope, its SE and both interval endpoints by ten. The binary rows add 100 to every outcome as a check on the measurement scale. Both treatment-arm outcome models shift by the same amount, so the offer effect and its uncertainty stay the same. Each row summarizes a single simulated dataset.
 
 Run the companion driver with seed 42 from the repository root to reproduce the table.
 
 ```sh
 PYTHONPATH=. python docs/audits/2026-11-19_time_series_dml/chapter10_pipeline.py
 ```
+
+### Repeated datasets and simpler methods
+
+Is the pipeline right on average, and does it do better than a regression? The next table repeats both studies 1,000 times. In the design above no control moves both the treatment and the outcome. It checks the machinery, but gives the adjustment nothing to do. The second half of the table therefore adds the first control, times 0.15, to both probabilities of the outcome. The regressions use all 400 dates, and the same HAC variance with four lags.
+
+{/* begin table: ch10_repeated */}
+
+**The two retention studies on 1,000 datasets each**
+
+| Method | Price: bias | SD | Coverage | Offer: bias | SD | Coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| *As above: no control moves both treatment and outcome* | | | | | | |
+| Regression without controls | 0.000 | 0.030 | 94% | −0.001 | 0.048 | 95% |
+| Regression with controls | −0.001 | 0.044 | 94% | −0.001 | 0.049 | 95% |
+| DML pipeline | −0.003 | 0.048 | 94% | −0.001 | 0.058 | 95% |
+| *With the first control in the outcome as well* | | | | | | |
+| Regression without controls | +0.075 | 0.027 | 23% | +0.036 | 0.047 | 88% |
+| Regression with controls | 0.000 | 0.041 | 95% | −0.004 | 0.048 | 96% |
+| DML pipeline | 0.000 | 0.045 | 95% | −0.003 | 0.058 | 95% |
+
+{/* end table: ch10_repeated */}
+
+1. **Without a confounder all three are right.** For the price, the comparison without controls is even the most precise: the first control moves only the price, and controlling for it removes useful variation of the treatment.
+2. **With a confounder the raw comparison is wrong,** by 0.075 for the price and by 0.036 for the offer. The other two are unbiased, and cover in 95%.
+3. **The pipeline is no better than a regression here.** Its estimates spread by 9% to 21% more, because it scores 320 of the 400 dates. The controls act linearly, so the regression already has the right form. A pipeline earns its place where the form is unknown, and only with learners that can find it.
 
 ## Exercises
 

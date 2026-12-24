@@ -4,7 +4,8 @@ This package implements:
 1. Frisch-Waugh-Lovell (FWL) - Linear residualization baseline
 2. Robinson Estimator - FWL with ML nuisances
 3. Double Machine Learning - Cross-fitted Robinson for debiased inference
-4. TemporalPLRDML - Scalar temporal PLR DML with HAC inference
+4. Interactive DML - Cross-fitted AIPW for the average effect of a binary treatment
+5. TemporalPLRDML - Scalar temporal PLR DML with HAC inference
 
 The progression FWL -> Robinson -> DML is pedagogically essential:
 - FWL demonstrates WHY residualization works
@@ -22,6 +23,7 @@ from .fwl import (
     fwl_residualize,
     fwl_vs_ols_comparison,
 )
+from .interactive import InteractiveDMLResult, double_ml_interactive
 from .robinson import robinson_estimator
 from .temporal_plr_dml import (
     PanelDML,
@@ -39,6 +41,8 @@ __all__ = [
     "robinson_estimator",
     "double_ml",
     "DMLResult",
+    "double_ml_interactive",
+    "InteractiveDMLResult",
     "TemporalPLRDML",
     "TemporalPLRDMLResult",
     "RollingWindowDML",

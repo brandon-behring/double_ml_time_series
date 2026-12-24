@@ -713,6 +713,9 @@ def create_panel_dgp(
 ) -> TimeSeriesDGPResult:
     """Convenience function for panel DGP with fixed effects.
 
+    Every unit draws its own confounder coefficients. A nuisance model that is pooled over units
+    therefore learns their average, and the units' deviations from it stay in the residuals.
+
     Args:
         n_periods: Number of time periods per unit
         n_units: Number of cross-sectional units

@@ -10,6 +10,71 @@ are the compatibility contract).
 
 ### Added
 
+- `double_ml_interactive` and `InteractiveDMLResult` (`dml_ts.dml.interactive`): cross-fitted AIPW
+  for a binary treatment, the interactive model of Chernozhukov et al. (2018, Section 5). It
+  estimates the average effect or the average effect on the treated when the effect varies from
+  unit to unit; `double_ml` estimates a variance-weighted average there. Folds are stratified by
+  treatment, propensities outside `[trim, 1 - trim]` (for the treated: above `1 - trim`) are set to
+  the bound and counted in a warning and in the result. Estimate and standard error equal
+  DoubleML's `DoubleMLIRM` on the same folds to 1e-9.
+- `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
+  `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
+- `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
+  product terms, lasso selection with the plug-in penalty (single and double selection),
+  inverse-propensity weighting, parametric AIPW, bias-adjusted nearest-neighbour matching, and
+  impulse responses of a vector autoregression. Each is checked against an implementation from
+  outside this package: statsmodels, or the R packages `hdm` and `Matching`
+  (`test/fixtures/r_references/`). Linear g-estimation is there too. Matching,
+  weighting and AIPW estimate the average effect or the effect on the treated.
+- `dml_ts.validation.method_comparison`: five functions that fit double machine learning and the
+  other methods to the same rows and return one table: `compare_cross_section`,
+  `compare_time_series`, `compare_impulse_responses`, `compare_panel` and
+  `compare_dynamic_treatments`. A method that fails keeps its row, with the message; a method that
+  does not apply is listed with the reason. Several learners are combined by short-stacking.
+  `repeat_comparison` runs one of them on many datasets with a known effect and returns the bias,
+  the spread and the coverage of every method.
+- `dml_ts.validation.comparison_designs`: the simulated designs for those tables, with their true
+  effects and, where they are known, the true nuisance functions.
+- Ten examples that set double machine learning beside other methods
+  (`examples/example_compare_*.py`): independent rows, four shapes of an interaction, 401(k)
+  eligibility, a hidden confounder with an instrument, effect functions (S-, T-, X-, DR- and
+  R-learner), one series, impulse responses, a panel, treatments in several periods, and quarterly
+  macroeconomic data.
+- **A benchmark against other methods** (`docs/audits/2026-12-23_method_comparison/`) under a protocol
+  frozen before the run: 28 cells of 400 datasets, for independent rows, one series, impulse
+  responses, a panel and treatments in several periods. DML wins where its learner finds how the
+  controls act and a regression has no term for it. Trees find a jump where two controls are both
+  high. Boosting as set here misses a jump where two controls have the same sign, a product, and a
+  jump in the signs of three controls. It finds the first two of these if it may go on for longer, or
+  with products of the controls as further columns. Where a regression has the right terms, the
+  regression is as good or better. Nothing repairs a hidden confounder. A repetition of the first
+  tenth is byte-identical.
+- Both editions of the book set DML beside other methods in all ten chapters, with measured
+  tables that `tables.py` of the benchmark writes and a test compares with the stored results. New
+  there: the interactive model and its AIPW score, an instrument for a hidden confounder, 401(k)
+  eligibility and participation, the National Supported Work experiment, choice of learner and
+  stacking, impulse responses, persistent controls, and learners for effect functions.
+- Chapter 8 explains the bias of +0.15 that it prints for `PanelDML` with ten controls: cross-validation
+  chooses one penalty for the outcome and another for the treatment. In that design the difference pulls
+  the estimate toward 0. A smaller dictionary is no guarantee: with 55 columns, 400 rows and a noisy
+  outcome the bias is -0.16 for an effect of 1. The docstring of `PanelDML` and the guide say so. A
+  regression with product effects is the better estimator in that design. The behavior of `PanelDML` is
+  unchanged.
+- Seven figures, for print (`figures/`) and for the web edition (`web/public/figures/`), drawn by
+  `figures.py` of the benchmark. The book had one.
+- A guide to these comparisons (`docs/sphinx/user_guide/comparing_methods.rst`) with the results of the
+  benchmark, and sections on the interactive model and on comparisons in the quickstart and the
+  README. The guide on independent rows covers an instrument.
+- `test/docs/test_chapter_listings.py` runs the listings of the chapters that need no key and no
+  download, compares what they print with the printed output, and holds both editions to the same
+  listings. `test/dml/test_instrument.py` checks the ratio of two DML slopes against DoubleML and its
+  coverage.
+- `test/docs/test_page_listings.py` runs the Python listings of the README, the quickstart and the user
+  guide, and compares what they print with the output that the page shows.
+- `test/validation/test_method_comparison_replay.py` fits the first dataset of every design of the
+  benchmark again, with boosting as the only learner, and compares the rows with the stored ones.
+  `test_method_comparison_archive.py` also checks the numbers that sentences of Chapters 1, 2, 3 and 5
+  to 9 quote.
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;
@@ -99,6 +164,7 @@ are the compatibility contract).
 
 ### Changed
 
+- CI runs the examples four at a time.
 - **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
   the controls, which is biased when the confounding is not linear in them: with 40 units, 15
   periods and a confounder `x**2`, the default forest gave a bias of +1.07 for a slope of 2
@@ -318,6 +384,27 @@ are the compatibility contract).
 
 ### Fixed
 
+- The tutorial `docs/sphinx/user_guide/fwl_to_dml.rst` is rewritten. It showed a design without
+  confounding bias as proof that linear residualization fails (one unlucky dataset; the mean error
+  is zero), printed a score that is not orthogonal and is not the one the code uses, credited
+  cross-fitting with removing regularization bias, asked for a treatment R² above 0.1, and had a
+  listing that stopped with an error. Every output on the page is now what its listing prints.
+- `docs/sphinx/user_guide/time_series_dml.rst` and the index listed recursive dynamic g-estimation as
+  future work, although `DynamicGEstimationDML` implements it. The guide now also covers what the
+  history has to hold, the price of forward folds, slow controls, and effects some periods later.
+- `examples/example_fwl_to_dml.py` averages over datasets in place of one, and
+  `examples/example_rolling_window_dml.py` has an effect that moves, beside a rolling regression.
+- The README and `CLAUDE.md` named a module `cross_fitting.py` that does not exist.
+- Two validation baselines that estimators are compared with (#61, items 1 and 3).
+  - `OLSWithControls` counts the intercept in its standard error. It fitted one and left it out of
+    the covariance, so its 95% intervals covered in 76% of 300 datasets where the model is
+    correct (`DGPGenerator(n=200, p=5)`); they now cover at the nominal rate, and `validate()`
+    returns PASS there. The estimates are unchanged.
+  - `IPWEstimator` normalizes the weights in each arm (the Hájek form), in the estimate and in its
+    bootstrap. Adding 10 to every outcome moved the earlier estimate by -0.579 on average; it now
+    leaves it unchanged. Estimates and intervals of this baseline change.
+  - A draw in which the treatment does not vary raises `ValueError` in the two OLS baselines. It
+    received an infinite interval, which was counted as one that covers the effect.
 - `create_time_series_cv("sliding")` returns sliding folds (#119). It returned expanding ones:
   before temporalcv 2.5.0, `TimeSeriesCrossValidator(expanding=False)` never moved the start of the
   training window, which grew in every fold (temporalcv#62). A test checks that the training length

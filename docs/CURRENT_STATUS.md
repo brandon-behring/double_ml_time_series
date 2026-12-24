@@ -1,10 +1,12 @@
 # Current Status
 
-Last updated: 2026-12-03
+Last updated: 2026-12-24
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in
-[`docs/audits/README.md`](audits/README.md); the first to read is the
+[`docs/audits/README.md`](audits/README.md). To see how the estimators compare with other
+methods, read the [method comparison of 2026-12-23](audits/2026-12-23_method_comparison/README.md)
+first. For what is wrong or open, read the
 [time-series DML audit of 2026-11-19](audits/2026-11-19_time_series_dml/README.md).
 
 The repository is a book-grade companion to a Double Machine Learning manuscript. It is not
@@ -36,6 +38,24 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 | Paired stress study (#109) | Four scenarios of 500 replications, the methods of a scenario on the same draws, under a protocol frozen before the run (`docs/plans/active/2026-11-30_falsification_protocol.md`, two amendments after its reviews); the weekly tier 4 job replays the archived seed and compares with the archive. Its check passes; it does not check that the HAC or the panel intervals cover at 95%, and they do not (424, 452 and 451 of 500; `docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`) |
 | Literature audit of 3 December 2026 | The two literature reviews of 2 December 2026 are in the repository as maps, corrected in place, each with errata; the audit checked their counts, files and identifiers and a sample of their statements, and records 46 quotations from cached sources that a script checks against a local cache (`docs/audits/2026-12-03_literature_audit/`). It ran no study and changes no estimator; one test of its oracle pull request averages over 2,000 random treatment paths. What it implies for the fold schemes, the HAC interval, the estimand of the slope and the panel variance is set against the code by issue (#53, #54, #55, #110) |
 
+### With the method comparison (written on 23 and 24 December 2026)
+
+A review of the whole repository asked whether double machine learning for independent rows and for
+time series is well explained, complete, benchmarked and shown beside other methods. The theory was
+mostly sound. The benchmarks against other methods were the weak part, the interactive model was
+missing, and several printed results had never been produced. The
+[plan](plans/active/2026-12-23_method_comparison.md) lists what was built and what stays open.
+
+| Subject | State |
+|---|---|
+| Interactive model | `double_ml_interactive` (from `dml_ts.dml`) estimates the average effect of a 0/1 treatment, or its average over the treated, with the cross-fitted AIPW score. Its tests compare it with DoubleML |
+| Learners | `TemporalPLRDML` and `RollingWindowDML` take scikit-learn estimators as `model_y` and `model_t`, as `double_ml` and `PanelDML` do |
+| Comparators | `dml_ts.validation.classical_estimators`: regressions with other terms, lasso selection, weighting, parametric AIPW, matching, VAR responses and linear g-estimation. Each is compared with statsmodels or with the R packages `hdm` and `Matching`, and the standard errors of linear g-estimation with a bootstrap. The OLS baseline counts its intercept and the IPW baseline is normalized (#61, items 1 and 3) |
+| Comparisons | `dml_ts.validation.method_comparison`: one function each for independent rows, one series, impulse responses, a panel, and treatments in several periods. It sets DML and the classical methods on the same rows |
+| Benchmark | 28 cells of 400 datasets under a protocol frozen before the run and amended once before any draw was read. DML wins where its learner finds how the controls act and a regression has no term for it. Trees find a jump where two controls are both high. Boosting as set here misses three other shapes of an interaction, and finds two of them with more patience or with products of the controls. Where a regression has the right terms, the regression is as good or better. Nothing repairs a hidden confounder. All 23 predictions held, seven of them narrowly, and a pilot had shown the outcome of twelve in whole or in part. `docs/audits/2026-12-23_method_comparison/` |
+| Book | Both editions set DML beside other methods in all ten chapters. Tables are written from the stored results by a script, and a test compares them. Seven figures are new. Chapter 2 has the interactive model and an instrument, Chapter 3 the 401(k) data and the National Supported Work experiment. #57, #59, #85, #97 and #105 are resolved |
+| Examples and tests | Ten examples that compare methods. Of the 95 listings of the chapters 66 run in tests that compare their output with the page, and so do those of the README and the guides |
+
 ### Open, and what follows from it
 
 - **What the PanelDML study supports, and no more.** The study measured `basis_within` with a
@@ -48,7 +68,11 @@ The November 2026 work was held in one uncommitted working copy and is being lan
     model removes, the interval covered in fewer than 1% of the panels;
   - Chapter 8's design (ten controls, 285 dictionary columns, ten products): `basis_within` is
     biased by +0.150 and covers in 69 of 200 panels, the unvalidated `cre` in 187, and the
-    listing's estimate moves from -0.453 to -0.953 when only the fold seed changes;
+    listing's estimate moves from -0.453 to -0.953 when only the fold seed changes. The cause of the bias
+    is that cross-validation chooses one penalty for the outcome and another for the treatment. One small
+    penalty for both removes the bias and leaves most of the spread, and a regression with product
+    effects has the smallest error there.
+    Whether the package should choose one penalty is open (#126);
   - Chapter 8's break test between two rolling windows rejects in about one draw in five with
     the break and without it (21.5% and 22.0% of 200 draws): its size is about 22%, not 5%,
     because the windows' standard errors are too small;
@@ -94,44 +118,53 @@ The November 2026 work was held in one uncommitted working copy and is being lan
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
   `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
   wrong OLS slope at extreme treatment scales (#95).
-- Open findings on the manuscript: #49, #57, #59, #65, #85, #97, #103, #105.
+- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106) and is left for the
+  owner to close.
+- The benchmark measures two-sided folds (#53), other learners (#51) and the coverage of the default
+  interval (#54). It changes no default, and the choices are the owner's.
 
 ## Baseline
 
-Gate on `b35a146` (`main` at `5c34138` plus the oracle tests of 3 December 2026; the commits
-after it change this file, one docstring and one changelog sentence), in the locked environment (`uv sync --locked --all-extras`,
-Python 3.13), under a 40 GiB memory scope. The last four rows (book, web, Chapters 6 and 8,
-the paired stress study) were not re-run on this tree, which differs from the tree they were
-run on (the paired stress study's pull request) in three test files and the changelog:
+Gate on `3ae83d0` (the branch of the method comparison; the commits after it are listed in its
+pull request), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), with one
+thread per process. The test suite was split over nine to eleven processes, by file for tiers 1
+and 2 and by test function for tiers 3 and 4:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (154 files) |
-| `mypy dml_ts/` | no issues in 46 source files |
-| Test collection | 2,930 collected |
-| Tier 1 | 740 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,714 passed, 6 skipped; coverage 87.11% (gate 70%) |
-| Examples | 8 of 8 run |
-| Doctests | 67 passed, 12 skipped |
+| `ruff check`, `ruff format --check` | pass (179 files) |
+| `mypy dml_ts/` | no issues in 50 source files |
+| Test collection | 3,138 collected |
+| Tier 1 | 789 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,916 passed, 6 skipped; coverage 88.80% (gate 70%) |
+| Tier 3 + Tier 4 | 209 passed, 26 skipped |
+| Examples | 18 of 18 run |
+| Doctests | 75 passed, 12 skipped; with the extra `dev` only, 74 and 13 |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 201 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
-| Web (`npm run validate`) | 10 chapters, no errors |
+| Book (`make`) | 261 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Web (`npm run validate`, `npm run build`) | 10 chapters, no errors; the build succeeded |
 | Drift guard | every ported chapter's recorded hash matches its `.tex` (the guard compares hashes, not content) |
+| Tables of the method comparison (`tables.py --check`) | every printed table equals the stored results |
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-Not run on this tree: tier 3 and tier 4 (nightly only; both passed on #100's head `2cae448` on
-2026-11-30 in dispatched runs, 2,764 and 2,759 tests, before the stress study's tests joined
-tier 1 and tier 2); the test
-cases that replay external archives (`DML_TS_EXTERNAL_REPLAY=1`); `npm run build`.
+Tiers 3 and 4, the examples, the doctests and the last two rows were run on `b060757` or `5a72656`,
+the two commits before it. What changed after them is text, one test file of tier 1, and the scripts
+and results of two small studies. The six slow tests that read a chapter were repeated on `5a72656`.
+
+Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
+29 of the 95 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
+reason: it needs a key for FRED, data that the repository does not hold, or the reader's own data, it is
+an excerpt, or it repeats a study that takes minutes.
 
 ## Roadmap
 
 | Stage | Content | Gate |
 |---|---|---|
 | **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
-| Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). Next: #85, #57, #59 (the Chapter 7 parts), #49, #97, #103, #105; the comments of `main.tex` | one pull request each |
+| Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
 | **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. Next: the held audits and tests; the end-to-end review | as planned |
+| Method comparison | Done on its branch: benchmark, comparisons in every chapter, interactive model. Next: the owner's choice on the penalties of `PanelDML` (#126) and on the default learners (#51), for which the benchmark now has numbers | the owner's word on the merge, because it publishes the site and the docs |
 | Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed; whether to release 1.2.0 | the owner |
 | Methodology | #51, #50; then #81 and #54, #56, #52, #53, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |

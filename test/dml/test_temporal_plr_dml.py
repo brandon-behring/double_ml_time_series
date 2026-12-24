@@ -13,6 +13,7 @@ from numpy.testing import assert_allclose
 from scipy import stats as scipy_stats
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LogisticRegression, Ridge
 from temporalcv import TimeSeriesCrossValidator, newey_west_se
 
 from dml_ts.dml.temporal_plr_dml import (
@@ -1143,3 +1144,43 @@ class TestBenchmarks:
 
         assert isinstance(result.theta, float)
         assert result.se > 0
+
+
+@pytest.mark.tier2
+class TestLearnerObjects:
+    """A scikit-learn estimator can stand where a name can."""
+
+    @staticmethod
+    def _series(n: int = 240) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(n, 2))
+        T = X[:, 0] + rng.normal(size=n)
+        return 2.0 * T + X[:, 1] + rng.normal(size=n), T, X
+
+    def test_the_object_behind_a_name_gives_the_same_fit(self) -> None:
+        Y, T, X = self._series()
+        by_name = TemporalPLRDML(model_y="ridge", model_t="ridge").fit(Y, T, X)
+        learner = Ridge(alpha=1.0)
+        by_object = TemporalPLRDML(model_y=learner, model_t=learner).fit(Y, T, X)
+        assert by_object.theta == by_name.theta
+        assert by_object.se == by_name.se
+        assert not hasattr(learner, "coef_"), "the learner is cloned, not fitted in place"
+
+    def test_the_two_nuisances_may_use_different_learners(self) -> None:
+        Y, T, X = self._series()
+        T = (T > 0).astype(float)
+        result = TemporalPLRDML(model_y=Ridge(), model_t=LogisticRegression()).fit(Y, T, X)
+        fitted_treatment = T[-len(result.T_residual) :] - result.T_residual
+        assert ((fitted_treatment > 0) & (fitted_treatment < 1)).all()
+
+    def test_rolling_windows_accept_an_object(self) -> None:
+        Y, T, X = self._series()
+        settings = {"window_size": 120, "step_size": 60}
+        by_name = RollingWindowDML(model_y="ridge", model_t="ridge", **settings).fit(Y, T, X)
+        by_object = RollingWindowDML(model_y=Ridge(), model_t=Ridge(), **settings).fit(Y, T, X)
+        np.testing.assert_array_equal(by_name.get_effects(), by_object.get_effects())
+
+    def test_anything_else_is_refused_by_its_argument(self) -> None:
+        Y, T, X = self._series()
+        with pytest.raises(ValueError, match="model_t must be one of .* got int"):
+            TemporalPLRDML(model_y="ridge", model_t=3).fit(Y, T, X)

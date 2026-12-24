@@ -67,6 +67,16 @@ Contains information from Cricsheet, which is made available under the ODC Attri
   the archive is stored; its participant workbook asks for the original authors' permission
   for scientific use, and no participant value is in the repository.
 
+- **National Supported Work experiment and the survey controls**, from
+  [Rajeev Dehejia's page](https://users.nber.org/~rdehejia/nswdata2.html), which distributes them "for
+  attributable non-commercial use" and asks users to cite LaLonde (1986) and Dehejia and Wahba (1999,
+  2002). `2026-12-23_method_comparison/nsw.csv` holds estimates computed here, and `nsw.json` the
+  digests and row counts of the four files. No row of the data is in the repository.
+- **Orange juice sales at Dominick's** (Kilts Center for Marketing, University of Chicago Booth
+  School of Business). `2026-12-23_method_comparison/retail.csv` holds slopes and standard errors
+  computed here. `dml_ts/data/oj_loader.py` downloads a pinned extract and checks its digest; no row
+  of it is in the repository.
+
 ## Facts and values quoted from publications
 
 - `2026-11-19_time_series_dml/rolling/external-controls.json` (`effort`) quotes the 30 arm means

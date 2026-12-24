@@ -9,7 +9,7 @@ description: "Causal estimands, the fundamental problem of causal inference, ide
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_01.tex
-source_sha256: 63604108f4b11c4673eabfe9b956469fdbd82c5bc36b65db41d531766c69414c
+source_sha256: 6accc9df1861bbc947d7539a0b06895dedca1355768c001cd4f69e46821b6d77
 # v4.8.0 provenance — references only files that exist in this repo. DML's audit
 # substrate is a single repo-quality + methodology pass; no DECISIONS.md / sessions
 # / research-kb here, so citation_backstop / prompts_archive / decisions_log are omitted.
@@ -22,6 +22,7 @@ provenance:
 ---
 
 import Cite from '@brandon_m_behring/book-scaffold-astro/components/Cite.astro';
+import Figure from '@brandon_m_behring/book-scaffold-astro/components/Figure.astro';
 import Theorem from '@brandon_m_behring/book-scaffold-astro/components/Theorem.astro';
 import NoteBox from '@brandon_m_behring/book-scaffold-astro/components/NoteBox.astro';
 import ResultBox from '@brandon_m_behring/book-scaffold-astro/components/ResultBox.astro';
@@ -62,7 +63,7 @@ The potential outcomes framework provides a precise language for defining the ca
 
 ### Definition
 
-The potential outcomes framework, developed by Neyman (1923) for experiments and extended by Rubin (<Cite key="rubin1974estimating" />) to observational studies, defines causality through counterfactuals.
+The potential outcomes framework, developed by Neyman (1923) for experiments and extended by <Cite key="rubin1974estimating" /> to observational studies, defines causality through counterfactuals.
 
 <Theorem kind="definition" n="1.1" name="Potential Outcomes" id="def-potential-outcomes">
 
@@ -177,7 +178,7 @@ $$
 \end{aligned}
 $$
 
-The second line holds **if and only if** treatment assignment is randomized (or "as-if" randomized after conditioning on confounders).
+The second line holds if treatment assignment is randomized. If it is only as good as random among units with equal confounders, the comparison has to be made at equal confounders, which is the subject of the next section.
 
 **Intuition**: in a randomized experiment:
 
@@ -314,32 +315,25 @@ $$
 
 This is biased because:
 
-1. **Economic cycles**: competitors raise prices during high-demand periods (high VIX, low consumer sentiment).
+1. **Economic cycles**: competitors raise prices during high-demand periods (low VIX, high consumer sentiment).
 2. **Selection**: weeks with $T_i = 1$ differ systematically from weeks with $T_i = 0$.
 3. **Confounding**: $X_i$ affects both $T_i$ and $Y_i$.
 
-**Numerical example**: suppose the data shows
+**Numerical example**: suppose sales are higher in calm markets whatever competitors charge, and competitors charge high prices mostly in calm markets.
 
-- Average sales when $T_i = 1$: $\bar{Y}_{\text{high}} = 240$.
-- Average sales when $T_i = 0$: $\bar{Y}_{\text{low}} = 190$.
-- Naive difference: $240 - 190 = 50$.
+**Average sales by competitor price and VIX**
 
-But if we stratify by VIX:
+| VIX level | Sales, $T=0$ | Sales, $T=1$ | Difference | Share of the weeks with $T=0$ | Share of the weeks with $T=1$ |
+|---|---:|---:|---:|---:|---:|
+| Low ($< 15$) | 210 | 270 | $+60$ | 25% | 75% |
+| High ($\geq 15$) | 170 | 210 | $+40$ | 75% | 25% |
+| All weeks | 180 | 255 | $+75$ | 100% | 100% |
 
-| VIX level | $T=0$ avg sales | $T=1$ avg sales | Difference |
-|---|---|---|---|
-| Low ($< 15$) | 210 | 270 | $+60$ |
-| High ($\geq 15$) | 170 | 210 | $+40$ |
+- **The naive comparison** gives $255 - 180 = 75$. The first average is $0.75 \cdot 270 + 0.25 \cdot 210 = 255$, the second $0.25 \cdot 210 + 0.75 \cdot 170 = 180$.
+- **The average effect** is $(60 + 40)/2 = 50$, if there are as many weeks with high as with low prices, so that half of all weeks have a low VIX.
+- The difference of 25 is **confounding bias**. Weeks with high competitor prices are mostly calm weeks, and calm weeks sell more at any price.
 
-**Key observation**: within each VIX stratum, the treatment effect is positive (high competitor prices → more sales). But:
-
-- Competitors tend to raise prices when VIX is low (high-demand periods).
-- Low-VIX weeks have higher baseline sales regardless of competitor pricing.
-- The naive comparison confounds the treatment effect with the VIX effect.
-
-**True ATE** (averaging within-stratum effects): $\frac{60 + 40}{2} = 50$.
-
-In this simple example, the naive and conditional estimates coincide **by accident**. In practice, with continuous confounders and nonlinear relationships, the bias can be severe.
+Comparing weeks within each VIX level removes the bias, because the example has one confounder with two levels. With several continuous confounders no two weeks are alike, and a model has to say what sales would have been at equal confounders. The rest of the chapter, and Double ML, are about that model.
 
 ### Verifying assumptions
 
@@ -817,11 +811,11 @@ FWL motivates the Double ML approach (<Cite key="chernozhukov2018double" />):
 
 Why ML? When $X$ is high-dimensional or the functional forms $\E[T \mid X]$ and $\E[Y \mid X]$ are nonlinear, linear regression is misspecified. ML methods can approximate these conditional expectations flexibly.
 
-**Crucial addition**: Double ML adds sample splitting and cross-fitting to avoid overfitting bias, which we'll develop in Chapter 2.
+**Two crucial additions**: Double ML estimates the effect from an equation in which the errors of the learners enter only as products, and it uses cross-fitting, so that no unit is residualized by a model that has seen it. Chapter 2 develops both.
 
 ### Why machine learning? The nonlinearity problem
 
-Linear regression for partialling out assumes $\E[T \mid X]$ and $\E[Y \mid X]$ are linear in $X$. When this fails, FWL produces biased estimates.
+Linear partialling out removes the confounding if one of $\E[T \mid X]$ and $\E[Y \mid X] - \beta_1 \E[T \mid X]$ is linear in $X$. If what the linear fits leave out of the one is correlated with what they leave out of the other, FWL is biased.
 
 **Example: nonlinear confounding.** Suppose the true data-generating process is
 
@@ -832,21 +826,40 @@ Y_i &= 2 T_i + X_{i1}^2 + X_{i2}^3 + \epsilon_i^Y,
 \end{aligned}
 $$
 
-where $\E[T \mid X]$ is quadratic in $X_1$, $\E[Y \mid X]$ is cubic in $X_2$, and the true treatment effect is $\beta_1 = 2$.
+with independent standard normal $X_{i1}$, $X_{i2}$, $\epsilon_i^T$ and $\epsilon_i^Y$. The true treatment effect is $\beta_1 = 2$.
 
-**Linear FWL fails**:
+**Linear FWL fails**: the linear fits leave $r_T = X_1^2 - 1$ in the treatment, and in the outcome, beyond what the treatment accounts for, $r_Y = (X_1^2 - 1) + (X_2^3 - 3X_2)$. In a large sample
 
-1. Regress $T$ on $X$ (linear regression) → misspecified, underestimates $\E[T \mid X]$.
-2. Regress $Y$ on $X$ (linear regression) → misspecified, underestimates $\E[Y \mid X]$.
-3. Residuals $\tilde{T}, \tilde{Y}$ still contain confounding from $X$.
-4. Final estimate $\hat{\beta}_1 \neq 2$ is biased.
+$$
+\hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
+$$
 
-**Machine learning solution**:
+The bias comes from the square, because it is in both equations. The cube is left out as well, and only adds noise to this fit. The linear fit takes $X_2$ out of the treatment, and what is left there has nothing to do with the cube.
 
-- Use **random forests** or **boosting** to estimate $\E[T \mid X]$ nonparametrically.
-- Use **neural networks** or **splines** to estimate $\E[Y \mid X]$ flexibly.
-- Residuals properly remove nonlinear confounding.
-- Final estimate converges to $\beta_1 = 2$.
+The figure shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
+
+<Figure src="/figures/ch01_partialling_out.svg" id="fig-ch01_partialling_out" caption="One dataset of 500 rows with an effect of 2. Left: treatment and outcome around their means. Middle: what linear regressions on the controls leave of both. Right: what a cross-fitted lasso on cubic terms leaves." alt="Three scatter plots of outcome against treatment with a fitted line and the true slope of 2. The fitted slope is 3.26 in the raw data, 2.76 after linear regressions and 1.99 after learned predictions." />
+
+**Flexible learners help as far as they fit**: The table shows the average estimate of Double ML with three learners, and with a weighted average of the three. *Coverage* is the share of the datasets in which the 95% interval contains the true effect. It should be 95%.
+
+{/* begin table: ch01_nonlinear */}
+
+**Estimates of an effect of 2 under nonlinear confounding, 200 datasets of each size**
+
+| Method | Mean, n = 1,000 | Coverage | Mean, n = 4,000 | Coverage |
+|---|---:|---:|---:|---:|
+| Linear FWL | 2.67 | 0% | 2.67 | 0% |
+| FWL with spline terms | 2.00 | 96% | 2.00 | 93% |
+| DML, random forest | 2.33 | 7% | 2.20 | 0% |
+| DML, boosted trees | 2.29 | 6% | 2.10 | 10% |
+| DML, lasso on cubic terms | 2.00 | 95% | 2.00 | 94% |
+| DML, the three stacked | 2.00 | 96% | 2.00 | 94% |
+
+{/* end table: ch01_nonlinear */}
+
+Trees approximate the square and the cube by steps. With 1,000 rows the steps are too coarse, a part of the confounding stays in both residuals, and the interval does not say so. For trees the cube is a confounder too: $X_2$ is in the treatment, and steps do not take it out completely. With the cube left out of the outcome, the forest would be off by 0.08 instead of 0.33, and boosting by 0.13 instead of 0.29. More data help slowly. The lasso is offered squares and cubes, finds them, and is right on average, with intervals that cover about as often as they should. The method does not relieve us of the question whether the learner can represent what confounds; it lets us use any learner that can.
+
+Two rows put this in proportion. FWL with **spline terms** does as well as the best learner. With two controls that act one at a time, nobody needs machine learning: it is for many controls, and for controls that act together. The **stack** weights the three learners by how well they predict rows they have not seen. It is as good as the best of them, and nobody had to say which one that is.
 
 ### The high-dimensional setting
 
@@ -878,59 +891,59 @@ Modern applications often have:
 
 <MarginNote title="Key problem">This is why naive ML fails for causal inference. Chapter 2 shows how DML solves it.</MarginNote>
 
-When using regularized estimators (Lasso, Ridge, neural networks), a new problem emerges: **regularization bias**.
+When penalized learners (Lasso, Ridge, neural networks) take the place of the regressions, a new problem emerges: **regularization bias**.
 
-**The issue**: suppose we use Lasso to estimate $\hat{m}(X) = \E[Y \mid X]$. The Lasso estimate is
-
-$$
-\hat{m}(X) = \arg\min_m \E[(Y - m(X))^2] + \lambda \|m\|_1.
-$$
-
-The penalty term $\lambda \|m\|_1$ introduces bias:
+**The issue**: suppose $\E[Y \mid X] = X'\gamma$, and we estimate $\gamma$ by a Lasso:
 
 $$
-\E[\hat{m}(X)] \neq \E[Y \mid X],
+\hat{\gamma} = \arg\min_b \frac{1}{n}\sum_{i=1}^n (Y_i - X_i'b)^2 + \lambda \|b\|_1.
 $$
 
-even with infinite data.
+The penalty shrinks the coefficients towards zero. At a fixed $\lambda$ this bias stays, however large the sample. If $\lambda$ falls as the sample grows the bias vanishes, but more slowly than the sampling error of a mean, $1/\sqrt{n}$, and that is the scale on which confidence intervals are built.
 
-**Naive FWL with Lasso**:
+**A naive plug-in**:
 
-1. Estimate $\hat{m}_T(X)$ with Lasso → biased toward zero.
-2. Compute $\tilde{T}_i = T_i - \hat{m}_T(X_i)$ → residuals **not** mean-zero.
-3. Estimate $\hat{\beta}_1$ → biased due to regularization bias in step 1.
+1. Estimate how the outcome depends on $X$, giving $\hat{g}(X)$.
+2. Regress $Y - \hat{g}(X)$ on $T$.
+3. Whatever $\hat{g}$ misses is still in the outcome. It is correlated with $T$, because $T$ depends on $X$, and goes into $\hat{\beta}_1$ at full size.
 
-**Double ML solution (preview)**: the key insight (<Cite key="chernozhukov2018double" />) is that the treatment effect $\beta_1$ is **orthogonal** to the nuisance parameters $m_T(X), m_Y(X)$ in the sense that
+**The Double ML solution (preview)** (<Cite key="chernozhukov2018double" />): residualize both variables, and solve $\E[\psi] = 0$ for the score
 
 $$
-\left. \frac{\partial}{\partial m} \E[(Y - \beta_1 T - m(X))^2] \right|_{m = m_0} = 0.
+\psi(W; \beta, m_T, m_Y) = \bigl(Y - m_Y(X) - \beta\,(T - m_T(X))\bigr)\bigl(T - m_T(X)\bigr),
 $$
 
-This **Neyman orthogonality** means that small errors in $\hat{m}(X)$ don't affect $\hat{\beta}_1$ to first order.
+where $m_T(X) = \E[T \mid X]$ and $m_Y(X) = \E[Y \mid X]$. If the two functions are wrong by small amounts $r h_T(X)$ and $r h_Y(X)$, the expected score does not change to first order:
 
-**Solution approach**:
+$$
+\left. \frac{\partial}{\partial r} \E\bigl[\psi(W; \beta_1, m_T + r h_T, m_Y + r h_Y)\bigr] \right|_{r = 0} = 0.
+$$
 
-1. **Sample splitting**: use different data for estimating $\hat{m}(X)$ and $\hat{\beta}_1$.
-2. **Cross-fitting**: repeat with role reversal and average.
-3. **Result**: regularization bias cancels out, $\hat{\beta}_1 \to \beta_1$.
+This property of the score is **Neyman orthogonality**. The errors of the learners enter $\hat{\beta}_1$ only through products of two errors.
 
-We'll develop this rigorously in Chapter 2 with the Neyman orthogonality condition and the DML algorithm.
+**Two safeguards against two problems**:
+
+1. **The orthogonal score** turns the bias of regularized learners into products of two small numbers.
+2. **Cross-fitting** removes overfitting: the residuals of a unit come from models that were fitted without it.
+
+Neither rescues a learner that cannot represent the confounding, as the table above shows. Chapter 2 develops both safeguards.
 
 ### When to use linear FWL vs. Double ML
 
-**Use linear FWL when**:
+**Linear FWL (multiple regression) suffices when**:
 
-- $p$ is small (fewer than 10 confounders).
-- Relationships are approximately linear.
-- Sample size is moderate (linear regression requires $n > p$).
-- Interpretability is crucial (coefficients have direct meaning).
+- $p$ is small relative to $n$.
+- You can defend the linear form, or a short list of squares and products.
 
-**Use Double ML when**:
+It is then at least as precise as Double ML, and nothing has to be tuned.
 
-- $p$ is large (hundreds or thousands of confounders).
-- Relationships are nonlinear (interactions, polynomials, thresholds).
-- Sample size is large (ML methods need data to learn flexibly).
-- Prediction accuracy is more important than interpretability.
+**Double ML is worth its cost when**:
+
+- $p$ is large relative to $n$, or
+- the way in which the confounders act is unknown (interactions, thresholds, curvature), and
+- the sample is large enough for a learner to find it.
+
+The coefficient $\beta_1$ means the same in both. The choice of the method is about how the confounders are modelled, not about whether the answer can be interpreted.
 
 **Example: insurance pricing**:
 
@@ -942,7 +955,7 @@ We'll develop this rigorously in Chapter 2 with the Neyman orthogonality conditi
 - **Linear FWL**: if only age, baseline HbA1c, BMI (3 confounders).
 - **Double ML**: if using full EHR (thousands of diagnosis codes, lab values, medications).
 
-**Rule of thumb**: $p > 20$ or suspected nonlinearity → try Double ML.
+**Rule of thumb**: fit both. A difference that their standard errors do not explain says that the linear terms miss something, or that the learner does. Chapter 3 compares them, and other methods, where the truth is known.
 
 ### Computational considerations
 
@@ -969,8 +982,8 @@ We'll develop this rigorously in Chapter 2 with the Neyman orthogonality conditi
 **Practical workflow**:
 
 1. Start with linear FWL (fast baseline).
-2. Try Random Forest DML (good default for nonlinearity).
-3. Use neural networks only if RF insufficient and computational budget allows.
+2. Add Double ML with two kinds of learners: one with a linear part, such as a lasso on squares and products, and one made of trees.
+3. Use neural networks only if these disagree and the sample is very large.
 
 ## Python implementation: FWL theorem
 
@@ -1017,9 +1030,9 @@ print(f"True effect: 2.0000")
 **Expected output**:
 
 ```
-Method 1 (Full regression): beta_1 = 1.9845
-Method 2 (FWL two-step): beta_1 = 1.9845
-Difference: 0.00e+00
+Method 1 (Full regression): beta_1 = 2.0202
+Method 2 (FWL two-step): beta_1 = 2.0202
+Difference: 4.44e-16
 True effect: 2.0000
 ```
 
@@ -1075,29 +1088,29 @@ This partialling-out interpretation generalizes beyond linear regression:
 - **Classical econometrics**: use linear regression for $\E[T \mid X]$ and $\E[Y \mid X]$.
 - **Modern ML**: use random forests, boosting, or neural networks for flexible approximation.
 
-But naively replacing linear regression with ML introduces **regularization bias** — penalized estimators (Lasso, Ridge, neural nets) are biased even asymptotically. Double ML solves this through Neyman orthogonality and cross-fitting.
+But naively replacing linear regression with ML introduces **regularization bias**, which vanishes more slowly than the sampling error. Double ML reduces it to products of two errors through Neyman orthogonality, and removes overfitting through cross-fitting.
 
 ### Roadmap to Chapter 2
 
 Chapter 2 develops the Double Machine Learning framework rigorously:
 
-**Neyman orthogonality**: we'll show why the treatment effect $\beta_1$ is **orthogonal** to nuisance parameters $\E[T \mid X], \E[Y \mid X]$ in a precise sense. This orthogonality means regularization bias in nuisance estimation doesn't contaminate $\hat{\beta}_1$ to first order.
+**Neyman orthogonality**: we'll show in what sense the score that defines $\beta_1$ is insensitive to the nuisance functions $\E[T \mid X]$ and $\E[Y \mid X]$. Regularization bias in their estimates does not contaminate $\hat{\beta}_1$ to first order.
 
 **The DML algorithm**: the complete procedure with
 
 1. **Sample splitting**: divide data into $K$ folds.
-2. **Cross-fitting**: estimate nuisance parameters on one fold, treatment effect on another.
-3. **Aggregation**: average across folds.
+2. **Cross-fitting**: residualize every fold with nuisance functions fitted on the others.
+3. **Aggregation**: estimate one effect from the residuals of all folds.
 
 **Theoretical guarantees**: under high-level conditions:
 
 - $\sqrt{n}$-consistency and asymptotic normality.
 - Valid confidence intervals using cross-fit standard errors.
-- Robustness to slow convergence of ML estimators.
+- Nuisance estimates may converge more slowly than $1/\sqrt{n}$, as long as the products of their errors are small enough.
 
 **Python implementation**: working code using EconML with random forest nuisance estimation, inference with confidence intervals, and comparison to naive approaches.
 
-By the end of Chapter 2, you'll have a complete, validated DML implementation ready for the insurance competitor pricing application in Chapter 4.
+Chapter 3 then tests the implementation where the truth is known, and Chapter 4 applies it to retail prices.
 
 ## Exercises
 
@@ -1310,17 +1323,13 @@ Does linear FWL recover the true effect $\beta_1 = 2$? If not, what estimator wo
 
 <NoteBox title="Solution 1.7">
 
-Linear FWL will be biased because
+No. Linear FWL converges to 2.67, as the section on the nonlinearity problem derives: the square $X_1^2$ is in both equations, and no linear regression on $X_1$ removes it. The cube $X_2^3$ is missed as well. It adds noise and no bias.
 
-1. regressing $T$ on $X$ (linear) cannot capture $\E[T \mid X] = X_1^2 + X_2$,
-2. regressing $Y$ on $X$ (linear) cannot capture $\E[Y \mid X] = 2\E[T \mid X] + X_1^2 + X_2^3$,
-3. residuals $\tilde{T}, \tilde{Y}$ still contain nonlinear confounding.
+**What works**:
 
-**What would work**:
-
-- **Polynomial regression**: include $X_1^2, X_2^3$ in the regression.
-- **Random forest**: use `RandomForestRegressor` to estimate $\E[T \mid X]$ and $\E[Y \mid X]$.
-- **Double ML**: use flexible ML in cross-fitting framework (Chapter 2).
+- **Polynomial regression**: include $X_1^2$ in the regression. Adding $X_2^3$ removes no bias, but it lowers the standard error.
+- **Double ML with a lasso on polynomial terms**: 2.00 on average (table in that section).
+- **Double ML with trees**: only in part at these sample sizes, as the same table shows.
 
 </NoteBox>
 

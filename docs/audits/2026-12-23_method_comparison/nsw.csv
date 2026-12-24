@@ -1,0 +1,64 @@
+group,method,estimand,estimate,se,lowest_split,highest_split,failed
+experiment,No controls,slope,1794.34,670.82,1794.34,1794.34,0.0
+experiment,"OLS, linear terms",slope,1670.71,680.2,1670.71,1670.71,0.0
+experiment,"OLS, spline terms",slope,1701.31,674.16,1701.31,1701.31,0.0
+experiment,"OLS, squares and products",slope,1551.98,692.87,1551.98,1551.98,0.0
+experiment,"Lasso, single selection",slope,1794.34,670.82,1794.34,1794.34,0.0
+experiment,"Lasso, double selection",slope,1794.34,670.82,1794.34,1794.34,0.0
+experiment,"Matching, 4 neighbours",effect on the treated,1692.38,733.75,1692.38,1692.38,0.0
+experiment,Inverse propensity weighting,effect on the treated,1754.55,701.9,1754.55,1754.55,0.0
+experiment,"AIPW, linear and logit",effect on the treated,1718.88,697.33,1718.88,1718.88,0.0
+experiment,"Boosting, plug-in",effect on the treated,882.53,,202.47,1422.65,0.0
+experiment,"Boosting, no cross-fitting",slope,1734.84,659.35,1575.36,1842.27,0.0
+experiment,"DML-PLR, lasso",slope,1673.65,670.16,1572.77,1800.02,0.0
+experiment,"DML-PLR, forest",slope,1591.92,646.03,1482.57,2215.91,0.0
+experiment,"DML-PLR, boosting",slope,1644.46,658.78,1466.06,2019.55,0.0
+experiment,"DML-PLR, ridge + boosting",slope,1700.24,664.09,1405.31,2026.57,0.0
+experiment,"DML-PLR, stack",slope,1674.68,665.36,1570.65,1906.22,0.0
+experiment,"DML-AIPW, lasso",effect on the treated,1728.85,683.96,1606.14,1796.03,0.0
+experiment,"DML-AIPW, forest",effect on the treated,1957.45,719.7,1773.22,2095.08,0.0
+experiment,"DML-AIPW, boosting",effect on the treated,1865.44,708.96,1652.11,2055.64,0.0
+experiment,"DML-AIPW, ridge + boosting",effect on the treated,1870.46,713.01,1727.83,2114.57,0.0
+experiment,"DML-AIPW, stack",effect on the treated,1763.56,683.45,1675.0,1855.83,0.0
+PSID,No controls,slope,-15204.78,655.91,-15204.78,-15204.78,0.0
+PSID,"OLS, linear terms",slope,4.16,854.15,4.16,4.16,0.0
+PSID,"OLS, spline terms",slope,137.7,896.81,137.7,137.7,0.0
+PSID,"OLS, squares and products",slope,632.38,940.02,632.38,632.38,0.0
+PSID,"Lasso, single selection",slope,472.24,722.88,472.24,472.24,0.0
+PSID,"Lasso, double selection",slope,132.1,852.48,132.1,132.1,0.0
+PSID,"Matching, 4 neighbours",effect on the treated,2332.11,863.0,2332.11,2332.11,0.0
+PSID,Inverse propensity weighting,effect on the treated,2796.21,778.68,2796.21,2796.21,0.0
+PSID,"AIPW, linear and logit",effect on the treated,4235.41,1550.43,4235.41,4235.41,0.0
+PSID,"Boosting, plug-in",effect on the treated,0.0,,-130.72,286.33,0.0
+PSID,"Boosting, no cross-fitting",slope,-1149.64,1072.39,-1426.14,-944.98,0.0
+PSID,"DML-PLR, lasso",slope,210.94,916.93,128.97,443.78,0.0
+PSID,"DML-PLR, forest",slope,-438.29,933.38,-1125.24,-335.95,0.0
+PSID,"DML-PLR, boosting",slope,-1258.08,1013.14,-1666.37,-638.75,0.0
+PSID,"DML-PLR, ridge + boosting",slope,-1375.21,981.96,-1810.7,-663.47,0.0
+PSID,"DML-PLR, stack",slope,-629.02,987.77,-1222.93,-272.5,0.0
+PSID,"DML-AIPW, lasso",effect on the treated,2208.05,815.92,1982.14,2340.16,0.0
+PSID,"DML-AIPW, forest",effect on the treated,1871.73,859.18,1640.25,2217.64,0.0
+PSID,"DML-AIPW, boosting",effect on the treated,1978.86,1080.71,1444.87,2587.98,0.0
+PSID,"DML-AIPW, ridge + boosting",effect on the treated,2011.44,1040.56,746.53,2411.76,0.0
+PSID,"DML-AIPW, stack",effect on the treated,1950.89,836.86,1695.1,2156.98,0.0
+CPS,No controls,slope,-8497.52,581.92,-8497.52,-8497.52,0.0
+CPS,"OLS, linear terms",slope,1066.38,626.85,1066.38,1066.38,0.0
+CPS,"OLS, spline terms",slope,1131.63,626.33,1131.63,1131.63,0.0
+CPS,"OLS, squares and products",slope,1165.94,636.04,1165.94,1165.94,0.0
+CPS,"Lasso, single selection",slope,1165.38,630.28,1165.38,1165.38,0.0
+CPS,"Lasso, double selection",slope,1056.94,626.92,1056.94,1056.94,0.0
+CPS,"Matching, 4 neighbours",effect on the treated,1734.99,724.01,1734.99,1734.99,0.0
+CPS,Inverse propensity weighting,effect on the treated,1377.12,667.18,1377.12,1377.12,0.0
+CPS,"AIPW, linear and logit",effect on the treated,1494.9,670.07,1494.9,1494.9,0.0
+CPS,"Boosting, plug-in",effect on the treated,745.88,,409.87,1033.02,0.0
+CPS,"Boosting, no cross-fitting",slope,887.29,672.23,657.01,1013.92,0.0
+CPS,"DML-PLR, lasso",slope,1059.94,674.72,1013.03,1081.94,0.0
+CPS,"DML-PLR, forest",slope,744.05,704.64,556.58,854.06,0.0
+CPS,"DML-PLR, boosting",slope,770.4,654.58,598.59,969.72,0.0
+CPS,"DML-PLR, ridge + boosting",slope,736.28,653.25,595.26,981.82,0.0
+CPS,"DML-PLR, stack",slope,855.02,673.05,730.9,989.78,0.0
+CPS,"DML-AIPW, lasso",effect on the treated,1393.8,657.19,1380.46,1469.58,0.0
+CPS,"DML-AIPW, forest",effect on the treated,1166.73,720.99,1008.9,1335.87,0.0
+CPS,"DML-AIPW, boosting",effect on the treated,1864.48,980.07,1504.02,2235.23,0.0
+CPS,"DML-AIPW, ridge + boosting",effect on the treated,1711.37,947.26,1171.87,1971.77,0.0
+CPS,"DML-AIPW, stack",effect on the treated,1524.85,738.38,1348.34,1672.69,0.0

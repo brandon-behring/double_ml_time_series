@@ -9,7 +9,7 @@ description: "Measured pooled and brand-adjusted log-price slopes, whole-week fo
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_04.tex
-source_sha256: 2884b1815bd2a9015277aa003005ac6ea3f5eb66f0cab7c13eb58a48c79f900d
+source_sha256: 5336048dcb8914322498df0451ec032f1cc143a96f27c65efcaeb95c6aeaeef5
 provenance:
   ai_tools:
     - Claude Code
@@ -152,6 +152,27 @@ The forward fits score 24,108 rows in 8,036 store–weeks across all 83 stores a
 
 Comparing across fold designs changes both the information available for training and the observations scored. A follow-up can restrict both final regressions to the same weeks to study how much of the difference is due to the scoring population. Forward evaluation addresses a later-week prediction question. The store/week variance comparison addresses dependence in the resulting scores. For a formal multiway DML design, Chiang and coauthors also partition the nuisance-training sample along the clustering dimensions. [Chiang, Kato, Ma and Sasaki](https://doi.org/10.1080/07350015.2021.1895815)
 
+### The learner and the controls
+
+How much does it matter which method adjusts? Fit the same slope with ordinary regressions and with DML and three learners, first with the original controls and then with brand among them. All rows are used, and the folds are shuffled.
+
+{/* begin table: ch04_retail */}
+
+**Slope of log sales on log price, with its two-way standard error, 28,947 rows**
+
+| Method | Original controls | And brand |
+|---|---:|---:|
+| OLS, price only | −1.60 (0.13) | — |
+| OLS, linear terms | −1.17 (0.12) | −2.57 (0.16) |
+| OLS, squares and products | −1.18 (0.12) | −2.65 (0.17) |
+| DML, lasso on squares and products | −1.17 (0.12) | −2.62 (0.17) |
+| DML, random forest | −1.17 (0.12) | −2.63 (0.17) |
+| DML, boosted trees | −1.16 (0.12) | −2.64 (0.17) |
+
+{/* end table: ch04_retail */}
+
+The five methods that adjust lie within 0.02 of each other without brand, and within 0.08 with it, 3% of the slope. Across the columns every method moves by about 1.4. With three to five controls, of which three are 0/1 indicators, there is little curvature to find, and a regression is enough. What DML adds is a check: flexible learners found little that the regression had missed. The question that decides the answer is *what to control for*, and no learner answers it.
+
 ## Overlap Diagnostics
 
 For a continuous price, the denominator of the partially linear score depends on residual price variation. A useful diagnostic asks which prices occur across stores and weeks after adjustment. For the original shuffled forest, the within-store SD of residual log price ranges from **0.228 to 0.303**, and the within-week SD ranges from **0.052 to 0.538**. The small value in one week illustrates what the pooled SD can hide.
@@ -164,7 +185,7 @@ for key in ("store", "week"):
     print(key, s.min(), s.max())
 ```
 
-These marginal ranges can guide inspection of sparse store, brand and price combinations. Positivity for a proposed price change is local to comparable observations. To study an increase from a specific shelf price, check whether nearby higher prices occur in the same brand, promotion status and period. Trimming a low-support segment changes the population being described. A constant propensity assigned after splitting prices at the median carries no information about conditional support.
+Within a store the residual log price has a standard deviation between 0.23 and 0.30. Between weeks the range is wide: 0.05 in the quietest week and 0.54 in the liveliest. A week in which hardly any price moves says little about the slope. These marginal ranges can guide inspection of sparse store, brand and price combinations. Positivity for a proposed price change is local to comparable observations. To study an increase from a specific shelf price, check whether nearby higher prices occur in the same brand, promotion status and period. Trimming a low-support segment changes the population being described. A constant propensity assigned after splitting prices at the median carries no information about conditional support.
 
 ## Sensitivity to Unmeasured Confounding
 
@@ -180,6 +201,7 @@ The gasoline exercise provides a known coefficient. Draw independent income, urb
 
 ```python
 import numpy as np
+from dml_ts import double_ml
 
 rng = np.random.RandomState(42)
 n = 5000
@@ -198,7 +220,29 @@ for features in [(income, urban), (income, urban, oil)]:
     print(fit.theta, fit.se)
 ```
 
-Using the same 5,000 observations and shuffled five-fold forests, income and urban density alone yield **−1.1683** (SE 0.0492). Adding the observed simulation oil variable gives **−0.5173** (SE 0.1083). Here the true coefficient is −0.35 by construction. The differences from truth, −0.8183 and −0.1673, are errors on a single draw. Estimating simulation bias or interval coverage would require repeated independent draws. For Dominick's, the corresponding true slope is unknown.
+Using the same 5,000 observations and shuffled five-fold forests, income and urban density alone yield **−1.1683** (SE 0.0492). Adding the observed simulation oil variable gives **−0.5173** (SE 0.1083). Here the true coefficient is −0.35 by construction. The differences from truth, −0.8183 and −0.1673, are errors on a single draw. A hundred independent draws separate the bias from the luck:
+
+{/* begin table: ch04_gasoline */}
+
+**The simulated elasticity of −0.35, 100 datasets of 5,000 rows**
+
+| Method | Bias, no oil | Coverage | Bias, with oil | SD | Coverage |
+|---|---:|---:|---:|---:|---:|
+| Price alone | −0.50 | 0% | — | — | — |
+| OLS, linear terms | −0.83 | 0% | 0.00 | 0.11 | 96% |
+| OLS, squares and products | −0.83 | 0% | 0.00 | 0.11 | 95% |
+| DML, lasso | −0.83 | 0% | 0.00 | 0.11 | 96% |
+| DML, the listing's forest | −0.83 | 0% | +0.04 | 0.10 | 95% |
+| DML, boosted trees | −0.83 | 0% | 0.00 | 0.11 | 95% |
+| DML, stack | −0.83 | 0% | 0.00 | 0.11 | 95% |
+
+{/* end table: ch04_gasoline */}
+
+1. **No learner repairs a missing confounder.** Without oil, every method that adjusts is off by about −0.83, DML with any learner included, and not one interval in a hundred covers the truth.
+2. **A control can make it worse.** The regression on price alone is off by −0.50. Income raises both price and demand, and so hides a part of the harm that oil does. Controlling for income, without oil, takes that part away.
+3. **With oil, the methods agree.** Demand is linear in the controls here, so a linear regression is as good as any learner, and all of them cover about as often as they should. The forest of the listing keeps a bias of 0.04, a third of the spread between draws.
+
+For Dominick's, the corresponding true slope is unknown. The agreement of methods in the retail comparison above therefore says nothing about a confounder that none of them was given.
 
 ## Variation Across Brands and Stores
 
@@ -256,8 +300,8 @@ PYTHONPATH=. DML_N_JOBS=1 OPENBLAS_NUM_THREADS=1 \
 1. Recompute the four standard errors from the original fit. Aggregate by store and week independently, then compute the store–week correction. How much does treating each intersection as a single brand change the two-way SE?
 2. Compare the forward fit with a shuffled fit scored only on weeks 61–160. Hold the feature set fixed. Describe which comparisons retain earlier or later weeks in nuisance training.
 3. Plot the actual and residual prices for one brand separately for advertised and unadvertised records. For a 5% price increase at the median shelf price, identify cells with price support and count how frequently they occur.
-4. Repeat the gasoline simulation across independent seeds with and without the oil control. Report the mean estimation error, empirical SD and coverage. Explain which of these quantities is identifiable in the orange juice application.
+4. In the gasoline simulation, replace the term $-0.004$ times oil in the demand equation by $-0.0002\,(\text{oil}-80)^2$, and repeat the comparison on independent draws. Which methods are now wrong although oil is among the controls? Why does leaving oil out cost much less than before? Which of the reported quantities could be computed in the orange juice application?
 
 ## Chapter Summary
 
-The original shuffled fit estimates a pooled conditional log-price slope of −1.1673. Its store/week SE is 0.1171. The brand-adjusted forward fit gives −2.6117 on 100 scored weeks. The difference reflects a change in adjustment, training design and sample. In Chapter 5 we examine a complementary inference question for a single series, where dependence between influence scores at different dates determines the long-run variance.
+The original shuffled fit estimates a pooled conditional log-price slope of −1.1673. Its store/week SE is 0.1171. The brand-adjusted forward fit gives −2.6117 on 100 scored weeks. The difference reflects a change in adjustment, training design and sample. On the same rows, regressions and DML with three learners give nearly the same slope: the choice of controls decided the answer, not the choice of learner. In Chapter 5 we examine a complementary inference question for a single series, where dependence between influence scores at different dates determines the long-run variance.

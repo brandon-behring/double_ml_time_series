@@ -1,0 +1,27 @@
+controls,method,bias,sd,rmse,coverage,datasets,failed
+without oil,No controls,-0.4967,0.049,0.4991,0.0,100,0
+without oil,"OLS, linear terms",-0.834,0.0466,0.8353,0.0,100,0
+without oil,"OLS, spline terms",-0.834,0.0465,0.8352,0.0,100,0
+without oil,"OLS, squares and products",-0.8338,0.0465,0.8351,0.0,100,0
+without oil,"Lasso, single selection",-0.834,0.0466,0.8353,0.0,100,0
+without oil,"Lasso, double selection",-0.834,0.0466,0.8353,0.0,100,0
+without oil,"Boosting, plug-in",-0.7539,0.0625,0.7565,,100,0
+without oil,"Boosting, no cross-fitting",-0.8229,0.0474,0.8242,0.0,100,0
+without oil,"DML-PLR, lasso",-0.834,0.0462,0.8352,0.0,100,0
+without oil,"DML-PLR, boosting",-0.8306,0.0465,0.8319,0.0,100,0
+without oil,"DML-PLR, ridge + boosting",-0.8323,0.0467,0.8336,0.0,100,0
+without oil,"DML-PLR, forest of the listing",-0.8321,0.0487,0.8335,0.0,100,0
+without oil,"DML-PLR, stack",-0.8338,0.0464,0.8351,0.0,100,0
+with oil,No controls,-0.4967,0.049,0.4991,0.0,100,0
+with oil,"OLS, linear terms",-0.0031,0.1065,0.106,0.96,100,0
+with oil,"OLS, spline terms",-0.0023,0.1072,0.1067,0.95,100,0
+with oil,"OLS, squares and products",-0.0015,0.1081,0.1076,0.95,100,0
+with oil,"Lasso, single selection",-0.0031,0.1065,0.106,0.96,100,0
+with oil,"Lasso, double selection",-0.0031,0.1065,0.106,0.96,100,0
+with oil,"Boosting, plug-in",0.087,0.081,0.1185,,100,0
+with oil,"Boosting, no cross-fitting",-0.0076,0.107,0.1068,0.96,100,0
+with oil,"DML-PLR, lasso",-0.0032,0.1062,0.1057,0.96,100,0
+with oil,"DML-PLR, boosting",-0.0028,0.1081,0.1076,0.95,100,0
+with oil,"DML-PLR, ridge + boosting",-0.0017,0.1074,0.1069,0.95,100,0
+with oil,"DML-PLR, forest of the listing",0.036,0.1042,0.1097,0.95,100,0
+with oil,"DML-PLR, stack",-0.0025,0.1071,0.1066,0.95,100,0
