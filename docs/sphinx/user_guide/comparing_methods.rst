@@ -565,9 +565,10 @@ many trees. Boosting as it is set here stops after ten trees without gain, which
 - **With patience trees find two of the three.** With the AIPW score and 4,000 rows the error for the
   same sign falls from 0.56 to 0.08. Patience in one model alone brings most of it: 0.12 if only the
   propensity model is patient, and 0.20 if only the outcome model is.
-- **Patience has a price, the largest where a score divides by the propensity.** In the linear design
-  of section 5 the error of the AIPW score rises from 0.09 to 0.22, and with weak overlap from
-  0.24 to 0.42. That of the partially linear score rises from 0.07 to 0.08 and from 0.10 to 0.12.
+- **Patience has a price, the largest where a score divides by the propensity.** On the first 100
+  datasets of section 5 the error of the AIPW score rises from 0.09 to 0.22 in the linear design, and
+  from 0.24 to 0.42 with weak overlap. That of the partially linear score rises from 0.065 to
+  0.080 and from 0.099 to 0.124.
   Predictions from the round with the best held-out score limit the error of the AIPW score to 0.12
   and 0.24. But its interval then covers in 88% of the linear datasets, against 93% with
   boosting as set, and less of the shapes is found: 0.12 for the same sign.

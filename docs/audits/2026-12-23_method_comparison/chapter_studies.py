@@ -612,6 +612,24 @@ def folds_of_a_series() -> dict[str, object]:
     }
 
 
+def slow_series(persistence: float, sd: float, seed: int) -> comparison_designs.ComparisonData:
+    """600 periods of the linear design, with controls of this persistence and standard deviation."""
+    scale = sd * np.sqrt(1 - persistence**2) / 0.8  # the shocks of the designs are 0.8 * normal
+    draw = comparison_designs._series(
+        lambda x: scale * comparison_designs._linear_dose(x),
+        lambda x: scale * comparison_designs._linear_level(x),
+        persistence=persistence,
+    )
+    return draw(600, np.random.default_rng([5, seed]))
+
+
+def thousand_trees() -> dict[str, Learner]:
+    """Boosting without early stopping, and with ten times as many trees as the default allows."""
+    usual = default_learners()["boosting"].regressor
+    many = clone(usual).set_params(early_stopping=False, max_iter=1000)
+    return {"1,000 boosted trees": Learner(many)}
+
+
 def one_slow(job: tuple[float, bool, int]) -> pd.DataFrame:
     """The linear design. Slow controls have the coefficient 0.98, fast ones 0.6.
 
@@ -621,19 +639,11 @@ def one_slow(job: tuple[float, bool, int]) -> pd.DataFrame:
     """
     persistence, wide, seed = job
     sd = 4.0 if wide else 1.0
-    scale = sd * np.sqrt(1 - persistence**2) / 0.8  # the shocks of the designs are 0.8 * normal
-    draw = comparison_designs._series(
-        lambda x: scale * comparison_designs._linear_dose(x),
-        lambda x: scale * comparison_designs._linear_level(x),
-        persistence=persistence,
-    )
-    data = draw(600, np.random.default_rng([5, seed]))
+    data = slow_series(persistence, sd, seed)
     learners = {name: default_learners()[name] for name in ("lasso", "forest", "boosting")}
     rows = compare_time_series(data.Y, data.T, data.X, truth=1.0, learners=learners).table
-    # Ten times as many trees. They are fitted apart, so the stack keeps its three members.
-    many = clone(learners["boosting"].regressor).set_params(early_stopping=False, max_iter=1000)
-    apart = {"1,000 boosted trees": Learner(many)}
-    more = compare_time_series(data.Y, data.T, data.X, truth=1.0, learners=apart).table
+    # They are fitted apart, so the stack keeps its three members.
+    more = compare_time_series(data.Y, data.T, data.X, truth=1.0, learners=thousand_trees()).table
     rows = pd.concat([rows, more[more["method"].str.endswith("folds, 1,000 boosted trees")]])
     rows = rows.assign(persistence=persistence, sd_controls=sd, outside=np.nan)
     confounders = data.X[:, :2]
@@ -654,6 +664,32 @@ def slow(pool: ProcessPoolExecutor) -> pd.DataFrame:
     by = ["persistence", "sd_controls", "method"]
     outside = rows.groupby(by, sort=False)["outside"].mean().reset_index(drop=True)
     return summarize(rows, by).assign(outside=outside)
+
+
+def one_slow_zero(job: tuple[float, bool, int]) -> pd.DataFrame:
+    """The series of ``slow`` with the effect taken out of the outcome.
+
+    Noise in the treatment model pulls an estimate toward 0. An effect of 1 is therefore
+    estimated too low, which can hide confounding that the trees did not learn. An effect of 0
+    cannot be pulled, and shows that confounding alone.
+    """
+    persistence, wide, seed = job
+    sd = 4.0 if wide else 1.0
+    data = slow_series(persistence, sd, seed)
+    rows = [
+        compare_time_series(data.Y - data.T, data.T, data.X, truth=0.0, learners=learner).table
+        for learner in ({"boosting": default_learners()["boosting"]}, thousand_trees())
+    ]
+    table = pd.concat(rows)
+    return table[table["method"].str.contains("boost")].assign(
+        persistence=persistence, sd_controls=sd
+    )
+
+
+def slow_zero(pool: ProcessPoolExecutor) -> pd.DataFrame:
+    jobs = [(p, wide, seed) for p in (0.6, 0.98) for wide in (False, True) for seed in range(100)]
+    rows = pd.concat(pool.map(one_slow_zero, jobs))
+    return summarize(rows, ["persistence", "sd_controls", "method"])
 
 
 def one_horizon(job: tuple[str, int]) -> pd.DataFrame:
@@ -1363,7 +1399,7 @@ EVERY = (
         learner_runtime,
     ),
     *(pension, pension_logit, participation),
-    *(gasoline, retail, slow, horizons, rolling, dynamics, macro, pricing),
+    *(gasoline, retail, slow, slow_zero, horizons, rolling, dynamics, macro, pricing),
     *(effects, insurance, retention),
     *(quoted, weights),
 )

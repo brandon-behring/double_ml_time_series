@@ -168,8 +168,8 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
     patience = pd.read_csv(STUDY / "patience.csv")
     patience["method"] = patience["method"].str.removeprefix("DML-AIPW, ")
     patience = patience.set_index(["n", "design", "method"]).sort_index()
-    covers = patience["coverage"]
-    patience = patience["rmse"].map("{:.2f}".format)
+    covers, exact = patience["coverage"], patience["rmse"]
+    patience = exact.map("{:.2f}".format)
     linear, narrow = patience[1000, "linear"], patience[1000, "weak overlap"]
     alike, product = patience[4000, "same sign"], patience[4000, "product"]
     stacks = whole.loc[("smooth", 1000), "bias"]
@@ -187,6 +187,10 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
     binary = [design for design in CROSS_SECTION if (1000, design, best_round) in covers.index]
     covers_less = [d for d in binary if covers[1000, d, best_round] < covers[1000, d, "boosting"]]
     assert (len(covers_less), len(binary)) == (4, 6)
+    partial = {
+        d: [exact[1000, d, f"DML-PLR, {k}"] for k in ("boosting", "patient boosting")]
+        for d in ("linear", "weak overlap")
+    }
     deep = shapes.loc[(4000, "DML-PLR, deep forest"), "rmse"]
     augmented = shapes.loc[(4000, "DML-AIPW, boosting with products"), "coverage"]
     signs = shapes.xs((4000, "three signs"), level=["n", "shape"])["bias"]
@@ -209,17 +213,23 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
         )
         behind[folds] = [f"{100 * (r - 1):.0f}%" for r in (ratio.min(), ratio.max())]
     persistent = data.loc["Chapter 5, persistent series", "rmse"]
-    deep_trees = [
-        f"{persistent[f'{folds} folds, deep forest']:.2f}"
-        for folds in ("shuffled", "two-sided", "forward")
-    ]
-    speeds = pd.read_csv(STUDY / "slow.csv")
-    speeds = speeds.set_index(["method", "persistence", "sd_controls"]).sort_index()
+    other_trees = {
+        k: [f"{persistent[f'{f} folds, {k}']:.2f}" for f in ("shuffled", "two-sided", "forward")]
+        for k in ("patient boosting", "deep forest")
+    }
+    speeds, no_effect = (
+        pd.read_csv(STUDY / f"{name}.csv")
+        .set_index(["method", "persistence", "sd_controls"])
+        .sort_index()
+        for name in ("slow", "slow_zero")
+    )
 
-    def of_trees(folds: str, persistence: float, sd: float) -> tuple[list[str], list[str]]:
+    def of_trees(
+        folds: str, persistence: float, sd: float, rows: pd.DataFrame = speeds
+    ) -> tuple[list[str], list[str]]:
         """RMSE and coverage of boosting as set, and with 1,000 trees."""
         cells = [
-            speeds.loc[(f"DML, {folds} folds, {k}", persistence, sd)]
+            rows.loc[(f"DML, {folds} folds, {k}", persistence, sd)]
             for k in ("boosting", "1,000 boosted trees")
         ]
         return [f"{c['rmse']:.2f}" for c in cells], [f"{c['coverage']:.0%}" for c in cells]
@@ -227,8 +237,11 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
     wide, _ = of_trees("shuffled", 0.6, 4)
     slow, _ = of_trees("forward", 0.98, 1)
     both = [of_trees(folds, 0.98, 4)[0] for folds in ("two-sided", "forward")]
-    neither = [of_trees(folds, 0.6, 1) for folds in ("shuffled", "two-sided")]
-    assert neither[0][0] == neither[1][0]
+    unpulled, _ = of_trees("shuffled", 0.6, 4, no_effect)
+    (fast_errors, fast_covers), (slow_errors, slow_covers) = (
+        of_trees("shuffled", persistence, 1) for persistence in (0.6, 0.98)
+    )
+    assert fast_covers[1] == slow_covers[1]
     as_set = {
         sd: [
             speeds.loc[(f"DML, {folds} folds, {k}", 0.6, sd), "rmse"]
@@ -294,10 +307,10 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             f"than patient boosting, with {deep['same sign']:.2f} and {deep['product']:.2f} for the "
             "partially linear score.",
             f"patience raises the RMSE of the AIPW estimate from {linear['boosting']} to "
-            f"{linear['patient boosting']}, and with weak overlap from {narrow['boosting']} to "
-            f"{narrow['patient boosting']}. With the partially linear score it rises from "
-            f"{linear['DML-PLR, boosting']} to {linear['DML-PLR, patient boosting']} and from "
-            f"{narrow['DML-PLR, boosting']} to {narrow['DML-PLR, patient boosting']}.",
+            f"{linear['patient boosting']} in the linear design, and from {narrow['boosting']} to "
+            f"{narrow['patient boosting']} with weak overlap. That of the partially linear estimate "
+            f"rises from {partial['linear'][0]:.3f} to {partial['linear'][1]:.3f} and from "
+            f"{partial['weak overlap'][0]:.3f} to {partial['weak overlap'][1]:.3f}.",
             f"limit this: with them the two errors of the AIPW estimate are {linear[best_round]} "
             f"and {narrow[best_round]}. But in four of the six designs with a binary treatment the "
             "interval then covers less often than with the trees as set: in the linear one in "
@@ -332,16 +345,20 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             f"effect rises from {first[0]:.0%} to {first[1]:.0%}.",
             f"the errors of the trees as set here are {min(as_set[1]):.2f} to {max(as_set[1]):.2f} "
             f"for a standard deviation of 1, and {min(as_set[4]):.2f} to {max(as_set[4]):.2f} for 4.",
-            f"That lowers the error of boosting with wide controls, from {wide[0]} to {wide[1]} "
-            f"with shuffled folds, and with slow ones, from {slow[0]} to {slow[1]} with forward "
-            "folds. With controls that are both it helps less where whole blocks are left out: "
-            f"the errors fall from {both[0][0]} to {both[0][1]} and from {both[1][0]} to "
-            f"{both[1][1]}.",
-            f"with shuffled and with two-sided folds the error rises from {neither[0][0][0]} to "
-            f"{neither[0][0][1]}, and the intervals cover in {neither[0][1][1]} and "
-            f"{neither[1][1][1]} instead of {neither[0][1][0]} and {neither[1][1][0]}.",
-            f"on the persistent series its errors are {', '.join(deep_trees[:2])} and "
-            f"{deep_trees[2]}.",
+            "With wide controls and shuffled folds the error of boosting falls from "
+            f"{wide[0]} to {wide[1]}, and with slow controls and forward folds from {slow[0]} to "
+            f"{slow[1]}. Where the controls are both and whole blocks are left out, only a quarter "
+            f"of the error goes ({both[0][0]} to {both[0][1]}), or a tenth ({both[1][0]} to "
+            f"{both[1][1]}):",
+            "the patience of Chapter 2 has errors of {}, {} and {} with the three kinds of folds, "
+            "and a forest of deep trees {}, {} and {}.".format(
+                *other_trees["patient boosting"], *other_trees["deep forest"]
+            ),
+            "a thousand trees lower the error with wide controls and shuffled folds only from "
+            f"{unpulled[0]} to {unpulled[1]}.",
+            f"the error rises from {fast_errors[0]} to {fast_errors[1]} for fast controls and to "
+            f"{slow_errors[1]} for slow ones, and the intervals cover in {fast_covers[1]}, not "
+            f"{fast_covers[0]} and {slow_covers[0]}.",
         ],
         6: [
             f"where the effect is {late:.2f} higher, and no learner repairs that.",

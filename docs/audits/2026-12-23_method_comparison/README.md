@@ -60,9 +60,12 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   only the second reason. The rows with a thousand boosted trees were added when a reviewer tested the
   sentence that more trees do not help against slowness. They do where the controls are not wide as well: the
   RMSE falls from 0.25 to 0.16 with forward folds. Against wide and fast controls it falls from 0.21 to 0.12 with
-  shuffled folds, and against controls that are both only from 0.68 to 0.61 with forward folds. With
-  controls that are neither it rises, from 0.05 to 0.07 with shuffled folds. `quoted.csv` has a forest of deep
-  trees on the persistent series.
+  shuffled folds, and against controls that are both only from 0.68 to 0.61 with forward folds. With a
+  standard deviation of 1 and shuffled folds it rises, from 0.05 to 0.07 for fast controls and to 0.06 for
+  slow ones. The extra trees also follow the noise, and noise in the treatment model pulls an estimate toward 0.
+  `slow_zero.csv` has the same series with an effect of 0, where nothing can be pulled: there the thousand trees
+  lower the error with wide and fast controls only from 0.23 to 0.17. `quoted.csv` has other settings
+  of the trees on the persistent series.
 - **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`,
   `pricing_rise.csv`). The chapter printed the bias of +0.15 in November without a reason. On the same
   200 panels a regression with product effects has an RMSE of 0.015 against 0.208. The bias arises because
@@ -107,7 +110,7 @@ repository. The script downloads them and checks their digests.
 
 ## The small studies of the chapters
 
-`chapter_studies.py` holds 27 studies, most of them for one table that the frozen study does not cover. They
+`chapter_studies.py` holds 28 studies, most of them for one table that the frozen study does not cover. They
 were written together with the chapters and have no protocol. Their seeds are fixed, and a fit that
 fails counts as an interval that does not cover.
 

@@ -99,7 +99,7 @@ Errors of content found while reading are listed in section 5.
 | Examples | Ten new ones beside the eight; CI runs all eighteen |
 | Book, both editions | Comparisons with other methods in every chapter, seven figures drawn from the archive, the corrections of section 5 |
 
-Added while the book was written, and separate from the frozen benchmark: 27 small studies for single chapters
+Added while the book was written, and separate from the frozen benchmark: 28 small studies for single chapters
 (`chapter_studies.py`), among them an instrument for a confounder that was not measured, a study of slow
 controls that corrected a wrong explanation in the draft of Chapter 5, and the reason for the bias of `PanelDML`
 that Chapter 8 has printed since November: its two penalties are chosen separately.
@@ -126,7 +126,7 @@ them found claims in the text that the numbers do not support. The ones that mat
 | The rows with the true nuisance functions show how far a score can get | Not with weak overlap, where they divide by propensities without a bound | Chapter 3, study `quoted` |
 | The bias of DML is the product of the two errors | For the partially linear score the square of the treatment error counts too | Chapters 5, 7 and 10 |
 | A window of 300 periods is too short for trees | The forward folds are the reason. In the first blocks the trees stop too soon, and the first block is never scored, which dates the estimate after the center | Chapter 6, study `rolling` |
-| More trees help against wide controls, not against slow ones | They help against either alone, less against both at once, and do harm where the controls are neither | Chapter 5, study `slow` |
+| More trees help against wide controls, not against slow ones | They help against either. Where the controls are both and whole blocks are left out, little of the error goes. And they follow noise, which does harm where the trees as set leave little bias | Chapter 5, studies `slow` and `slow_zero` |
 | Patience in the trees costs something only where a score divides by the propensity | The partially linear score pays too, but less | Experiment 3.9, study `patience` |
 | The large dictionary biases `PanelDML` | Its two penalties do. The dictionary and the cross-fitting cause the spread | Chapter 8, study `pricing` |
 | If adding the treatment to the outcome raises the estimate by 1, the fit is sound | The check can miss the fault | Chapters 6 and 8, the guide |
