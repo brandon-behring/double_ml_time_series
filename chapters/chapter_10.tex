@@ -384,11 +384,11 @@ def check_nuisance_degradation(
 \end{minted}
 
 \begin{keyinsight}[Why We Monitor Nuisance $R^2$ Instead of Effect Accuracy]
-The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times
+The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times the error of the outcome model \(\hat{\mu}\) times that of the propensity \(\hat{e}\):
 \[
 \|\hat{\mu} - \mu_0\| \cdot \|\hat{e} - e_0\| .
 \]
-For the slope of a partially linear model it is at most a constant times
+For the slope of a partially linear model, with \(\hat{\ell}\) for the outcome and \(\hat{m}\) for the treatment, it is at most a constant times
 \[
 \|\hat{m} - m_0\| \cdot \bigl( \|\hat{\ell} - \ell_0\| + |\theta|\, \|\hat{m} - m_0\| \bigr) ,
 \]

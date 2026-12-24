@@ -828,6 +828,7 @@ Dates beyond the training range & 2\% & 23\% & 2\% & 23\% \\
 \begin{enumerate}
 \item \textbf{Wide controls defeat trees at any speed.} A tree follows a line by steps. The further the controls move the treatment and the outcome, the more the steps leave in both residuals, and the noise does not grow with it. With fast controls the errors of the trees are 0.05 to 0.12 for a standard deviation of 1, and 0.21 to 0.50 for 4. Standardizing the controls does not help: a tree uses only their order.
 \item \textbf{Slow controls hurt trees where whole blocks are left out.} With shuffled folds and a standard deviation of 1 the errors are the same for slow and fast controls. With two-sided folds slow controls more than double them, and with forward folds they multiply them by about three. A slow control stays on one side for a long time, so a block can hold levels that the training dates lack. A tree predicts there what it learned at the edge. With two-sided folds this concerns 9\% of the scored dates, with forward folds 23\%.
+\item \textbf{More trees help against the wide controls, not against the slow ones.} A thousand trees make finer steps, but they cannot learn levels that the training dates lack. On 100 series of the persistent design they lower the RMSE of boosting from 0.20 to 0.09 with shuffled folds, but only from 0.46 to 0.34 with two-sided folds and from 0.67 to 0.58 with forward folds. A forest of deep trees has 0.30, 0.49 and 0.68.
 \item \textbf{A linear part protects against both.} The lasso and the stack that contains it have an error of 0.04 in all four columns, and of 0.05 to 0.07 with forward folds.
 \end{enumerate}
 
@@ -840,7 +841,7 @@ DML fits in without a new theory. Take \(Y_{t+h}\) as the outcome, learn both nu
 
 \begin{itemize}
 \item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates.
-\item \textbf{The bandwidth} is at least \(h\), as a precaution. The outcomes \(Y_{t+h}\) of nearby dates share shocks, so the errors of the projection are correlated over \(h\) periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. \textcite{montielolea2021local} prove for regressions that control for the lags of all variables, with one lag to spare, that the standard error needs no correction for serial correlation.
+\item \textbf{The bandwidth} is at least \(h\), as a precaution. The outcomes \(Y_{t+h}\) of nearby dates share shocks, so the errors of the projection are correlated over \(h\) periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. \textcite{montielolea2021local} prove this for linear vector autoregressions. A projection on the lags of all variables, with one lag to spare, needs no correction for serial correlation, if past and future shocks do not help to predict a shock.
 \end{itemize}
 
 With \texttt{TemporalPLRDML} these are the arguments \texttt{gap} and \texttt{hac\_bandwidth}. The function \texttt{compare\_impulse\_responses} sets both, and puts the three methods side by side. In its two designs treatment and outcome each keep half of their last value. One unit of treatment moves the outcome by 1 in the same period and again by 1 in the next, and then its effect dies out.

@@ -78,8 +78,8 @@ approximations leave out of :math:`g` and :math:`m`. In large samples the FWL co
 
    \theta + \frac{\E{r_m(X)\, r_g(X)}}{\E{r_m(X)^2} + \E{\eta^2}} .
 
-The bias needs **both** remainders, and a correlation between them. A nonlinear outcome alone
-does no harm. In the listing the square of a control moves the outcome in both cases, and moves
+The bias needs **both** remainders, and a correlation between them. A nonlinear outcome alone adds
+noise and no bias. In the listing the square of a control moves the outcome in both cases, and moves
 the treatment as well in the second. There the formula gives :math:`2 / (2 + 1) = 0.67`.
 
 .. code-block:: python

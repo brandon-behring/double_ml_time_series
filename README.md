@@ -182,14 +182,14 @@ One dataset shows one draw. A study whose protocol was written before it ran rep
 on 400 datasets of each design. The effect is 1 on average, and the errors are root mean squared:
 
 - **DML wins where its learner finds how the controls act, and a regression has no term for it.** In the
-  design above the best regression has an error of 0.44, and DML with boosted trees 0.08. The same trees
-  miss other shapes: if treatment and outcome jump where two controls have the same sign, their error is
-  0.50 even with 4,000 rows. With the products of the controls as further columns it is 0.04
-  (`examples/example_compare_interactions.py`).
+  design above the best regression has an error of 0.44, and DML with boosted trees 0.08. As they are
+  set here the same trees miss other shapes: if treatment and outcome jump where two controls have the
+  same sign, their error is 0.50 even with 4,000 rows. If they may go on for longer it is 0.06, and with
+  the products of the controls as further columns 0.04 (`examples/example_compare_interactions.py`).
 - **A regression is as good, or better, where its terms are right.** In the linear design linear terms
   have 0.07, and DML between 0.07 and 0.13. In a smooth design spline terms have 0.07, and DML at best
   0.10.
-- **No learner is safe alone.** Trees fail on persistent time series, with errors of 0.46 to 0.69, and
+- **No learner is safe alone.** Trees fail on persistent time series, with errors of 0.20 to 0.69, and
   the lasso fails with interactions. A stack of the learners stays close to the best of them in most
   designs.
 - **Nothing repairs a hidden confounder** except other information, such as an instrument

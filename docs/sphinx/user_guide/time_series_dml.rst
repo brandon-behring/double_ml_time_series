@@ -263,6 +263,10 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
      - +0.12
      - 0.14
      - 61%
+   * - DML by window, no early stop, forward folds
+     - +0.06
+     - 0.10
+     - 84%
    * - DML by window, boosting, random folds
      - +0.02
      - 0.07
@@ -275,9 +279,14 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
 .. end table: ch06_rolling
 
 The regression has the wrong form. Boosted trees can learn the right one from 240 of the 300
-periods, as random folds let them, and not from the 75 periods with which forward folds begin. Random
-folds are right here because the noise is independent from period to period. With correlated noise use
-two-sided folds.
+periods, as random folds let them. Forward folds begin with 75 periods. A tenth of these, eight rows,
+decides when the trees as set here stop, and they stop too soon. Without early stopping the bias
+falls from 0.12 to 0.06. The rest is a second cost of forward folds. The first 75 periods of a window
+are never scored, so the estimate belongs to dates that lie on average 37 periods after the center.
+The effect is 0.05 higher there, and no learner removes that.
+
+Random folds are right here because the noise is independent from period to period. With correlated
+noise use two-sided folds.
 
 ----
 
@@ -374,10 +383,11 @@ The true effect is 1.2.
 
 **Look at it beside other fits.** Cross-validation chooses one penalty for the outcome and another
 for the treatment. The two learners then remove different parts of the treatment from the two sides,
-which pulls the estimate toward 0. With a small dictionary the difference is negligible. In Chapter
-8's design with ten controls and ten units the dictionary has 285 columns. There the bias was +0.15
-for an effect of -0.8, and -0.13 for an effect of +0.8. One fixed penalty for both learners removed
-it, and an ordinary regression with unit effects had the smallest error. ``compare_panel`` fits such
+and that can bias the estimate. In Chapter 8's design with ten controls and ten units the dictionary
+has 285 columns. There the bias was +0.15 for an effect of -0.8, and -0.13 for an effect of +0.8. A
+smaller dictionary is no guarantee: with 55 columns, 400 rows and a noisy outcome an effect of 1 came
+out 0.16 too low. One fixed penalty for both learners removed the bias in both cases. In Chapter 8's
+design an ordinary regression with unit effects had the smallest error. ``compare_panel`` fits such
 rows beside each other:
 
 .. code-block:: python
@@ -410,8 +420,11 @@ rows beside each other:
    PanelDML, penalty 1000 for both      2.00 0.08
 
 The control acts through its square, so the regressions with linear terms are wrong. Those with cubic
-terms and the first two fits of ``PanelDML`` agree. The last fit shows why a common penalty has to be
-small: with 1,000 the learners hardly use the control, and its confounding stays in.
+terms and the first two fits of ``PanelDML`` agree. The last fit shows what a large common penalty
+does: with 1,000 the learners hardly use the control, and its confounding stays in. A small one avoids
+that. It does not help where the columns are many for the units: in Chapter 8's design ``PanelDML``
+with a common penalty of 1 has a root mean squared error of 0.13, and least squares on the same columns
+0.02.
 
 ----
 

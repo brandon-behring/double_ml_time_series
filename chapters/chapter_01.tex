@@ -1068,7 +1068,7 @@ large sample
 \[
 \hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
 \]
-The square does the harm, because it is in both equations. The cube is left out as well, and does this fit no harm. The linear fit takes \(X_2\) out of the treatment, and what is left there has nothing to do with the cube.
+The bias comes from the square, because it is in both equations. The cube is left out as well, and only adds noise to this fit. The linear fit takes \(X_2\) out of the treatment, and what is left there has nothing to do with the cube.
 
 \Cref{fig:ch01_partialling_out} shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
 
@@ -1392,7 +1392,7 @@ $\E[T \mid X]$ and $\E[Y \mid X]$
 
 But naively replacing linear regression with ML introduces
 \textbf{regularization bias}, which vanishes more slowly than the sampling error.
-Double ML reduces it to a product of two errors through Neyman orthogonality, and
+Double ML reduces it to products of two errors through Neyman orthogonality, and
 removes overfitting through cross-fitting.
 
 \subsection{Roadmap to Chapter 2}\label{_roadmap_to_chapter_2}
@@ -1618,7 +1618,7 @@ estimator would work?
 
 \textbf{Solution}: No. Linear FWL converges to 2.67, as Section~\ref{_why_machine_learning_the_nonlinearity_problem}
 derives: the square \(X_1^2\) is in both equations, and no linear regression on \(X_1\) removes it. The
-cube \(X_2^3\) is missed as well, and is harmless.
+cube \(X_2^3\) is missed as well. It adds noise and no bias.
 
 \textbf{What works}:
 \begin{itemize}

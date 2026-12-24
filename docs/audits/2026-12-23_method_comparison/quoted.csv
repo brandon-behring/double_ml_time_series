@@ -20,6 +20,21 @@ place,case,bias,sd,rmse,mean_se,covered,draws
 "Chapter 5, double selection",double selection,0.0872,0.0598,0.1056,0.0494,224,400
 "Chapter 5, double selection",share of draws in which it keeps the last outcome,1.0,0.0,1.0,,,400
 "Chapter 5, double selection",share of the last controls that it keeps,0.1456,0.1488,0.208,,,400
+"Chapter 5, persistent series","shuffled folds, boosting",0.1881,0.0675,0.1997,0.0526,10,100
+"Chapter 5, persistent series","shuffled folds, patient boosting",0.1112,0.0633,0.1278,0.0514,42,100
+"Chapter 5, persistent series","shuffled folds, patient boosting, best round",0.1167,0.0639,0.1329,0.0517,39,100
+"Chapter 5, persistent series","shuffled folds, 1,000 boosted trees",0.056,0.0697,0.0891,0.0501,68,100
+"Chapter 5, persistent series","shuffled folds, deep forest",0.2912,0.065,0.2983,0.0552,0,100
+"Chapter 5, persistent series","two-sided folds, boosting",0.4165,0.1877,0.4564,0.0906,5,100
+"Chapter 5, persistent series","two-sided folds, patient boosting",0.3632,0.1829,0.4062,0.089,10,100
+"Chapter 5, persistent series","two-sided folds, patient boosting, best round",0.3605,0.1875,0.406,0.0874,14,100
+"Chapter 5, persistent series","two-sided folds, 1,000 boosted trees",0.293,0.1776,0.3421,0.0905,25,100
+"Chapter 5, persistent series","two-sided folds, deep forest",0.4346,0.2184,0.4859,0.0996,10,100
+"Chapter 5, persistent series","forward folds, boosting",0.6258,0.233,0.6674,0.0903,2,100
+"Chapter 5, persistent series","forward folds, patient boosting",0.586,0.2318,0.6297,0.0891,3,100
+"Chapter 5, persistent series","forward folds, patient boosting, best round",0.5814,0.2421,0.6293,0.0899,4,100
+"Chapter 5, persistent series","forward folds, 1,000 boosted trees",0.5352,0.2284,0.5815,0.0899,7,100
+"Chapter 5, persistent series","forward folds, deep forest",0.6265,0.2673,0.6806,0.1054,6,100
 "Chapter 7, firm and macro controls","DML, firm",0.2965,0.1488,0.3316,0.1251,74,200
 "Chapter 7, firm and macro controls","DML, macro",0.0173,0.1456,0.1462,0.114,177,200
 "Chapter 7, firm and macro controls","regression, macro",0.0064,0.1093,0.1092,0.1011,186,200
@@ -27,6 +42,9 @@ place,case,bias,sd,rmse,mean_se,covered,draws
 "Chapter 7, 600 months, one model without the rate",the outcome model lacks the rate,-0.0185,0.0895,0.0912,0.074,184,200
 "Chapter 7, 600 months, one model without the rate",the treatment model lacks the rate,-0.1996,0.077,0.2139,0.0553,16,200
 "Chapter 7, 600 months, one model without the rate",both lack the rate,0.1664,0.052,0.1743,0.0506,21,200
+"PanelDML, small dictionary","Unit effects, cubic terms",-0.0073,0.2887,0.2881,0.2687,184,200
+"PanelDML, small dictionary","PanelDML, a penalty for each model",-0.1617,0.2662,0.3108,0.2427,173,200
+"PanelDML, small dictionary","PanelDML, one penalty (100) for both",-0.0074,0.2619,0.2614,0.2372,182,200
 Exercise 7.3,"DML, none",0.3195,0.1654,0.3596,0.134,80,200
 Exercise 7.3,"DML, macro",0.0087,0.1342,0.1342,0.1129,176,200
 Exercise 7.3,"regression, macro",0.0054,0.1058,0.1057,0.0987,184,200

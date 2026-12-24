@@ -14,6 +14,7 @@ simulation study, whose protocol was frozen before it ran, is run.py.
     nuisance   Experiment 3.4: four learners in a linear and a nonlinear design
     cate       Experiment 3.5: a varying effect, drawn many times
     shapes     Chapter 3: which learners find a corner, two signs, a product, three signs
+    patience   what more time for boosting costs in the frozen study's designs for independent rows
     runtime    Experiment 3.7: seconds per dataset, one thread
     learner_runtime  the same for double_ml, by learner and number of rows
     pension    401(k) eligibility and net financial assets, medians over 11 sample splits
@@ -31,6 +32,7 @@ simulation study, whose protocol was frozen before it ran, is run.py.
     pricing    Chapter 8's panels: ordinary panel regressions beside PanelDML, why its cubic
                dictionary fails with ten controls, and what a check without a known effect shows
     effects    Chapter 9's effect functions: eight estimators with the same boosted trees
+               and what two of them do with the true nuisance functions
     insurance  Chapter 9's insurance application: a causal forest beside two regressions
     retention  Chapter 10's two retention studies: the pipeline beside two regressions
     quoted     simulation results that the chapters quote in a sentence, without a table
@@ -67,7 +69,7 @@ from xgboost import XGBRegressor
 
 from dml_ts import PanelDML, TemporalPLRDML, double_ml
 from dml_ts.data import OJDataLoader, create_synthetic_fred_data
-from dml_ts.dml import fit_econml_reference
+from dml_ts.dml import double_ml_interactive, fit_econml_reference
 from dml_ts.dml._utils import cross_fit_predictions, get_nuisance_model
 from dml_ts.dml.interactive import interactive_estimate
 from dml_ts.production import InsuranceDMLPipeline, PipelineConfig
@@ -124,6 +126,17 @@ def summarize(draws: pd.DataFrame, by: list[str]) -> pd.DataFrame:
             "failed": groups["failed"].sum(),
         }
     ).reset_index()
+
+
+def dml_row(
+    name: str, learner: Learner, Y, T, X, *, truth: float, random_state: int = 0
+) -> dict[str, object]:
+    """The partially linear fit with one learner, as compare_cross_section makes it."""
+    treatment = learner.for_treatment(set(np.unique(T)) == {0.0, 1.0})
+    models = {"outcome_model": learner.regressor, "treatment_model": treatment}
+    fit = double_ml(Y, T, X, **models, random_state=random_state)
+    covers = fit.ci_lower <= truth <= fit.ci_upper
+    return {"method": f"DML-PLR, {name}", "error": fit.theta - truth, "covers": covers, "note": ""}
 
 
 # --------------------------------------------------------------------------- Chapter 1
@@ -326,13 +339,68 @@ def one_shape(job: tuple[str, int, int]) -> pd.DataFrame:
     learners = {name: every[name] for name in ("forest", "boosting", "ridge + boosting")}
     learners |= {f"{k} with products": source.with_products(every[k]) for k in list(learners)[1:]}
     rows = compare_cross_section(*data, truth=1.0, learners=learners).table
-    return rows.assign(shape=shape, n=n)
+    # Other settings of the same trees. They are fitted apart, so the stack keeps its five members.
+    others = {
+        "patient boosting": source.patient(every["boosting"]),
+        "patient boosting, best round": source.best_round(every["boosting"]),
+    }
+    if n == 4000:
+        others["deep forest"] = Learner(
+            RandomForestRegressor(min_samples_leaf=5, random_state=0, n_jobs=1)
+        )
+    apart = [dml_row(name, learner, *data, truth=1.0) for name, learner in others.items()]
+    return pd.concat([rows, pd.DataFrame(apart)]).assign(shape=shape, n=n)
 
 
 def shapes(pool: ProcessPoolExecutor) -> pd.DataFrame:
     names = example("example_compare_interactions").SHAPES
     jobs = [(shape, n, seed) for n in (4000, 1000) for seed in range(100) for shape in names]
     return summarize(pd.concat(pool.map(one_shape, jobs)), ["shape", "n", "method"])
+
+
+def one_patience(job: tuple[str, int, int]) -> pd.DataFrame:
+    """A dataset of the frozen study or of the study of shapes, with the boosted trees used there and
+    with patient ones, which predict from all their trees or from the best round. The augmented
+    score has two models, and either of them can be the patient one."""
+    design, n, seed = job
+    source = example("example_compare_interactions")
+    if design in source.SHAPES:
+        values, truth = source.draw(design, n, np.random.default_rng([3, n, seed])), 1.0
+    else:
+        stream = [20261223, 0, list(CROSS_SECTION).index(design), n, seed]
+        data = CROSS_SECTION[design](n, np.random.default_rng(stream))
+        values, truth = (data.Y, data.T, data.X), data.truth
+    usual = default_learners(seed)["boosting"]
+    patient, best = source.patient(usual), source.best_round(usual)
+    names = "boosting", "patient boosting", "patient boosting, best round"
+    rows = [
+        dml_row(name, learner, *values, truth=truth, random_state=seed)
+        for name, learner in zip(names, (usual, patient, best), strict=True)
+    ]
+    if design != "many controls":  # the others have a 0/1 treatment
+        for name, outcome, propensity in (
+            *zip(names, (usual, patient, best), (usual, patient, best), strict=True),
+            ("only the outcome model patient", patient, usual),
+            ("only the propensity patient", usual, patient),
+        ):
+            fit = double_ml_interactive(
+                *values,
+                outcome_model=outcome.regressor,
+                propensity_model=propensity.classifier,
+                random_state=seed,
+            )
+            covers = fit.ci_lower <= truth <= fit.ci_upper
+            error = fit.theta - truth
+            row = {"method": f"DML-AIPW, {name}", "error": error, "covers": covers, "note": ""}
+            rows.append(row)
+    return pd.DataFrame(rows).assign(design=design, n=n)
+
+
+def patience(pool: ProcessPoolExecutor) -> pd.DataFrame:
+    cells = [("same sign", 4000), ("product", 4000), ("same sign", 1000), ("product", 1000)]
+    cells += [(design, 500 if design == "many controls" else 1000) for design in CROSS_SECTION]
+    jobs = [(*cell, seed) for seed in range(100) for cell in cells]
+    return summarize(pd.concat(pool.map(one_patience, jobs)), ["design", "n", "method"])
 
 
 def runtime(_: ProcessPoolExecutor) -> pd.DataFrame:
@@ -821,6 +889,15 @@ def one_effects(job: tuple[str, int]) -> tuple[list[dict], list[dict]]:
         n_jobs=1,
     ).fit(d.Y, d.T.astype(int), X=d.X)
     estimates = source.effect_functions(d, X_new) | {"Causal forest": forest.effect(X_new)}
+    # With the true nuisance functions only the last regression is left to go wrong.
+    true, residual = d.nuisances, d.T - d.nuisances.treatment
+    arms = true.outcome_treated, true.outcome_control
+    theta, _, influence = interactive_estimate(d.Y, d.T, *arms, true.treatment)
+    slopes = (d.Y - true.outcome) / residual
+    estimates |= {
+        "DR-learner, true nuisances": source.fit(d.X, theta + influence).predict(X_new),
+        "R-learner, true nuisances": source.fit(d.X, slopes, residual**2).predict(X_new),
+    }
     recipes = [
         {
             "design": design,
@@ -866,22 +943,25 @@ def one_rolling(seed: int) -> pd.DataFrame:
     whole = classical.ols_effect(*data[:3], hac=True)
     table["one regression"], table["one regression: se"] = whole.value, whole.se
     names = [name for name in table if name != "effect" and not name.endswith("se")]
-    rows = [
-        pd.DataFrame(
-            {
-                "center": table.index,
-                "method": name,
-                "error": table[name] - table["effect"],
-                "covers": (table[name] - table["effect"]).abs() < 1.96 * table[f"{name}: se"],
-            }
+
+    def against(effect: pd.Series, name: str, label: str) -> pd.DataFrame:
+        error = table[name] - effect
+        covers = error.abs() < 1.96 * table[f"{name}: se"]
+        return pd.DataFrame(
+            {"center": table.index, "method": label, "error": error, "covers": covers}
         )
-        for name in names
-    ]
+
+    rows = [against(table["effect"], name, name) for name in names]
+    # The first 75 rows of a window only train, so its estimate belongs to the others
+    scored = pd.Series({c: data[3][c - 75 : c + 150].mean() for c in table.index})
+    for name in ("DML, boosting", "DML, no early stop"):
+        rows.append(against(scored, name, f"{name}, effect of its scored rows"))
     return pd.concat(rows).assign(note="")
 
 
 def rolling(pool: ProcessPoolExecutor) -> pd.DataFrame:
-    """One line per method and window. The interval is set against the effect at the center."""
+    """One line per method and window, set against the effect at the center of the window. The
+    last two are set against the mean effect of the rows that they score."""
     rows = pd.concat(pool.map(one_rolling, range(100)))
     return summarize(rows, ["method", "center"])
 
@@ -1081,6 +1161,28 @@ def one_quoted(job: tuple[str, int]) -> list[dict[str, object]]:
         add("share of the last controls that it keeps", kept[4:8].mean(), np.nan, 0.0)
         return rows
 
+    if place == "Chapter 5, persistent series":
+        # The series of the frozen study.
+        stream = [20261223, 1, list(TIME_SERIES).index("persistent"), 600, seed]
+        data = TIME_SERIES["persistent"](600, np.random.default_rng(stream))
+        source, usual = example("example_compare_interactions"), default_learners(seed)["boosting"]
+        always = clone(usual.regressor).set_params(early_stopping=False, max_iter=1000)
+        deep = RandomForestRegressor(min_samples_leaf=5, random_state=seed, n_jobs=1)
+        learners = {
+            "boosting": usual,
+            "patient boosting": source.patient(usual),
+            "patient boosting, best round": source.best_round(usual),
+            "1,000 boosted trees": Learner(always),
+            "deep forest": Learner(deep),
+        }
+        fits = compare_time_series(data.Y, data.T, data.X, learners=learners, random_state=seed)
+        table = fits.table.set_index("method")
+        for folds in ("shuffled", "two-sided", "forward"):
+            for name in learners:
+                row = table.loc[f"DML, {folds} folds, {name}"]
+                add(f"{folds} folds, {name}", row["estimate"], row["se"], data.truth)
+        return rows
+
     if place == "Chapter 1, without the cube":
         rng = np.random.default_rng([1, 1000, seed])  # the draws of the study "nonlinear"
         X = rng.normal(size=(1000, 2))
@@ -1129,6 +1231,23 @@ def one_quoted(job: tuple[str, int]) -> list[dict[str, object]]:
                 data.Y[kept], data.T[kept], *arms, propensity[kept], target
             )
             add(f"true propensity, {case}", theta, se, data.truth)
+        return rows
+
+    if place == "PanelDML, small dictionary":
+        rng = np.random.default_rng([8, seed])
+        unit, date = np.indices((40, 10)).reshape(2, -1)
+        X = rng.normal(size=(400, 5))  # with squares, cubes and products 55 columns
+        T = X.sum(axis=1) + rng.normal(size=400)
+        Y = 1.0 * T + 5 * rng.normal(size=400)
+        learners = {
+            "a penalty for each model": RidgeCV(alphas=np.logspace(-3, 3, 13)),
+            "one penalty (100) for both": Ridge(alpha=100),
+        }
+        table = compare_panel(Y, T, X, unit, date, learners=learners).table.set_index("method")
+        for case in ("Unit effects, cubic terms", *(f"PanelDML, {name}" for name in learners)):
+            if table.loc[case, "note"]:
+                raise RuntimeError(f"{case}: {table.loc[case, 'note']}")
+            add(case, *table.loc[case, ["estimate", "se"]], 1.0)
         return rows
 
     first, last = ("1970-01-01", "2019-12-31") if "600" in place else ("2015-01-01", "2023-12-31")
@@ -1180,8 +1299,10 @@ def quoted(pool: ProcessPoolExecutor) -> pd.DataFrame:
         "Chapter 3, weak overlap": 400,
         "Chapter 5, HAC": 1000,
         "Chapter 5, double selection": 400,
+        "Chapter 5, persistent series": 100,
         "Chapter 7, firm and macro controls": 200,
         "Chapter 7, 600 months, one model without the rate": 200,
+        "PanelDML, small dictionary": 200,
         "Exercise 7.3": 200,
         "Exercise 7.3, 600 months": 200,
     }
@@ -1232,6 +1353,7 @@ EVERY = (
         nuisance,
         cate,
         shapes,
+        patience,
         runtime,
         learner_runtime,
     ),

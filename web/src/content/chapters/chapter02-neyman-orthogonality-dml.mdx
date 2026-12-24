@@ -9,7 +9,7 @@ description: "Regularization bias in ML nuisance estimation, Neyman orthogonalit
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_02.tex
-source_sha256: 407c3431bf32ac05413f8fb6f9b7c01ab55c63097a95faf7d6921376abb05a0c
+source_sha256: 8fa1605c894c43a2fc02bcc158fac4a3371bcc6adb5a0c6628010aa22bef3b56
 provenance:
   ai_tools:
     - Claude Code
@@ -639,7 +639,7 @@ and timing are still required.
 
 ### Where a regression fails and DML does not
 
-This design has ten controls and a 0/1 treatment with an effect of 1. Two of the controls act as a pair: where both are above zero, a unit is treated with probability 0.77 instead of 0.31, and its outcome is 2.5 higher. The table compares estimators on 400 datasets at each of three sample sizes. *Matching* compares each unit with the four units of the other group whose controls are nearest, and corrects for the distance that is left by a linear regression. *AIPW, linear and logit* uses the score from the beginning of this chapter with a linear regression in each arm and a logistic regression for the treatment.
+This design has ten controls and a 0/1 treatment with an effect of 1. Two of the controls act as a pair: where both are above zero, a unit is treated with probability 0.77 instead of 0.31, and its outcome is 2.5 higher. The table compares estimators on 400 datasets at each of three sample sizes. *Matching* compares each unit with the four units of the other group whose controls are nearest, and a linear regression corrects for the distance that is left. *AIPW, linear and logit* uses the score from the beginning of this chapter with a linear regression in each arm and a logistic regression for the treatment.
 
 {/* begin table: ch02_sizes */}
 
@@ -1027,7 +1027,7 @@ No learner is best for every design, and a wrong one is not flagged by its own i
 
 - **Lasso and ridge** see only the terms they are given. On the raw controls they are penalized linear regressions, and miss curvature and interactions as OLS does. On a dictionary of squares, products or splines they are strong competitors, also with more terms than observations. Choose the penalty by cross-validation.
 - **Random forests** need no dictionary. They find thresholds, and interactions in which each control also matters by itself. They approximate a smooth or linear function by steps, and with shallow trees or few observations part of the confounding stays in the residuals. Smaller leaves and deeper trees reduce that bias at the price of more variance.
-- **Boosted trees** have the same strength and a milder form of the same weakness: they need many small steps for a linear trend. Fitting a ridge regression first, and trees to what it leaves, helps where the trend is strong: with the slow series of Chapter 5 and two-sided folds the RMSE falls from 0.46 to 0.04. It is no general cure. In the linear design of Chapter 3 the partially linear estimate has an RMSE of 0.08 with either. Choose the number of trees by early stopping.
+- **Boosted trees** have the same strength and a milder form of the same weakness: they need many small steps for a linear trend. Fitting a ridge regression first, and trees to what it leaves, helps where the trend is strong: with the slow series of Chapter 5 and two-sided folds the RMSE falls from 0.46 to 0.04. It is no general cure. In the linear design of Chapter 3 the partially linear estimate has an RMSE of 0.08 with either. Choose the number of trees by early stopping, with patience: `early_stopping=True`, `max_iter=1000` and `n_iter_no_change=100`. With scikit-learn's own values, at most 100 trees and a stop after ten without gain, it comes too soon for some interactions. Patience has a price where a score divides by the propensity. Experiment 3.9 measures both, and shows how to keep the price small.
 - **Trees on products of the controls** find interactions that trees on the controls miss (Chapter 3 has the table). With $p$ controls there are $p(p+1)/2$ squares and products, so this is for few controls.
 - **Neural networks** can represent almost anything, and need more observations and more tuning than the other three. This book does not test them.
 
@@ -1139,7 +1139,7 @@ Compare $\hat{\tau}_{\text{DML}}$ with the unadjusted estimate, with OLS on $T$ 
 **Fix**:
 
 - Plot the fitted propensities of the treated and of the untreated units
-- If some are extreme, report the effect among units with propensities between two bounds, say 0.05 and 0.95. The effect on the treated helps only if the extreme ones are near 0: it still divides by the probability of no treatment. In the design with weak overlap of Chapter 3, with the true nuisance functions, the RMSE is 0.14 for all units, 0.18 for the treated and 0.10 between those bounds. Each choice changes the population that the answer is about, so name it
+- If some are extreme, report the effect among units with propensities between two bounds, say 0.05 and 0.95. The effect on the treated helps only if the extreme ones are near 0: it still divides by the probability of no treatment. In the design with weak overlap of Chapter 3, with the true nuisance functions and propensities kept between 0.01 and 0.99, the RMSE is 0.14 for all units, 0.18 for the treated and 0.10 between 0.05 and 0.95. Each choice changes the population that the answer is about, so name it
 - Read the count of clipped propensities (`n_clipped`) in the result of `double_ml_interactive`
 
 **Mistake**: Spending the computing time on more folds instead of on better learners.

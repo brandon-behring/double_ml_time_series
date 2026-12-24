@@ -749,6 +749,10 @@ class RollingWindowDML:
     `start + window_size // 2`, the later middle row for an even-sized window.
     Returns local effects and HAC standard errors at those row positions.
 
+    The folds of a window go forward, so its first block only trains and is never scored. If the
+    effect moves, the estimate therefore belongs to later dates than the center: with three folds
+    by an eighth of a window, on average.
+
     Args:
         window_size: Size of rolling window
         step_size: Step between window centers
@@ -1057,11 +1061,14 @@ class PanelDML:
       periods are six clusters.
     - With many controls the dictionary grows and the fit degrades (above). One reason is that
       cross-validation chooses a penalty for each of the two learners. Different penalties
-      remove different parts of the treatment from the two sides, which pulls the estimate
-      toward 0. On 200 panels of Chapter 8's design with ten controls, 285 columns, the bias
-      was +0.15 for an effect of -0.8, 0.00 for 0 and -0.13 for +0.8. ``Ridge`` with one fixed
-      penalty for both removed it, and a regression with unit effects had the smallest error
-      (``docs/audits/2026-12-23_method_comparison``, study ``pricing``). Fit both beside it.
+      remove different parts of the treatment from the two sides, which can bias the estimate.
+      On 200 panels of Chapter 8's design with ten controls, 285 columns, the bias was +0.15 for
+      an effect of -0.8, 0.00 for 0 and -0.13 for +0.8. With 55 columns, 400 rows and a noisy
+      outcome it was -0.16 for an effect of 1. ``Ridge`` with one small fixed penalty for both
+      removed the bias and left most of the spread between panels. A regression with unit
+      effects had no visible bias in either design, and the smallest error in Chapter 8's. Fit
+      it beside this one (``docs/audits/2026-12-23_method_comparison``, studies ``pricing``
+      and ``quoted``).
     - The names ``"ridge"`` and ``"lasso"`` stand for learners with a fixed penalty, which
       the study did not run.
 

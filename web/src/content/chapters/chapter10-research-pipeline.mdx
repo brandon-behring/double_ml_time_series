@@ -9,7 +9,7 @@ description: "Research-pipeline patterns for deployed causal inference (book-com
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_10.tex
-source_sha256: 114cdfecfba20e1457274919f48d796aa879b7fe0164c4691527bdffa367af1f
+source_sha256: 7c3b7584e01bb6a7c10595d36a3fc901468f138cc22dde51d053cee801bfe35f
 provenance:
   ai_tools:
     - Claude Code
@@ -349,13 +349,13 @@ def check_nuisance_degradation(
 
 <InsightBox>
 
-**Why we monitor nuisance $R^2$ instead of effect accuracy.** The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times
+**Why we monitor nuisance $R^2$ instead of effect accuracy.** The errors of the nuisance models limit the bias. For a binary treatment and the doubly robust score, with propensities bounded away from 0 and 1, its size is at most a constant times the error of the outcome model $\hat{\mu}$ times that of the propensity $\hat{e}$:
 
 $$
 \|\hat{\mu} - \mu_0\| \cdot \|\hat{e} - e_0\| .
 $$
 
-For the slope of a partially linear model it is at most a constant times
+For the slope of a partially linear model, with $\hat{\ell}$ for the outcome and $\hat{m}$ for the treatment, it is at most a constant times
 
 $$
 \|\hat{m} - m_0\| \cdot \bigl( \|\hat{\ell} - \ell_0\| + |\theta|\, \|\hat{m} - m_0\| \bigr) ,

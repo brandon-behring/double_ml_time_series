@@ -100,8 +100,8 @@ What the rows do:
 - **Lasso, single selection** keeps the controls that predict the outcome, and runs OLS on them.
   **Double selection** keeps those that predict the outcome or the treatment (Belloni, Chernozhukov
   and Hansen 2014). Single selection drops a control that moves mainly the treatment, and is biased.
-- **Matching** compares each row with the four rows of the other group whose controls are nearest, and
-  corrects for the distance that is left by a regression (Abadie and Imbens 2011).
+- **Matching** compares each row with the four rows of the other group whose controls are nearest. A
+  linear regression corrects for the distance that is left (Abadie and Imbens 2011).
 - **Inverse propensity weighting** divides by the probability of the treatment that a row received,
   from a logistic regression. **AIPW** corrects a linear regression for the outcome by such weights.
 - **Boosting, plug-in** fits one model for the outcome and averages how its prediction changes with the
@@ -436,7 +436,8 @@ One series of 600 periods (200 with many series):
 - **DML wins where its learner finds how the controls act, and a regression has no term for it.** In
   the interaction designs treatment and outcome jump where two controls are both above zero. The
   interval of a regression misses the effect in at least 399 of 400 datasets, and so does that of DML
-  with a lasso. Trees find the jump. They miss other shapes of an interaction, as section 6 shows.
+  with a lasso. Trees find the jump. As set here they miss other shapes of an interaction, as section 6
+  shows.
 - **No single learner is safe.** The forest fails with many controls, all trees with persistent ones,
   and the lasso with interactions. The error of the stack is at most 13% above that of its best learner,
   except with many series and forward folds.
@@ -448,17 +449,19 @@ One series of 600 periods (200 with many series):
 
 ----
 
-6. Interactions that trees miss
--------------------------------
+6. Interactions that trees can miss
+-----------------------------------
 
 A tree splits on one control at a time and takes the split that helps most at once. It finds a jump
 where two controls are both above zero, because each of the two helps by itself. In three other shapes one
 control alone says nothing: a jump where two controls have the same sign, their product, and a jump
-where the product of three controls is above zero.
+where the product of three controls is above zero. A tree comes upon these only by chance, which takes
+many trees. Boosting as it is set here stops after ten trees without gain, which is often too soon.
+*Patient boosting* may use 1,000 trees, and stops after 100 without gain.
 
 .. begin table: ch03_shapes
 
-.. list-table:: RMSE (and coverage) by the shape of the interaction, 100 datasets each
+.. list-table:: RMSE (and coverage) by the shape of the interaction, 100 datasets each. The DML rows use the partially linear score
    :header-rows: 1
 
    * - Method
@@ -481,6 +484,16 @@ where the product of three controls is above zero.
      - 0.65 (0%)
      - 0.43 (0%)
      - 1.14 (0%)
+   * - DML, patient boosting
+     - 0.08 (91%)
+     - 0.17 (58%)
+     - 0.12 (72%)
+     - 1.04 (0%)
+   * - DML, patient boosting, best round
+     - 0.08 (92%)
+     - 0.22 (25%)
+     - 0.18 (47%)
+     - 1.11 (0%)
    * - DML, boosting with products
      - 0.07 (93%)
      - 0.07 (96%)
@@ -506,11 +519,26 @@ where the product of three controls is above zero.
      - 0.82 (0%)
      - 0.43 (0%)
      - 1.14 (0%)
+   * - DML, forest of deep trees
+     - 0.04 (93%)
+     - 0.32 (0%)
+     - 0.15 (9%)
+     - 0.92 (0%)
    * - DML, boosting
      - 0.04 (93%)
      - 0.50 (0%)
      - 0.35 (0%)
      - 1.15 (0%)
+   * - DML, patient boosting
+     - 0.04 (96%)
+     - 0.06 (74%)
+     - 0.05 (83%)
+     - 1.01 (0%)
+   * - DML, patient boosting, best round
+     - 0.04 (92%)
+     - 0.08 (60%)
+     - 0.06 (63%)
+     - 1.04 (0%)
    * - DML, ridge + boosting
      - 0.04 (92%)
      - 0.44 (0%)
@@ -534,14 +562,21 @@ where the product of three controls is above zero.
 
 .. end table: ch03_shapes
 
-- **Products of the controls repair two of the three.** The learner ``boosting with products`` of
+- **With patience trees find two of the three.** With the AIPW score that takes patience in both
+  models: with 4,000 rows the error for the same sign falls from 0.56 to 0.08, and to 0.20 if only
+  the outcome model is patient.
+- **Patience has a price where a score divides by the propensity.** In the linear design of section 5
+  the error of the AIPW score rises from 0.09 to 0.22, and with weak overlap from 0.24 to 0.42.
+  Predictions from the round with the best held-out score limit it to 0.12 and 0.24, and find less of
+  the shapes: 0.12 for the same sign.
+- **Products of the controls repair the same two.** The learner ``boosting with products`` of
   section 2 needs one split for the same sign, and finds the product as a column.
 - **The stack chooses well without being told**, if a learner that finds the shape is among its
   members.
 - **A shape that no learner finds acts like a hidden confounder.** In the last column every method is
   far off, and no interval says so.
 
-``examples/example_compare_interactions.py`` draws the four shapes.
+``examples/example_compare_interactions.py`` draws the four shapes, and has the patient learners.
 
 ----
 

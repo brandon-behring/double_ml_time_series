@@ -5,7 +5,7 @@
        is an identity, whatever the data are.
     2. A flexible learner in place of the linear regression (Robinson 1988 used kernels). It
        matters if what the linear terms leave out of the outcome is correlated with what they
-       leave out of the treatment. A nonlinear outcome alone does no harm.
+       leave out of the treatment. A nonlinear outcome alone adds noise and no bias.
     3. Cross-fitting: every residual comes from a fit that has not seen its row. It matters if
        the learner can adapt to the noise of the rows it is fitted on, above all when there are
        many controls.

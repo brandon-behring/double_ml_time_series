@@ -39,12 +39,12 @@ The datasets of every cell were drawn again with replacement, 200 times, and the
 | No. | Share of the resampled archives in which it holds |
 |---|---|
 | 8 | 90% |
-| 9 | 78% |
-| 16 | 68% |
+| 9 | 88% |
+| 16 | 74% |
 | 17 | 84% |
-| 19 | 80% |
-| 20 | 67% |
-| 22 | 51% |
+| 19 | 78% |
+| 20 | 66% |
+| 22 | 50% |
 
 ### The weighted effect
 

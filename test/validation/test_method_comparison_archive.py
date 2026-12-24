@@ -131,6 +131,9 @@ def test_figures_on_one_page_share_no_ids_but_letters():
             assert other[0] == path.name or other[1] == element, (path.name, name)
 
 
+OTHER_TREES = "boosting", "1,000 boosted trees", "deep forest"
+
+
 def prose(chapter: int) -> dict[str, str]:
     """Both editions of a chapter as one line of text, without the markup of commands and formulas."""
     pages = {}
@@ -143,7 +146,7 @@ def prose(chapter: int) -> dict[str, str]:
     return pages
 
 
-def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
+def quoted_in_the_chapters() -> dict[int, list[str]]:
     """Sentences that quote a small study, with the numbers taken from its file."""
     data = pd.read_csv(STUDY / "quoted.csv").set_index(["place", "case"])
     trees = pd.read_csv(STUDY / "nonlinear.csv").set_index(["n", "method"])["bias"]
@@ -160,10 +163,30 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
     hac = data.loc["Chapter 5, HAC"]
     drops = data.loc["Chapter 5, double selection", "bias"]
     firm = data.loc["Chapter 7, firm and macro controls"]
-    missing = data.loc["Chapter 7, 600 months, one model without the rate", "bias"]
+    missing = data.loc["Chapter 7, 600 months, one model without the rate", ["bias", "rmse"]]
     long = data.loc["Exercise 7.3, 600 months"]
 
+    patience = pd.read_csv(STUDY / "patience.csv")
+    patience["method"] = patience["method"].str.removeprefix("DML-AIPW, ")
+    patience = patience.set_index(["n", "design", "method"]).sort_index()["rmse"]
+    patience = patience.map("{:.2f}".format)
+    linear, narrow = patience[1000, "linear"], patience[1000, "weak overlap"]
+    alike, product = patience[4000, "same sign"], patience[4000, "product"]
+    stacks = whole.loc[("smooth", 1000), "bias"]
+    raw = shapes.loc[(4000, "No controls"), "bias"]
+    assert f"{raw['same sign']:.2f}" == f"{raw['three signs']:.2f}"
+    windows = pd.read_csv(STUDY / "rolling.csv").groupby("method")["bias"].mean()
+    late = windows["DML, boosting"] - windows["DML, boosting, effect of its scored rows"]
+    recipes = pd.read_csv(STUDY / "effects.csv").set_index(["design", "recipe"])["error"]
+    left = recipes["varying effect"]
+
     trees_4000 = shapes.loc[(4000, "DML-PLR, boosting"), "rmse"]
+    longer = shapes.loc[(4000, "DML-PLR, patient boosting")]
+    best = shapes.loc[(4000, "DML-PLR, patient boosting, best round"), "rmse"]
+    best_round = "patient boosting, best round"
+    deep = shapes.loc[(4000, "DML-PLR, deep forest"), "rmse"]
+    augmented = shapes.loc[(4000, "DML-AIPW, boosting with products"), "coverage"]
+    signs = shapes.xs((4000, "three signs"), level=["n", "shape"])["bias"]
     with_products = shapes.loc[(4000, "DML-PLR, boosting with products")]
     assert f"{with_products.loc['product', 'rmse']:.2f}" == (
         f"{with_products.loc['same sign', 'rmse']:.2f}"
@@ -182,6 +205,11 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
             ahead.loc[("linear", folds), "rmse"] / ahead.loc[("linear", "Local projection"), "rmse"]
         )
         behind[folds] = [f"{100 * (r - 1):.0f}%" for r in (ratio.min(), ratio.max())]
+    slow = data.loc["Chapter 5, persistent series", "rmse"]
+    shuffled, two_sided, forward = (
+        [f"{slow[f'{folds} folds, {trees}']:.2f}" for trees in OTHER_TREES]
+        for folds in ("shuffled", "two-sided", "forward")
+    )
     first = [
         ahead.loc[("interaction", f"{folds}, ridge + boosting", 0), "coverage"]
         for folds in ("DML local projection", "DML, two-sided folds")
@@ -204,10 +232,38 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
             "interval covers in "
             f"{near.loc['4,000 rows, 2 controls', 'covered']:.0f} of "
             f"{near.loc['4,000 rows, 2 controls', 'draws']:.0f} datasets",
+            f"the RMSE is {overlap['true propensity, between 0.01 and 0.99']:.2f} for all units, "
+            f"{overlap['true propensity, effect on the treated']:.2f} for the treated and "
+            f"{overlap['true propensity, rows between 0.05 and 0.95']:.2f} between 0.05 and 0.95.",
         ],
         3: [
             f"its error is {overlap['true propensity, between 0.01 and 0.99']:.2f} instead of "
             f"{overlap['true propensity, no bound']:.2f}.",
+            f"the two estimates with the stack are {stacks['DML-PLR, stack']:.2f} and "
+            f"{stacks['DML-AIPW, stack']:.2f} too high on average.",
+            f"the estimate is off by {raw['corner']:.2f} at the corner, by {raw['product']:.2f} for "
+            f"the product, and by {raw['same sign']:.2f} for the other two shapes.",
+            f"With 4,000 rows the RMSE falls to {longer.loc['same sign', 'rmse']:.2f} for the same "
+            f"sign and {longer.loc['product', 'rmse']:.2f} for the product, and the intervals "
+            f"cover in {longer.loc['same sign', 'coverage']:.0%} and "
+            f"{longer.loc['product', 'coverage']:.0%}. With the AIPW score it falls from "
+            f"{alike['boosting']} to {alike['patient boosting']} and from {product['boosting']} to "
+            f"{product['patient boosting']}. That takes patience in both models: with a patient "
+            f"outcome model alone it is {alike['only the outcome model patient']} and "
+            f"{product['only the outcome model patient']}. A forest of deep trees comes less far "
+            f"than patient boosting, with {deep['same sign']:.2f} and {deep['product']:.2f} for the "
+            "partially linear score.",
+            f"patience raises the RMSE of the AIPW estimate from {linear['boosting']} to "
+            f"{linear['patient boosting']}, and with weak overlap from {narrow['boosting']} to "
+            f"{narrow['patient boosting']}.",
+            f"limit this: with them it is {linear[best_round]} and {narrow[best_round]}. But they "
+            f"find less of the two shapes: {alike[best_round]} and {product[best_round]} with the "
+            f"AIPW score, and {best['same sign']:.2f} and {best['product']:.2f} with the partially "
+            "linear one.",
+            f"With the AIPW score they cover in {augmented['same sign']:.0%} and "
+            f"{augmented['product']:.0%}.",
+            f"the regression with spline terms is {signs['OLS, spline terms']:.2f} too high on "
+            f"average, and the stack {signs['DML-PLR, stack']:.2f}.",
             f"With 4,000 rows the RMSE of DML with boosting is {trees_4000['corner']:.2f} at the "
             f"corner, {trees_4000['same sign']:.2f} for the same sign, {trees_4000['product']:.2f} "
             f"for the product and {trees_4000['three signs']:.2f} for the three signs.",
@@ -228,6 +284,20 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
             f"with forward folds it was {behind['DML local projection, lasso'][0]} to "
             f"{behind['DML local projection, lasso'][1]} behind.",
             f"effect rises from {first[0]:.0%} to {first[1]:.0%}.",
+            f"they lower the RMSE of boosting from {shuffled[0]} to {shuffled[1]} with shuffled "
+            f"folds, but only from {two_sided[0]} to {two_sided[1]} with two-sided folds and from "
+            f"{forward[0]} to {forward[1]} with forward folds. A forest of deep trees has "
+            f"{shuffled[2]}, {two_sided[2]} and {forward[2]}.",
+        ],
+        6: [
+            f"where the effect is {late:.2f} higher, and no learner repairs that.",
+            f"With them the estimates are {windows['DML, boosting']:.2f} too high on average, in "
+            f"windows of 300 periods: {late:.2f} because the scored rows come late, and "
+            f"{windows['DML, boosting, effect of its scored rows']:.2f} because the trees stopped "
+            f"too soon. Without early stopping they are {windows['DML, no early stop']:.2f} too "
+            f"high, and with random folds {windows['DML, random folds']:.2f}.",
+            f"Without early stopping they learn more of the jump, and the bias falls from "
+            f"{windows['DML, boosting']:.2f} to {windows['DML, no early stop']:.2f}",
         ],
         7: [
             f"the mean error is {firm.loc['DML, firm', 'bias']:.2f} without the macro controls and "
@@ -237,8 +307,13 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
             f"and its 95% interval covers in {firm.loc['DML, macro', 'covered']:.0f} of the 200 "
             f"draws, that of the regression in {firm.loc['regression, macro', 'covered']:.0f}.",
             "Without it in the outcome model the estimate was off by "
-            f"{missing['the outcome model lacks the rate']:.2f} on average, and without it in the "
-            f"treatment model by {missing['the treatment model lacks the rate']:.2f}.",
+            f"{missing.loc['the outcome model lacks the rate', 'bias']:.2f} on average, and "
+            "without it in the treatment model by "
+            f"{missing.loc['the treatment model lacks the rate', 'bias']:.2f}.",
+            f"The RMSE was {missing.loc['both have the rate', 'rmse']:.2f} with the rate in both "
+            f"models, {missing.loc['the outcome model lacks the rate', 'rmse']:.2f} without it in "
+            f"the outcome model, and {missing.loc['the treatment model lacks the rate', 'rmse']:.2f} "
+            "without it in the treatment model.",
             f"with a lasso the RMSE is {lasso[0]['rmse']:.2f} both with shuffled and with "
             "two-sided folds.",
             f"Its interval covers in {lasso[0]['coverage']:.0%}, and the Newey-West interval of "
@@ -246,14 +321,19 @@ def quoted_in_chapters_1_to_7() -> dict[int, list[str]]:
             "With 600 months in place of 108, the coverage of DML rises to "
             f"{share(long.loc['DML, macro'])}.",
         ],
+        9: [
+            "with the true nuisance functions they would still be off by "
+            f"{left['DR-learner, true nuisances']:.2f} and "
+            f"{left['R-learner, true nuisances']:.2f}.",
+        ],
     }
 
 
-@pytest.mark.parametrize("chapter", [1, 2, 3, 5, 7])
+@pytest.mark.parametrize("chapter", [1, 2, 3, 5, 6, 7, 9])
 def test_the_prose_quotes_its_studies(chapter):
     """The tables are checked above. This checks the sentences around them, in both editions."""
     for name, text in prose(chapter).items():
-        absent = [q for q in quoted_in_chapters_1_to_7()[chapter] if q not in text]
+        absent = [q for q in quoted_in_the_chapters()[chapter] if q not in text]
         assert absent == [], name
 
 
@@ -271,8 +351,12 @@ def test_chapter_8_quotes_its_study_of_ordinary_regressions():
         unit.loc["Unit effects, linear terms"],
         unit.loc["PanelDML, a penalty for each model"],
     )
-    one_penalty = unit[unit.index.str.contains("for both")]["bias"]
+    common = unit[unit.index.str.contains("for both")]
+    one_penalty = common["bias"]
     assert len(one_penalty) == 5
+    small = pd.read_csv(STUDY / "quoted.csv").set_index(["place", "case"])["bias"]
+    small = small["PanelDML, small dictionary"]
+    assert abs(small["Unit effects, cubic terms"]) < 0.01
     apart = [unit.loc[f"PanelDML, penalties {p}", "bias"] for p in ("10 and 1,000", "1,000 and 10")]
     free = unit.loc["PanelDML, no penalty"]
     rises = pd.read_csv(STUDY / "pricing_rise.csv").set_index("effect")
@@ -287,7 +371,11 @@ def test_chapter_8_quotes_its_study_of_ordinary_regressions():
         f"no two estimates differ by more than {math.ceil(1000 * gap) / 1000:.3f}.",
         f"285 columns has an RMSE of {unit.loc['Unit effects, cubic terms', 'rmse']:.3f}.",
         f"the bias lies between {one_penalty.min():.2f} and {one_penalty.max():.2f}, at each of five",
-        f"1,000 for the treatment it is {apart[0]:.2f}, and the other way round {apart[1]:.2f}.",
+        f"the RMSE is {common.loc['PanelDML, penalty 1 for both', 'rmse']:.2f} with a penalty "
+        f"of 1, and {common.loc['PanelDML, penalty 10,000 for both', 'rmse']:.2f} with 10,000.",
+        f"an effect of 1 came out {-small['PanelDML, a penalty for each model']:.2f} too low",
+        f"1,000 for the treatment the bias is {apart[0]:.2f}, and the other way round "
+        f"{apart[1]:.2f}.",
         f"Its bias is {abs(free.bias):.2f}, but its RMSE is {free.rmse:.3f}.",
         f"Over the 200 panels it rises by {down['rise']:.2f} on average.",
         f"in {up['near: panels']:.0f} of 200 panels, and in those the estimate is still off by "

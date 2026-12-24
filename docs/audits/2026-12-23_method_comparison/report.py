@@ -385,9 +385,11 @@ RESAMPLES = 200
 
 def resampled(draws: pd.DataFrame, seed: int = 0) -> Iterator[pd.DataFrame]:
     """Summaries of ``RESAMPLES`` archives in which the datasets of a cell are drawn with
-    replacement. All methods keep their common datasets, so differences between them are paired."""
+    replacement. All methods keep their common datasets, and so do the cells that differ in folds
+    only, so differences between them are paired."""
     rng = np.random.default_rng(seed)
     keys, statistics = [], []
+    drawn: dict[tuple, np.ndarray] = {}
     draws = draws.fillna({"at": -1})
     for key, cell in draws.groupby(["family", "design", "n", "folds"], sort=False):
         wide = cell.pivot(index="replication", columns=["at", "method"], values=["estimate", "se"])
@@ -395,7 +397,11 @@ def resampled(draws: pd.DataFrame, seed: int = 0) -> Iterator[pd.DataFrame]:
         error = wide["estimate"].to_numpy() - [true_effect(key[0], at) for at, _ in columns]
         se, count = wide["se"].to_numpy(), len(wide)
         covers = np.where(np.isnan(se), np.nan, np.abs(error) <= CRITICAL * se)
-        times = rng.multinomial(count, np.full(count, 1 / count), size=RESAMPLES) / count
+        if key[:3] not in drawn:
+            drawn[key[:3]] = (
+                rng.multinomial(count, np.full(count, 1 / count), size=RESAMPLES) / count
+            )
+        times = drawn[key[:3]]
         mean, square, fourth = (times @ error**power for power in (1, 2, 4))
         rmse, spread = np.sqrt(square), count / (count - 1)
         keys += [(*key, at, method) for at, method in columns]

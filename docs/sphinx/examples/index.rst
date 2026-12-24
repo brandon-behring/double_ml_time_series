@@ -88,9 +88,9 @@ on many datasets of one of them.
 Comparison: Four Shapes of an Interaction
 -----------------------------------------
 
-Trees find a jump where two controls are both high. They miss a jump where two controls have the same
-sign, a product, and a jump in the signs of three controls. Products of the controls as further columns
-repair the first two of these.
+Boosted trees as set here find a jump where two controls are both high. They miss a jump where two
+controls have the same sign, a product, and a jump in the signs of three controls. They find the first
+two of these if they may go on for longer, or if they get the products of the controls as further columns.
 
 .. literalinclude:: ../../../examples/example_compare_interactions.py
    :language: python

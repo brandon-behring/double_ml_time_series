@@ -511,12 +511,12 @@ The unvalidated \texttt{cre} of the first table does as well as the regression, 
 
 \textbf{Two penalties cause the bias.} \texttt{PanelDML} penalizes the 285 columns, and cross-validation chooses one penalty for the outcome model and another for the treatment model. The outcome contains the treatment, multiplied by \(-0.8\). With equal penalties, ridge regression applies the same linear map to both,
 and the residuals keep the ratio \(-0.8\). With different penalties the two maps differ, and the difference enters the slope.
-The experiment agrees. With one penalty for both models the bias lies between \(-0.02\) and \(0.01\), at each of five penalties from 1 to 10,000. The two largest penalties have the \(-0.02\): they shrink the coefficients of the controls so far that a part of the confounding stays in. Where the controls confound more, more would stay in, so a common penalty has to be small.
-With a penalty of 10 for the outcome and 1,000 for the treatment it is 0.15, and the other way round 0.41. With the 83 columns of the lag and the macro series, the penalties that cross-validation chooses do no harm.
+The experiment agrees. With one penalty for both models the bias lies between \(-0.02\) and \(0.01\), at each of five penalties from 1 to 10,000. The two largest penalties have the \(-0.02\): they shrink the coefficients of the controls so far that a part of the confounding stays in. Where the controls confound more, more would stay in. A small common penalty avoids both biases, and leaves the spread: the RMSE is 0.13 with a penalty of 1, and 0.03 with 10,000.
+With a penalty of 10 for the outcome and 1,000 for the treatment the bias is 0.15, and the other way round 0.41. With the 83 columns of the lag and the macro series, the penalties that cross-validation chooses do no harm. A smaller dictionary is no guarantee, though. With 55 columns, 400 rows and a noisy outcome, an effect of 1 came out 0.16 too low on average, and least squares on the same columns left no visible bias.
 
 \textbf{Cross-fitting causes the spread.} Least squares with product effects on the same 285 columns has an RMSE of 0.022. \texttt{PanelDML} without a penalty is that regression with one difference: it learns the coefficients of the columns from eight products, and applies them to the two others. Its bias is 0.00, but its RMSE is 0.158.
 
-\textbf{The bias pulls the estimate toward 0.} The next table draws the 200 panels with three true effects. If the effect is 0 there is nothing to pull, and with 0.8 the bias is negative.
+\textbf{Here the bias pulls the estimate toward 0.} The next table draws the 200 panels with three true effects. If the effect is 0 there is nothing to pull, and with 0.8 the bias is negative.
 
 % begin table: ch08_rise
 \begin{table}[htbp]
@@ -1218,7 +1218,7 @@ This chapter applied the complete time series DML toolkit to insurance competito
 \begin{itemize}
     \item Always validate on synthetic data before moving to real data
     \item Fit a regression with product effects beside every \texttt{PanelDML} fit
-    \item With many controls and few products, do not rely on \texttt{PanelDML} alone. If it disagrees with the regression, add a fit with one fixed penalty for both learners
+    \item With many controls and few products, prefer the regression. One small fixed penalty for both learners removes the bias of \texttt{PanelDML}, and leaves most of its spread. A large one removes the spread, and can leave confounding in
     \item Include macro controls for any rate-sensitive financial product, or effects of months if there are several products
     \item Use fixed effects when products have persistent unobserved heterogeneity
     \item Treat a shift in rolling estimates as a prompt to look further, not as evidence of a break

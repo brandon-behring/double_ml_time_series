@@ -9,7 +9,7 @@ description: "A seven-method validation battery on synthetic DGPs with known gro
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_03.tex
-source_sha256: 1a8051bfedab9a65e67ab447cc8feeebb5ed73265070a84937d522d03ab3739b
+source_sha256: ab70d61d9b3ae5982c24bc314287cc26ae1e4baccb203181efcac2d6a1911c9f
 provenance:
   ai_tools:
     - Claude Code
@@ -735,37 +735,49 @@ Read the last two rows of the two tables first. They use the true nuisance funct
 8. **DML intervals can be off center.** In the smooth design those with trees or the stack cover in 60% to 88%. Their width is right. But the bias that the learners leave at 1,000 rows is about as large as the standard error, or larger.
 9. **A hidden confounder defeats every method.** The error is 0.85 for the linear regression, and 0.85 for DML with the true nuisance functions.
 
-With real data nobody knows which column applies. Fit three estimators to the same rows: a regression with spline terms, DML with the stack, and for a 0/1 treatment DML with the stack and the AIPW score. If the regression and DML differ, look for the relation that one of them misses. If the two scores differ, the effect may vary, and then they answer different questions, or the overlap is weak. If all three agree, that is a good sign and no proof: in the last column they agree on a wrong number.
+With real data nobody knows which column applies. Fit three estimators to the same rows: a regression with spline terms, DML with the stack, and for a 0/1 treatment DML with the stack and the AIPW score. If the regression and DML differ, look for the relation that one of them misses. If the two scores differ, there are three possible reasons. The effect varies, and then they answer different questions. The overlap is weak. Or the learners leave errors, which enter the two scores in different ways: in the smooth design, with a constant effect, the two estimates with the stack are 0.07 and 0.15 too high on average. If all three agree, that is a good sign and no proof: in the last column they agree on a wrong number.
 
 ### Experiment 3.9: Four shapes of an interaction
 
-In the interaction design treatment and outcome jump where two controls are both above zero. That is one shape of many, and it suits trees. This experiment changes the shape and keeps the rest: ten controls, a 0/1 treatment and an effect of 1.
+In the interaction design treatment and outcome jump where two controls are both above zero. That is one shape of many, and it suits trees. This experiment changes the shape. The ten controls, the 0/1 treatment and the effect of 1 stay. How much the controls confound changes too: with 4,000 rows, and without any adjustment, the estimate is off by 0.88 at the corner, by 0.62 for the product, and by 1.16 for the other two shapes.
 
 - **Corner.** A jump where $x_0$ and $x_1$ are both above zero, as before.
 - **Same sign.** A jump where both are above zero, or both below.
 - **Product.** The term $x_0x_1$.
 - **Three signs.** A jump where the product $x_0x_1x_2$ is above zero.
 
-A tree splits on one control at a time, and takes the split that helps most at once. At the corner each of the two controls helps by itself: only the units with $x_0>0$ can get the jump. In the other three shapes one control alone says nothing. A tree gains nothing from the first split, and comes upon the shape only by chance.
+A tree splits on one control at a time, and takes the split that helps most at once. At the corner each of the two controls helps by itself: only the units with $x_0>0$ can get the jump. In the other three shapes one control alone says nothing. The first split gains nothing, and a tree comes upon the shape only by chance, which takes many trees. Boosting as it is set here stops after ten trees without gain on held-out rows, and that is often too soon.
 
-One remedy is to give the trees more columns: the squares of the controls and the products of all pairs. One split on $x_0x_1$ then finds the same-sign jump, and the product is itself a column.
+Two remedies are at hand. The first is **patience**: up to 1,000 trees, and a stop only after 100 of them without gain. The second is **more columns**: the squares of the controls and the products of all pairs. One split on $x_0x_1$ then finds the same-sign jump, and the product is itself a column.
 
 ```python
 from scipy.special import expit
+from sklearn.base import clone
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 
 from dml_ts.validation.method_comparison import Learner
 
+def patient(model):
+    """The same trees, and a stop only after 100 without gain."""
+    return clone(model).set_params(max_iter=1000, n_iter_no_change=100)
+
 def with_products(model):
-    """The model on the controls, their squares and the products of pairs."""
-    return make_pipeline(PolynomialFeatures(2, include_bias=False), model)
+    """The model on the controls, their squares and products."""
+    more_columns = PolynomialFeatures(2, include_bias=False)
+    return make_pipeline(more_columns, model)
+
+def changed(change):
+    """The trees for outcome and treatment, changed alike."""
+    models = boosting.regressor, boosting.classifier
+    return Learner(*map(change, models))
 
 boosting = default_learners()["boosting"]
-more_columns = Learner(
-    with_products(boosting.regressor), with_products(boosting.classifier)
-)
-learners = {"boosting": boosting, "boosting with products": more_columns}
+learners = {
+    "boosting": boosting,
+    "patient boosting": changed(patient),
+    "boosting with products": changed(with_products),
+}
 
 # Treatment and outcome jump where two controls have the same sign
 rng = np.random.default_rng(0)
@@ -787,25 +799,31 @@ print(rows.round(2).to_string(index=False))
                          method  estimate   se  covers
       OLS, squares and products      1.70 0.05   False
               DML-PLR, boosting      1.50 0.05   False
+      DML-PLR, patient boosting      0.99 0.04    True
 DML-PLR, boosting with products      0.94 0.04    True
                  DML-PLR, stack      0.94 0.04    True
 ```
 
 {/* begin table: ch03_shapes */}
 
-**RMSE (and coverage) by the shape of the interaction, 100 datasets each**
+**RMSE (and coverage) by the shape of the interaction, 100 datasets each. The DML rows use the partially linear score**
 
 | Method | Corner | Same sign | Product | Three signs |
 |---|---:|---:|---:|---:|
 | *1,000 rows* | | | | |
 | OLS, squares and products | 0.42 (0%) | 0.75 (0%) | 0.07 (97%) | 1.16 (0%) |
 | DML, boosting | 0.08 (90%) | 0.65 (0%) | 0.43 (0%) | 1.14 (0%) |
+| DML, patient boosting | 0.08 (91%) | 0.17 (58%) | 0.12 (72%) | 1.04 (0%) |
+| DML, patient boosting, best round | 0.08 (92%) | 0.22 (25%) | 0.18 (47%) | 1.11 (0%) |
 | DML, boosting with products | 0.07 (93%) | 0.07 (96%) | 0.07 (96%) | 0.90 (0%) |
 | *4,000 rows* | | | | |
 | OLS, spline terms | 0.43 (0%) | 1.16 (0%) | 0.62 (0%) | 1.16 (0%) |
 | OLS, squares and products | 0.43 (0%) | 0.75 (0%) | 0.04 (90%) | 1.16 (0%) |
 | DML, forest | 0.04 (93%) | 0.82 (0%) | 0.43 (0%) | 1.14 (0%) |
+| DML, forest of deep trees | 0.04 (93%) | 0.32 (0%) | 0.15 (9%) | 0.92 (0%) |
 | DML, boosting | 0.04 (93%) | 0.50 (0%) | 0.35 (0%) | 1.15 (0%) |
+| DML, patient boosting | 0.04 (96%) | 0.06 (74%) | 0.05 (83%) | 1.01 (0%) |
+| DML, patient boosting, best round | 0.04 (92%) | 0.08 (60%) | 0.06 (63%) | 1.04 (0%) |
 | DML, ridge + boosting | 0.04 (92%) | 0.44 (0%) | 0.30 (0%) | 1.14 (0%) |
 | DML, boosting with products | 0.04 (92%) | 0.04 (91%) | 0.04 (91%) | 0.83 (0%) |
 | DML, ridge + boosting with products | 0.04 (92%) | 0.04 (92%) | 0.04 (88%) | 0.94 (0%) |
@@ -813,10 +831,12 @@ DML-PLR, boosting with products      0.94 0.04    True
 
 {/* end table: ch03_shapes */}
 
-1. **Trees find the corner, and miss the other three shapes.** With 4,000 rows the RMSE of DML with boosting is 0.04 at the corner, 0.50 for the same sign, 0.35 for the product and 1.15 for the three signs. In the last three shapes no interval contains the effect. Four times as many rows help little: for the same sign the error of boosting falls from 0.65 to 0.50.
-2. **Products of the controls repair two of the three.** With them the same trees have an RMSE of 0.04 for the same sign and for the product, and cover in 91%. For the product a regression with squares and products has the right term, and does as well.
-3. **The stack finds the right learner without being told.** It has the RMSE of its best member. But one of its members has to find the shape, so give it learners of different kinds.
-4. **A shape that no learner finds acts like a hidden confounder.** For the three signs every method has an RMSE of at least 0.82, and no interval contains the effect. Nothing in the output says so.
+1. **As they are set here, trees find the corner and miss the other three shapes.** With 4,000 rows the RMSE of DML with boosting is 0.04 at the corner, 0.50 for the same sign, 0.35 for the product and 1.15 for the three signs. In the last three shapes no interval contains the effect. Four times as many rows help little: for the same sign the error of boosting falls from 0.65 to 0.50.
+2. **With patience they find two of the three.** With 4,000 rows the RMSE falls to 0.06 for the same sign and 0.05 for the product, and the intervals cover in 74% and 83%. With the AIPW score it falls from 0.56 to 0.08 and from 0.29 to 0.09. That takes patience in both models: with a patient outcome model alone it is 0.20 and 0.17. A forest of deep trees comes less far than patient boosting, with 0.32 and 0.15 for the partially linear score.
+3. **Patience has a price where a score divides by the propensity.** The last 100 trees brought no gain on the held-out rows, and scikit-learn keeps them. In the linear design of Experiment 3.8 patience raises the RMSE of the AIPW estimate from 0.09 to 0.22, and with weak overlap from 0.24 to 0.42. Predictions from the *best round*, the number of trees with the best held-out score, limit this: with them it is 0.12 and 0.24. But they find less of the two shapes: 0.12 and 0.15 with the AIPW score, and 0.08 and 0.06 with the partially linear one. `examples/example_compare_interactions.py` has both learners.
+4. **Products of the controls repair the same two.** With them the trees have an RMSE of 0.04 for the same sign and for the product, and cover in 91%. With the AIPW score they cover in 90% and 72%. For the product a regression with squares and products has the right term, and does as well.
+5. **The stack finds the right learner without being told.** It has the RMSE of its best member. But one of its members has to find the shape, so give it learners of different kinds.
+6. **A shape that no learner finds acts like a hidden confounder.** For the three signs every method has an RMSE of at least 0.82, and no interval contains the effect. No interval says so. Only the rows disagree: the regression with spline terms is 1.15 too high on average, and the stack 0.81.
 
 ## Practical recommendations
 
@@ -1002,7 +1022,7 @@ Agreement between methods is not evidence of truth: they may share a hidden conf
 
 1. **The surveys hold very different men.** Without adjustment the programme seems to cost its participants \$15,205 or \$8,498 a year.
 2. **The yardstick is rough.** The experiment finds \$1,794 with a standard error of \$671.
-3. **The target matters more than the learner.** A slope weights men by the variance of the treatment given their traits, not by whether they resemble the trained men. If the effect varies, or hidden differences do, the two answers differ. From the PSID the slopes lie between $-$\$1,258 and \$632, whether they come from a regression or from DML. The methods that average over the trained men come closer. DML with the AIPW score finds \$1,872 to \$2,208 from the PSID and \$1,167 to \$1,864 from the CPS.
+3. **The target matters more than the learner.** A slope weights men by the variance of the treatment given their traits, not by whether they resemble the trained men. If the effect varies, or hidden differences do, the two answers differ. In the table the adjusted slopes from the PSID lie between $-$\$1,258 and \$632, whether they come from a regression or from DML. The methods that average over the trained men come closer. DML with the AIPW score finds \$1,872 to \$2,208 from the PSID and \$1,167 to \$1,864 from the CPS.
 4. **DML is not needed here.** Matching does as well, with \$2,332 and \$1,735. AIPW with a linear and a logit model does not: it finds \$4,235 on the PSID. With learners in place of the two formulas the same score gives about \$2,000, whichever learner is used.
 
 <Cite key="dehejia2002propensity" /> study matching on these data in detail. The [files](https://users.nber.org/ rdehejia/nswdata2.html) are free for non-commercial use, and are not part of the companion repository. The script `docs/audits/2026-12-23_method_comparison/nsw.py` downloads them and repeats the table.
@@ -1025,7 +1045,7 @@ The experiments compare estimation error, interval coverage, statistical power, 
 6. **Experiment 3.6**. With 100 independent estimates of standard deviation 0.10, the two-sided 5% test has 99.86% power for bias 0.05 and 16.77% power for bias 0.01.
 7. **Experiment 3.7**: DML with forests takes 7 seconds for 2,000 rows, 600 times as long as a regression. Outcome regressions with 500 bootstrap refits take 34 to 46 times as long again.
 8. **Experiment 3.8**: On seven designs no method wins everywhere. A regression is enough where its terms are right. DML with a stack of learners stays close to its best learner without being told the shape. A hidden confounder defeats every method.
-9. **Experiment 3.9**: Trees find an interaction if each of its controls also helps by itself. Otherwise the products of the controls help them. A shape that no learner finds acts like a hidden confounder.
+9. **Experiment 3.9**: Boosting as it is set here finds an interaction only if each of its controls also helps by itself. With more patience, or with products of the controls, it finds two other shapes. A shape that no learner finds acts like a hidden confounder.
 
 </ResultBox>
 

@@ -99,7 +99,7 @@ Errors of content found while reading are listed in section 5.
 | Examples | Ten new ones beside the eight; CI runs all eighteen |
 | Book, both editions | Comparisons with other methods in every chapter, seven figures drawn from the archive, the corrections of section 5 |
 
-Added while the book was written, and separate from the frozen benchmark: 26 small studies for single chapters
+Added while the book was written, and separate from the frozen benchmark: 27 small studies for single chapters
 (`chapter_studies.py`), among them an instrument for a confounder that was not measured, a study of slow
 controls that corrected a wrong explanation in the draft of Chapter 5, and the reason for the bias of `PanelDML`
 that Chapter 8 has printed since November: its two penalties are chosen separately.
@@ -111,3 +111,21 @@ that Chapter 8 has printed since November: its two penalties are chosen separate
 - The fold-geometry study (#116) has its own frozen protocol and was not touched.
 - Which elasticity the orange-juice estimate measures (#49).
 - The web edition numbers theorems and exercises differently from the PDF (#103).
+
+## 8. What the reviews changed
+
+Four reviewers read the change before the pull request. Each was a separate model session that had not written it
+and ran its own checks. None of them found an error in the draws or the summary of the benchmark. One found that
+`report.py` resampled cells that share their datasets as if they were independent; it now draws them together. All of
+them found claims in the text that the numbers do not support. The ones that matter most:
+
+| The draft said | What holds | Repaired in |
+|---|---|---|
+| DML wins where controls act together | With the learners as set here, for one shape of four | Experiment 3.9, study `shapes` |
+| Trees miss the other shapes because one control alone says nothing | That is half of the reason. Boosting also stops after ten trees without gain. With more patience it finds two of the three, at a price | Experiment 3.9, studies `shapes` and `patience` |
+| The rows with the true nuisance functions show how far a score can get | Not with weak overlap, where they divide by propensities without a bound | Chapter 3, study `quoted` |
+| The bias of DML is the product of the two errors | For the partially linear score the square of the treatment error counts too | Chapters 5, 7 and 10 |
+| A window of 300 periods is too short for trees | The forward folds are the reason. In the first blocks the trees stop too soon, and the first block is never scored, which dates the estimate after the center | Chapter 6, study `rolling` |
+| The large dictionary biases `PanelDML` | Its two penalties do. The dictionary and the cross-fitting cause the spread | Chapter 8, study `pricing` |
+| If adding the treatment to the outcome raises the estimate by 1, the fit is sound | The check can miss the fault | Chapters 6 and 8, the guide |
+| All 23 predictions held | Seven of them narrowly | `report.md`, resampled verdicts |

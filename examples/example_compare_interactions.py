@@ -10,9 +10,17 @@ product:
 
 Trees split on one control at a time, and take the split that helps most at once. At a corner each of
 the two controls helps by itself. In the other three shapes no control says anything by itself, so
-the trees come upon the right splits only by chance. One remedy is to give them the products of all
-pairs of controls as further columns: the second shape then takes one split, and the third is a
-column. It does not reach the last shape, which needs a product of three.
+a tree comes upon the right splits only by chance, which takes many trees. As the comparisons set it
+(``default_learners``), boosting stops after ten trees without gain on held-out rows, which is often
+too soon. Three remedies are compared here:
+
+    patience     up to 1,000 trees, and a stop only after 100 of them without gain
+    best round   the same, but the predictions leave out the trees after the best held-out score. That
+                 finds less of a shape, and costs less where a score divides by the propensity
+    products     the products of all pairs of controls as further columns: the second shape then takes
+                 one split, and the third is a column
+
+None of them reaches the last shape, which needs three controls at once.
 
 The effect is 1 in every design.
 
@@ -20,8 +28,13 @@ Usage:
     venv/bin/python examples/example_compare_interactions.py
 """
 
+from itertools import islice
+
+import numpy as np
 import pandas as pd
 from scipy.special import expit
+from sklearn.base import clone
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 
@@ -59,8 +72,49 @@ def with_products(learner):
     return Learner(extended(learner.regressor), extended(learner.classifier))
 
 
+PATIENCE = {"max_iter": 1000, "n_iter_no_change": 100}
+
+
+def patient(learner):
+    """The same boosted trees with more time."""
+    models = learner.regressor, learner.classifier
+    return Learner(*(clone(model).set_params(**PATIENCE) for model in models))
+
+
+class BestRoundRegressor(HistGradientBoostingRegressor):
+    """Predicts from the round with the best held-out score, not from the last one."""
+
+    def predict(self, X):
+        best = int(np.argmax(self.validation_score_[1:]))
+        return next(islice(self.staged_predict(X), best, None))
+
+
+class BestRoundClassifier(HistGradientBoostingClassifier):
+    """The same for the probability of a 0/1 treatment."""
+
+    def predict_proba(self, X):
+        best = int(np.argmax(self.validation_score_[1:]))
+        return next(islice(self.staged_predict_proba(X), best, None))
+
+    def predict(self, X):
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]
+
+
+def best_round(learner):
+    """The same patience, without the trees after the best round."""
+    regressor, classifier = learner.regressor.get_params(), learner.classifier.get_params()
+    return Learner(
+        BestRoundRegressor(**regressor | PATIENCE), BestRoundClassifier(**classifier | PATIENCE)
+    )
+
+
 BOOSTING = default_learners()["boosting"]
-LEARNERS = {"boosting": BOOSTING, "boosting with products": with_products(BOOSTING)}
+LEARNERS = {
+    "boosting": BOOSTING,
+    "patient boosting": patient(BOOSTING),
+    "patient boosting, best round": best_round(BOOSTING),
+    "boosting with products": with_products(BOOSTING),
+}
 
 
 def main() -> None:

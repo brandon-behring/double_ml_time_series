@@ -22,11 +22,14 @@ from dml_ts.validation.method_comparison import (
 
 pytestmark = pytest.mark.tier2
 
-STUDY = Path(__file__).resolve().parents[2] / "docs/audits/2026-12-23_method_comparison"
+ROOT = Path(__file__).resolve().parents[2]
+STUDY = ROOT / "docs/audits/2026-12-23_method_comparison"
 
 
-def script(name: str):
-    spec = importlib.util.spec_from_file_location(f"method_comparison_{name}", STUDY / f"{name}.py")
+def script(name: str, folder: Path = STUDY):
+    spec = importlib.util.spec_from_file_location(
+        f"method_comparison_{name}", folder / f"{name}.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -86,3 +89,19 @@ def test_the_autoregression_has_the_lags_asked_for():
     estimates = table.loc[table["method"] == "Vector autoregression", "estimate"]
     expected = classical.var_impulse_response(data.Y, data.T, data.X, (1, 4), n_lags=3)
     np.testing.assert_allclose(estimates, [e.value for e in expected])
+
+
+@pytest.mark.parametrize("kind", ["regressor", "classifier"])
+def test_the_best_round_predicts_like_a_model_with_that_many_trees(kind):
+    """The learner of Experiment 3.9 that leaves out the trees after the best held-out score."""
+    source = script("example_compare_interactions", ROOT / "examples")
+    Y, T, X = source.draw("same sign", 1000, np.random.default_rng(1))
+    target = Y if kind == "regressor" else T
+    model = getattr(source.best_round(default_learners()["boosting"]), kind).fit(X, target)
+    rounds = int(np.argmax(model.validation_score_[1:])) + 1
+    assert rounds < model.n_iter_
+    settings = model.get_params() | {"max_iter": rounds, "n_iter_no_change": 1000}
+    stopped = type(model).__base__(**settings).fit(X, target)
+    np.testing.assert_array_equal(model.predict(X), stopped.predict(X))
+    if kind == "classifier":
+        np.testing.assert_array_equal(model.predict_proba(X), stopped.predict_proba(X))

@@ -9,7 +9,7 @@ description: "Integrating FRED macroeconomic controls into time-series DML: the 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_07.tex
-source_sha256: 8542f2e5ed21e267522ff2da5389fb05d110108d7a98825d38a0c37c8c7a0cc9
+source_sha256: 3aaf2408abf550e974b3b4fe1c9709ddcb76ff1538cc6a83d22f4aaa38d04236
 provenance:
   ai_tools:
     - Claude Code
@@ -451,7 +451,7 @@ model_lasso = TemporalPLRDML(n_lags=2, model_y=lasso, model_t=lasso)
 - **Ridge** keeps every control and shrinks all of them. It suits many controls that each matter a little.
 - **Lasso** keeps a few. It suits many controls of which few matter.
 
-The choice matters more for the treatment than for the outcome. If only the outcome model misses a confounder, the treatment residual no longer contains it, and little harm is done. If the treatment model misses it, a bias remains even with a perfect outcome model (Chapter 2). We left the fed funds rate out of one model, in 600 simulated months with an effect of 2. Without it in the outcome model the estimate was off by $-0.02$ on average, and without it in the treatment model by $-0.20$. Compare ridge and lasso on held-out rows, for treatment and outcome.
+The choice matters more for the treatment than for the outcome. If only the outcome model misses a confounder, the treatment residual no longer contains it. Little bias is left, but the estimate spreads more. If the treatment model misses it, a bias remains even with a perfect outcome model (Chapter 2). We left the fed funds rate out of one model, in 600 simulated months with an effect of 2. Without it in the outcome model the estimate was off by $-0.02$ on average, and without it in the treatment model by $-0.20$. The RMSE was 0.05 with the rate in both models, 0.09 without it in the outcome model, and 0.21 without it in the treatment model. Compare ridge and lasso on held-out rows, for treatment and outcome.
 
 </InsightBox>
 
@@ -616,7 +616,7 @@ You're studying the effect of minimum wage increases on employment in the restau
 
 (b) Additional relevant series: food price indices (food-away-from-home CPI component); consumer spending on food services; regional unemployment if studying state-level variation.
 
-(c) Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will. A confounder that lasso drops from the outcome model alone does little harm. One that it drops from the treatment model does.
+(c) Fit both, and compare their predictions on held-out rows. If many labor market series matter a little, ridge will predict better; if few matter, lasso will. A confounder that lasso drops from the outcome model alone makes the estimate less precise. One that it drops from the treatment model leaves a bias.
 
 ### Exercise 7.2: frequency alignment
 

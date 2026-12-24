@@ -9,7 +9,7 @@ description: "Conditional Average Treatment Effects: CATE identification and the
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_09.tex
-source_sha256: 5f0981008dae85a668e7b0ab84f5417263408db9a349414e9aa8ae33fa2d89f3
+source_sha256: b6721c80a31d26c7342a8827d93a61926f68f2dff6c815761dbd9c94d1d2e059
 provenance:
   ai_tools:
     - Claude Code
@@ -408,7 +408,7 @@ The figure shows six of the recipes on one dataset. The recipes with trees all g
 
 1. **A constant effect is the case to fear.** One number for everybody is off by 0.06. Every recipe that may find differences finds some, and is off by 0.10 to 0.42.
 2. **Of the recipes with trees, the X-learner and the causal forest come closest.** The X-learner is made for unequal arms, and is slightly ahead where the effect varies. The causal forest finds the smallest false differences where it does not.
-3. **An orthogonal score does not make the last regression easier.** The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are further off than the simple S-learner.
+3. **An orthogonal score does not make the last regression easier.** The DR- and R-learner divide by the propensity or by the residual of the treatment. With 23% treated this magnifies the noise and the errors of the outcome model, and boosted trees follow both. In the first task both are further off than the simple S-learner. Much of their error is noise: with the true nuisance functions they would still be off by 0.48 and 0.69. The DR-learner would then beat the S-learner, and the R-learner would not.
 4. **A linear regression of the AIPW signal does best where its form is right.** In the first task the effect is linear in the controls, and no other recipe comes as close. It also has standard errors.
 
 These standard errors hold if the nuisance functions are estimated well enough. In the first task the slope in $x_0$ is 1. With the lasso as the learner the 95% interval covers it in 92 of 100 datasets, with boosted trees in only 82, and the mean slope falls to 0.92.

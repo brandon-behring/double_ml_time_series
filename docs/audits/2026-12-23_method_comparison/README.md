@@ -13,9 +13,9 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
    and its interval almost never contains the effect. DML with a stack of learners has 0.08 and 0.03,
    and covers in 93% and 96%. **This is one shape of an interaction, and one that trees find.** The
    study `shapes.csv`, added later, has three others. With 4,000 rows DML with boosted trees has an
-   RMSE of 0.50 for a jump where two controls have the same sign, 0.35 for a product and 1.15 for a jump
-   in the signs of three controls. With the products of the controls as further columns it has 0.04,
-   0.04 and 0.83.
+   RMSE of 0.50 for a jump where two controls have the same sign, 0.35 for a product and 1.15 for a
+   jump in the signs of three controls. If the trees may go on for longer it has 0.06, 0.05 and
+   1.01, and with the products of the controls as further columns 0.04, 0.04 and 0.83.
 2. **A regression is as good, or better, where its terms are right.** In the linear design no method
    beats linear terms. In the smooth one spline terms have 0.07 and the best DML row 0.10.
 3. **The learner decides more than the method.** DML with a lasso on the raw controls has the bias
@@ -42,7 +42,7 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   digit. The other 1,347 are all rows of DML with the lasso or the stack and a 0/1 treatment. That
   run is not in the repository.
 - **Predictions:** all 23 held. That is weaker evidence than it sounds. Seven of the verdicts (8, 9, 16,
-  17, 19, 20 and 22) lie close to their limits: they turn in 10% to 49% of the archives that are drawn
+  17, 19, 20 and 22) lie close to their limits: they turn in 10% to 50% of the archives that are drawn
   from this one again with replacement (`report.md`). And a pilot with other seeds had
   shown the results of all methods without a learner, and of `PanelDML`. Twelve predictions restate
   them in whole or in part: 2, 3a, 7, 8, 10, 13, 15, 16, 17, 19, 20 and 22.
@@ -57,17 +57,34 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   the standard deviation of the others. The study separates the two. The wide spread
   defeats trees at any speed. Slowness hurts them where whole blocks are left out, because the
   scored dates then hold levels that the training dates lack. The first draft of Chapter 5 had named
-  only the second reason.
+  only the second reason. A thousand trees help against the wide spread and not against the slowness
+  (`quoted.csv`): the RMSE of boosting falls from 0.20 to 0.09 with shuffled folds, but only from 0.67 to
+  0.58 with forward folds.
 - **Why `PanelDML` is biased in Chapter 8's design** (`pricing.csv`, `pricing_checks.csv`,
   `pricing_rise.csv`). The chapter printed the bias of +0.15 in November without a reason. On the same
   200 panels a regression with product effects has an RMSE of 0.015 against 0.208. The bias arises because
-  the outcome and the treatment model choose their penalties separately, which pulls the estimate toward
-  0: with an effect of 0 there is none, and with +0.8 it is -0.13. One penalty for both removes it. The
-  spread remains; it comes from learning 285 columns on eight products and applying them to two others.
+  the outcome and the treatment model choose their penalties separately. In that design this pulls the
+  estimate toward 0: with an effect of 0 there is no bias, and with +0.8 it is -0.13. One small penalty for
+  both removes it and leaves most of the spread, which comes from learning 285 columns on eight products
+  and applying them to two others. A smaller dictionary is no guarantee (`quoted.csv`): with 55 columns, 400 rows and a noisy
+  outcome the bias is -0.16 for an effect of 1.
 - **Which interactions trees find** (`shapes.csv`), as above. A reviewer of the first draft asked.
+  Its first version gave one reason, that in these shapes no control says anything by itself.
+  Another reviewer found a second: boosting stops after ten trees without gain. The rows with
+  patience, with predictions from the best round and with a forest of deep trees were added then.
+- **What patience brings and costs with the AIPW score** (`patience.csv`), on 100 datasets of each frozen
+  design for independent rows and of two of the shapes. In the linear design the RMSE rises from 0.09 to
+  0.22. The harm comes from the propensity model: if only the outcome model is patient, the RMSE does not
+  rise in any frozen design. But the shapes need patience in both models: for the same sign and 4,000 rows
+  the RMSE is 0.56 without it, 0.20 with a patient outcome model alone and 0.08 with both. Predictions from
+  the best round lie between: 0.12 in the linear design and 0.12 for the same sign.
 - **What forward folds cost in impulse responses and in rolling windows** (`horizons.csv`, `rolling.csv`).
   The frozen study gives DML forward folds for later outcomes, and `RollingWindowDML` has no others. With
-  two-sided folds, or with random folds where the noise is independent, the same learners do better.
+  two-sided folds, or with random folds where the noise is independent, the same learners do better. In a
+  rolling window forward folds cost two things. The first scored block is learned from 75 rows, on which
+  boosting as set here stops too soon; without early stopping the bias falls from 0.12 to 0.06. And the
+  first block is never scored, so the estimate belongs to dates after the center, where the effect is 0.05
+  higher in this design. No learner repairs that.
 - **What the regressions lack** (`quoted.csv`): the bias of a linear regression in Chapter 2's example comes
   from one term, and matching misses because it looks for neighbours in ten controls.
 - **True propensities without a bound.** The row "true nuisances, AIPW" divides by the true propensities as
@@ -83,7 +100,7 @@ repository. The script downloads them and checks their digests.
 
 ## The small studies of the chapters
 
-`chapter_studies.py` holds 26 studies, most of them for one table that the frozen study does not cover. They
+`chapter_studies.py` holds 27 studies, most of them for one table that the frozen study does not cover. They
 were written together with the chapters and have no protocol. Their seeds are fixed, and a fit that
 fails counts as an interval that does not cover.
 
@@ -127,7 +144,8 @@ the report again in tier 2, and fits the first dataset of every design again.
 - The frozen study has one shape of an interaction, a corner, which suits trees.
 - In the frozen study DML has forward folds for outcomes some periods later, the least precise of the
   three kinds.
-- The learners are the defaults of `default_learners`. Nothing was tuned to a design.
+- The learners are the defaults of `default_learners`. Nothing was tuned to a design. Boosting stops after ten
+  trees without gain, and other settings find more shapes (`shapes.csv`) or cost precision (`patience.csv`).
 - All designs for series are stationary. The study says nothing about relations that change.
 - The times in `seconds.csv`, `runtime.csv`, `learner_runtime.csv` and `speed.csv` were measured on a
   machine that did other work as well. They show orders of magnitude.

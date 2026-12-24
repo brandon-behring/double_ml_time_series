@@ -136,7 +136,9 @@ def default_learners(random_state: int = 0) -> dict[str, Learner]:
     - ``forest``: the default learner of ``double_ml`` and ``TemporalPLRDML``, 100 trees of depth
       at most 5.
     - ``boosting``: trees of depth at most 3. A tenth of the training rows, drawn at random, decides
-      how many trees are used, up to 100.
+      how many trees are used, up to 100: the fit stops after ten trees without gain. That can be
+      too soon for an interaction of controls that say nothing one by one
+      (``examples/example_compare_interactions.py``).
     - ``ridge + boosting``: :class:`RidgeThenBoosting`; for a 0/1 treatment the boosted classifier.
     """
     boosting = {"max_depth": 3, "early_stopping": True, "random_state": random_state}
@@ -196,7 +198,9 @@ def stacking_weights(target: Array, predictions: Array) -> Array:
 class TrueNuisances:
     """Conditional means of a simulated design, for the rows of one dataset.
 
-    The rows that use them show what is attainable when nothing has to be learned.
+    The rows that use them show how far each score gets when nothing has to be learned. They are
+    not a bound for the other rows: the augmented score divides by these propensities as they are,
+    and with weak overlap an estimate that trims its propensities can have the smaller error.
     """
 
     outcome: Array
@@ -810,9 +814,11 @@ def compare_impulse_responses(
       gap of ``h`` rows between training and scoring, so that no training outcome falls in the
       scored block. With every learner of ``learners``.
 
-    Overlapping outcomes make the errors of a projection correlated up to ``h`` periods apart, so
-    the Newey-West bandwidth is at least ``h``. The standard error of the autoregression assumes
-    homoskedastic shocks.
+    The Newey-West bandwidth is at least ``h``, as a precaution: outcomes that overlap make the
+    errors of a projection correlated up to ``h`` periods apart. Its scores need not be. Montiel Olea
+    and Plagborg-Møller (2021) prove this for linear vector autoregressions, if the history contains
+    the lags of all variables and if past and future shocks do not help to predict a shock. The
+    standard error of the autoregression assumes homoskedastic shocks.
 
     Args:
         Y: Outcome, in time order.

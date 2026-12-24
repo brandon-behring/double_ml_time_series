@@ -228,7 +228,7 @@ Panel DML: theta = 1.994 (SE 0.021)
 
 Once the unit means are removed, the outcome's $X_0^2$ lies in the span of the 19 columns of the dictionary, so the learners need approximate no function in this design; they still estimate its coefficients, with a cross-validated penalty. The panel estimate is 1.994. Its interval contains the true slope of 2. The pooled estimate keeps the unit effect, which the treatment carries with a coefficient of 0.3, in its residuals. Its standard error treats the 2,000 rows as independent.
 
-Each of the two learners chooses its own penalty, which can bias the slope when the dictionary is large. \Cref{sec:ch08_regressions} shows such a case. A quick look: if the treatment is added to the outcome, the estimate should rise by 1. Here it does (1.000), which is a good sign and no proof.
+Each of the two learners chooses its own penalty, which can bias the slope. \Cref{sec:ch08_regressions} shows such a case. A quick look: if the treatment is added to the outcome, the estimate should rise by 1. Here it does (1.000), which is a good sign and no proof.
 
 \subsection{Monte Carlo Comparison}
 
@@ -469,7 +469,7 @@ for center, forward in zip(centers, theta):
 
 A plain regression in the same windows follows the rise at a distance of about 0.3, because it cannot remove what the pair of controls does. The boosted trees of \texttt{RollingWindowDML} come closer, but all seven estimates are too high.
 
-\textbf{The folds are the reason.} \texttt{RollingWindowDML} cuts each window into four blocks and trains on earlier rows only. The first scored block is predicted from 75 rows, too few to learn a jump in two controls. With the random folds of \texttt{double\_ml} every row is predicted from 240 others, and the same trees leave little of the bias. Random folds are right here, because the noise is independent from period to period.
+\textbf{The folds are the reason, in two ways.} \texttt{RollingWindowDML} cuts each window into four blocks and trains on earlier rows only. The first scored block is predicted from 75 rows. A tenth of them, eight rows, decides when the trees as set here stop, and they stop too soon. Without early stopping they learn more of the jump, and the bias falls from 0.12 to 0.06 (\Cref{tab:ch06_rolling}). The other half comes from the second way: the first block is never scored. The scored rows lie on average 37 periods after the center of the window, where the effect is 0.05 higher, and no learner repairs that. With the random folds of \texttt{double\_ml} every row is scored, and predicted from 240 others. The same trees then leave little of the bias. Random folds are right here, because the noise is independent from period to period.
 
 \subsection{Learning Once, Estimating by Window}
 
@@ -507,6 +507,7 @@ One regression, all periods & $+0.32$ & 0.63 & 13\% \\
 Regression by window & $+0.33$ & 0.33 & 0\% \\
 DML by window, ridge, forward folds & $+0.37$ & 0.38 & 0\% \\
 DML by window, boosting, forward folds & $+0.12$ & 0.14 & 61\% \\
+DML by window, no early stop, forward folds & $+0.06$ & 0.10 & 84\% \\
 DML by window, boosting, random folds & $+0.02$ & 0.07 & 91\% \\
 DML learned once, boosting, slope by window & 0.00 & 0.06 & 95\% \\
 \bottomrule
@@ -523,8 +524,9 @@ DML learned once, boosting, slope by window & 0.00 & 0.06 & 95\% \\
 \end{figure}
 
 \begin{itemize}
-\item \textbf{A window is a small sample, and forward folds make it smaller.} With them the trees leave a bias of 0.12 in windows of 300 periods, and with random folds 0.02. Learned once, from all periods, they leave none that 100 series can show.
+\item \textbf{A window is a small sample, and forward folds make it smaller.} With them the estimates are 0.12 too high on average, in windows of 300 periods: 0.05 because the scored rows come late, and 0.07 because the trees stopped too soon. Without early stopping they are 0.06 too high, and with random folds 0.02. Learned once, from all periods, the trees leave no bias that 100 series can show.
 \item \textbf{Learning once assumes more:} that the relation of the controls to treatment and outcome is stable, or changes with time in a way the learner can follow. If you doubt it, compare the two.
+\item \textbf{Forward folds date the estimate later.} If you use them and the effect moves, set the estimate against the middle of the scored rows: with three folds, an eighth of a window after the center.
 \item \textbf{Random folds need independent noise.} With autocorrelated noise use two-sided folds (\Cref{sec:ch05_folds}).
 \end{itemize}
 
@@ -845,7 +847,7 @@ This chapter extended DML to panel data and time-varying effects:
     \item Remove the fixed effects after the controls are expanded, not before
     \item State which units or dates may share score shocks
     \item Supported: \texttt{nuisance="basis\_within"} with a cross-validated linear learner, inside the designs of the PanelDML study
-    \item Fit a regression with fixed effects beside \texttt{PanelDML}. If the two disagree, compare a fit with one fixed penalty for both learners
+    \item Fit a regression with fixed effects on the same dictionary beside \texttt{PanelDML}. If the two disagree, suspect \texttt{PanelDML}: its two penalties, or too many columns for the number of units (\Cref{sec:ch08_regressions})
     \item Use rolling windows to test stability of treatment effects
     \item Two-way effects absorb additive unit and calendar components
 \end{itemize}

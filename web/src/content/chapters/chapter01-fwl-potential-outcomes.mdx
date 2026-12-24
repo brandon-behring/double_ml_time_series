@@ -9,7 +9,7 @@ description: "Causal estimands, the fundamental problem of causal inference, ide
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_01.tex
-source_sha256: f1b59037b7ad226c0f14d4223521fd7602758c73792e5d8b134ff94ba98a7700
+source_sha256: 6accc9df1861bbc947d7539a0b06895dedca1355768c001cd4f69e46821b6d77
 # v4.8.0 provenance — references only files that exist in this repo. DML's audit
 # substrate is a single repo-quality + methodology pass; no DECISIONS.md / sessions
 # / research-kb here, so citation_backstop / prompts_archive / decisions_log are omitted.
@@ -834,7 +834,7 @@ $$
 \hat{\beta}_1 \to \beta_1 + \frac{\E[r_T r_Y]}{\E[r_T^2] + \Var(\epsilon^T)} = 2 + \frac{2}{2+1} = 2.67.
 $$
 
-The square does the harm, because it is in both equations. The cube is left out as well, and does this fit no harm. The linear fit takes $X_2$ out of the treatment, and what is left there has nothing to do with the cube.
+The bias comes from the square, because it is in both equations. The cube is left out as well, and only adds noise to this fit. The linear fit takes $X_2$ out of the treatment, and what is left there has nothing to do with the cube.
 
 The figure shows one such dataset. The raw slope mixes the effect with the confounding. Linear fits take a part of the confounding out of both variables, and the slope comes closer to 2. A learner that knows squares and cubes takes out the rest.
 
@@ -1088,7 +1088,7 @@ This partialling-out interpretation generalizes beyond linear regression:
 - **Classical econometrics**: use linear regression for $\E[T \mid X]$ and $\E[Y \mid X]$.
 - **Modern ML**: use random forests, boosting, or neural networks for flexible approximation.
 
-But naively replacing linear regression with ML introduces **regularization bias**, which vanishes more slowly than the sampling error. Double ML reduces it to a product of two errors through Neyman orthogonality, and removes overfitting through cross-fitting.
+But naively replacing linear regression with ML introduces **regularization bias**, which vanishes more slowly than the sampling error. Double ML reduces it to products of two errors through Neyman orthogonality, and removes overfitting through cross-fitting.
 
 ### Roadmap to Chapter 2
 
@@ -1323,7 +1323,7 @@ Does linear FWL recover the true effect $\beta_1 = 2$? If not, what estimator wo
 
 <NoteBox title="Solution 1.7">
 
-No. Linear FWL converges to 2.67, as the section on the nonlinearity problem derives: the square $X_1^2$ is in both equations, and no linear regression on $X_1$ removes it. The cube $X_2^3$ is missed as well, and is harmless.
+No. Linear FWL converges to 2.67, as the section on the nonlinearity problem derives: the square $X_1^2$ is in both equations, and no linear regression on $X_1$ removes it. The cube $X_2^3$ is missed as well. It adds noise and no bias.
 
 **What works**:
 

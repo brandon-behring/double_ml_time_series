@@ -44,19 +44,22 @@ are the compatibility contract).
   frozen before the run: 28 cells of 400 datasets, for independent rows, one series, impulse
   responses, a panel and treatments in several periods. DML wins where its learner finds how the
   controls act and a regression has no term for it. Trees find a jump where two controls are both
-  high. They miss a jump where two controls have the same sign, a product, and a jump in the signs
-  of three controls; products of the controls as further columns repair the first two of these.
-  Where a regression has the right terms, the regression is as good or better. Nothing repairs a
-  hidden confounder. A repetition of the first tenth is byte-identical.
+  high. Boosting as set here misses a jump where two controls have the same sign, a product, and a
+  jump in the signs of three controls. It finds the first two of these if it may go on for longer, or
+  with products of the controls as further columns. Where a regression has the right terms, the
+  regression is as good or better. Nothing repairs a hidden confounder. A repetition of the first
+  tenth is byte-identical.
 - Both editions of the book set DML beside other methods in all ten chapters, with measured
   tables that `tables.py` of the benchmark writes and a test compares with the stored results. New
   there: the interactive model and its AIPW score, an instrument for a hidden confounder, 401(k)
   eligibility and participation, the National Supported Work experiment, choice of learner and
   stacking, impulse responses, persistent controls, and learners for effect functions.
 - Chapter 8 explains the bias of +0.15 that it prints for `PanelDML` with ten controls: cross-validation
-  chooses one penalty for the outcome and another for the treatment, which pulls the estimate toward 0.
-  The docstring of `PanelDML` and the guide say so. A regression with product effects is the better
-  estimator in that design. The behavior of `PanelDML` is unchanged.
+  chooses one penalty for the outcome and another for the treatment. In that design the difference pulls
+  the estimate toward 0. A smaller dictionary is no guarantee: with 55 columns, 400 rows and a noisy
+  outcome the bias is -0.16 for an effect of 1. The docstring of `PanelDML` and the guide say so. A
+  regression with product effects is the better estimator in that design. The behavior of `PanelDML` is
+  unchanged.
 - Seven figures, for print (`figures/`) and for the web edition (`web/public/figures/`), drawn by
   `figures.py` of the benchmark. The book had one.
 - A guide to these comparisons (`docs/sphinx/user_guide/comparing_methods.rst`) with the results of the
@@ -69,8 +72,9 @@ are the compatibility contract).
 - `test/docs/test_page_listings.py` runs the Python listings of the README, the quickstart and the user
   guide, and compares what they print with the output that the page shows.
 - `test/validation/test_method_comparison_replay.py` fits the first dataset of every design of the
-  benchmark again, without learners, and compares the rows with the stored ones.
-  `test_method_comparison_archive.py` also checks the numbers that sentences of Chapters 1 to 8 quote.
+  benchmark again, with boosting as the only learner, and compares the rows with the stored ones.
+  `test_method_comparison_archive.py` also checks the numbers that sentences of Chapters 1, 2, 3 and 5
+  to 9 quote.
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;

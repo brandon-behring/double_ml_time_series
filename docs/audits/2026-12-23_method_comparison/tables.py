@@ -632,13 +632,18 @@ def ch03_shapes() -> Table:
         1000: {
             "OLS, squares and products": "OLS, squares and products",
             "DML-PLR, boosting": "DML, boosting",
+            "DML-PLR, patient boosting": "DML, patient boosting",
+            "DML-PLR, patient boosting, best round": "DML, patient boosting, best round",
             "DML-PLR, boosting with products": "DML, boosting with products",
         },
         4000: {
             "OLS, spline terms": "OLS, spline terms",
             "OLS, squares and products": "OLS, squares and products",
             "DML-PLR, forest": "DML, forest",
+            "DML-PLR, deep forest": "DML, forest of deep trees",
             "DML-PLR, boosting": "DML, boosting",
+            "DML-PLR, patient boosting": "DML, patient boosting",
+            "DML-PLR, patient boosting, best round": "DML, patient boosting, best round",
             "DML-PLR, ridge + boosting": "DML, ridge + boosting",
             "DML-PLR, boosting with products": "DML, boosting with products",
             "DML-PLR, ridge + boosting with products": "DML, ridge + boosting with products",
@@ -653,7 +658,10 @@ def ch03_shapes() -> Table:
                 [name, *(rmse_and_coverage(data.loc[(n, method, shape)]) for shape in SHAPES)]
             )
     datasets = int(data["datasets"].iloc[0])
-    caption = f"RMSE (and coverage) by the shape of the interaction, {datasets} datasets each"
+    caption = (
+        f"RMSE (and coverage) by the shape of the interaction, {datasets} datasets each. The DML "
+        "rows use the partially linear score"
+    )
     return Table(caption, ["Method", *SHAPES.values()], rows)
 
 
@@ -795,6 +803,7 @@ def ch06_rolling() -> Table:
         "regression": "Regression by window",
         "DML, ridge": "DML by window, ridge, forward folds",
         "DML, boosting": "DML by window, boosting, forward folds",
+        "DML, no early stop": "DML by window, no early stop, forward folds",
         "DML, random folds": "DML by window, boosting, random folds",
         "DML, learned once": "DML learned once, boosting, slope by window",
     }
