@@ -149,8 +149,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -362,6 +363,8 @@
 </li>
         <li><a href="api/dml.html#dml_ts.dml.fwl.FWLResult.__init__">(dml_ts.dml.fwl.FWLResult method)</a>
 </li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.__init__">(dml_ts.dml.interactive.InteractiveDMLResult method)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.robinson.RobinsonResult.__init__">(dml_ts.dml.robinson.RobinsonResult method)</a>
 </li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML.__init__">(dml_ts.dml.temporal_plr_dml.PanelDML method)</a>
@@ -412,6 +415,12 @@
 </li>
         <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic.__init__">(dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic method)</a>
 </li>
+        <li><a href="api/validation.html#dml_ts.validation.classical_estimators.Estimate.__init__">(dml_ts.validation.classical_estimators.Estimate method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.__init__">(dml_ts.validation.comparison_designs.ComparisonData method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.__init__">(dml_ts.validation.comparison_designs.PanelData method)</a>
+</li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator.DGPGenerator.__init__">(dml_ts.validation.dgp_generator.DGPGenerator method)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator.DGPResult.__init__">(dml_ts.validation.dgp_generator.DGPResult method)</a>
@@ -453,6 +462,14 @@
         <li><a href="api/validation.html#dml_ts.validation.lasso_diagnostic.LassoDiagnostic.__init__">(dml_ts.validation.lasso_diagnostic.LassoDiagnostic method)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.lasso_diagnostic.SeedSensitivityResult.__init__">(dml_ts.validation.lasso_diagnostic.SeedSensitivityResult method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.Learner.__init__">(dml_ts.validation.method_comparison.Learner method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.MethodComparison.__init__">(dml_ts.validation.method_comparison.MethodComparison method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.RidgeThenBoosting.__init__">(dml_ts.validation.method_comparison.RidgeThenBoosting method)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances.__init__">(dml_ts.validation.method_comparison.TrueNuisances method)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.ml_baseline.RandomForestEstimator.__init__">(dml_ts.validation.ml_baseline.RandomForestEstimator method)</a>
 </li>
@@ -602,6 +619,8 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.ci_lower">ci_lower (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.ci_lower">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.ci_lower">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.ci_lower">(dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
@@ -616,6 +635,8 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.ci_upper">ci_upper (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.ci_upper">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.ci_upper">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.ci_upper">(dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
@@ -627,6 +648,8 @@
       </ul></li>
       <li><a href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult.ci_upper_t">ci_upper_t (dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.Learner.classifier">classifier (dml_ts.validation.method_comparison.Learner attribute)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.bias_validation.classify_bias_and_coverage">classify_bias_and_coverage() (in module dml_ts.validation.bias_validation)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.storage.ResultStorage.clear_cache">clear_cache() (dml_ts.validation.storage.ResultStorage method)</a>
@@ -635,16 +658,28 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.baseline_comparison.BaselineComparison.compare_across_dgps">compare_across_dgps() (dml_ts.validation.baseline_comparison.BaselineComparison method)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.compare_cross_section">compare_cross_section() (in module dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.compare_dynamic_treatments">compare_dynamic_treatments() (in module dml_ts.validation.method_comparison)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.robinson.compare_fwl_vs_robinson">compare_fwl_vs_robinson() (in module dml_ts.dml.robinson)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.compare_impulse_responses">compare_impulse_responses() (in module dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.compare_panel">compare_panel() (in module dml_ts.validation.method_comparison)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.double_ml.compare_robinson_vs_dml">compare_robinson_vs_dml() (in module dml_ts.dml.double_ml)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.compare_time_series">compare_time_series() (in module dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData">ComparisonData (class in dml_ts.validation.comparison_designs)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.lasso_diagnostic.ComprehensiveDiagnosticResult">ComprehensiveDiagnosticResult (class in dml_ts.validation.lasso_diagnostic)</a>
 </li>
       <li><a href="api/sensitivity.html#dml_ts.sensitivity.rosenbaum.compute_sensitivity_for_dml">compute_sensitivity_for_dml() (in module dml_ts.sensitivity.rosenbaum)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic.converged">converged (dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic attribute)</a>
 
       <ul>
@@ -703,6 +738,8 @@
 </li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.AlertLevel.CRITICAL">CRITICAL (dml_ts.production.causal_monitor.AlertLevel attribute)</a>
 </li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.cross_fit_interactive">cross_fit_interactive() (in module dml_ts.dml.interactive)</a>
+</li>
       <li><a href="api/sensitivity.html#dml_ts.sensitivity.rosenbaum.SensitivityResult.crossing_observed">crossing_observed (dml_ts.sensitivity.rosenbaum.SensitivityResult property)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult.cumulative_effect">cumulative_effect (dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult attribute)</a>
@@ -731,9 +768,15 @@
         <li><a href="api/data.html#dml_ts.data.fred_loader.MacroControlsResult.data">(dml_ts.data.fred_loader.MacroControlsResult attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.date">date (dml_ts.validation.comparison_designs.PanelData attribute)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_config.BootstrapConfig.default">default() (dml_ts.validation.bootstrap_config.BootstrapConfig class method)</a>
 </li>
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataLoader.DEFAULT_FEATURES">DEFAULT_FEATURES (dml_ts.data.oj_loader.OJDataLoader attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.default_learners">default_learners() (in module dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.default_panel_learners">default_panel_learners() (in module dml_ts.validation.method_comparison)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.double_ml.demonstrate_cross_fitting_benefit">demonstrate_cross_fitting_benefit() (in module dml_ts.dml.double_ml)</a>
 </li>
@@ -819,6 +862,13 @@
 </li>
       </ul></li>
       <li>
+    dml_ts.dml.interactive
+
+      <ul>
+        <li><a href="api/dml.html#module-dml_ts.dml.interactive">module</a>
+</li>
+      </ul></li>
+      <li>
     dml_ts.dml.robinson
 
       <ul>
@@ -898,6 +948,20 @@
 </li>
       </ul></li>
       <li>
+    dml_ts.validation.classical_estimators
+
+      <ul>
+        <li><a href="api/validation.html#module-dml_ts.validation.classical_estimators">module</a>
+</li>
+      </ul></li>
+      <li>
+    dml_ts.validation.comparison_designs
+
+      <ul>
+        <li><a href="api/validation.html#module-dml_ts.validation.comparison_designs">module</a>
+</li>
+      </ul></li>
+      <li>
     dml_ts.validation.dgp_generator
 
       <ul>
@@ -954,6 +1018,13 @@
 </li>
       </ul></li>
       <li>
+    dml_ts.validation.method_comparison
+
+      <ul>
+        <li><a href="api/validation.html#module-dml_ts.validation.method_comparison">module</a>
+</li>
+      </ul></li>
+      <li>
     dml_ts.validation.ml_baseline
 
       <ul>
@@ -1002,6 +1073,10 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult">DMLResult (class in dml_ts.dml.double_ml)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.double_ml.double_ml">double_ml() (in module dml_ts.dml.double_ml)</a>
+</li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.double_ml_interactive">double_ml_interactive() (in module dml_ts.dml.interactive)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.double_selection">double_selection() (in module dml_ts.validation.classical_estimators)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.dropped_initial_rows">dropped_initial_rows (dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
@@ -1053,6 +1128,8 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult.error_ar_coef">error_ar_coef (dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.Estimate">Estimate (class in dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic.estimates">estimates (dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic attribute)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.retrain_pipeline.RetrainScheduler.evaluate_and_monitor">evaluate_and_monitor() (dml_ts.production.retrain_pipeline.RetrainScheduler method)</a>
@@ -1088,6 +1165,8 @@
 </li>
         <li><a href="api/production.html#dml_ts.production.dml_pipeline.InsuranceDMLPipeline.fit">(dml_ts.production.dml_pipeline.InsuranceDMLPipeline method)</a>
 </li>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.RidgeThenBoosting.fit">(dml_ts.validation.method_comparison.RidgeThenBoosting method)</a>
+</li>
       </ul></li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineResult.fit_timestamp">fit_timestamp (dml_ts.production.dml_pipeline.PipelineResult attribute)</a>
 </li>
@@ -1095,6 +1174,8 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.Learner.for_treatment">for_treatment() (dml_ts.validation.method_comparison.Learner method)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.empirical_replication.FourZeroOneKReplication">FourZeroOneKReplication (class in dml_ts.validation.empirical_replication)</a>
 </li>
       <li><a href="api/data.html#dml_ts.data.fred_loader.FREDLoader">FREDLoader (class in dml_ts.data.fred_loader)</a>
@@ -1217,6 +1298,8 @@
 <h2 id="I">I</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.impulse_response">impulse_response() (in module dml_ts.validation.comparison_designs)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.storage.ResultStorage.index">index (dml_ts.validation.storage.ResultStorage property)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.inference">inference (dml_ts.dml.temporal_plr_dml.PanelDMLResult attribute)</a>
@@ -1224,6 +1307,8 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.influence_scores">influence_scores (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.influence_scores">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.influence_scores">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
       </ul></li>
@@ -1235,6 +1320,10 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.interactive_estimate">interactive_estimate() (in module dml_ts.dml.interactive)</a>
+</li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult">InteractiveDMLResult (class in dml_ts.dml.interactive)</a>
+</li>
       <li><a href="api/sensitivity.html#dml_ts.sensitivity.rosenbaum.SensitivityResult.interpretation">interpretation (dml_ts.sensitivity.rosenbaum.SensitivityResult attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.ipw_baseline.IPWEstimator">IPWEstimator (class in dml_ts.validation.ipw_baseline)</a>
@@ -1267,24 +1356,36 @@
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.lagged">lagged() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.lagged_rows_dropped">lagged_rows_dropped (dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.lasso_diagnostic.LassoDiagnostic">LassoDiagnostic (class in dml_ts.validation.lasso_diagnostic)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.Learner">Learner (class in dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.MethodComparison.left_out">left_out (dml_ts.validation.method_comparison.MethodComparison attribute)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.MonitoringResult.level">level (dml_ts.production.causal_monitor.MonitoringResult attribute)</a>
+
+      <ul>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.MethodComparison.level">(dml_ts.validation.method_comparison.MethodComparison attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.linear_g_estimation">linear_g_estimation() (in module dml_ts.validation.classical_estimators)</a>
 </li>
       <li><a href="api/data.html#dml_ts.data.fred_loader.FREDLoader.list_available_series">list_available_series() (dml_ts.data.fred_loader.FREDLoader static method)</a>
 </li>
       <li><a href="api/data.html#dml_ts.data.fred_loader.FREDLoader.list_control_sets">list_control_sets() (dml_ts.data.fred_loader.FREDLoader static method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.InsuranceDMLPipeline.list_versions">list_versions() (dml_ts.production.dml_pipeline.InsuranceDMLPipeline method)</a>
 
       <ul>
         <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelRegistry.list_versions">(dml_ts.production.model_registry.DMLModelRegistry method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataLoader.load">load() (dml_ts.data.oj_loader.OJDataLoader method)</a>
 
       <ul>
@@ -1355,6 +1456,8 @@
         <li><a href="api/validation.html#dml_ts.validation.validation_result.ValidationResult.method">(dml_ts.validation.validation_result.ValidationResult attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.MethodComparison">MethodComparison (class in dml_ts.validation.method_comparison)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.metrics">metrics (dml_ts.production.model_registry.DMLModelVersion attribute)</a>
 
       <ul>
@@ -1401,6 +1504,8 @@
 </li>
         <li><a href="api/dml.html#module-dml_ts.dml.inference">dml_ts.dml.inference</a>
 </li>
+        <li><a href="api/dml.html#module-dml_ts.dml.interactive">dml_ts.dml.interactive</a>
+</li>
         <li><a href="api/dml.html#module-dml_ts.dml.robinson">dml_ts.dml.robinson</a>
 </li>
         <li><a href="api/dml.html#module-dml_ts.dml.temporal_plr_dml">dml_ts.dml.temporal_plr_dml</a>
@@ -1423,6 +1528,10 @@
 </li>
         <li><a href="api/validation.html#module-dml_ts.validation.bootstrap_diagnostics">dml_ts.validation.bootstrap_diagnostics</a>
 </li>
+        <li><a href="api/validation.html#module-dml_ts.validation.classical_estimators">dml_ts.validation.classical_estimators</a>
+</li>
+        <li><a href="api/validation.html#module-dml_ts.validation.comparison_designs">dml_ts.validation.comparison_designs</a>
+</li>
         <li><a href="api/validation.html#module-dml_ts.validation.dgp_generator">dml_ts.validation.dgp_generator</a>
 </li>
         <li><a href="api/validation.html#module-dml_ts.validation.dgp_generator_ts">dml_ts.validation.dgp_generator_ts</a>
@@ -1438,6 +1547,8 @@
         <li><a href="api/validation.html#module-dml_ts.validation.ipw_baseline">dml_ts.validation.ipw_baseline</a>
 </li>
         <li><a href="api/validation.html#module-dml_ts.validation.lasso_diagnostic">dml_ts.validation.lasso_diagnostic</a>
+</li>
+        <li><a href="api/validation.html#module-dml_ts.validation.method_comparison">dml_ts.validation.method_comparison</a>
 </li>
         <li><a href="api/validation.html#module-dml_ts.validation.ml_baseline">dml_ts.validation.ml_baseline</a>
 </li>
@@ -1486,6 +1597,8 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic.n_bootstrap_tested">n_bootstrap_tested (dml_ts.validation.bootstrap_diagnostics.ConvergenceDiagnostic attribute)</a>
 </li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.n_clipped">n_clipped (dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.n_dates">n_dates (dml_ts.dml.temporal_plr_dml.PanelDMLResult attribute)</a>
 </li>
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataset.n_features">n_features (dml_ts.data.oj_loader.OJDataset attribute)</a>
@@ -1493,6 +1606,8 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.n_folds">n_folds (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.n_folds">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.n_folds">(dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
 </li>
         <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.n_folds">(dml_ts.production.model_registry.DMLModelVersion attribute)</a>
@@ -1538,6 +1653,8 @@
 </li>
       <li><a href="api/data.html#dml_ts.data.fred_loader.FREDSeries.name">name (dml_ts.data.fred_loader.FREDSeries attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.nearest_neighbour_matching">nearest_neighbour_matching() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic.normality_pvalue">normality_pvalue (dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic attribute)</a>
 
       <ul>
@@ -1558,6 +1675,8 @@
 </li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.CausalMonitorConfig.nuisance_r2_warning">nuisance_r2_warning (dml_ts.production.causal_monitor.CausalMonitorConfig attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.nuisances">nuisances (dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1570,22 +1689,40 @@
 </li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.AlertLevel.OK">OK (dml_ts.production.causal_monitor.AlertLevel attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.ols_effect">ols_effect() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.ols_baseline.OLSWithControls">OLSWithControls (class in dml_ts.validation.ols_baseline)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances.outcome">outcome (dml_ts.validation.method_comparison.TrueNuisances attribute)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.outcome_column">outcome_column (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
 </li>
-      <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.outcome_model">outcome_model (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.outcome_control">outcome_control (dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+
+      <ul>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances.outcome_control">(dml_ts.validation.method_comparison.TrueNuisances attribute)</a>
 </li>
-      <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.outcome_name">outcome_name (dml_ts.production.model_registry.DMLModelVersion attribute)</a>
+      </ul></li>
+      <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.outcome_model">outcome_model (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.outcome_name">outcome_name (dml_ts.production.model_registry.DMLModelVersion attribute)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.robinson.RobinsonResult.outcome_r2">outcome_r2 (dml_ts.dml.robinson.RobinsonResult attribute)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.outcome_r2_cv">outcome_r2_cv (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.outcome_r2_cv">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.outcome_r2_cv">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.outcome_treated">outcome_treated (dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+
+      <ul>
+        <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances.outcome_treated">(dml_ts.validation.method_comparison.TrueNuisances attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/validation.html#dml_ts.validation.bias_validation.SimulationVerdicts.overall">overall (dml_ts.validation.bias_validation.SimulationVerdicts property)</a>
@@ -1621,6 +1758,8 @@
       <ul>
         <li><a href="api/dml.html#dml_ts.dml.fwl.FWLResult.p_value">(dml_ts.dml.fwl.FWLResult attribute)</a>
 </li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.p_value">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.p_value">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.p_value">(dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
@@ -1629,6 +1768,8 @@
       <li><a href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult.p_value_t">p_value_t (dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult attribute)</a>
 </li>
       <li><a href="api/sensitivity.html#dml_ts.sensitivity.rosenbaum.SensitivityResult.p_values_by_gamma">p_values_by_gamma (dml_ts.sensitivity.rosenbaum.SensitivityResult attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData">PanelData (class in dml_ts.validation.comparison_designs)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML">PanelDML (class in dml_ts.dml.temporal_plr_dml)</a>
 </li>
@@ -1648,14 +1789,16 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.lasso_diagnostic.HyperparameterSensitivityResult.parameter_values">parameter_values (dml_ts.validation.lasso_diagnostic.HyperparameterSensitivityResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.parametric_aipw">parametric_aipw() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.validation_result.ValidationResult.passes">passes() (dml_ts.validation.validation_result.ValidationResult method)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig">PipelineConfig (class in dml_ts.production.dml_pipeline)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineResult">PipelineResult (class in dml_ts.production.dml_pipeline)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/validation.html#dml_ts.validation.plotting.plot_bias_distribution">plot_bias_distribution() (in module dml_ts.validation.plotting)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.plotting.plot_coverage_rates">plot_coverage_rates() (in module dml_ts.validation.plotting)</a>
@@ -1668,9 +1811,13 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.plotting.plot_validation_summary">plot_validation_summary() (in module dml_ts.validation.plotting)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.plug_in_lasso_selection">plug_in_lasso_selection() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.validation_result.ValidationResult.point_estimates">point_estimates (dml_ts.validation.validation_result.ValidationResult attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_config.BootstrapConfig.precise">precise() (dml_ts.validation.bootstrap_config.BootstrapConfig class method)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.RidgeThenBoosting.predict">predict() (dml_ts.validation.method_comparison.RidgeThenBoosting method)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.predict_cate">predict_cate() (dml_ts.production.model_registry.DMLModelVersion method)</a>
 </li>
@@ -1684,6 +1831,8 @@
       </ul></li>
       <li><a href="api/validation.html#dml_ts.validation.insurance_dgp.InsuranceDGPResult.product_index">product_index (dml_ts.validation.insurance_dgp.InsuranceDGPResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.product_terms">product_terms() (in module dml_ts.validation.classical_estimators)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelRegistry.production_version">production_version (dml_ts.production.model_registry.DMLModelRegistry property)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.InsuranceDMLPipeline.promote_to_production">promote_to_production() (dml_ts.production.dml_pipeline.InsuranceDMLPipeline method)</a>
@@ -1694,6 +1843,8 @@
       </ul></li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelRegistry.promote_to_staging">promote_to_staging() (dml_ts.production.model_registry.DMLModelRegistry method)</a>
 </li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.propensity">propensity (dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.CausalMonitorConfig.propensity_clip_max">propensity_clip_max (dml_ts.production.causal_monitor.CausalMonitorConfig attribute)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.CausalMonitorConfig.propensity_clip_min">propensity_clip_min (dml_ts.production.causal_monitor.CausalMonitorConfig attribute)</a>
@@ -1701,6 +1852,8 @@
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.propensity_model">propensity_model (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.enhanced_dgp.EnhancedDGPResult.propensity_score">propensity_score (dml_ts.validation.enhanced_dgp.EnhancedDGPResult attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.propensity_weighting">propensity_weighting() (in module dml_ts.validation.classical_estimators)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.published_ate">published_ate (dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
 </li>
@@ -1746,9 +1899,13 @@
 </li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelRegistry.register">register() (dml_ts.production.model_registry.DMLModelRegistry method)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.Learner.regressor">regressor (dml_ts.validation.method_comparison.Learner attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.rel_difference">rel_difference (dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.rel_difference">rel_difference (dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.repeat_comparison">repeat_comparison() (in module dml_ts.validation.method_comparison)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.empirical_replication.FourZeroOneKReplication.replicate_plr_lasso">replicate_plr_lasso() (dml_ts.validation.empirical_replication.FourZeroOneKReplication method)</a>
 </li>
@@ -1765,6 +1922,8 @@
       <li><a href="api/production.html#dml_ts.production.retrain_pipeline.RetrainSchedulerConfig">RetrainSchedulerConfig (class in dml_ts.production.retrain_pipeline)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.retrain_pipeline.RetrainTrigger">RetrainTrigger (class in dml_ts.production.retrain_pipeline)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.RidgeThenBoosting">RidgeThenBoosting (class in dml_ts.validation.method_comparison)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.robinson.robinson_estimator">robinson_estimator() (in module dml_ts.dml.robinson)</a>
 </li>
@@ -1811,11 +1970,15 @@
       <ul>
         <li><a href="api/dml.html#dml_ts.dml.fwl.FWLResult.se">(dml_ts.dml.fwl.FWLResult attribute)</a>
 </li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.se">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.robinson.RobinsonResult.se">(dml_ts.dml.robinson.RobinsonResult attribute)</a>
 </li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.se">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
         <li><a href="api/sensitivity.html#dml_ts.sensitivity.rosenbaum.SensitivityResult.se">(dml_ts.sensitivity.rosenbaum.SensitivityResult attribute)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.classical_estimators.Estimate.se">(dml_ts.validation.classical_estimators.Estimate attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult.se_t">se_t (dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult attribute)</a>
@@ -1838,15 +2001,25 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.plotting.set_plot_style">set_plot_style() (in module dml_ts.validation.plotting)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.RidgeThenBoosting.set_score_request">set_score_request() (dml_ts.validation.method_comparison.RidgeThenBoosting method)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.retrain_pipeline.RetrainTrigger.severity">severity (dml_ts.production.retrain_pipeline.RetrainTrigger attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.bias_validation.SimulationVerdicts">SimulationVerdicts (class in dml_ts.validation.bias_validation)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/validation.html#dml_ts.validation.bias_validation.SimulationVerdicts">SimulationVerdicts (class in dml_ts.validation.bias_validation)</a>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.single_selection">single_selection() (in module dml_ts.validation.classical_estimators)</a>
 </li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.singleton_rows">singleton_rows (dml_ts.dml.temporal_plr_dml.PanelDMLResult attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic.skewness">skewness (dml_ts.validation.bootstrap_diagnostics.DistributionDiagnostic attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.slope">slope (dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.spline_terms">spline_terms() (in module dml_ts.validation.classical_estimators)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.stacking_weights">stacking_weights() (in module dml_ts.validation.method_comparison)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelRegistry.staging_version">staging_version (dml_ts.production.model_registry.DMLModelRegistry property)</a>
 </li>
@@ -1885,6 +2058,8 @@
 </li>
         <li><a href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult.summary">(dml_ts.dml.dynamic_g_estimation.DynamicGEstimationResult method)</a>
 </li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.summary">(dml_ts.dml.interactive.InteractiveDMLResult method)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.summary">(dml_ts.dml.temporal_plr_dml.PanelDMLResult method)</a>
 </li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.summary">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult method)</a>
@@ -1905,6 +2080,10 @@
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataset.T">T (dml_ts.data.oj_loader.OJDataset attribute)</a>
 
       <ul>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.T">(dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.T">(dml_ts.validation.comparison_designs.PanelData attribute)</a>
+</li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator.DGPResult.T">(dml_ts.validation.dgp_generator.DGPResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.BreakDGPResult.T">(dml_ts.validation.dgp_generator_ts.BreakDGPResult attribute)</a>
@@ -1933,9 +2112,15 @@
       <ul>
         <li><a href="api/dml.html#dml_ts.dml.fwl.FWLResult.t_stat">(dml_ts.dml.fwl.FWLResult attribute)</a>
 </li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.t_stat">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.t_stat">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.MethodComparison.table">table (dml_ts.validation.method_comparison.MethodComparison attribute)</a>
+</li>
+      <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.target">target (dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
       <li><a href="api/validation.html#dml_ts.validation.insurance_dgp.InsuranceDGPParams.tau">tau (dml_ts.validation.insurance_dgp.InsuranceDGPParams attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.insurance_dgp.InsuranceDGPParams.tau_by_product">tau_by_product (dml_ts.validation.insurance_dgp.InsuranceDGPParams attribute)</a>
@@ -1948,6 +2133,8 @@
 
       <ul>
         <li><a href="api/dml.html#dml_ts.dml.fwl.FWLResult.theta">(dml_ts.dml.fwl.FWLResult attribute)</a>
+</li>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.theta">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
 </li>
         <li><a href="api/dml.html#dml_ts.dml.robinson.RobinsonResult.theta">(dml_ts.dml.robinson.RobinsonResult attribute)</a>
 </li>
@@ -2010,6 +2197,8 @@
 </li>
       <li><a href="api/validation.html#dml_ts.validation.empirical_replication.ReplicationResult.tolerance">tolerance (dml_ts.validation.empirical_replication.ReplicationResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances.treatment">treatment (dml_ts.validation.method_comparison.TrueNuisances attribute)</a>
+</li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.treatment_column">treatment_column (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
 </li>
       <li><a href="api/validation.html#dml_ts.validation.insurance_dgp.InsuranceDGPResult.treatment_history">treatment_history() (dml_ts.validation.insurance_dgp.InsuranceDGPResult method)</a>
@@ -2021,6 +2210,8 @@
       <li><a href="api/dml.html#dml_ts.dml.double_ml.DMLResult.treatment_r2_cv">treatment_r2_cv (dml_ts.dml.double_ml.DMLResult attribute)</a>
 
       <ul>
+        <li><a href="api/dml.html#dml_ts.dml.interactive.InteractiveDMLResult.treatment_r2_cv">(dml_ts.dml.interactive.InteractiveDMLResult attribute)</a>
+</li>
         <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.treatment_r2_cv">(dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult attribute)</a>
 </li>
       </ul></li>
@@ -2054,18 +2245,28 @@
       </ul></li>
       <li><a href="api/validation.html#dml_ts.validation.insurance_dgp.InsuranceDGPResult.true_params">true_params (dml_ts.validation.insurance_dgp.InsuranceDGPResult attribute)</a>
 </li>
+      <li><a href="api/validation.html#dml_ts.validation.method_comparison.TrueNuisances">TrueNuisances (class in dml_ts.validation.method_comparison)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.truth">truth (dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+
+      <ul>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.truth">(dml_ts.validation.comparison_designs.PanelData attribute)</a>
+</li>
+      </ul></li>
   </ul></td>
 </tr></table>
 
 <h2 id="U">U</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult.unit_ids">unit_ids (dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult attribute)</a>
+      <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.unit">unit (dml_ts.validation.comparison_designs.PanelData attribute)</a>
 </li>
-      <li><a href="api/data.html#dml_ts.data.fred_loader.FREDSeries.units">units (dml_ts.data.fred_loader.FREDSeries attribute)</a>
+      <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult.unit_ids">unit_ids (dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/data.html#dml_ts.data.fred_loader.FREDSeries.units">units (dml_ts.data.fred_loader.FREDSeries attribute)</a>
+</li>
       <li><a href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDMLResult.unseen_unit_rows">unseen_unit_rows (dml_ts.dml.temporal_plr_dml.PanelDMLResult attribute)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.dml_pipeline.PipelineConfig.use_hac">use_hac (dml_ts.production.dml_pipeline.PipelineConfig attribute)</a>
@@ -2099,8 +2300,14 @@
       <li><a href="api/validation.html#dml_ts.validation.validation_result.ValidationResult">ValidationResult (class in dml_ts.validation.validation_result)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.causal_monitor.MonitoringResult.value">value (dml_ts.production.causal_monitor.MonitoringResult attribute)</a>
+
+      <ul>
+        <li><a href="api/validation.html#dml_ts.validation.classical_estimators.Estimate.value">(dml_ts.validation.classical_estimators.Estimate attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult.var_coefs">var_coefs (dml_ts.validation.dgp_generator_ts.TimeSeriesDGPResult attribute)</a>
+</li>
+      <li><a href="api/validation.html#dml_ts.validation.classical_estimators.var_impulse_response">var_impulse_response() (in module dml_ts.validation.classical_estimators)</a>
 </li>
       <li><a href="api/production.html#dml_ts.production.model_registry.DMLModelVersion.version_id">version_id (dml_ts.production.model_registry.DMLModelVersion attribute)</a>
 </li>
@@ -2121,6 +2328,10 @@
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataset.X">X (dml_ts.data.oj_loader.OJDataset attribute)</a>
 
       <ul>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.X">(dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.X">(dml_ts.validation.comparison_designs.PanelData attribute)</a>
+</li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator.DGPResult.X">(dml_ts.validation.dgp_generator.DGPResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.BreakDGPResult.X">(dml_ts.validation.dgp_generator_ts.BreakDGPResult attribute)</a>
@@ -2151,6 +2362,10 @@
       <li><a href="api/data.html#dml_ts.data.oj_loader.OJDataset.Y">Y (dml_ts.data.oj_loader.OJDataset attribute)</a>
 
       <ul>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.ComparisonData.Y">(dml_ts.validation.comparison_designs.ComparisonData attribute)</a>
+</li>
+        <li><a href="api/validation.html#dml_ts.validation.comparison_designs.PanelData.Y">(dml_ts.validation.comparison_designs.PanelData attribute)</a>
+</li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator.DGPResult.Y">(dml_ts.validation.dgp_generator.DGPResult attribute)</a>
 </li>
         <li><a href="api/validation.html#dml_ts.validation.dgp_generator_ts.BreakDGPResult.Y">(dml_ts.validation.dgp_generator_ts.BreakDGPResult attribute)</a>

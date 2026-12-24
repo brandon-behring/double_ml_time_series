@@ -149,8 +149,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -604,6 +605,19 @@
     <span class="k">return</span> <span class="n">cross_fit_predictions</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">splits</span><span class="p">,</span> <span class="n">outcome_model</span><span class="p">,</span> <span class="n">treatment_model</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve_learner</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Resolve a learner given by name or as an estimator object into an unfitted estimator.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">BaseEstimator</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">clone</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="c1"># An unknown name is refused there, with the list of names.</span>
+        <span class="k">return</span> <span class="n">_get_nuisance_model</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="n">ModelType</span><span class="p">,</span> <span class="n">spec</span><span class="p">),</span> <span class="n">random_state</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be one of &#39;ridge&#39;, &#39;lasso&#39;, &#39;random_forest&#39;, &#39;gradient_boosting&#39; or a &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;scikit-learn estimator, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+
+
 <div class="viewcode-block" id="TemporalPLRDML">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDML">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TemporalPLRDML</span><span class="p">:</span>
@@ -625,8 +639,11 @@
 <span class="sd">    Args:</span>
 <span class="sd">        n_lags: Past treatment values to append to the supplied controls. Supply</span>
 <span class="sd">            any lagged outcomes or lagged confounders as columns of X.</span>
-<span class="sd">        model_y: ML model for outcome nuisance function</span>
-<span class="sd">        model_t: ML model for treatment nuisance function</span>
+<span class="sd">        model_y: Learner of the outcome nuisance: one of the names &quot;ridge&quot;, &quot;lasso&quot;,</span>
+<span class="sd">            &quot;random_forest&quot; and &quot;gradient_boosting&quot;, which stand for learners with fixed</span>
+<span class="sd">            settings, or a scikit-learn estimator, which is cloned for every fold and</span>
+<span class="sd">            keeps its own seed. A classifier contributes its predicted mean.</span>
+<span class="sd">        model_t: Learner of the treatment nuisance, likewise</span>
 <span class="sd">        cv_strategy: Cross-validation strategy for time series</span>
 <span class="sd">        n_splits: Number of CV splits</span>
 <span class="sd">        gap: Gap between train and test sets (to prevent leakage)</span>
@@ -654,8 +671,8 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">n_lags</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
-        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
+        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
+        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
         <span class="n">cv_strategy</span><span class="p">:</span> <span class="n">CVStrategy</span> <span class="o">=</span> <span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span>
         <span class="n">n_splits</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
         <span class="n">gap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -667,8 +684,8 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            n_lags: Number of past treatments to append to X</span>
-<span class="sd">            model_y: Model type for outcome regression</span>
-<span class="sd">            model_t: Model type for treatment propensity</span>
+<span class="sd">            model_y: Learner of the outcome nuisance, by name or as an estimator</span>
+<span class="sd">            model_t: Learner of the treatment nuisance, by name or as an estimator</span>
 <span class="sd">            cv_strategy: Time series CV strategy</span>
 <span class="sd">            n_splits: Number of cross-validation splits</span>
 <span class="sd">            gap: Gap between train and test (prevents leakage)</span>
@@ -816,8 +833,8 @@
         <span class="n">n_effective</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y_eff</span><span class="p">)</span>
 
         <span class="c1"># Set up nuisance models</span>
-        <span class="n">outcome_model</span> <span class="o">=</span> <span class="n">_get_nuisance_model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">)</span>
-        <span class="n">treatment_model</span> <span class="o">=</span> <span class="n">_get_nuisance_model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">)</span>
+        <span class="n">outcome_model</span> <span class="o">=</span> <span class="n">_resolve_learner</span><span class="p">(</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">)</span>
+        <span class="n">treatment_model</span> <span class="o">=</span> <span class="n">_resolve_learner</span><span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">)</span>
 
         <span class="c1"># Create time series cross-validator</span>
         <span class="n">cv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_cv</span><span class="p">(</span><span class="n">n_effective</span><span class="p">)</span>
@@ -1069,11 +1086,16 @@
 <span class="sd">    `start + window_size // 2`, the later middle row for an even-sized window.</span>
 <span class="sd">    Returns local effects and HAC standard errors at those row positions.</span>
 
+<span class="sd">    The folds of a window go forward, so its first block only trains and is never scored. If the</span>
+<span class="sd">    effect moves, the estimate therefore belongs to later dates than the center: with three folds</span>
+<span class="sd">    by an eighth of a window, on average.</span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        window_size: Size of rolling window</span>
 <span class="sd">        step_size: Step between window centers</span>
-<span class="sd">        model_y: ML model for outcome nuisance function</span>
-<span class="sd">        model_t: ML model for treatment nuisance function</span>
+<span class="sd">        model_y: Learner of the outcome nuisance, by name or as a scikit-learn estimator,</span>
+<span class="sd">            as in ``TemporalPLRDML``</span>
+<span class="sd">        model_t: Learner of the treatment nuisance, likewise</span>
 <span class="sd">        n_folds: Number of CV folds within each window</span>
 <span class="sd">        hac_bandwidth: HAC bandwidth (None = auto)</span>
 <span class="sd">        random_state: Random seed</span>
@@ -1100,8 +1122,8 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">window_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
         <span class="n">step_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
-        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
-        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
+        <span class="n">model_y</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
+        <span class="n">model_t</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span> <span class="o">=</span> <span class="s2">&quot;random_forest&quot;</span><span class="p">,</span>
         <span class="n">n_folds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
         <span class="n">hac_bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1317,19 +1339,6 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_panel_learner</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">ModelType</span> <span class="o">|</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Resolve a learner given by name or as an estimator object into an unfitted estimator.&quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">BaseEstimator</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">clone</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="c1"># An unknown name is refused there, with the list of names.</span>
-        <span class="k">return</span> <span class="n">_get_nuisance_model</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="n">ModelType</span><span class="p">,</span> <span class="n">spec</span><span class="p">),</span> <span class="n">random_state</span><span class="p">)</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be one of &#39;ridge&#39;, &#39;lasso&#39;, &#39;random_forest&#39;, &#39;gradient_boosting&#39; or a &quot;</span>
-        <span class="sa">f</span><span class="s2">&quot;scikit-learn estimator, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&quot;</span>
-    <span class="p">)</span>
-
-
 <div class="viewcode-block" id="PanelDML">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PanelDML</span><span class="p">:</span>
@@ -1405,7 +1414,16 @@
 <span class="sd">    - With period effects the margin was thin (929 to 933 panels of 1,000, where the</span>
 <span class="sd">      study asked for 925), and two-way clustered intervals covered in 88 to 90%: six</span>
 <span class="sd">      periods are six clusters.</span>
-<span class="sd">    - With many controls the dictionary grows and the fit degrades (above).</span>
+<span class="sd">    - With many controls the dictionary grows and the fit degrades (above). One reason is that</span>
+<span class="sd">      cross-validation chooses a penalty for each of the two learners. Different penalties</span>
+<span class="sd">      remove different parts of the treatment from the two sides, which can bias the estimate.</span>
+<span class="sd">      On 200 panels of Chapter 8&#39;s design with ten controls, 285 columns, the bias was +0.15 for</span>
+<span class="sd">      an effect of -0.8, 0.00 for 0 and -0.13 for +0.8. With 55 columns, 400 rows and a noisy</span>
+<span class="sd">      outcome it was -0.16 for an effect of 1. ``Ridge`` with one small fixed penalty for both</span>
+<span class="sd">      removed the bias and left most of the spread between panels. A regression with unit</span>
+<span class="sd">      effects had no visible bias in either design, and the smallest error in Chapter 8&#39;s. Fit</span>
+<span class="sd">      it beside this one (``docs/audits/2026-12-23_method_comparison``, studies ``pricing``</span>
+<span class="sd">      and ``quoted``).</span>
 <span class="sd">    - The names ``&quot;ridge&quot;`` and ``&quot;lasso&quot;`` stand for learners with a fixed penalty, which</span>
 <span class="sd">      the study did not run.</span>
 
@@ -1495,7 +1513,7 @@
         <span class="k">if</span> <span class="n">n_folds</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PanelDML requires at least 2 folds&quot;</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">spec</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="n">model_y</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="n">model_t</span><span class="p">)):</span>
-            <span class="n">learner</span> <span class="o">=</span> <span class="n">_panel_learner</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">random_state</span><span class="p">)</span>
+            <span class="n">learner</span> <span class="o">=</span> <span class="n">_resolve_learner</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">random_state</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">nuisance</span> <span class="o">==</span> <span class="s2">&quot;basis_within&quot;</span><span class="p">:</span>
                 <span class="n">refuse_nonlinear_learner</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">learner</span><span class="p">)</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">REFUSED_BY_NAME_UNLESS_SUPPORTED</span><span class="p">:</span>
@@ -1605,8 +1623,8 @@
             <span class="n">date</span><span class="p">,</span>
             <span class="n">nuisance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nuisance</span><span class="p">,</span>
             <span class="n">fixed_effects</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed_effects</span><span class="p">,</span>
-            <span class="n">model_y</span><span class="o">=</span><span class="n">_panel_learner</span><span class="p">(</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
-            <span class="n">model_t</span><span class="o">=</span><span class="n">_panel_learner</span><span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
+            <span class="n">model_y</span><span class="o">=</span><span class="n">_resolve_learner</span><span class="p">(</span><span class="s2">&quot;model_y&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
+            <span class="n">model_t</span><span class="o">=</span><span class="n">_resolve_learner</span><span class="p">(</span><span class="s2">&quot;model_t&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">),</span>
             <span class="n">n_folds</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span><span class="p">,</span>
             <span class="n">random_state</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">,</span>
         <span class="p">)</span>

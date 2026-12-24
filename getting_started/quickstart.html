@@ -52,7 +52,7 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'getting_started/quickstart';</script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="From FWL to Double Machine Learning" href="../user_guide/fwl_to_dml.html" />
+    <link rel="next" title="From FWL to double machine learning" href="../user_guide/fwl_to_dml.html" />
     <link rel="prev" title="Installation" href="installation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -150,8 +150,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -310,6 +311,8 @@
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-sectional-plr-dml">Cross-Sectional PLR DML</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#average-effect-of-a-0-1-treatment">Average Effect of a 0/1 Treatment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-same-data-other-methods">The Same Data, Other Methods</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#temporal-plr-dml">Temporal PLR DML</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#time-series-cross-validation">Time-Series Cross-Validation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-macro-controls">Synthetic Macro Controls</a></li>
@@ -331,9 +334,8 @@
 <p>A short tour of the current executable public contract.</p>
 <section id="cross-sectional-plr-dml">
 <h2>Cross-Sectional PLR DML<a class="headerlink" href="#cross-sectional-plr-dml" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">double_ml</span></code> estimates a scalar partially linear treatment effect with ordinary
-cross-fitting. In this remediation milestone it should be treated as an
-i.i.d.-style helper, not a temporal-CV estimator.</p>
+<p><code class="docutils literal notranslate"><span class="pre">double_ml</span></code> estimates one effect in a partially linear model, for independent rows. Its folds
+are drawn at random, so it is not the estimator for ordered data.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">double_ml</span>
@@ -351,11 +353,63 @@ i.i.d.-style helper, not a temporal-CV estimator.</p>
 </pre></div>
 </div>
 </section>
+<section id="average-effect-of-a-0-1-treatment">
+<h2>Average Effect of a 0/1 Treatment<a class="headerlink" href="#average-effect-of-a-0-1-treatment" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">double_ml_interactive</span></code> lets the effect differ between units and estimates its average, over
+everybody or over the treated (<code class="docutils literal notranslate"><span class="pre">target=&quot;att&quot;</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">double_ml_interactive</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.comparison_designs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CROSS_SECTION</span>
+
+<span class="c1"># The average effect is 1.</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;varying effect&quot;</span><span class="p">](</span><span class="mi">5000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">double_ml_interactive</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;average effect </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, standard error </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>average effect 0.97, standard error 0.05
+</pre></div>
+</div>
+</section>
+<section id="the-same-data-other-methods">
+<h2>The Same Data, Other Methods<a class="headerlink" href="#the-same-data-other-methods" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">compare_cross_section</span></code> fits the classical methods and DML to the same rows. Two controls act as a
+pair here: treatment and outcome jump where both are above zero. The effect is 1:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">compare_cross_section</span><span class="p">,</span>
+    <span class="n">default_learners</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;interaction&quot;</span><span class="p">](</span><span class="mi">1000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="n">boosting</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;boosting&quot;</span><span class="p">:</span> <span class="n">default_learners</span><span class="p">()[</span><span class="s2">&quot;boosting&quot;</span><span class="p">]}</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="n">compare_cross_section</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">truth</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">,</span> <span class="n">learners</span><span class="o">=</span><span class="n">boosting</span><span class="p">)</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                      method estimate    se   95% interval  error covers
+                 No controls    1.806 0.098 [1.614, 1.998] +0.806     no
+           OLS, linear terms    1.428 0.087 [1.257, 1.599] +0.428     no
+           OLS, spline terms    1.266 0.085 [1.100, 1.432] +0.266     no
+   OLS, squares and products    1.301 0.084 [1.136, 1.466] +0.301     no
+     Lasso, single selection    1.422 0.086 [1.253, 1.591] +0.422     no
+     Lasso, double selection    1.422 0.086 [1.253, 1.591] +0.422     no
+      Matching, 4 neighbours    1.276 0.097 [1.085, 1.467] +0.276     no
+Inverse propensity weighting    1.374 0.083 [1.212, 1.537] +0.374     no
+      AIPW, linear and logit    1.418 0.088 [1.246, 1.590] +0.418     no
+           Boosting, plug-in    0.948                      -0.052
+  Boosting, no cross-fitting    0.882 0.065 [0.756, 1.009] -0.118    yes
+           DML-PLR, boosting    0.967 0.068 [0.834, 1.100] -0.033    yes
+          DML-AIPW, boosting    1.004 0.072 [0.862, 1.145] +0.004    yes
+</pre></div>
+</div>
+<p><a class="reference internal" href="../user_guide/comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a> explains the table, and shows the functions for series, panels
+and treatments in several periods.</p>
+</section>
 <section id="temporal-plr-dml">
 <h2>Temporal PLR DML<a class="headerlink" href="#temporal-plr-dml" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> estimates a scalar temporal PLR effect with lagged treatment
-controls, temporal cross-fitting, and HAC inference. It does not estimate
-period-specific <code class="docutils literal notranslate"><span class="pre">theta_t</span></code> effects.</p>
+<p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> estimates one effect in an ordered series, with lagged treatments among the
+controls, folds that train on the past, and standard errors that allow for autocorrelation. For
+the effects of several treatments in a row use <code class="docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporalPLRDML</span>
@@ -435,9 +489,10 @@ period-specific <code class="docutils literal notranslate"><span class="pre">the
 <section id="next-steps">
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="../user_guide/fwl_to_dml.html"><span class="doc">From FWL to Double Machine Learning</span></a> - Mathematical tutorial: FWL to Robinson to DML</p></li>
-<li><p><a class="reference internal" href="../user_guide/time_series_dml.html"><span class="doc">Temporal PLR DML</span></a> - Temporal PLR, HAC, and temporal CV</p></li>
-<li><p><a class="reference internal" href="../api/dml.html"><span class="doc">DML Estimators</span></a> - API reference</p></li>
+<li><p><a class="reference internal" href="../user_guide/fwl_to_dml.html"><span class="doc">From FWL to double machine learning</span></a>: the theory in steps, from linear regression to DML</p></li>
+<li><p><a class="reference internal" href="../user_guide/time_series_dml.html"><span class="doc">DML for ordered data</span></a>: one series, panels, and treatments in several periods</p></li>
+<li><p><a class="reference internal" href="../user_guide/comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a>: DML beside other methods</p></li>
+<li><p><a class="reference internal" href="../api/dml.html"><span class="doc">DML Estimators</span></a>: API reference</p></li>
 </ul>
 </section>
 </section>
@@ -467,7 +522,7 @@ period-specific <code class="docutils literal notranslate"><span class="pre">the
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">From FWL to Double Machine Learning</p>
+        <p class="prev-next-title">From FWL to double machine learning</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -490,6 +545,8 @@ period-specific <code class="docutils literal notranslate"><span class="pre">the
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-sectional-plr-dml">Cross-Sectional PLR DML</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#average-effect-of-a-0-1-treatment">Average Effect of a 0/1 Treatment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-same-data-other-methods">The Same Data, Other Methods</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#temporal-plr-dml">Temporal PLR DML</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#time-series-cross-validation">Time-Series Cross-Validation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-macro-controls">Synthetic Macro Controls</a></li>

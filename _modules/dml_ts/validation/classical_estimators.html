@@ -1,0 +1,909 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dml_ts.validation.classical_estimators &#8212; Double ML Time Series</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=b07499cc" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="../../../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="../../../_static/documentation_options.js?v=62df3ba8"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=fd10adb8"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/dml_ts/validation/classical_estimators';</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Double ML Time Series</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../getting_started/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../getting_started/quickstart.html">Quickstart</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../api/dml.html">DML Estimators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/data.html">Data Loaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/validation.html">Validation Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/production.html">Research Pipeline Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/sensitivity.html">Sensitivity Analysis</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../examples/index.html">Examples</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/brandon-behring/double_ml_time_series" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/brandon-behring/double_ml_time_series/issues/new?title=Issue%20on%20page%20%2F_modules/dml_ts/validation/classical_estimators.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1></h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for dml_ts.validation.classical_estimators</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Classical estimators of a treatment effect, to set beside double machine learning.</span>
+
+<span class="sd">Each function takes an outcome, a treatment and controls as float arrays with one row per</span>
+<span class="sd">observation, and returns an :class:`Estimate`. ``dml_ts.validation.method_comparison`` runs them</span>
+<span class="sd">on the same rows as the package&#39;s own estimators.</span>
+
+<span class="sd">They are here so that a comparison is made with a correct opponent: the intercept is counted,</span>
+<span class="sd">standard errors account for an estimated propensity, and the lasso penalty is the one its theory</span>
+<span class="sd">is about. The tests compare every one of them with an independent implementation (statsmodels,</span>
+<span class="sd">or the R packages ``hdm`` and ``Matching``).</span>
+
+<span class="sd">References</span>
+<span class="sd">----------</span>
+<span class="sd">Abadie, A., &amp; Imbens, G. W. (2006). Large sample properties of matching estimators for average</span>
+<span class="sd">treatment effects. Econometrica, 74(1), 235-267.</span>
+
+<span class="sd">Abadie, A., &amp; Imbens, G. W. (2011). Bias-corrected matching estimators for average treatment</span>
+<span class="sd">effects. Journal of Business &amp; Economic Statistics, 29(1), 1-11.</span>
+
+<span class="sd">Belloni, A., Chen, D., Chernozhukov, V., &amp; Hansen, C. (2012). Sparse models and methods for</span>
+<span class="sd">optimal instruments with an application to eminent domain. Econometrica, 80(6), 2369-2429.</span>
+
+<span class="sd">Belloni, A., Chernozhukov, V., &amp; Hansen, C. (2014). Inference on treatment effects after</span>
+<span class="sd">selection among high-dimensional controls. Review of Economic Studies, 81(2), 608-650.</span>
+
+<span class="sd">Jordà, Ò. (2005). Estimation and inference of impulse responses by local projections. American</span>
+<span class="sd">Economic Review, 95(1), 161-182.</span>
+
+<span class="sd">Lunceford, J. K., &amp; Davidian, M. (2004). Stratification and weighting via the propensity score</span>
+<span class="sd">in estimation of causal treatment effects. Statistics in Medicine, 23(19), 2937-2960.</span>
+
+<span class="sd">Robins, J. M. (1994). Correcting for non-compliance in randomized trials using structural nested</span>
+<span class="sd">mean models. Communications in Statistics - Theory and Methods, 23(8), 2379-2412.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">sparse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.distance</span><span class="w"> </span><span class="kn">import</span> <span class="n">cdist</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">expit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">norm</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Lasso</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolynomialFeatures</span><span class="p">,</span> <span class="n">SplineTransformer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalcv</span><span class="w"> </span><span class="kn">import</span> <span class="n">newey_west_se</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">theta_via_fwl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.dynamic_g_estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">_solve_panel_moments</span>
+
+<span class="n">Array</span> <span class="o">=</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span>
+<span class="n">Target</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;ate&quot;</span><span class="p">,</span> <span class="s2">&quot;att&quot;</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="Estimate">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.Estimate">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;A point estimate with its standard error (NaN if the method has no valid one).&quot;&quot;&quot;</span>
+
+    <span class="n">value</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">se</span><span class="p">:</span> <span class="nb">float</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_least_squares</span><span class="p">(</span><span class="n">design</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">targets</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Coefficients, residuals and the rank of the design.&quot;&quot;&quot;</span>
+    <span class="n">coefficients</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">rank</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+    <span class="n">fitted</span> <span class="o">=</span> <span class="n">design</span> <span class="o">@</span> <span class="n">coefficients</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">targets</span> <span class="o">-</span> <span class="n">fitted</span><span class="p">,</span> <span class="nb">float</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">rank</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_standardized</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Columns with mean zero and unit variance; a constant column becomes zero.&quot;&quot;&quot;</span>
+    <span class="n">spread</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">X</span> <span class="o">-</span> <span class="n">X</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">spread</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">spread</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+
+
+<span class="c1"># --------------------------------------------------------------------------- regression</span>
+
+
+<div class="viewcode-block" id="ols_effect">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.ols_effect">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ols_effect</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">controls</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hac</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Coefficient of T in the least-squares regression of Y on a constant, T and the controls.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        Y: Outcome.</span>
+<span class="sd">        T: Treatment, of any kind.</span>
+<span class="sd">        controls: Regressors besides T, with any number of columns, zero included. Collinear</span>
+<span class="sd">            columns are allowed: they change neither the coefficient nor its standard error.</span>
+<span class="sd">        hac: False for the heteroskedasticity-robust standard error (HC1). True for the</span>
+<span class="sd">            Newey-West one, for rows in time order.</span>
+<span class="sd">        bandwidth: Number of autocovariances with ``hac=True``. None takes the integer part of</span>
+<span class="sd">            ``n ** (1/3)``, the rule of ``TemporalPLRDML``.</span>
+
+<span class="sd">    Both standard errors carry the factor ``n / (n - k)`` for ``k`` estimated coefficients.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; T = np.array([0.0, 0.0, 1.0, 1.0])</span>
+<span class="sd">        &gt;&gt;&gt; round(ols_effect(np.array([1.0, 3.0, 4.0, 8.0]), T, np.empty((4, 0))).value, 10)</span>
+<span class="sd">        4.0</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
+    <span class="n">design</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">controls</span><span class="p">])</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">residuals</span><span class="p">,</span> <span class="n">rank</span> <span class="o">=</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">]))</span>
+    <span class="n">spare_rows</span> <span class="o">=</span> <span class="n">n</span> <span class="o">-</span> <span class="n">rank</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">spare_rows</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> coefficients cannot be estimated from </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> rows&quot;</span><span class="p">)</span>
+    <span class="n">outcome</span><span class="p">,</span> <span class="n">treatment</span> <span class="o">=</span> <span class="n">residuals</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">slope</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">theta_via_fwl</span><span class="p">(</span>
+        <span class="n">outcome</span><span class="p">,</span>
+        <span class="n">treatment</span><span class="p">,</span>
+        <span class="n">treatment</span><span class="o">=</span><span class="n">T</span><span class="p">,</span>
+        <span class="n">no_variation_msg</span><span class="o">=</span><span class="s2">&quot;The controls leave the treatment no variation&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">(</span><span class="n">outcome</span> <span class="o">-</span> <span class="n">slope</span> <span class="o">*</span> <span class="n">treatment</span><span class="p">)</span> <span class="o">*</span> <span class="n">treatment</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">treatment</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">hac</span><span class="p">:</span>
+        <span class="n">se</span> <span class="o">=</span> <span class="n">newey_west_se</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">bandwidth</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span> <span class="k">if</span> <span class="n">bandwidth</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">bandwidth</span><span class="p">)</span><span class="o">.</span><span class="n">se</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">scores</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Estimate</span><span class="p">(</span><span class="n">slope</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">se</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n</span> <span class="o">/</span> <span class="n">spare_rows</span><span class="p">)))</span></div>
+
+
+
+<div class="viewcode-block" id="spline_terms">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.spline_terms">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">spline_terms</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Cubic splines of each control, with five knots at its quantiles, and no interactions.</span>
+
+<span class="sd">    A control with ten or fewer distinct values enters as it is.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">_standardized</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+    <span class="n">smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">column</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">10</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">X</span><span class="o">.</span><span class="n">T</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">smooth</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">X</span>
+    <span class="n">splines</span> <span class="o">=</span> <span class="n">SplineTransformer</span><span class="p">(</span><span class="n">n_knots</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">degree</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">knots</span><span class="o">=</span><span class="s2">&quot;quantile&quot;</span><span class="p">,</span> <span class="n">include_bias</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">X</span><span class="p">[:,</span> <span class="o">~</span><span class="n">smooth</span><span class="p">],</span> <span class="n">splines</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="n">smooth</span><span class="p">])])</span></div>
+
+
+
+<div class="viewcode-block" id="product_terms">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.product_terms">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">product_terms</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The controls, their squares and all their pairwise products.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">PolynomialFeatures</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">include_bias</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">_standardized</span><span class="p">(</span><span class="n">X</span><span class="p">)))</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------- lasso selection</span>
+
+
+<div class="viewcode-block" id="plug_in_lasso_selection">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.plug_in_lasso_selection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plug_in_lasso_selection</span><span class="p">(</span><span class="n">y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Which columns of X a lasso regression of y keeps under the plug-in penalty.</span>
+
+<span class="sd">    The penalty of a column is proportional to the standard deviation of the column times the</span>
+<span class="sd">    regression error, and its level bounds the largest score with probability</span>
+<span class="sd">    ``1 - 0.1 / log(n)`` (Belloni, Chen, Chernozhukov and Hansen 2012). The error is unknown, so</span>
+<span class="sd">    it is taken from a least-squares fit on the columns selected last, up to 15 times. No</span>
+<span class="sd">    cross-validation is involved: the penalty is chosen for inference and not for prediction,</span>
+<span class="sd">    and keeps fewer columns.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">n</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">X</span> <span class="o">=</span> <span class="n">y</span> <span class="o">-</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">X</span> <span class="o">-</span> <span class="n">X</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">level</span> <span class="o">=</span> <span class="mf">1.1</span> <span class="o">*</span> <span class="n">norm</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">0.1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">p</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">error_of_refit</span><span class="p">(</span><span class="n">columns</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">],</span> <span class="n">y</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># Start from the error left by the five columns most correlated with y.</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">correlation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="n">error_of_refit</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">correlation</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">&quot;stable&quot;</span><span class="p">)[:</span><span class="mi">5</span><span class="p">])</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">15</span><span class="p">):</span>
+        <span class="n">loadings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">X</span> <span class="o">*</span> <span class="n">error</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="n">scaled</span> <span class="o">=</span> <span class="n">X</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">loadings</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">loadings</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+        <span class="n">fit</span> <span class="o">=</span> <span class="n">Lasso</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="n">level</span><span class="p">,</span> <span class="n">fit_intercept</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">20_000</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">scaled</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+        <span class="n">kept</span> <span class="o">=</span> <span class="n">fit</span><span class="o">.</span><span class="n">coef_</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="n">previous</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">error</span><span class="p">,</span> <span class="n">error_of_refit</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">kept</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">previous</span><span class="o">.</span><span class="n">std</span><span class="p">()</span> <span class="o">-</span> <span class="n">error</span><span class="o">.</span><span class="n">std</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mf">1e-5</span><span class="p">:</span>
+            <span class="k">break</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="single_selection">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.single_selection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">single_selection</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hac</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;OLS on the controls that a lasso for the outcome keeps, with T never penalized.</span>
+
+<span class="sd">    This is the natural use of a lasso and it is not valid: a control that moves the treatment</span>
+<span class="sd">    strongly and the outcome weakly is dropped, although leaving it out biases the effect.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">beside_treatment</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">T</span><span class="p">)),</span> <span class="n">T</span><span class="p">])</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">residuals</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">beside_treatment</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">Y</span><span class="p">,</span> <span class="n">X</span><span class="p">]))</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="n">plug_in_lasso_selection</span><span class="p">(</span><span class="n">residuals</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">residuals</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:])</span>
+    <span class="k">return</span> <span class="n">ols_effect</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">[:,</span> <span class="n">kept</span><span class="p">],</span> <span class="n">hac</span><span class="o">=</span><span class="n">hac</span><span class="p">,</span> <span class="n">bandwidth</span><span class="o">=</span><span class="n">bandwidth</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="double_selection">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.double_selection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">double_selection</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hac</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;OLS on the controls that matter for the outcome or for the treatment.</span>
+
+<span class="sd">    Two lasso regressions, of Y on X and of T on X, each keep a set of controls; the effect</span>
+<span class="sd">    comes from OLS on the union (Belloni, Chernozhukov and Hansen 2014). Like double machine</span>
+<span class="sd">    learning it tolerates mistakes in either regression, and it needs both to be well</span>
+<span class="sd">    approximated by a few linear terms.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="n">plug_in_lasso_selection</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span> <span class="o">|</span> <span class="n">plug_in_lasso_selection</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ols_effect</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">[:,</span> <span class="n">kept</span><span class="p">],</span> <span class="n">hac</span><span class="o">=</span><span class="n">hac</span><span class="p">,</span> <span class="n">bandwidth</span><span class="o">=</span><span class="n">bandwidth</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------- propensity scores</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_logit</span><span class="p">(</span><span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">trim</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">Target</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Array</span><span class="p">,</span> <span class="n">Array</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Design matrix and fitted probabilities of a logistic regression by maximum likelihood.</span>
+
+<span class="sd">    For the effect on the treated only the upper bound applies, as in ``double_ml_interactive``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">design</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">T</span><span class="p">)),</span> <span class="n">_standardized</span><span class="p">(</span><span class="n">X</span><span class="p">)])</span>
+    <span class="n">coefficients</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">):</span>
+        <span class="n">probability</span> <span class="o">=</span> <span class="n">expit</span><span class="p">(</span><span class="n">design</span> <span class="o">@</span> <span class="n">coefficients</span><span class="p">)</span>
+        <span class="n">information</span> <span class="o">=</span> <span class="n">design</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">design</span> <span class="o">*</span> <span class="p">(</span><span class="n">probability</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">probability</span><span class="p">))[:,</span> <span class="kc">None</span><span class="p">])</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">information</span><span class="p">,</span> <span class="n">design</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">T</span> <span class="o">-</span> <span class="n">probability</span><span class="p">),</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">coefficients</span> <span class="o">+=</span> <span class="n">step</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">step</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">1e-8</span><span class="p">:</span>
+            <span class="n">low</span> <span class="o">=</span> <span class="n">trim</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span> <span class="k">else</span> <span class="mf">0.0</span>
+            <span class="k">return</span> <span class="n">design</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">expit</span><span class="p">(</span><span class="n">design</span> <span class="o">@</span> <span class="n">coefficients</span><span class="p">),</span> <span class="n">low</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">trim</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="s2">&quot;The logistic regression for the propensity did not converge: the controls may &quot;</span>
+        <span class="s2">&quot;separate the treated from the untreated rows&quot;</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_logit_influence</span><span class="p">(</span><span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">design</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">probability</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Influence value of every row on the coefficients of the logistic regression.&quot;&quot;&quot;</span>
+    <span class="n">information</span> <span class="o">=</span> <span class="n">design</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">design</span> <span class="o">*</span> <span class="p">(</span><span class="n">probability</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">probability</span><span class="p">))[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">design</span> <span class="o">*</span> <span class="p">(</span><span class="n">T</span> <span class="o">-</span> <span class="n">probability</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">pinv</span><span class="p">(</span><span class="n">information</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_from_influence</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">influence</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">Estimate</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">influence</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">influence</span><span class="p">))))</span>
+
+
+<div class="viewcode-block" id="propensity_weighting">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.propensity_weighting">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">propensity_weighting</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">trim</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">Target</span> <span class="o">=</span> <span class="s2">&quot;ate&quot;</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Average effect of a 0/1 treatment by normalized inverse-propensity weighting.</span>
+
+<span class="sd">    The propensity is a logistic regression, and the standard error accounts for its estimation</span>
+<span class="sd">    (Lunceford and Davidian 2004). It takes a trimmed propensity for the fitted one. Where a tenth</span>
+<span class="sd">    of the rows was trimmed, that made it 3% smaller than the exact one. With ``target=&quot;att&quot;`` the</span>
+<span class="sd">    effect is averaged over the treated: their weights are one, and an untreated row is weighted by</span>
+<span class="sd">    its odds of treatment.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">design</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">_logit</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">trim</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span><span class="p">:</span>
+        <span class="n">weight_1</span><span class="p">,</span> <span class="n">weight_0</span> <span class="o">=</span> <span class="n">T</span> <span class="o">/</span> <span class="n">e</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">change_1</span><span class="p">,</span> <span class="n">change_0</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="p">),</span> <span class="n">e</span>  <span class="c1"># relative change of a weight with the log-odds</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">weight_1</span><span class="p">,</span> <span class="n">weight_0</span> <span class="o">=</span> <span class="n">T</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="n">e</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">change_1</span><span class="p">,</span> <span class="n">change_0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">T</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">T</span><span class="p">))</span>
+    <span class="n">weight_1</span><span class="p">,</span> <span class="n">weight_0</span> <span class="o">=</span> <span class="n">weight_1</span> <span class="o">/</span> <span class="n">weight_1</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">weight_0</span> <span class="o">/</span> <span class="n">weight_0</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="n">mean_1</span><span class="p">,</span> <span class="n">mean_0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">weight_1</span> <span class="o">*</span> <span class="n">Y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">weight_0</span> <span class="o">*</span> <span class="n">Y</span><span class="p">)</span>
+    <span class="n">error_1</span><span class="p">,</span> <span class="n">error_0</span> <span class="o">=</span> <span class="n">weight_1</span> <span class="o">*</span> <span class="p">(</span><span class="n">Y</span> <span class="o">-</span> <span class="n">mean_1</span><span class="p">),</span> <span class="n">weight_0</span> <span class="o">*</span> <span class="p">(</span><span class="n">Y</span> <span class="o">-</span> <span class="n">mean_0</span><span class="p">)</span>
+    <span class="n">gradient</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">error_1</span> <span class="o">*</span> <span class="n">change_1</span> <span class="o">-</span> <span class="n">error_0</span> <span class="o">*</span> <span class="n">change_0</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">influence</span> <span class="o">=</span> <span class="n">error_1</span> <span class="o">-</span> <span class="n">error_0</span> <span class="o">+</span> <span class="n">_logit_influence</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="o">@</span> <span class="n">gradient</span>
+    <span class="k">return</span> <span class="n">_from_influence</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">mean_1</span> <span class="o">-</span> <span class="n">mean_0</span><span class="p">),</span> <span class="n">influence</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="parametric_aipw">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.parametric_aipw">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parametric_aipw</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">trim</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">Target</span> <span class="o">=</span> <span class="s2">&quot;ate&quot;</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Average effect of a 0/1 treatment by AIPW with linear and logistic regressions.</span>
+
+<span class="sd">    The scores are those of ``double_ml_interactive``, for all units or for the treated; the</span>
+<span class="sd">    nuisances are a linear regression in each arm and a logistic propensity, fitted on all rows.</span>
+<span class="sd">    The estimate is consistent if either is correctly specified, and the standard error is valid</span>
+<span class="sd">    under the same condition.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)</span>
+    <span class="n">design</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">_logit</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">trim</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+    <span class="n">odds</span> <span class="o">=</span> <span class="n">e</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span><span class="p">:</span>
+        <span class="c1"># Per arm: sign, rows, their weight, its derivative in the log-odds, all fitted values.</span>
+        <span class="n">arms</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">T</span> <span class="o">/</span> <span class="n">e</span><span class="p">,</span> <span class="o">-</span><span class="n">T</span> <span class="o">/</span> <span class="n">odds</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+            <span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">e</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="n">odds</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+        <span class="p">]</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="n">signal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">arms</span> <span class="o">=</span> <span class="p">[(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="n">odds</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="n">odds</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)]</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">T</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+        <span class="n">signal</span> <span class="o">=</span> <span class="n">T</span> <span class="o">*</span> <span class="n">Y</span>
+    <span class="n">drift_of_propensity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">from_outcome</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">sign</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">weight</span><span class="p">,</span> <span class="n">change</span><span class="p">,</span> <span class="n">everyone</span> <span class="ow">in</span> <span class="n">arms</span><span class="p">:</span>
+        <span class="c1"># The fitted values are averaged over all units, or over the treated.</span>
+        <span class="n">averaged</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">if</span> <span class="n">everyone</span> <span class="k">else</span> <span class="n">T</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">arm</span> <span class="o">==</span> <span class="mi">1</span>
+        <span class="n">coefficients</span> <span class="o">=</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">design</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">Y</span><span class="p">[</span><span class="n">rows</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">fitted</span> <span class="o">=</span> <span class="n">design</span> <span class="o">@</span> <span class="n">coefficients</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="n">arm</span> <span class="o">*</span> <span class="p">(</span><span class="n">Y</span> <span class="o">-</span> <span class="n">fitted</span><span class="p">)</span>
+        <span class="n">signal</span> <span class="o">+=</span> <span class="n">sign</span> <span class="o">*</span> <span class="p">(</span><span class="n">averaged</span> <span class="o">*</span> <span class="n">fitted</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">error</span><span class="p">)</span>
+        <span class="n">moment</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">pinv</span><span class="p">(</span><span class="n">design</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">design</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">drift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">averaged</span> <span class="o">-</span> <span class="n">weight</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">from_outcome</span> <span class="o">+=</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">error</span> <span class="o">*</span> <span class="p">(</span><span class="n">design</span> <span class="o">@</span> <span class="n">moment</span> <span class="o">@</span> <span class="n">drift</span><span class="p">)</span>
+        <span class="n">drift_of_propensity</span> <span class="o">+=</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">change</span> <span class="o">*</span> <span class="n">error</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">effect</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span>
+    <span class="n">centered</span> <span class="o">=</span> <span class="n">signal</span> <span class="o">-</span> <span class="n">effect</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span> <span class="k">else</span> <span class="n">T</span><span class="p">)</span>
+    <span class="n">influence</span> <span class="o">=</span> <span class="n">centered</span> <span class="o">+</span> <span class="n">from_outcome</span> <span class="o">+</span> <span class="n">_logit_influence</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="o">@</span> <span class="n">drift_of_propensity</span>
+    <span class="k">return</span> <span class="n">_from_influence</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="n">influence</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------- matching</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_nearest</span><span class="p">(</span>
+    <span class="n">points</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rows</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sparse</span><span class="o">.</span><span class="n">csr_matrix</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Weights of the ``count`` nearest pool members of every point; each row sums to one.</span>
+
+<span class="sd">    Members tied for the last place all count. With ``rows`` the points are those rows of the</span>
+<span class="sd">    pool, and none is its own neighbour.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">points</span> <span class="o">=</span> <span class="n">pool</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
+    <span class="n">blocks</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">),</span> <span class="mi">1000</span><span class="p">):</span>
+        <span class="n">distance</span> <span class="o">=</span> <span class="n">cdist</span><span class="p">(</span><span class="n">points</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="mi">1000</span><span class="p">],</span> <span class="n">pool</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">distance</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">distance</span><span class="p">)),</span> <span class="n">rows</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="mi">1000</span><span class="p">]]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="n">reach</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)[:,</span> <span class="p">[</span><span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]]</span>
+        <span class="n">near</span> <span class="o">=</span> <span class="n">distance</span> <span class="o">&lt;=</span> <span class="n">reach</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-10</span><span class="p">)</span>
+        <span class="n">blocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sparse</span><span class="o">.</span><span class="n">csr_matrix</span><span class="p">(</span><span class="n">near</span> <span class="o">/</span> <span class="n">near</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">sparse</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">blocks</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">&quot;csr&quot;</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="nearest_neighbour_matching">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.nearest_neighbour_matching">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nearest_neighbour_matching</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span>
+    <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span>
+    <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">neighbours</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">,</span>
+    <span class="n">bias_adjusted</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">target</span><span class="p">:</span> <span class="n">Target</span> <span class="o">=</span> <span class="s2">&quot;ate&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Estimate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Average effect of a 0/1 treatment by matching each row to rows of the other arm.</span>
+
+<span class="sd">    The missing outcome of a row is the mean outcome of its nearest neighbours in the other</span>
+<span class="sd">    arm, with replacement, in the Euclidean distance between standardized controls. With</span>
+<span class="sd">    ``bias_adjusted=True`` a linear regression on the matched rows removes what remains of the</span>
+<span class="sd">    difference between a row&#39;s controls and its neighbours&#39; (Abadie and Imbens 2011). With</span>
+<span class="sd">    ``target=&quot;att&quot;`` only the treated are matched. The standard error is that of Abadie and</span>
+<span class="sd">    Imbens (2006), with the outcome variance at a row estimated from the row and as many nearest</span>
+<span class="sd">    neighbours in its own arm.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">_standardized</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+    <span class="n">arms</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">T</span> <span class="o">==</span> <span class="n">arm</span><span class="p">)</span> <span class="k">for</span> <span class="n">arm</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">arms</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="n">neighbours</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Matching on </span><span class="si">{</span><span class="n">neighbours</span><span class="si">}</span><span class="s2"> neighbours needs more rows in each arm&quot;</span><span class="p">)</span>
+    <span class="n">missing</span><span class="p">,</span> <span class="n">times_used</span><span class="p">,</span> <span class="n">squares_used</span><span class="p">,</span> <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">)))</span>
+    <span class="n">matched</span> <span class="o">=</span> <span class="p">[(</span><span class="n">arms</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">arms</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span> <span class="o">+</span> <span class="p">([(</span><span class="n">arms</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">arms</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span> <span class="k">else</span> <span class="p">[])</span>
+    <span class="k">for</span> <span class="n">own</span><span class="p">,</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">matched</span><span class="p">:</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="n">_nearest</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">own</span><span class="p">],</span> <span class="n">X</span><span class="p">[</span><span class="n">other</span><span class="p">],</span> <span class="n">neighbours</span><span class="p">)</span>
+        <span class="n">times_used</span><span class="p">[</span><span class="n">other</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="n">squares_used</span><span class="p">[</span><span class="n">other</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="n">missing</span><span class="p">[</span><span class="n">own</span><span class="p">]</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">Y</span><span class="p">[</span><span class="n">other</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">bias_adjusted</span><span class="p">:</span>
+            <span class="n">root</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">times_used</span><span class="p">[</span><span class="n">other</span><span class="p">])[:,</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">design</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">other</span><span class="p">)),</span> <span class="n">X</span><span class="p">[</span><span class="n">other</span><span class="p">]])</span>
+            <span class="n">coefficients</span> <span class="o">=</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">root</span> <span class="o">*</span> <span class="n">design</span><span class="p">,</span> <span class="n">root</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">Y</span><span class="p">[</span><span class="n">other</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">missing</span><span class="p">[</span><span class="n">own</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">own</span><span class="p">]</span> <span class="o">-</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">X</span><span class="p">[</span><span class="n">other</span><span class="p">])</span> <span class="o">@</span> <span class="n">coefficients</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="c1"># Sample variance over a used row and its nearest neighbours in the same arm.</span>
+        <span class="n">used</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">times_used</span><span class="p">[</span><span class="n">other</span><span class="p">])</span>
+        <span class="n">peers</span> <span class="o">=</span> <span class="n">_nearest</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">other</span><span class="p">],</span> <span class="n">X</span><span class="p">[</span><span class="n">other</span><span class="p">],</span> <span class="n">neighbours</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">used</span><span class="p">)</span>
+        <span class="n">inverse_size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">peers</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">peers</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+        <span class="n">at_row</span> <span class="o">=</span> <span class="n">Y</span><span class="p">[</span><span class="n">other</span><span class="p">][</span><span class="n">used</span><span class="p">]</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="p">(</span><span class="n">peers</span> <span class="o">@</span> <span class="n">Y</span><span class="p">[</span><span class="n">other</span><span class="p">]</span> <span class="o">+</span> <span class="n">inverse_size</span> <span class="o">*</span> <span class="n">at_row</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">inverse_size</span><span class="p">)</span>
+        <span class="n">square</span> <span class="o">=</span> <span class="p">(</span><span class="n">peers</span> <span class="o">@</span> <span class="n">Y</span><span class="p">[</span><span class="n">other</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">inverse_size</span> <span class="o">*</span> <span class="n">at_row</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">inverse_size</span><span class="p">)</span>
+        <span class="n">variance</span><span class="p">[</span><span class="n">other</span><span class="p">[</span><span class="n">used</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="n">square</span> <span class="o">-</span> <span class="n">mean</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">inverse_size</span><span class="p">)</span>
+    <span class="n">own</span> <span class="o">=</span> <span class="n">arms</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;att&quot;</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">))</span>
+    <span class="n">effects</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">T</span> <span class="o">==</span> <span class="mi">1</span><span class="p">,</span> <span class="n">Y</span> <span class="o">-</span> <span class="n">missing</span><span class="p">,</span> <span class="n">missing</span> <span class="o">-</span> <span class="n">Y</span><span class="p">)[</span><span class="n">own</span><span class="p">]</span>
+    <span class="n">effect</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">effects</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+    <span class="c1"># A row that stands in for others adds its own outcome variance once for each use, and with</span>
+    <span class="c1"># both arms matched it also enters its own effect.</span>
+    <span class="n">reuse</span> <span class="o">=</span> <span class="n">times_used</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="n">squares_used</span> <span class="o">+</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">times_used</span> <span class="k">if</span> <span class="n">target</span> <span class="o">==</span> <span class="s2">&quot;ate&quot;</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">effects</span> <span class="o">-</span> <span class="n">effect</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">reuse</span> <span class="o">*</span> <span class="n">variance</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Estimate</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">total</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">own</span><span class="p">)))</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------- vector autoregression</span>
+
+
+<div class="viewcode-block" id="lagged">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.lagged">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">lagged</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">n_lags</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Lags 1 to ``n_lags`` of the columns, for rows ``n_lags`` onwards.&quot;&quot;&quot;</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">values</span><span class="p">[</span><span class="n">n_lags</span> <span class="o">-</span> <span class="n">lag</span> <span class="p">:</span> <span class="n">n</span> <span class="o">-</span> <span class="n">lag</span><span class="p">]</span> <span class="k">for</span> <span class="n">lag</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_lags</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)])</span></div>
+
+
+
+<div class="viewcode-block" id="var_impulse_response">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.var_impulse_response">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">var_impulse_response</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">horizons</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_lags</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Estimate</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Response of Y to a one-unit shock to T, from a vector autoregression of (X, T, Y).</span>
+
+<span class="sd">    The shock is identified by that order: T responds to X within the period, and Y to both.</span>
+<span class="sd">    Every equation is estimated by OLS on the variables ordered before it and ``n_lags`` lags of</span>
+<span class="sd">    all variables, and the responses follow by iterating the system. At horizon zero the</span>
+<span class="sd">    estimate is the coefficient of T in the last equation, that is, OLS on the same history.</span>
+<span class="sd">    Standard errors use the delta method with homoskedastic, serially uncorrelated shocks.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">series</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">X</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">Y</span><span class="p">])</span>
+    <span class="n">n_variables</span> <span class="o">=</span> <span class="n">series</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">past</span><span class="p">,</span> <span class="n">present</span> <span class="o">=</span> <span class="n">lagged</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">n_lags</span><span class="p">),</span> <span class="n">series</span><span class="p">[</span><span class="n">n_lags</span><span class="p">:]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">present</span><span class="p">)</span>
+    <span class="n">equations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Array</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">covariances</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Array</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_variables</span><span class="p">):</span>
+        <span class="n">design</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">present</span><span class="p">[:,</span> <span class="p">:</span><span class="n">j</span><span class="p">],</span> <span class="n">past</span><span class="p">])</span>
+        <span class="n">coefficients</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">rank</span> <span class="o">=</span> <span class="n">_least_squares</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">present</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">rows</span> <span class="o">&lt;=</span> <span class="n">rank</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s2"> coefficients cannot be estimated from </span><span class="si">{</span><span class="n">rows</span><span class="si">}</span><span class="s2"> rows&quot;</span><span class="p">)</span>
+        <span class="n">equations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">coefficients</span><span class="p">)</span>
+        <span class="n">covariances</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">pinv</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">design</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">error</span> <span class="o">@</span> <span class="n">error</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">rows</span> <span class="o">-</span> <span class="n">rank</span><span class="p">))</span>
+
+    <span class="n">last</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">horizons</span><span class="p">)</span>
+    <span class="n">shocked</span><span class="p">,</span> <span class="n">outcome</span> <span class="o">=</span> <span class="n">n_variables</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span> <span class="n">n_variables</span> <span class="o">-</span> <span class="mi">1</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">responses</span><span class="p">(</span><span class="n">system</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Array</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">last</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n_variables</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">last</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">coefficients</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">system</span><span class="p">):</span>
+                <span class="n">now</span><span class="p">,</span> <span class="n">before</span> <span class="o">=</span> <span class="n">coefficients</span><span class="p">[</span><span class="mi">1</span> <span class="p">:</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">j</span><span class="p">],</span> <span class="n">coefficients</span><span class="p">[</span><span class="mi">1</span> <span class="o">+</span> <span class="n">j</span> <span class="p">:]</span>
+                <span class="n">lags</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="n">path</span><span class="p">[</span><span class="n">h</span> <span class="o">-</span> <span class="n">lag</span><span class="p">]</span> <span class="k">if</span> <span class="n">h</span> <span class="o">&gt;=</span> <span class="n">lag</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_variables</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">lag</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_lags</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+                <span class="p">]</span>
+                <span class="n">path</span><span class="p">[</span><span class="n">h</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">path</span><span class="p">[</span><span class="n">h</span><span class="p">,</span> <span class="p">:</span><span class="n">j</span><span class="p">]</span> <span class="o">@</span> <span class="n">now</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">lags</span><span class="p">)</span> <span class="o">@</span> <span class="n">before</span>
+                <span class="k">if</span> <span class="n">h</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">j</span> <span class="o">==</span> <span class="n">shocked</span><span class="p">:</span>
+                    <span class="n">path</span><span class="p">[</span><span class="n">h</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+        <span class="k">return</span> <span class="n">path</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">horizons</span><span class="p">),</span> <span class="n">outcome</span><span class="p">]</span>
+
+    <span class="n">center</span> <span class="o">=</span> <span class="n">responses</span><span class="p">(</span><span class="n">equations</span><span class="p">)</span>
+    <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">horizons</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">covariance</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">covariances</span><span class="p">):</span>
+        <span class="n">gradient</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">equations</span><span class="p">[</span><span class="n">j</span><span class="p">]),</span> <span class="nb">len</span><span class="p">(</span><span class="n">horizons</span><span class="p">)))</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">equations</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="mf">1e-5</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+            <span class="n">moved</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="o">-</span><span class="n">step</span><span class="p">):</span>
+                <span class="n">system</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">equations</span><span class="p">]</span>
+                <span class="n">system</span><span class="p">[</span><span class="n">j</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="o">+=</span> <span class="n">change</span>
+                <span class="n">moved</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">responses</span><span class="p">(</span><span class="n">system</span><span class="p">))</span>
+            <span class="n">gradient</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">moved</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">moved</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">step</span><span class="p">)</span>
+        <span class="n">variance</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">&quot;ph,pq,qh-&gt;h&quot;</span><span class="p">,</span> <span class="n">gradient</span><span class="p">,</span> <span class="n">covariance</span><span class="p">,</span> <span class="n">gradient</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">Estimate</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance</span><span class="p">))]</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------- g-estimation</span>
+
+
+<div class="viewcode-block" id="linear_g_estimation">
+<a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.classical_estimators.linear_g_estimation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">linear_g_estimation</span><span class="p">(</span><span class="n">Y</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">Array</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Estimate</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Effect of each period&#39;s treatment on the final outcome, by linear g-estimation.</span>
+
+<span class="sd">    The last effect comes from OLS of Y on the last treatment and everything before it. It is</span>
+<span class="sd">    then subtracted from Y, and the effect of the treatment before follows in the same way from</span>
+<span class="sd">    what precedes that one (Robins 1994). This is the recursion of ``DynamicGEstimationDML``</span>
+<span class="sd">    with linear regressions that are fitted to the rows they predict.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        Y: Final outcome, one value per unit, shape (n,).</span>
+<span class="sd">        T: Treatments in time order, shape (n, m).</span>
+<span class="sd">        X: States, each measured before the treatment of its period, shape (n, m, p).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        One estimate per period. The standard errors allow for heteroskedasticity across units</span>
+<span class="sd">        and for the estimation of the later effects.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">n</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">T</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">residuals</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">period</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+        <span class="n">history</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">X</span><span class="p">[:,</span> <span class="p">:</span> <span class="n">period</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">T</span><span class="p">[:,</span> <span class="p">:</span><span class="n">period</span><span class="p">]])</span>
+        <span class="n">residuals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_least_squares</span><span class="p">(</span><span class="n">history</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">]))[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">effects</span><span class="p">,</span> <span class="n">covariance</span> <span class="o">=</span> <span class="n">_solve_panel_moments</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">r</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">residuals</span><span class="p">],</span> <span class="p">[</span><span class="n">r</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">residuals</span><span class="p">],</span> <span class="n">T</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">Estimate</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">effects</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">covariance</span><span class="p">)))]</span></div>
+
+</pre></div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Brandon Behring
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Brandon Behring.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

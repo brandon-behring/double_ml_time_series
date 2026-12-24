@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>From FWL to Double Machine Learning &#8212; Double ML Time Series</title>
+    <title>From FWL to double machine learning &#8212; Double ML Time Series</title>
   
   
   
@@ -54,7 +54,7 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'user_guide/fwl_to_dml';</script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Temporal PLR DML" href="time_series_dml.html" />
+    <link rel="next" title="DML for ordered data" href="time_series_dml.html" />
     <link rel="prev" title="Quickstart" href="../getting_started/quickstart.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -152,8 +152,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -301,7 +302,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>From FWL to Double Machine Learning</h1>
+    <h1>From FWL to double machine learning</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -311,32 +312,16 @@
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-fwl-theorem">1. The FWL Theorem</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#statement">1.1 Statement</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#proof-sketch">1.2 Proof Sketch</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example-linear-dgp">1.3 Worked Example: Linear DGP</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-linear-fails">2. When Linear Fails</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nonlinear-confounding">2.1 Nonlinear Confounding</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#robinson-s-semiparametric-estimator">3. Robinson’s Semiparametric Estimator</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-partially-linear-model">3.1 The Partially Linear Model</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#estimation-procedure">3.2 Estimation Procedure</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-overfitting-problem">3.3 The Overfitting Problem</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#double-machine-learning">4. Double Machine Learning</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cross-fitting-solution">4.1 The Cross-Fitting Solution</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#neyman-orthogonal-score">4.2 Neyman Orthogonal Score</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">4.3 Worked Example</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#influence-function-standard-errors">4.4 Influence Function Standard Errors</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diagnostic-checklist">5. Diagnostic Checklist</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#full-worked-example-the-complete-progression">6. Full Worked Example: The Complete Progression</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See Also</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-frisch-waugh-lovell-theorem">1. The Frisch-Waugh-Lovell theorem</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-linear-terms-are-not-enough">2. When linear terms are not enough</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-learner-in-place-of-the-regression">3. A learner in place of the regression</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-orthogonal-score">4. The orthogonal score</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-fitting">5. Cross-fitting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-standard-error">6. The standard error</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#effects-that-differ-between-units">7. Effects that differ between units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-confounder-that-was-not-measured">8. A confounder that was not measured</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#on-your-own-data">9. On your own data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>
             </nav>
         </div>
@@ -349,339 +334,364 @@
                 <article class="bd-article">
                   
   <section id="from-fwl-to-double-machine-learning">
-<h1>From FWL to Double Machine Learning<a class="headerlink" href="#from-fwl-to-double-machine-learning" title="Link to this heading">#</a></h1>
-<p>This tutorial traces the pedagogical progression from the Frisch-Waugh-Lovell
-theorem through Robinson’s semiparametric estimator to Double Machine Learning.
-Each step resolves a limitation of the previous approach.</p>
+<h1>From FWL to double machine learning<a class="headerlink" href="#from-fwl-to-double-machine-learning" title="Link to this heading">#</a></h1>
+<p>This tutorial builds double machine learning (DML) for independent rows in steps: residualizing
+by linear regression, replacing the regression by a learner, and the two properties that make the
+result valid, an orthogonal score and cross-fitting. It ends with effects that differ between
+units, a confounder that was not measured, and what to check on your own data. The listings run in order, and the output below
+each one is what it prints.</p>
 <nav class="contents local" id="contents">
 <p class="topic-title">Contents</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#the-fwl-theorem" id="id1">1. The FWL Theorem</a></p>
-<ul>
-<li><p><a class="reference internal" href="#statement" id="id2">1.1 Statement</a></p></li>
-<li><p><a class="reference internal" href="#proof-sketch" id="id3">1.2 Proof Sketch</a></p></li>
-<li><p><a class="reference internal" href="#worked-example-linear-dgp" id="id4">1.3 Worked Example: Linear DGP</a></p></li>
-</ul>
-</li>
-<li><p><a class="reference internal" href="#when-linear-fails" id="id5">2. When Linear Fails</a></p>
-<ul>
-<li><p><a class="reference internal" href="#nonlinear-confounding" id="id6">2.1 Nonlinear Confounding</a></p></li>
-</ul>
-</li>
-<li><p><a class="reference internal" href="#robinson-s-semiparametric-estimator" id="id7">3. Robinson’s Semiparametric Estimator</a></p>
-<ul>
-<li><p><a class="reference internal" href="#the-partially-linear-model" id="id8">3.1 The Partially Linear Model</a></p></li>
-<li><p><a class="reference internal" href="#estimation-procedure" id="id9">3.2 Estimation Procedure</a></p></li>
-<li><p><a class="reference internal" href="#the-overfitting-problem" id="id10">3.3 The Overfitting Problem</a></p></li>
-</ul>
-</li>
-<li><p><a class="reference internal" href="#double-machine-learning" id="id11">4. Double Machine Learning</a></p>
-<ul>
-<li><p><a class="reference internal" href="#the-cross-fitting-solution" id="id12">4.1 The Cross-Fitting Solution</a></p></li>
-<li><p><a class="reference internal" href="#neyman-orthogonal-score" id="id13">4.2 Neyman Orthogonal Score</a></p></li>
-<li><p><a class="reference internal" href="#worked-example" id="id14">4.3 Worked Example</a></p></li>
-<li><p><a class="reference internal" href="#influence-function-standard-errors" id="id15">4.4 Influence Function Standard Errors</a></p></li>
-</ul>
-</li>
-<li><p><a class="reference internal" href="#diagnostic-checklist" id="id16">5. Diagnostic Checklist</a></p></li>
-<li><p><a class="reference internal" href="#full-worked-example-the-complete-progression" id="id17">6. Full Worked Example: The Complete Progression</a></p></li>
-<li><p><a class="reference internal" href="#see-also" id="id18">See Also</a></p></li>
+<li><p><a class="reference internal" href="#the-frisch-waugh-lovell-theorem" id="id1">1. The Frisch-Waugh-Lovell theorem</a></p></li>
+<li><p><a class="reference internal" href="#when-linear-terms-are-not-enough" id="id2">2. When linear terms are not enough</a></p></li>
+<li><p><a class="reference internal" href="#a-learner-in-place-of-the-regression" id="id3">3. A learner in place of the regression</a></p></li>
+<li><p><a class="reference internal" href="#the-orthogonal-score" id="id4">4. The orthogonal score</a></p></li>
+<li><p><a class="reference internal" href="#cross-fitting" id="id5">5. Cross-fitting</a></p></li>
+<li><p><a class="reference internal" href="#the-standard-error" id="id6">6. The standard error</a></p></li>
+<li><p><a class="reference internal" href="#effects-that-differ-between-units" id="id7">7. Effects that differ between units</a></p></li>
+<li><p><a class="reference internal" href="#a-confounder-that-was-not-measured" id="id8">8. A confounder that was not measured</a></p></li>
+<li><p><a class="reference internal" href="#on-your-own-data" id="id9">9. On your own data</a></p></li>
+<li><p><a class="reference internal" href="#see-also" id="id10">See also</a></p></li>
 </ul>
 </nav>
 <hr class="docutils" />
-<section id="the-fwl-theorem">
-<h2><a class="toc-backref" href="#id1" role="doc-backlink">1. The FWL Theorem</a><a class="headerlink" href="#the-fwl-theorem" title="Link to this heading">#</a></h2>
-<section id="statement">
-<h3><a class="toc-backref" href="#id2" role="doc-backlink">1.1 Statement</a><a class="headerlink" href="#statement" title="Link to this heading">#</a></h3>
-<p>Consider the linear model:</p>
+<section id="the-frisch-waugh-lovell-theorem">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">1. The Frisch-Waugh-Lovell theorem</a><a class="headerlink" href="#the-frisch-waugh-lovell-theorem" title="Link to this heading">#</a></h2>
+<p>Regress an outcome <span class="math notranslate nohighlight">\(Y\)</span> on a treatment <span class="math notranslate nohighlight">\(T\)</span> and controls <span class="math notranslate nohighlight">\(X\)</span>, with an intercept
+among the controls:</p>
 <div class="math notranslate nohighlight">
-\[Y = X\beta + T\theta + \epsilon\]</div>
-<p>where <span class="math notranslate nohighlight">\(T\)</span> is the treatment of interest and <span class="math notranslate nohighlight">\(X\)</span> is a matrix of controls.
-The <strong>Frisch-Waugh-Lovell theorem</strong> states that <span class="math notranslate nohighlight">\(\hat\theta\)</span> can be obtained
-equivalently by:</p>
+\[Y = \theta T + X\beta + \varepsilon .\]</div>
+<p>The theorem says that three smaller regressions give the coefficient <span class="math notranslate nohighlight">\(\hat\theta\)</span> of this
+one:</p>
 <ol class="arabic simple">
-<li><p>Regress <span class="math notranslate nohighlight">\(Y\)</span> on <span class="math notranslate nohighlight">\(X\)</span>, obtain residuals <span class="math notranslate nohighlight">\(\tilde{Y} = M_X Y\)</span></p></li>
-<li><p>Regress <span class="math notranslate nohighlight">\(T\)</span> on <span class="math notranslate nohighlight">\(X\)</span>, obtain residuals <span class="math notranslate nohighlight">\(\tilde{T} = M_X T\)</span></p></li>
-<li><p>Regress <span class="math notranslate nohighlight">\(\tilde{Y}\)</span> on <span class="math notranslate nohighlight">\(\tilde{T}\)</span>: the coefficient equals <span class="math notranslate nohighlight">\(\hat\theta_{\text{OLS}}\)</span></p></li>
+<li><p>Regress <span class="math notranslate nohighlight">\(Y\)</span> on <span class="math notranslate nohighlight">\(X\)</span> and keep the residuals <span class="math notranslate nohighlight">\(\tilde Y = M_X Y\)</span>.</p></li>
+<li><p>Regress <span class="math notranslate nohighlight">\(T\)</span> on <span class="math notranslate nohighlight">\(X\)</span> and keep the residuals <span class="math notranslate nohighlight">\(\tilde T = M_X T\)</span>.</p></li>
+<li><p>Regress <span class="math notranslate nohighlight">\(\tilde Y\)</span> on <span class="math notranslate nohighlight">\(\tilde T\)</span>.</p></li>
 </ol>
-<p>where <span class="math notranslate nohighlight">\(M_X = I - X(X'X)^{-1}X'\)</span> is the annihilator (residual-maker) matrix.</p>
-</section>
-<section id="proof-sketch">
-<h3><a class="toc-backref" href="#id3" role="doc-backlink">1.2 Proof Sketch</a><a class="headerlink" href="#proof-sketch" title="Link to this heading">#</a></h3>
-<p>The OLS normal equations for the full model give:</p>
-<div class="math notranslate nohighlight">
-\[\begin{split}\begin{pmatrix} X'X &amp; X'T \\ T'X &amp; T'T \end{pmatrix}
-\begin{pmatrix} \hat\beta \\ \hat\theta \end{pmatrix}
-=
-\begin{pmatrix} X'Y \\ T'Y \end{pmatrix}\end{split}\]</div>
-<p>From the second block equation:</p>
-<div class="math notranslate nohighlight">
-\[T'T\hat\theta + T'X\hat\beta = T'Y\]</div>
-<p>Substituting <span class="math notranslate nohighlight">\(\hat\beta\)</span> from the first block and simplifying:</p>
-<div class="math notranslate nohighlight">
-\[\hat\theta = (T'M_X T)^{-1}(T'M_X Y) = (\tilde{T}'\tilde{T})^{-1}(\tilde{T}'\tilde{Y})\]</div>
-<p>This is precisely OLS of <span class="math notranslate nohighlight">\(\tilde{Y}\)</span> on <span class="math notranslate nohighlight">\(\tilde{T}\)</span>. The algebraic
-equivalence holds <strong>exactly</strong> — not approximately.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p><strong>Why FWL matters for causal inference</strong>: Residualization isolates the variation
-in <span class="math notranslate nohighlight">\(T\)</span> that is orthogonal to <span class="math notranslate nohighlight">\(X\)</span>. If <span class="math notranslate nohighlight">\(X\)</span> contains all
-confounders, this variation is “as-if random” — the identification strategy
-for selection-on-observables designs.</p>
-</div>
-</section>
-<section id="worked-example-linear-dgp">
-<h3><a class="toc-backref" href="#id4" role="doc-backlink">1.3 Worked Example: Linear DGP</a><a class="headerlink" href="#worked-example-linear-dgp" title="Link to this heading">#</a></h3>
-<p>When the data generating process is truly linear, FWL recovers the exact treatment effect:</p>
+<p>Here <span class="math notranslate nohighlight">\(M_X = I - X(X'X)^{-1}X'\)</span> maps a variable to its residuals. The proof takes one line.
+Multiply <span class="math notranslate nohighlight">\(Y = \hat\theta T + X\hat\beta + \hat\varepsilon\)</span> by <span class="math notranslate nohighlight">\(M_X\)</span>: the term with
+<span class="math notranslate nohighlight">\(X\)</span> vanishes and <span class="math notranslate nohighlight">\(\hat\varepsilon\)</span> stays, because it is orthogonal to <span class="math notranslate nohighlight">\(X\)</span>. So
+<span class="math notranslate nohighlight">\(\tilde Y = \hat\theta\tilde T + \hat\varepsilon\)</span> with <span class="math notranslate nohighlight">\(\hat\varepsilon\)</span> orthogonal to
+<span class="math notranslate nohighlight">\(\tilde T\)</span>, and that is the regression of step 3.</p>
+<p>This is an identity between two computations. It holds whether or not the linear model is true.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.fwl</span><span class="w"> </span><span class="kn">import</span> <span class="n">fwl_estimate</span><span class="p">,</span> <span class="n">fwl_vs_ols_comparison</span>
 
-<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
-<span class="n">n</span> <span class="o">=</span> <span class="mi">1000</span>
-<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
-<span class="n">T</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.3</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-<span class="n">Y</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">X</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">])</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">T</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.3</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="n">Y</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">X</span> <span class="o">@</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">]</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">fwl_estimate</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;FWL estimate: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># ≈ 2.0</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;OLS estimate: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># Identical (FWL theorem)</span>
-
-<span class="c1"># Verify algebraic equivalence</span>
-<span class="n">comparison</span> <span class="o">=</span> <span class="n">fwl_vs_ols_comparison</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Max difference: </span><span class="si">{</span><span class="n">comparison</span><span class="o">.</span><span class="n">max_diff</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># ~1e-14</span>
+<span class="n">check</span> <span class="o">=</span> <span class="n">fwl_vs_ols_comparison</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;FWL estimate </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, standard error </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Equal to the coefficient of multiple regression: </span><span class="si">{</span><span class="n">check</span><span class="p">[</span><span class="s1">&#39;match&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>FWL estimate 1.061, standard error 0.031
+Equal to the coefficient of multiple regression: True
 </pre></div>
 </div>
 </section>
-</section>
 <hr class="docutils" />
-<section id="when-linear-fails">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">2. When Linear Fails</a><a class="headerlink" href="#when-linear-fails" title="Link to this heading">#</a></h2>
-<section id="nonlinear-confounding">
-<h3><a class="toc-backref" href="#id6" role="doc-backlink">2.1 Nonlinear Confounding</a><a class="headerlink" href="#nonlinear-confounding" title="Link to this heading">#</a></h3>
-<p>FWL assumes the nuisance relationship <span class="math notranslate nohighlight">\(\E{Y \mid X}\)</span> is linear in <span class="math notranslate nohighlight">\(X\)</span>.
-When confounders enter nonlinearly, FWL is biased:</p>
+<section id="when-linear-terms-are-not-enough">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">2. When linear terms are not enough</a><a class="headerlink" href="#when-linear-terms-are-not-enough" title="Link to this heading">#</a></h2>
+<p>Let the controls act through unknown functions:</p>
 <div class="math notranslate nohighlight">
-\[Y = \theta_0 T + \underbrace{\cos(X_1) + X_2^2}_{\text{nonlinear } g(X)} + \epsilon\]</div>
-<p>Linear residualization cannot capture <span class="math notranslate nohighlight">\(\cos(X_1)\)</span> or <span class="math notranslate nohighlight">\(X_2^2\)</span>,
-leaving confounding variation in the residuals. The resulting <span class="math notranslate nohighlight">\(\hat\theta\)</span>
-is biased because <span class="math notranslate nohighlight">\(\tilde{Y}\)</span> still contains confounding signal.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Nonlinear DGP — FWL will be biased</span>
-<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
-<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span>
-<span class="n">Y</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span>
+\[\begin{split}Y &amp;= \theta T + g(X) + \varepsilon, \qquad &amp; \E{\varepsilon \mid X, T} &amp;= 0,\\
+T &amp;= m(X) + \eta, &amp; \E{\eta \mid X} &amp;= 0.\end{split}\]</div>
+<p>This is the <strong>partially linear model</strong>. Write <span class="math notranslate nohighlight">\(r_g\)</span> and <span class="math notranslate nohighlight">\(r_m\)</span> for what the best linear
+approximations leave out of <span class="math notranslate nohighlight">\(g\)</span> and <span class="math notranslate nohighlight">\(m\)</span>. In large samples the FWL coefficient is</p>
+<div class="math notranslate nohighlight">
+\[\theta + \frac{\E{r_m(X)\, r_g(X)}}{\E{r_m(X)^2} + \E{\eta^2}} .\]</div>
+<p>The bias needs <strong>both</strong> remainders, and a correlation between them. A nonlinear outcome alone adds
+noise and no bias. In the listing the square of a control moves the outcome in both cases, and moves
+the treatment as well in the second. There the formula gives <span class="math notranslate nohighlight">\(2 / (2 + 1) = 0.67\)</span>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">dataset</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">shared</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">1000</span><span class="p">):</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+    <span class="n">square</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">shared</span> <span class="o">*</span> <span class="n">square</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">square</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span>
 
-<span class="n">result_fwl</span> <span class="o">=</span> <span class="n">fwl_estimate</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;FWL estimate: </span><span class="si">{</span><span class="n">result_fwl</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># Biased — not 2.0</span>
+
+<span class="k">for</span> <span class="n">shared</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+    <span class="n">estimates</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">fwl_estimate</span><span class="p">(</span><span class="o">*</span><span class="n">dataset</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">shared</span><span class="p">))</span><span class="o">.</span><span class="n">theta</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">estimates</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;square moves the treatment too: </span><span class="si">{</span><span class="n">shared</span><span class="si">!s:</span><span class="s2">5</span><span class="si">}</span><span class="s2">  mean error </span><span class="si">{</span><span class="n">error</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>square moves the treatment too: False  mean error -0.00
+square moves the treatment too: True   mean error +0.66
 </pre></div>
 </div>
 </section>
-</section>
 <hr class="docutils" />
-<section id="robinson-s-semiparametric-estimator">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">3. Robinson’s Semiparametric Estimator</a><a class="headerlink" href="#robinson-s-semiparametric-estimator" title="Link to this heading">#</a></h2>
-<section id="the-partially-linear-model">
-<h3><a class="toc-backref" href="#id8" role="doc-backlink">3.1 The Partially Linear Model</a><a class="headerlink" href="#the-partially-linear-model" title="Link to this heading">#</a></h3>
-<p>Robinson (1988) proposed the <strong>partially linear model</strong>:</p>
+<section id="a-learner-in-place-of-the-regression">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">3. A learner in place of the regression</a><a class="headerlink" href="#a-learner-in-place-of-the-regression" title="Link to this heading">#</a></h2>
+<p>Take conditional expectations of the outcome equation. With <span class="math notranslate nohighlight">\(\ell(X) = \E{Y \mid X} =
+\theta m(X) + g(X)\)</span>,</p>
 <div class="math notranslate nohighlight">
-\[ \begin{align}\begin{aligned}Y = \theta_0 T + g_0(X) + \epsilon, \quad \E{\epsilon \mid X, T} = 0\\T = m_0(X) + \eta, \quad \E{\eta \mid X} = 0\end{aligned}\end{align} \]</div>
-<p>where <span class="math notranslate nohighlight">\(g_0(\cdot)\)</span> and <span class="math notranslate nohighlight">\(m_0(\cdot)\)</span> are unknown functions estimated
-nonparametrically. The key insight: replace linear projections with flexible
-ML estimators.</p>
-</section>
-<section id="estimation-procedure">
-<h3><a class="toc-backref" href="#id9" role="doc-backlink">3.2 Estimation Procedure</a><a class="headerlink" href="#estimation-procedure" title="Link to this heading">#</a></h3>
-<ol class="arabic simple">
-<li><p>Estimate <span class="math notranslate nohighlight">\(\hat{g}(X) \approx \E{Y \mid X}\)</span> using ML (random forest, etc.)</p></li>
-<li><p>Estimate <span class="math notranslate nohighlight">\(\hat{m}(X) \approx \E{T \mid X}\)</span> using ML</p></li>
-<li><p>Form residuals: <span class="math notranslate nohighlight">\(\tilde{Y} = Y - \hat{g}(X)\)</span>, <span class="math notranslate nohighlight">\(\tilde{T} = T - \hat{m}(X)\)</span></p></li>
-<li><p>Regress <span class="math notranslate nohighlight">\(\tilde{Y}\)</span> on <span class="math notranslate nohighlight">\(\tilde{T}\)</span> to obtain <span class="math notranslate nohighlight">\(\hat\theta\)</span></p></li>
-</ol>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.robinson</span><span class="w"> </span><span class="kn">import</span> <span class="n">robinson_estimator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.ensemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandomForestRegressor</span>
+\[Y - \ell(X) = \theta\,\bigl(T - m(X)\bigr) + \varepsilon .\]</div>
+<p>This is FWL with conditional means in place of linear projections. Robinson (1988) estimated
+<span class="math notranslate nohighlight">\(\ell\)</span> and <span class="math notranslate nohighlight">\(m\)</span> by kernel regression and showed that <span class="math notranslate nohighlight">\(\hat\theta\)</span> still converges
+at the rate <span class="math notranslate nohighlight">\(\sqrt n\)</span>, under smoothness conditions that become harder to meet with every
+further control. Any learner can take the place of the kernels. That raises two questions:</p>
+<ul class="simple">
+<li><p>A learner’s error shrinks more slowly than <span class="math notranslate nohighlight">\(1/\sqrt n\)</span>. Why does the error of
+<span class="math notranslate nohighlight">\(\hat\theta\)</span> not inherit that? Because of the score (section 4).</p></li>
+<li><p>A learner that has seen a row fits part of its noise. What does that do to the residual?
+Cross-fitting removes the problem (section 5).</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">double_ml</span></code> has both. On five datasets of the second kind, with three learners:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LassoCV</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolynomialFeatures</span><span class="p">,</span> <span class="n">StandardScaler</span>
 
-<span class="n">result_robinson</span> <span class="o">=</span> <span class="n">robinson_estimator</span><span class="p">(</span>
-    <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span>
-    <span class="n">model</span><span class="o">=</span><span class="n">RandomForestRegressor</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span>
-<span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Robinson estimate: </span><span class="si">{</span><span class="n">result_robinson</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<section id="the-overfitting-problem">
-<h3><a class="toc-backref" href="#id10" role="doc-backlink">3.3 The Overfitting Problem</a><a class="headerlink" href="#the-overfitting-problem" title="Link to this heading">#</a></h3>
-<p>Robinson’s estimator uses <strong>in-sample</strong> predictions <span class="math notranslate nohighlight">\(\hat{g}(X_i)\)</span> where
-observation <span class="math notranslate nohighlight">\(i\)</span> was used to fit <span class="math notranslate nohighlight">\(\hat{g}\)</span>. This creates
-<strong>regularization bias</strong>:</p>
-<div class="math notranslate nohighlight">
-\[\hat\theta_{\text{Robinson}} - \theta_0 =
-\underbrace{\frac{1}{n}\sum_i \tilde{T}_i \epsilon_i}_{\text{noise (vanishes)}}
-+ \underbrace{\frac{1}{n}\sum_i \tilde{T}_i [g_0(X_i) - \hat{g}(X_i)]}_{\text{regularization bias}}\]</div>
-<p>The second term does <strong>not</strong> vanish at <span class="math notranslate nohighlight">\(\sqrt{n}\)</span> rate because in-sample
-predictions <span class="math notranslate nohighlight">\(\hat{g}(X_i)\)</span> overfit: they capture some of the noise
-<span class="math notranslate nohighlight">\(\epsilon_i\)</span>, creating a correlation between the residuals
-<span class="math notranslate nohighlight">\(\tilde{T}_i\)</span> and the estimation error <span class="math notranslate nohighlight">\(g_0(X_i) - \hat{g}(X_i)\)</span>.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p><strong>Intuition</strong>: A random forest predicting <span class="math notranslate nohighlight">\(Y\)</span> in-sample partially
-memorizes <span class="math notranslate nohighlight">\(\epsilon_i\)</span>. When you subtract <span class="math notranslate nohighlight">\(\hat{g}(X_i)\)</span> from
-<span class="math notranslate nohighlight">\(Y_i\)</span>, you remove too much — biasing <span class="math notranslate nohighlight">\(\tilde{Y}\)</span> and hence
-<span class="math notranslate nohighlight">\(\hat\theta\)</span>.</p>
-</div>
-</section>
-</section>
-<hr class="docutils" />
-<section id="double-machine-learning">
-<h2><a class="toc-backref" href="#id11" role="doc-backlink">4. Double Machine Learning</a><a class="headerlink" href="#double-machine-learning" title="Link to this heading">#</a></h2>
-<section id="the-cross-fitting-solution">
-<h3><a class="toc-backref" href="#id12" role="doc-backlink">4.1 The Cross-Fitting Solution</a><a class="headerlink" href="#the-cross-fitting-solution" title="Link to this heading">#</a></h3>
-<p>Chernozhukov et al. (2018) resolved the overfitting bias with <strong>cross-fitting</strong>
-(sample splitting):</p>
-<p><strong>Algorithm</strong> (K-fold DML):</p>
-<ol class="arabic simple">
-<li><p>Partition <span class="math notranslate nohighlight">\(\{1, \ldots, n\}\)</span> into <span class="math notranslate nohighlight">\(K\)</span> folds <span class="math notranslate nohighlight">\(I_1, \ldots, I_K\)</span></p></li>
-<li><p>For each fold <span class="math notranslate nohighlight">\(k\)</span>:</p>
-<ol class="loweralpha simple">
-<li><p>Fit <span class="math notranslate nohighlight">\(\hat{g}^{(-k)}\)</span> on <span class="math notranslate nohighlight">\(\{I_j : j \neq k\}\)</span> (all data except fold <span class="math notranslate nohighlight">\(k\)</span>)</p></li>
-<li><p>Fit <span class="math notranslate nohighlight">\(\hat{m}^{(-k)}\)</span> on <span class="math notranslate nohighlight">\(\{I_j : j \neq k\}\)</span></p></li>
-<li><p>For <span class="math notranslate nohighlight">\(i \in I_k\)</span>: compute <span class="math notranslate nohighlight">\(\tilde{Y}_i = Y_i - \hat{g}^{(-k)}(X_i)\)</span>,
-<span class="math notranslate nohighlight">\(\tilde{T}_i = T_i - \hat{m}^{(-k)}(X_i)\)</span></p></li>
-</ol>
-</li>
-<li><p>Pool all residuals: <span class="math notranslate nohighlight">\(\hat\theta = (\sum_i \tilde{T}_i^2)^{-1} \sum_i \tilde{T}_i \tilde{Y}_i\)</span></p></li>
-</ol>
-<p>Because <span class="math notranslate nohighlight">\(\hat{g}^{(-k)}\)</span> never sees observation <span class="math notranslate nohighlight">\(i \in I_k\)</span>, the
-regularization bias term vanishes.</p>
-</section>
-<section id="neyman-orthogonal-score">
-<h3><a class="toc-backref" href="#id13" role="doc-backlink">4.2 Neyman Orthogonal Score</a><a class="headerlink" href="#neyman-orthogonal-score" title="Link to this heading">#</a></h3>
-<p>DML uses the <strong>Neyman orthogonal</strong> moment condition:</p>
-<div class="math notranslate nohighlight">
-\[\psi(W; \theta, \hat\eta) = (Y - g(X) - \theta T)(T - m(X))\]</div>
-<p>where <span class="math notranslate nohighlight">\(\hat\eta = (\hat{g}, \hat{m})\)</span> are the nuisance parameters.
-Orthogonality means:</p>
-<div class="math notranslate nohighlight">
-\[\left.\frac{\partial}{\partial t} \E{\psi(W; \theta_0, \eta_0 + t(\hat\eta - \eta_0))}\right|_{t=0} = 0\]</div>
-<p>This ensures that first-order errors in nuisance estimation <span class="math notranslate nohighlight">\(\hat\eta\)</span>
-do not affect <span class="math notranslate nohighlight">\(\hat\theta\)</span>. Combined with cross-fitting, DML achieves:</p>
-<div class="math notranslate nohighlight">
-\[\sqrt{n}(\hat\theta - \theta_0) \overset{d}{\to} \N(0, \sigma^2)\]</div>
-<p>where <span class="math notranslate nohighlight">\(\sigma^2 = J^{-1} \Sigma J^{-1}\)</span> with <span class="math notranslate nohighlight">\(J = \E{\tilde{T}^2}\)</span>
-and <span class="math notranslate nohighlight">\(\Sigma = \E{\psi^2}\)</span>.</p>
-</section>
-<section id="worked-example">
-<h3><a class="toc-backref" href="#id14" role="doc-backlink">4.3 Worked Example</a><a class="headerlink" href="#worked-example" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">double_ml</span>
-
-<span class="n">result_dml</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span>
-    <span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span>
-    <span class="n">outcome_model</span><span class="o">=</span><span class="n">RandomForestRegressor</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span>
-    <span class="n">treatment_model</span><span class="o">=</span><span class="n">RandomForestRegressor</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span>
-    <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
-<span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;DML estimate: </span><span class="si">{</span><span class="n">result_dml</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SE: </span><span class="si">{</span><span class="n">result_dml</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;95% CI: [</span><span class="si">{</span><span class="n">result_dml</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">result_dml</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Covers true (2.0): </span><span class="si">{</span><span class="n">result_dml</span><span class="o">.</span><span class="n">ci_lower</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">result_dml</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<section id="influence-function-standard-errors">
-<h3><a class="toc-backref" href="#id15" role="doc-backlink">4.4 Influence Function Standard Errors</a><a class="headerlink" href="#influence-function-standard-errors" title="Link to this heading">#</a></h3>
-<p>DML standard errors come from the <strong>influence function</strong>:</p>
-<div class="math notranslate nohighlight">
-\[\hat\sigma^2 = \frac{1}{n} \sum_{i=1}^n \hat\psi_i^2\]</div>
-<p>where <span class="math notranslate nohighlight">\(\hat\psi_i = \hat{J}^{-1}(Y_i - \hat{g}(X_i) - \hat\theta T_i)(T_i - \hat{m}(X_i))\)</span>.</p>
-<p>This is the semiparametrically efficient variance — it achieves the
-Cramér-Rao lower bound for the partially linear model.</p>
-</section>
-</section>
-<hr class="docutils" />
-<section id="diagnostic-checklist">
-<h2><a class="toc-backref" href="#id16" role="doc-backlink">5. Diagnostic Checklist</a><a class="headerlink" href="#diagnostic-checklist" title="Link to this heading">#</a></h2>
-<p>After running DML, verify these conditions:</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<colgroup>
-<col style="width: 30.0%" />
-<col style="width: 40.0%" />
-<col style="width: 30.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Diagnostic</p></th>
-<th class="head"><p>What to Check</p></th>
-<th class="head"><p>API</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>First-stage <span class="math notranslate nohighlight">\(R^2\)</span></p></td>
-<td><p><span class="math notranslate nohighlight">\(R^2_Y &gt; 0.1\)</span>, <span class="math notranslate nohighlight">\(R^2_T &gt; 0.1\)</span></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">result.r2_y</span></code>, <code class="docutils literal notranslate"><span class="pre">result.r2_t</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Residual independence</p></td>
-<td><p><span class="math notranslate nohighlight">\(\text{Corr}(\tilde{Y}, \tilde{T})\)</span> should be near <span class="math notranslate nohighlight">\(\hat\theta \cdot \text{Var}(\tilde{T})\)</span></p></td>
-<td><p>Check residual plots</p></td>
-</tr>
-<tr class="row-even"><td><p>Coverage</p></td>
-<td><p>95% CI should cover true <span class="math notranslate nohighlight">\(\theta_0\)</span> in ~95% of MC runs</p></td>
-<td><p>Monte Carlo simulation</p></td>
-</tr>
-<tr class="row-odd"><td><p>Stability across folds</p></td>
-<td><p>Per-fold <span class="math notranslate nohighlight">\(\hat\theta_k\)</span> should not vary excessively</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">result.fold_estimates</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p>Sensitivity</p></td>
-<td><p>How large must unmeasured confounding be to overturn result?</p></td>
-<td><p><a class="reference internal" href="../api/sensitivity.html#dml_ts.sensitivity.rosenbaum.RosenbaumBounds" title="dml_ts.sensitivity.rosenbaum.RosenbaumBounds"><code class="xref py py-class docutils literal notranslate"><span class="pre">RosenbaumBounds</span></code></a></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<hr class="docutils" />
-<section id="full-worked-example-the-complete-progression">
-<h2><a class="toc-backref" href="#id17" role="doc-backlink">6. Full Worked Example: The Complete Progression</a><a class="headerlink" href="#full-worked-example-the-complete-progression" title="Link to this heading">#</a></h2>
-<p>Putting it all together — one DGP, three estimators, clear winner:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.ensemble</span><span class="w"> </span><span class="kn">import</span> <span class="n">RandomForestRegressor</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.fwl</span><span class="w"> </span><span class="kn">import</span> <span class="n">fwl_estimate</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.robinson</span><span class="w"> </span><span class="kn">import</span> <span class="n">robinson_estimator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">double_ml</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_learners</span>
 
-<span class="c1"># DGP with nonlinear confounding</span>
-<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
-<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
-<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
-<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span>
-<span class="n">Y</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span>
-
-<span class="n">TRUE_THETA</span> <span class="o">=</span> <span class="mf">2.0</span>
-<span class="n">rf</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">RandomForestRegressor</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
-
-<span class="c1"># 1. FWL — biased (can&#39;t handle nonlinearity)</span>
-<span class="n">r_fwl</span> <span class="o">=</span> <span class="n">fwl_estimate</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;FWL:      θ = </span><span class="si">{</span><span class="n">r_fwl</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (bias: </span><span class="si">{</span><span class="n">r_fwl</span><span class="o">.</span><span class="n">theta</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">TRUE_THETA</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-
-<span class="c1"># 2. Robinson — less biased but overfits</span>
-<span class="n">r_rob</span> <span class="o">=</span> <span class="n">robinson_estimator</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">rf</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Robinson: θ = </span><span class="si">{</span><span class="n">r_rob</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (bias: </span><span class="si">{</span><span class="n">r_rob</span><span class="o">.</span><span class="n">theta</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">TRUE_THETA</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-
-<span class="c1"># 3. DML — unbiased with valid inference</span>
-<span class="n">r_dml</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">outcome_model</span><span class="o">=</span><span class="n">rf</span><span class="p">(),</span> <span class="n">treatment_model</span><span class="o">=</span><span class="n">rf</span><span class="p">(),</span> <span class="n">n_folds</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;DML:      θ = </span><span class="si">{</span><span class="n">r_dml</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  (bias: </span><span class="si">{</span><span class="n">r_dml</span><span class="o">.</span><span class="n">theta</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">TRUE_THETA</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;          SE = </span><span class="si">{</span><span class="n">r_dml</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;          CI = [</span><span class="si">{</span><span class="n">r_dml</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">r_dml</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+<span class="n">boosting</span> <span class="o">=</span> <span class="n">default_learners</span><span class="p">()[</span><span class="s2">&quot;boosting&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">regressor</span>
+<span class="n">squares</span> <span class="o">=</span> <span class="n">make_pipeline</span><span class="p">(</span><span class="n">PolynomialFeatures</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">StandardScaler</span><span class="p">(),</span> <span class="n">LassoCV</span><span class="p">())</span>
+<span class="n">learners</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;random forest (the default)&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">&quot;boosted trees&quot;</span><span class="p">:</span> <span class="n">boosting</span><span class="p">,</span>
+    <span class="s2">&quot;lasso on squares, products&quot;</span><span class="p">:</span> <span class="n">squares</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span><span class="n">dataset</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">shared</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">)]</span>
+<span class="n">linear</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">fwl_estimate</span><span class="p">(</span><span class="o">*</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">theta</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">datasets</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;FWL&#39;</span><span class="si">:</span><span class="s2">29s</span><span class="si">}{</span><span class="n">linear</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">learner</span> <span class="ow">in</span> <span class="n">learners</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">fits</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">double_ml</span><span class="p">(</span><span class="o">*</span><span class="n">d</span><span class="p">,</span> <span class="n">outcome_model</span><span class="o">=</span><span class="n">learner</span><span class="p">,</span> <span class="n">treatment_model</span><span class="o">=</span><span class="n">learner</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">datasets</span>
+    <span class="p">]</span>
+    <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">fit</span><span class="o">.</span><span class="n">theta</span> <span class="k">for</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fits</span><span class="p">])</span>
+    <span class="n">right</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">ci_lower</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">fit</span><span class="o">.</span><span class="n">ci_upper</span> <span class="k">for</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fits</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">29s</span><span class="si">}{</span><span class="n">mean</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">right</span><span class="si">}</span><span class="s2"> of 5 intervals contain the true 1&quot;</span>
+    <span class="p">)</span>
 </pre></div>
 </div>
-<p>Expected output pattern: FWL shows substantial bias, Robinson shows moderate
-bias, DML estimate is close to 2.0 with a confidence interval that covers it.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>FWL                          1.67
+random forest (the default)  1.14, 1 of 5 intervals contain the true 1
+boosted trees                1.17, 0 of 5 intervals contain the true 1
+lasso on squares, products   1.00, 4 of 5 intervals contain the true 1
+</pre></div>
+</div>
+<p>All three remove most of the bias. The two tree learners keep a part of it, and most of their
+intervals are wrong: trees approximate the square by steps, which at 1,000 rows are too coarse
+where few rows lie. The interval accounts for sampling error, not for a learner that is not good
+enough yet. Section 9 says what to do about that when the truth is unknown.</p>
+</section>
+<hr class="docutils" />
+<section id="the-orthogonal-score">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">4. The orthogonal score</a><a class="headerlink" href="#the-orthogonal-score" title="Link to this heading">#</a></h2>
+<p>The estimate solves <span class="math notranslate nohighlight">\(\sum_i \psi_i = 0\)</span> with</p>
+<div class="math notranslate nohighlight">
+\[\psi(W; \theta, \ell, m) = \bigl(Y - \ell(X) - \theta\,(T - m(X))\bigr)\,\bigl(T - m(X)\bigr).\]</div>
+<p>Put learners with errors <span class="math notranslate nohighlight">\(\Delta_\ell = \hat\ell - \ell\)</span> and <span class="math notranslate nohighlight">\(\Delta_m = \hat m - m\)</span>
+into it. At the true <span class="math notranslate nohighlight">\(\theta\)</span> its mean becomes</p>
+<div class="math notranslate nohighlight">
+\[\E{\psi(W; \theta, \hat\ell, \hat m)} = \E{\Delta_m(X)\,\Delta_\ell(X)} - \theta\,\E{\Delta_m(X)^2}.\]</div>
+<p>Every term is a <strong>product of two errors</strong>. The derivative with respect to either error, at zero
+error, is zero: the score is <strong>Neyman orthogonal</strong>. If both errors shrink faster than
+<span class="math notranslate nohighlight">\(n^{-1/4}\)</span>, the products shrink faster than <span class="math notranslate nohighlight">\(n^{-1/2}\)</span> and are negligible beside the
+sampling error.</p>
+<p>Residualizing only the outcome, and regressing <span class="math notranslate nohighlight">\(Y - \hat g(X)\)</span> on <span class="math notranslate nohighlight">\(T\)</span>, has no such
+protection. Its error, <span class="math notranslate nohighlight">\(-\E{m(X)\,\Delta_g(X)} / \E{T^2}\)</span>, is of first order. Learners shrink
+what they estimate. The listing gives both estimators nuisance functions that are too small by
+the same share:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">400_000</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>              <span class="c1"># m(x) = x</span>
+<span class="n">Y</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="n">x</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>    <span class="c1"># g(x) = x, so l(x) = 2 x</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;too small by   outcome only   both residuals&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">share</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">):</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">share</span>
+    <span class="n">one</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">T</span> <span class="o">*</span> <span class="p">(</span><span class="n">Y</span> <span class="o">-</span> <span class="n">kept</span> <span class="o">*</span> <span class="n">x</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">T</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">T_residual</span><span class="p">,</span> <span class="n">Y_residual</span> <span class="o">=</span> <span class="n">T</span> <span class="o">-</span> <span class="n">kept</span> <span class="o">*</span> <span class="n">x</span><span class="p">,</span> <span class="n">Y</span> <span class="o">-</span> <span class="n">kept</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x</span>
+    <span class="n">both</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">T_residual</span> <span class="o">*</span> <span class="n">Y_residual</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">T_residual</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">share</span><span class="si">:</span><span class="s2">12.0%</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">one</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">+14.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">both</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">+16.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>too small by   outcome only   both residuals
+         40%         +0.200           +0.138
+         20%         +0.100           +0.039
+         10%         +0.050           +0.010
+          5%         +0.025           +0.003
+</pre></div>
+</div>
+<p>Halving the mistake halves the error in the first column and divides it by about four in the
+second.</p>
+</section>
+<hr class="docutils" />
+<section id="cross-fitting">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">5. Cross-fitting</a><a class="headerlink" href="#cross-fitting" title="Link to this heading">#</a></h2>
+<p>Orthogonality is a statement about the mean of the score. It does not help if the learner has
+adapted to the noise of the very rows whose residuals it forms. Cross-fitting prevents that:</p>
+<ol class="arabic simple">
+<li><p>Split the rows into <span class="math notranslate nohighlight">\(K\)</span> folds.</p></li>
+<li><p>For every fold, fit <span class="math notranslate nohighlight">\(\hat\ell\)</span> and <span class="math notranslate nohighlight">\(\hat m\)</span> on the other folds and form the residuals
+of the fold with them.</p></li>
+<li><p>Compute <span class="math notranslate nohighlight">\(\hat\theta\)</span> from all residuals together.</p></li>
+</ol>
+<p>Cross-fitting does not remove the bias that a learner has because it is regularized. That is the
+work of the orthogonal score, and only to first order. Here the same boosted trees are used
+without and with cross-fitting, on data in which the controls act linearly:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.robinson</span><span class="w"> </span><span class="kn">import</span> <span class="n">robinson_estimator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.comparison_designs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CROSS_SECTION</span>
+
+<span class="n">errors</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;in sample&quot;</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">&quot;cross-fitted&quot;</span><span class="p">:</span> <span class="p">[]}</span>
+<span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;linear&quot;</span><span class="p">](</span><span class="mi">2000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">))</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="n">robinson_estimator</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">boosting</span><span class="p">)</span>
+    <span class="n">held_out</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">outcome_model</span><span class="o">=</span><span class="n">boosting</span><span class="p">,</span> <span class="n">treatment_model</span><span class="o">=</span><span class="n">boosting</span>
+    <span class="p">)</span>
+    <span class="n">errors</span><span class="p">[</span><span class="s2">&quot;in sample&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">seen</span><span class="o">.</span><span class="n">theta</span> <span class="o">-</span> <span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">)</span>
+    <span class="n">errors</span><span class="p">[</span><span class="s2">&quot;cross-fitted&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">held_out</span><span class="o">.</span><span class="n">theta</span> <span class="o">-</span> <span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">errors</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">12s</span><span class="si">}</span><span class="s2"> mean error </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="si">:</span><span class="s2">+.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>in sample    mean error -0.08
+cross-fitted mean error -0.01
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="the-standard-error">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">6. The standard error</a><a class="headerlink" href="#the-standard-error" title="Link to this heading">#</a></h2>
+<p>If the learners converge as section 4 demands, and <span class="math notranslate nohighlight">\(\E{\eta^2} &gt; 0\)</span>, the estimate behaves in
+large samples as if <span class="math notranslate nohighlight">\(\ell\)</span> and <span class="math notranslate nohighlight">\(m\)</span> had been known:</p>
+<div class="math notranslate nohighlight">
+\[\sqrt n\,(\hat\theta - \theta) \overset{d}{\to}
+\N\!\left(0, \frac{\E{\varepsilon^2\eta^2}}{\E{\eta^2}^2}\right).\]</div>
+<p><code class="docutils literal notranslate"><span class="pre">double_ml</span></code> puts residuals in place of <span class="math notranslate nohighlight">\(\varepsilon\)</span> and <span class="math notranslate nohighlight">\(\eta\)</span>. The standard error
+allows the error variance to depend on the controls and the treatment. It assumes independent
+rows: for a series use <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code>, for a panel <code class="docutils literal notranslate"><span class="pre">PanelDML</span></code>. No other regular estimator of
+this model has a smaller large-sample variance if the error variance is constant; if it is not,
+weighting could do better.</p>
+</section>
+<hr class="docutils" />
+<section id="effects-that-differ-between-units">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">7. Effects that differ between units</a><a class="headerlink" href="#effects-that-differ-between-units" title="Link to this heading">#</a></h2>
+<p>The partially linear model has one <span class="math notranslate nohighlight">\(\theta\)</span> for everybody. If the effect of a 0/1 treatment
+is <span class="math notranslate nohighlight">\(\tau(X)\)</span> instead, <code class="docutils literal notranslate"><span class="pre">double_ml</span></code> estimates the average of <span class="math notranslate nohighlight">\(\tau(X)\)</span> weighted by the
+variance of the treatment, <span class="math notranslate nohighlight">\(m(X)(1 - m(X))\)</span>: units whose treatment is nearly certain hardly
+count. That can be far from the average effect.</p>
+<p><code class="docutils literal notranslate"><span class="pre">double_ml_interactive</span></code> estimates the average effect, or the average over the treated units. It
+fits the outcome in each arm, <span class="math notranslate nohighlight">\(g_1(X)\)</span> and <span class="math notranslate nohighlight">\(g_0(X)\)</span>, and the propensity
+<span class="math notranslate nohighlight">\(m(X) = P(T = 1 \mid X)\)</span>, and averages</p>
+<div class="math notranslate nohighlight">
+\[g_1(X) - g_0(X) + \frac{T\,(Y - g_1(X))}{m(X)} - \frac{(1 - T)\,(Y - g_0(X))}{1 - m(X)} .\]</div>
+<p>This is the augmented inverse-propensity-weighted (AIPW) score. It is orthogonal too: its error
+is a product of the propensity’s error and the outcome’s. The price is that it divides by
+<span class="math notranslate nohighlight">\(m(X)\)</span> and <span class="math notranslate nohighlight">\(1 - m(X)\)</span>, so it needs units of both kinds at every <span class="math notranslate nohighlight">\(X\)</span>.</p>
+<p>In the next design the effect is <span class="math notranslate nohighlight">\(1 + X_0\)</span>, and units with a large <span class="math notranslate nohighlight">\(X_0\)</span> are treated
+more often. The average effect is 1, the variance-weighted one 1.40 and the average over the
+treated larger still.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml</span><span class="w"> </span><span class="kn">import</span> <span class="n">double_ml_interactive</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;varying effect&quot;</span><span class="p">](</span><span class="mi">5000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="n">fits</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;partially linear&quot;</span><span class="p">:</span> <span class="n">double_ml</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">),</span>
+    <span class="s2">&quot;interactive, all units&quot;</span><span class="p">:</span> <span class="n">double_ml_interactive</span><span class="p">(</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;interactive, treated&quot;</span><span class="p">:</span> <span class="n">double_ml_interactive</span><span class="p">(</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;att&quot;</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fits</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">interval</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fit</span><span class="o">.</span><span class="n">ci_lower</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">fit</span><span class="o">.</span><span class="n">ci_upper</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">23s</span><span class="si">}{</span><span class="n">fit</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, 95% interval </span><span class="si">{</span><span class="n">interval</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>partially linear       1.38, 95% interval 1.30 to 1.46
+interactive, all units 0.97, 95% interval 0.87 to 1.07
+interactive, treated   1.55, 95% interval 1.46 to 1.65
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="a-confounder-that-was-not-measured">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">8. A confounder that was not measured</a><a class="headerlink" href="#a-confounder-that-was-not-measured" title="Link to this heading">#</a></h2>
+<p>No score and no learner removes the influence of a variable that is missing from the data. An
+<strong>instrument</strong> can. Given the controls, this is a variable <span class="math notranslate nohighlight">\(Z\)</span> that moves the treatment, is
+unrelated to what is hidden, and reaches the outcome only through the treatment. Write <span class="math notranslate nohighlight">\(\tilde Y\)</span>, <span class="math notranslate nohighlight">\(\tilde T\)</span> and <span class="math notranslate nohighlight">\(\tilde Z\)</span> for
+what is left of the three when their means given <span class="math notranslate nohighlight">\(X\)</span> are subtracted. Then</p>
+<div class="math notranslate nohighlight">
+\[\theta = \frac{\E{\tilde Z\,\tilde Y}}{\E{\tilde Z\,\tilde T}} .\]</div>
+<p>This is the slope of the outcome on the instrument, divided by the slope of the treatment on the
+instrument. Two calls of <code class="docutils literal notranslate"><span class="pre">double_ml</span></code> give the two slopes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">2000</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">hidden</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">Z</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">Z</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">hidden</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+<span class="n">Y</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">T</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">hidden</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+
+<span class="n">models</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;outcome_model&quot;</span><span class="p">:</span> <span class="n">squares</span><span class="p">,</span> <span class="s2">&quot;treatment_model&quot;</span><span class="p">:</span> <span class="n">squares</span><span class="p">}</span>
+<span class="n">direct</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="o">**</span><span class="n">models</span><span class="p">)</span>
+<span class="n">on_outcome</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">Z</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="o">**</span><span class="n">models</span><span class="p">)</span>
+<span class="n">on_treatment</span> <span class="o">=</span> <span class="n">double_ml</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">Z</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="o">**</span><span class="n">models</span><span class="p">)</span>
+
+<span class="n">ratio</span> <span class="o">=</span> <span class="n">on_outcome</span><span class="o">.</span><span class="n">theta</span> <span class="o">/</span> <span class="n">on_treatment</span><span class="o">.</span><span class="n">theta</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">on_outcome</span><span class="o">.</span><span class="n">influence_scores</span> <span class="o">-</span> <span class="n">ratio</span> <span class="o">*</span> <span class="n">on_treatment</span><span class="o">.</span><span class="n">influence_scores</span>
+<span class="n">se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">scores</span> <span class="o">/</span> <span class="n">on_treatment</span><span class="o">.</span><span class="n">theta</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;without the instrument </span><span class="si">{</span><span class="n">direct</span><span class="o">.</span><span class="n">theta</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (standard error </span><span class="si">{</span><span class="n">direct</span><span class="o">.</span><span class="n">se</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;with the instrument    </span><span class="si">{</span><span class="n">ratio</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (standard error </span><span class="si">{</span><span class="n">se</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>without the instrument 1.36 (standard error 0.02)
+with the instrument    1.04 (standard error 0.03)
+</pre></div>
+</div>
+<p>The interval without the instrument is narrow and far from the true 1. That the instrument is
+unrelated to the hidden confounder, and that it has no other path to the outcome, are assumptions,
+and the data cannot test them. The ratio also needs an
+instrument that moves the treatment clearly: if <code class="docutils literal notranslate"><span class="pre">on_treatment.theta</span></code> is only a few standard errors
+from zero, its standard error means nothing. <code class="docutils literal notranslate"><span class="pre">examples/example_compare_instrument.py</span></code> sets
+two-stage least squares beside it, and estimates the effect of taking part in a 401(k) plan.</p>
+</section>
+<hr class="docutils" />
+<section id="on-your-own-data">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">9. On your own data</a><a class="headerlink" href="#on-your-own-data" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Name the confounders first.</strong> Without an instrument, every method on this page assumes that the
+controls hold all of them. No diagnostic can show that one is missing, and the methods do not
+disagree when it is: they all move together.</p></li>
+<li><p><strong>Leave out consequences of the treatment.</strong> A control that the treatment changes takes part of
+the effect away.</p></li>
+<li><p><strong>Compare learners, and combine them.</strong> You cannot see the bias of a learner, but you can see
+that two learners disagree. <a class="reference internal" href="comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a> fits several of them, their stacked
+combination, and the classical methods to the same rows.</p></li>
+<li><p><strong>Look at the treatment’s residual.</strong> <code class="docutils literal notranslate"><span class="pre">result.treatment_r2_cv</span></code> near 1 means that the controls
+nearly fix the treatment. What is left to learn from is little, and the standard error is
+large. A value near 0 is no defect: it is what a randomized treatment gives.</p></li>
+<li><p><strong>Look at the propensities</strong> of <code class="docutils literal notranslate"><span class="pre">double_ml_interactive</span></code>. The result counts how many were set
+to a bound (<code class="docutils literal notranslate"><span class="pre">n_clipped</span></code>). If there are many, the average over all units is an extrapolation.</p></li>
+<li><p><strong>Change the seed of the folds.</strong> If the estimate moves by more than a fraction of its standard
+error, report the median over several splits.</p></li>
+</ul>
 </section>
 <hr class="docutils" />
 <section id="see-also">
-<h2><a class="toc-backref" href="#id18" role="doc-backlink">See Also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">See also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="../api/dml.html"><span class="doc">DML Estimators</span></a> — Full API reference for all estimators</p></li>
-<li><p><a class="reference internal" href="time_series_dml.html"><span class="doc">Temporal PLR DML</span></a> — Time series extensions (temporal CV, HAC SE)</p></li>
-<li><p><a class="reference internal" href="production_pipeline.html"><span class="doc">Research Pipeline Utilities</span></a> — Production deployment of DML models</p></li>
+<li><p><a class="reference internal" href="comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a>: DML beside regressions, matching, weighting and lasso selection.</p></li>
+<li><p><a class="reference internal" href="time_series_dml.html"><span class="doc">DML for ordered data</span></a>: ordered data, panels and treatments in several periods.</p></li>
+<li><p><a class="reference internal" href="../api/dml.html"><span class="doc">DML Estimators</span></a>: the estimators.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">examples/example_fwl_to_dml.py</span></code> repeats sections 2, 3 and 5 over many datasets.</p></li>
 </ul>
 </section>
 </section>
@@ -711,7 +721,7 @@ bias, DML estimate is close to 2.0 with a confidence interval that covers it.</p
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Temporal PLR DML</p>
+        <p class="prev-next-title">DML for ordered data</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -733,32 +743,16 @@ bias, DML estimate is close to 2.0 with a confidence interval that covers it.</p
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-fwl-theorem">1. The FWL Theorem</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#statement">1.1 Statement</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#proof-sketch">1.2 Proof Sketch</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example-linear-dgp">1.3 Worked Example: Linear DGP</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-linear-fails">2. When Linear Fails</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nonlinear-confounding">2.1 Nonlinear Confounding</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#robinson-s-semiparametric-estimator">3. Robinson’s Semiparametric Estimator</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-partially-linear-model">3.1 The Partially Linear Model</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#estimation-procedure">3.2 Estimation Procedure</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-overfitting-problem">3.3 The Overfitting Problem</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#double-machine-learning">4. Double Machine Learning</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cross-fitting-solution">4.1 The Cross-Fitting Solution</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#neyman-orthogonal-score">4.2 Neyman Orthogonal Score</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">4.3 Worked Example</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#influence-function-standard-errors">4.4 Influence Function Standard Errors</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diagnostic-checklist">5. Diagnostic Checklist</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#full-worked-example-the-complete-progression">6. Full Worked Example: The Complete Progression</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See Also</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-frisch-waugh-lovell-theorem">1. The Frisch-Waugh-Lovell theorem</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-linear-terms-are-not-enough">2. When linear terms are not enough</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-learner-in-place-of-the-regression">3. A learner in place of the regression</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-orthogonal-score">4. The orthogonal score</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-fitting">5. Cross-fitting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-standard-error">6. The standard error</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#effects-that-differ-between-units">7. Effects that differ between units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-confounder-that-was-not-measured">8. A confounder that was not measured</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#on-your-own-data">9. On your own data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>
   </nav></div>
 

@@ -6,9 +6,8 @@ A short tour of the current executable public contract.
 Cross-Sectional PLR DML
 -----------------------
 
-``double_ml`` estimates a scalar partially linear treatment effect with ordinary
-cross-fitting. In this remediation milestone it should be treated as an
-i.i.d.-style helper, not a temporal-CV estimator.
+``double_ml`` estimates one effect in a partially linear model, for independent rows. Its folds
+are drawn at random, so it is not the estimator for ordered data.
 
 .. code-block:: python
 
@@ -27,12 +26,71 @@ i.i.d.-style helper, not a temporal-CV estimator.
    print(f"theta: {result.theta:.3f}")
    print(f"95% CI: [{result.ci_lower:.3f}, {result.ci_upper:.3f}]")
 
+Average Effect of a 0/1 Treatment
+---------------------------------
+
+``double_ml_interactive`` lets the effect differ between units and estimates its average, over
+everybody or over the treated (``target="att"``).
+
+.. code-block:: python
+
+   from dml_ts.dml import double_ml_interactive
+   from dml_ts.validation.comparison_designs import CROSS_SECTION
+
+   # The average effect is 1.
+   d = CROSS_SECTION["varying effect"](5000, np.random.default_rng(0))
+   result = double_ml_interactive(d.Y, d.T, d.X, model="ridge")
+   print(f"average effect {result.theta:.2f}, standard error {result.se:.2f}")
+
+.. code-block:: text
+
+   average effect 0.97, standard error 0.05
+
+The Same Data, Other Methods
+----------------------------
+
+``compare_cross_section`` fits the classical methods and DML to the same rows. Two controls act as a
+pair here: treatment and outcome jump where both are above zero. The effect is 1:
+
+.. code-block:: python
+
+   from dml_ts.validation.method_comparison import (
+       compare_cross_section,
+       default_learners,
+   )
+
+   d = CROSS_SECTION["interaction"](1000, np.random.default_rng(0))
+   boosting = {"boosting": default_learners()["boosting"]}
+   print(
+       compare_cross_section(d.Y, d.T, d.X, truth=d.truth, learners=boosting)
+   )
+
+.. code-block:: text
+
+                         method estimate    se   95% interval  error covers
+                    No controls    1.806 0.098 [1.614, 1.998] +0.806     no
+              OLS, linear terms    1.428 0.087 [1.257, 1.599] +0.428     no
+              OLS, spline terms    1.266 0.085 [1.100, 1.432] +0.266     no
+      OLS, squares and products    1.301 0.084 [1.136, 1.466] +0.301     no
+        Lasso, single selection    1.422 0.086 [1.253, 1.591] +0.422     no
+        Lasso, double selection    1.422 0.086 [1.253, 1.591] +0.422     no
+         Matching, 4 neighbours    1.276 0.097 [1.085, 1.467] +0.276     no
+   Inverse propensity weighting    1.374 0.083 [1.212, 1.537] +0.374     no
+         AIPW, linear and logit    1.418 0.088 [1.246, 1.590] +0.418     no
+              Boosting, plug-in    0.948                      -0.052
+     Boosting, no cross-fitting    0.882 0.065 [0.756, 1.009] -0.118    yes
+              DML-PLR, boosting    0.967 0.068 [0.834, 1.100] -0.033    yes
+             DML-AIPW, boosting    1.004 0.072 [0.862, 1.145] +0.004    yes
+
+:doc:`/user_guide/comparing_methods` explains the table, and shows the functions for series, panels
+and treatments in several periods.
+
 Temporal PLR DML
 ----------------
 
-``TemporalPLRDML`` estimates a scalar temporal PLR effect with lagged treatment
-controls, temporal cross-fitting, and HAC inference. It does not estimate
-period-specific ``theta_t`` effects.
+``TemporalPLRDML`` estimates one effect in an ordered series, with lagged treatments among the
+controls, folds that train on the past, and standard errors that allow for autocorrelation. For
+the effects of several treatments in a row use ``DynamicGEstimationDML``.
 
 .. code-block:: python
 
@@ -117,6 +175,7 @@ Insurance DGP
 Next Steps
 ----------
 
-- :doc:`/user_guide/fwl_to_dml` - Mathematical tutorial: FWL to Robinson to DML
-- :doc:`/user_guide/time_series_dml` - Temporal PLR, HAC, and temporal CV
-- :doc:`/api/dml` - API reference
+- :doc:`/user_guide/fwl_to_dml`: the theory in steps, from linear regression to DML
+- :doc:`/user_guide/time_series_dml`: one series, panels, and treatments in several periods
+- :doc:`/user_guide/comparing_methods`: DML beside other methods
+- :doc:`/api/dml`: API reference

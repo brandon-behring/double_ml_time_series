@@ -149,8 +149,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -322,14 +323,29 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearRegression</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.dml.fwl</span><span class="w"> </span><span class="kn">import</span> <span class="n">fwl_estimate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation._simulation_inference</span><span class="w"> </span><span class="kn">import</span> <span class="n">percentile_interval</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.bias_validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">assess_simulation_draws</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.bootstrap_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_BOOTSTRAP_CONFIG</span><span class="p">,</span> <span class="n">BootstrapConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.dgp_generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">DGPGenerator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.validation_result</span><span class="w"> </span><span class="kn">import</span> <span class="n">ValidationResult</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ols_slope</span><span class="p">(</span>
+    <span class="n">Y</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">T</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">controls</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Slope of T in the least-squares fit of Y on a constant, T and the controls.</span>
+
+<span class="sd">    The standard error is the homoskedastic one, with the constant counted in the design</span>
+<span class="sd">    and in the degrees of freedom. A draw whose treatment does not vary raises</span>
+<span class="sd">    ``ValueError``: it has no slope, and an interval of infinite width would count as one</span>
+<span class="sd">    that covers the effect.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">fit</span> <span class="o">=</span> <span class="n">fwl_estimate</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">controls</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">theta</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">se</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="NaiveOLS">
@@ -401,23 +417,8 @@
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_simulations</span><span class="p">):</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">dgp</span><span class="o">.</span><span class="n">generate</span><span class="p">()</span>
 
-            <span class="c1"># Naive OLS: Y ~ T (no X controls)</span>
-            <span class="n">model</span> <span class="o">=</span> <span class="n">LinearRegression</span><span class="p">()</span>
-            <span class="n">T_reshaped</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-            <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">T_reshaped</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">)</span>
-
-            <span class="c1"># Point estimate</span>
-            <span class="n">ate</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">coef_</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-
-            <span class="c1"># Calculate residuals and standard error</span>
-            <span class="n">y_pred</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">T_reshaped</span><span class="p">)</span>
-            <span class="n">residuals</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">Y</span> <span class="o">-</span> <span class="n">y_pred</span>
-            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">)</span>
-            <span class="n">mse_residuals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">residuals</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
-
-            <span class="c1"># SE for slope = sqrt(mse / sum((T - mean(T))^2))</span>
-            <span class="n">T_var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">T</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-            <span class="n">se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">mse_residuals</span> <span class="o">/</span> <span class="n">T_var</span><span class="p">)</span> <span class="k">if</span> <span class="n">T_var</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+            <span class="c1"># Naive OLS: Y ~ 1 + T (no X controls)</span>
+            <span class="n">ate</span><span class="p">,</span> <span class="n">se</span> <span class="o">=</span> <span class="n">_ols_slope</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">),</span> <span class="mi">0</span><span class="p">)))</span>
 
             <span class="c1"># Confidence interval</span>
             <span class="n">ci_lower</span> <span class="o">=</span> <span class="n">ate</span> <span class="o">-</span> <span class="n">z_critical</span> <span class="o">*</span> <span class="n">se</span>
@@ -499,14 +500,11 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    OLS estimator with controls: Y ~ T + X.</span>
 
-<span class="sd">    Standard econometrics approach that controls for observed confounders.</span>
-<span class="sd">    Should have less bias than NaiveOLS but more than DML (less efficient).</span>
-
-<span class="sd">    Known defect (#61): the standard error is computed from a design matrix</span>
-<span class="sd">    without the fitted intercept, so the intervals are too short. ``validate``</span>
-<span class="sd">    reports this as a coverage verdict of FAIL even where the model is correct:</span>
-<span class="sd">    in Chapter 3&#39;s Experiment 3.1 its 95% intervals cover in 69 of 100 datasets,</span>
-<span class="sd">    and a reference interval that includes the intercept covers in 91.</span>
+<span class="sd">    Standard econometrics approach that controls for observed confounders. It is</span>
+<span class="sd">    unbiased when the outcome is linear in the treatment and the controls, and then</span>
+<span class="sd">    no method that estimates the nuisance functions flexibly is more precise. It is</span>
+<span class="sd">    biased when the controls act on the outcome and the treatment in a way the linear</span>
+<span class="sd">    terms do not describe.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        n_simulations: Number of Monte Carlo simulations</span>
@@ -569,27 +567,8 @@
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_simulations</span><span class="p">):</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">dgp</span><span class="o">.</span><span class="n">generate</span><span class="p">()</span>
 
-            <span class="c1"># OLS with controls: Y ~ T + X</span>
-            <span class="n">X_with_T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">X</span><span class="p">])</span>
-            <span class="n">model</span> <span class="o">=</span> <span class="n">LinearRegression</span><span class="p">()</span>
-            <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_with_T</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">)</span>
-
-            <span class="c1"># ATE = coefficient on T (first column)</span>
-            <span class="n">ate</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">coef_</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-
-            <span class="c1"># Calculate residuals and standard error</span>
-            <span class="n">y_pred</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_with_T</span><span class="p">)</span>
-            <span class="n">residuals</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">Y</span> <span class="o">-</span> <span class="n">y_pred</span>
-            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">)</span>
-            <span class="n">k</span> <span class="o">=</span> <span class="n">X_with_T</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-            <span class="n">mse_residuals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">residuals</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span>
-
-            <span class="c1"># SE for slope: sqrt(mse * (X&#39;X)^(-1)[0,0])</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">XtX_inv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">X_with_T</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X_with_T</span><span class="p">)</span>
-                <span class="n">se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">mse_residuals</span> <span class="o">*</span> <span class="n">XtX_inv</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-            <span class="k">except</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">:</span>
-                <span class="n">se</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+            <span class="c1"># OLS with controls: Y ~ 1 + T + X</span>
+            <span class="n">ate</span><span class="p">,</span> <span class="n">se</span> <span class="o">=</span> <span class="n">_ols_slope</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">X</span><span class="p">)</span>
 
             <span class="c1"># Confidence interval</span>
             <span class="n">ci_lower</span> <span class="o">=</span> <span class="n">ate</span> <span class="o">-</span> <span class="n">z_critical</span> <span class="o">*</span> <span class="n">se</span>

@@ -1,0 +1,1114 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Comparing methods on the same data &#8212; Double ML Time Series</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b07499cc" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="../_static/documentation_options.js?v=62df3ba8"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=fd10adb8"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>window.MathJax = {"tex": {"macros": {"E": ["\\mathbb{E}\\left[#1\\right]", 1], "Var": ["\\text{Var}\\left(#1\\right)", 1], "Cov": ["\\text{Cov}\\left(#1, #2\\right)", 2], "Prob": ["\\mathbb{P}\\left(#1\\right)", 1], "R": "\\mathbb{R}", "N": "\\mathcal{N}", "indep": "\\perp\\!\\!\\!\\perp", "plim": "\\overset{p}{\\to}", "dto": "\\overset{d}{\\to}", "iid": "\\overset{\\text{iid}}{\\sim}", "ols": "\\hat{\\beta}_{\\text{OLS}}"}}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'user_guide/comparing_methods';</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Research Pipeline Utilities" href="production_pipeline.html" />
+    <link rel="prev" title="DML for ordered data" href="time_series_dml.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Double ML Time Series</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/quickstart.html">Quickstart</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Comparing methods on the same data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="production_pipeline.html">Research Pipeline Utilities</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../api/dml.html">DML Estimators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/data.html">Data Loaders</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/validation.html">Validation Infrastructure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/production.html">Research Pipeline Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/sensitivity.html">Sensitivity Analysis</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../examples/index.html">Examples</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/brandon-behring/double_ml_time_series" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/brandon-behring/double_ml_time_series/issues/new?title=Issue%20on%20page%20%2Fuser_guide/comparing_methods.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Comparing methods on the same data</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-a-table-can-show">1. What a table can show</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-rows">2. Independent rows</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ordered-data">3. Ordered data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#many-datasets">4. Many datasets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-dml-wins-and-where-it-does-not">5. Where DML wins, and where it does not</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interactions-that-trees-can-miss">6. Interactions that trees can miss</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scripts">7. Scripts</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="comparing-methods-on-the-same-data">
+<h1>Comparing methods on the same data<a class="headerlink" href="#comparing-methods-on-the-same-data" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">dml_ts.validation.method_comparison</span></code> fits double machine learning (DML) and the methods a reader
+would otherwise use to the same rows, and returns one table. There is one function for each kind
+of data:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 66.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Function</p></th>
+<th class="head"><p>Beside DML it fits</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compare_cross_section</span></code></p></td>
+<td><p>regressions with linear, spline and product terms; lasso with single and double selection;
+matching, inverse propensity weighting and AIPW for a 0/1 treatment; boosted trees without
+an orthogonal score, and without cross-fitting</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compare_time_series</span></code></p></td>
+<td><p>a static regression; a regression on the history, plain and with spline or product terms;
+double selection; DML with shuffled, forward and two-sided folds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compare_impulse_responses</span></code></p></td>
+<td><p>local projections and a vector autoregression, for effects some periods later</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compare_panel</span></code></p></td>
+<td><p>pooled regression, first differences, and effects of units (and periods)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compare_dynamic_treatments</span></code></p></td>
+<td><p>regressions on all treatments at once, and linear g-estimation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="contents local" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#what-a-table-can-show" id="id4">1. What a table can show</a></p></li>
+<li><p><a class="reference internal" href="#independent-rows" id="id5">2. Independent rows</a></p></li>
+<li><p><a class="reference internal" href="#ordered-data" id="id6">3. Ordered data</a></p></li>
+<li><p><a class="reference internal" href="#many-datasets" id="id7">4. Many datasets</a></p></li>
+<li><p><a class="reference internal" href="#where-dml-wins-and-where-it-does-not" id="id8">5. Where DML wins, and where it does not</a></p></li>
+<li><p><a class="reference internal" href="#interactions-that-trees-can-miss" id="id9">6. Interactions that trees can miss</a></p></li>
+<li><p><a class="reference internal" href="#scripts" id="id10">7. Scripts</a></p></li>
+</ul>
+</nav>
+<hr class="docutils" />
+<section id="what-a-table-can-show">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">1. What a table can show</a><a class="headerlink" href="#what-a-table-can-show" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Disagreement</strong> says that the functional form matters. The methods use the same controls and
+differ in how the controls may enter. If a regression with linear terms and a flexible learner
+differ by several standard errors, the linear terms do not describe the confounding, or the
+learner does not.</p></li>
+<li><p><strong>Agreement</strong> is no evidence that the answer is right. Every row assumes that the controls hold
+all confounders. If one is missing, all rows are wrong together.</p></li>
+<li><p><strong>Slope or average.</strong> The column <code class="docutils literal notranslate"><span class="pre">estimand</span></code> says what a row estimates if the effect differs
+between units: an average weighted by the variance of the treatment (<code class="docutils literal notranslate"><span class="pre">slope</span></code>), or an average
+over units.</p></li>
+<li><p><strong>How often</strong> a method is right, one table cannot say. That takes many datasets with a known
+effect (section 4).</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="independent-rows">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">2. Independent rows</a><a class="headerlink" href="#independent-rows" title="Link to this heading">#</a></h2>
+<p>Treatment and outcome jump where two controls are both positive. The effect is 1.
+<code class="docutils literal notranslate"><span class="pre">truth</span></code> adds the last two columns; leave it out for real data.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.comparison_designs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CROSS_SECTION</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">compare_cross_section</span><span class="p">,</span>
+    <span class="n">default_learners</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">learners</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">name</span><span class="p">:</span> <span class="n">default_learners</span><span class="p">()[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;lasso&quot;</span><span class="p">,</span> <span class="s2">&quot;boosting&quot;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;interaction&quot;</span><span class="p">](</span><span class="mi">1000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="n">compare_cross_section</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">truth</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">,</span> <span class="n">learners</span><span class="o">=</span><span class="n">learners</span><span class="p">)</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                      method estimate    se   95% interval  error covers
+                 No controls    1.806 0.098 [1.614, 1.998] +0.806     no
+           OLS, linear terms    1.428 0.087 [1.257, 1.599] +0.428     no
+           OLS, spline terms    1.266 0.085 [1.100, 1.432] +0.266     no
+   OLS, squares and products    1.301 0.084 [1.136, 1.466] +0.301     no
+     Lasso, single selection    1.422 0.086 [1.253, 1.591] +0.422     no
+     Lasso, double selection    1.422 0.086 [1.253, 1.591] +0.422     no
+      Matching, 4 neighbours    1.276 0.097 [1.085, 1.467] +0.276     no
+Inverse propensity weighting    1.374 0.083 [1.212, 1.537] +0.374     no
+      AIPW, linear and logit    1.418 0.088 [1.246, 1.590] +0.418     no
+           Boosting, plug-in    0.948                      -0.052
+  Boosting, no cross-fitting    0.882 0.065 [0.756, 1.009] -0.118    yes
+              DML-PLR, lasso    1.418 0.087 [1.248, 1.588] +0.418     no
+           DML-PLR, boosting    0.967 0.068 [0.834, 1.100] -0.033    yes
+              DML-PLR, stack    0.982 0.068 [0.848, 1.115] -0.018    yes
+             DML-AIPW, lasso    1.427 0.089 [1.252, 1.602] +0.427     no
+          DML-AIPW, boosting    1.004 0.072 [0.862, 1.145] +0.004    yes
+             DML-AIPW, stack    1.018 0.071 [0.879, 1.157] +0.018    yes
+</pre></div>
+</div>
+<p>What the rows do:</p>
+<ul class="simple">
+<li><p><strong>OLS</strong> regresses the outcome on the treatment and the controls: as they are, as cubic splines, or
+with squares and products.</p></li>
+<li><p><strong>Lasso, single selection</strong> keeps the controls that predict the outcome, and runs OLS on them.
+<strong>Double selection</strong> keeps those that predict the outcome or the treatment (Belloni, Chernozhukov
+and Hansen 2014). Single selection drops a control that moves mainly the treatment, and is biased.</p></li>
+<li><p><strong>Matching</strong> compares each row with the four rows of the other group whose controls are nearest. A
+linear regression corrects for the distance that is left (Abadie and Imbens 2011).</p></li>
+<li><p><strong>Inverse propensity weighting</strong> divides by the probability of the treatment that a row received,
+from a logistic regression. <strong>AIPW</strong> corrects a linear regression for the outcome by such weights.</p></li>
+<li><p><strong>Boosting, plug-in</strong> fits one model for the outcome and averages how its prediction changes with the
+treatment. It has no valid standard error. <strong>No cross-fitting</strong> residualizes as DML does, but
+predicts the rows that it was trained on.</p></li>
+<li><p><strong>DML-PLR</strong> is <code class="docutils literal notranslate"><span class="pre">double_ml</span></code>, and <strong>DML-AIPW</strong> is <code class="docutils literal notranslate"><span class="pre">double_ml_interactive</span></code>, with the learner named. The
+rows named <code class="docutils literal notranslate"><span class="pre">stack</span></code> combine the held-out predictions of all learners, with weights that minimize
+the squared prediction error (Ahrens et al. 2025). They need no further fits, and they spare you
+the choice of a learner.</p></li>
+</ul>
+<p>A learner of your own joins under the name that you give it. This one gives the trees the squares and
+the products of the controls as further columns. Section 6 shows where that matters:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolynomialFeatures</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="n">Learner</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">with_products</span><span class="p">(</span><span class="n">model</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">make_pipeline</span><span class="p">(</span>
+        <span class="n">PolynomialFeatures</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">include_bias</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">model</span>
+    <span class="p">)</span>
+
+
+<span class="n">trees</span> <span class="o">=</span> <span class="n">default_learners</span><span class="p">()[</span><span class="s2">&quot;boosting&quot;</span><span class="p">]</span>
+<span class="n">own</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;boosting with products&quot;</span><span class="p">:</span> <span class="n">Learner</span><span class="p">(</span>
+        <span class="n">with_products</span><span class="p">(</span><span class="n">trees</span><span class="o">.</span><span class="n">regressor</span><span class="p">),</span> <span class="n">with_products</span><span class="p">(</span><span class="n">trees</span><span class="o">.</span><span class="n">classifier</span><span class="p">)</span>
+    <span class="p">)</span>
+<span class="p">}</span>
+<span class="n">table</span> <span class="o">=</span> <span class="n">compare_cross_section</span><span class="p">(</span>
+    <span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">truth</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">,</span> <span class="n">learners</span><span class="o">=</span><span class="n">own</span>
+<span class="p">)</span><span class="o">.</span><span class="n">table</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="n">table</span><span class="o">.</span><span class="n">tail</span><span class="p">(</span><span class="mi">2</span><span class="p">)[[</span><span class="s2">&quot;method&quot;</span><span class="p">,</span> <span class="s2">&quot;estimate&quot;</span><span class="p">,</span> <span class="s2">&quot;se&quot;</span><span class="p">]]</span>
+    <span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                          method  estimate   se
+ DML-PLR, boosting with products      0.95 0.07
+DML-AIPW, boosting with products      0.97 0.07
+</pre></div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="ordered-data">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">3. Ordered data</a><a class="headerlink" href="#ordered-data" title="Link to this heading">#</a></h2>
+<p>In a series the past can confound. Here the treatment leans against the last outcome, and the
+outcome keeps half of its last value. <code class="docutils literal notranslate"><span class="pre">compare_time_series</span></code> builds the history of every period:
+the current controls, and lags of the controls, the treatment and the outcome.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.comparison_designs</span><span class="w"> </span><span class="kn">import</span> <span class="n">TIME_SERIES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare_time_series</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">TIME_SERIES</span><span class="p">[</span><span class="s2">&quot;feedback&quot;</span><span class="p">](</span><span class="mi">600</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="n">lasso</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;lasso&quot;</span><span class="p">:</span> <span class="n">default_learners</span><span class="p">()[</span><span class="s2">&quot;lasso&quot;</span><span class="p">]}</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">compare_time_series</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">truth</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">,</span> <span class="n">learners</span><span class="o">=</span><span class="n">lasso</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                                  method estimate    se   95% interval  error covers
+                             No controls    0.695 0.068 [0.561, 0.829] -0.305     no
+                   OLS, current controls    0.598 0.039 [0.522, 0.674] -0.402     no
+                            OLS, history    1.078 0.045 [0.990, 1.167] +0.078    yes
+        OLS, spline terms of the history    1.073 0.047 [0.980, 1.166] +0.073    yes
+OLS, squares and products of the history    1.082 0.043 [0.998, 1.166] +0.082    yes
+                 Lasso, double selection    1.070 0.045 [0.981, 1.159] +0.070    yes
+              DML, shuffled folds, lasso    1.071 0.042 [0.989, 1.154] +0.071    yes
+               DML, forward folds, lasso    1.054 0.050 [0.957, 1.152] +0.054    yes
+             DML, two-sided folds, lasso    1.082 0.045 [0.994, 1.169] +0.082    yes
+</pre></div>
+</div>
+<p>The first two rows do not use the history, and are wrong. <code class="docutils literal notranslate"><span class="pre">compare_impulse_responses</span></code> takes a
+list of horizons in addition, <code class="docutils literal notranslate"><span class="pre">compare_panel</span></code> the unit and the period of every row, and
+<code class="docutils literal notranslate"><span class="pre">compare_dynamic_treatments</span></code> the unit. Section 7 names a script for each of them.</p>
+</section>
+<hr class="docutils" />
+<section id="many-datasets">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">4. Many datasets</a><a class="headerlink" href="#many-datasets" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">repeat_comparison</span></code> takes a function that draws a dataset and compares the methods on it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.method_comparison</span><span class="w"> </span><span class="kn">import</span> <span class="n">repeat_comparison</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">once</span><span class="p">(</span><span class="n">rng</span><span class="p">):</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">CROSS_SECTION</span><span class="p">[</span><span class="s2">&quot;varying effect&quot;</span><span class="p">](</span><span class="mi">1000</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">compare_cross_section</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">truth</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">truth</span><span class="p">,</span> <span class="n">learners</span><span class="o">=</span><span class="p">{})</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">repeat_comparison</span><span class="p">(</span><span class="n">once</span><span class="p">,</span> <span class="n">replications</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">to_string</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                              bias    sd  rmse  coverage  failed
+method
+No controls                   1.86  0.15  1.86       0.0       0
+OLS, linear terms             0.44  0.09  0.44       0.0       0
+OLS, spline terms             0.39  0.09  0.40      0.01       0
+OLS, squares and products     0.37  0.09  0.38      0.03       0
+Lasso, single selection       0.44  0.09  0.44       0.0       0
+Lasso, double selection       0.44  0.09  0.44       0.0       0
+Matching, 4 neighbours       -0.04  0.10  0.10       1.0       0
+Inverse propensity weighting  0.01  0.25  0.25      0.84       0
+AIPW, linear and logit       -0.03  0.10  0.11      0.99       0
+</pre></div>
+</div>
+<p>The effect in this design is 1 on average and larger for units that are treated more often. The
+regressions estimate a variance-weighted average, here 1.40, very precisely. It is not the
+average effect, so their intervals almost never contain 1. The weighting estimate has no bias
+worth mentioning, but the largest spread, and its interval is too narrow.</p>
+<p>Such numbers have sampling errors of their own. With <span class="math notranslate nohighlight">\(R\)</span> datasets the standard error of a
+coverage <span class="math notranslate nohighlight">\(c\)</span> is <span class="math notranslate nohighlight">\(\sqrt{c(1-c)/R}\)</span>: 0.02 for a coverage of 0.95 and 100 datasets.</p>
+</section>
+<hr class="docutils" />
+<section id="where-dml-wins-and-where-it-does-not">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">5. Where DML wins, and where it does not</a><a class="headerlink" href="#where-dml-wins-and-where-it-does-not" title="Link to this heading">#</a></h2>
+<p>The same functions ran on 400 datasets of each design below. A design makes one thing difficult;
+the docstring of <code class="docutils literal notranslate"><span class="pre">dml_ts.validation.comparison_designs</span></code> says what. The study and 23 predictions
+about it were written down before it ran. Its files are in
+<code class="docutils literal notranslate"><span class="pre">docs/audits/2026-12-23_method_comparison</span></code>, and Chapters 3 and 5 of the book hold the full tables.</p>
+<p>Independent rows, 1,000 of them (500 with many controls). The true value is the average effect:</p>
+<div class="pst-scrollable-table-container"><table class="table" id="id1">
+<caption><span class="caption-text">RMSE (and coverage of the 95% interval), 400 datasets for each design</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Linear</p></th>
+<th class="head"><p>Smooth</p></th>
+<th class="head"><p>Interaction</p></th>
+<th class="head"><p>Effect varies</p></th>
+<th class="head"><p>Weak overlap</p></th>
+<th class="head"><p>Many controls</p></th>
+<th class="head"><p>Hidden</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>OLS, linear terms</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.97 (0%)</p></td>
+<td><p>0.55 (0%)</p></td>
+<td><p>0.47 (0%)</p></td>
+<td><p>0.08 (95%)</p></td>
+<td><p>0.06 (94%)</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>OLS, spline terms</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.44 (0%)</p></td>
+<td><p>0.42 (2%)</p></td>
+<td><p>0.09 (96%)</p></td>
+<td><p>—</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>Lasso, double selection</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.97 (0%)</p></td>
+<td><p>0.55 (0%)</p></td>
+<td><p>0.47 (0%)</p></td>
+<td><p>0.08 (95%)</p></td>
+<td><p>0.05 (95%)</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Matching</p></td>
+<td><p>0.08 (98%)</p></td>
+<td><p>0.58 (0%)</p></td>
+<td><p>0.43 (0%)</p></td>
+<td><p>0.12 (97%)</p></td>
+<td><p>0.12 (84%)</p></td>
+<td><p>—</p></td>
+<td><p>0.86 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>Weighting</p></td>
+<td><p>0.10 (94%)</p></td>
+<td><p>0.96 (0%)</p></td>
+<td><p>0.48 (0%)</p></td>
+<td><p>0.27 (86%)</p></td>
+<td><p>0.33 (67%)</p></td>
+<td><p>—</p></td>
+<td><p>0.86 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, lasso</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.96 (0%)</p></td>
+<td><p>0.55 (0%)</p></td>
+<td><p>0.42 (1%)</p></td>
+<td><p>0.09 (94%)</p></td>
+<td><p>0.05 (94%)</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, forest</p></td>
+<td><p>0.11 (82%)</p></td>
+<td><p>0.15 (70%)</p></td>
+<td><p>0.08 (95%)</p></td>
+<td><p>0.46 (1%)</p></td>
+<td><p>0.20 (57%)</p></td>
+<td><p>0.24 (6%)</p></td>
+<td><p>0.92 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, boosting</p></td>
+<td><p>0.08 (92%)</p></td>
+<td><p>0.10 (88%)</p></td>
+<td><p>0.08 (92%)</p></td>
+<td><p>0.44 (2%)</p></td>
+<td><p>0.10 (92%)</p></td>
+<td><p>0.10 (74%)</p></td>
+<td><p>0.87 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, stack</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.11 (83%)</p></td>
+<td><p>0.08 (93%)</p></td>
+<td><p>0.42 (2%)</p></td>
+<td><p>0.09 (94%)</p></td>
+<td><p>0.05 (94%)</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, AIPW score, stack</p></td>
+<td><p>0.07 (96%)</p></td>
+<td><p>0.17 (60%)</p></td>
+<td><p>0.09 (90%)</p></td>
+<td><p>0.11 (91%)</p></td>
+<td><p>0.13 (92%)</p></td>
+<td><p>—</p></td>
+<td><p>0.86 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, true nuisances</p></td>
+<td><p>0.07 (95%)</p></td>
+<td><p>0.07 (96%)</p></td>
+<td><p>0.07 (94%)</p></td>
+<td><p>0.41 (2%)</p></td>
+<td><p>0.09 (94%)</p></td>
+<td><p>0.05 (95%)</p></td>
+<td><p>0.85 (0%)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>One series of 600 periods (200 with many series):</p>
+<div class="pst-scrollable-table-container"><table class="table" id="id2">
+<caption><span class="caption-text">RMSE (and coverage of the 95% interval), 400 series for each design</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Linear</p></th>
+<th class="head"><p>Interaction</p></th>
+<th class="head"><p>Persistent</p></th>
+<th class="head"><p>Feedback</p></th>
+<th class="head"><p>Moving sums</p></th>
+<th class="head"><p>Many series</p></th>
+<th class="head"><p>Hidden</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>OLS, current controls</p></td>
+<td><p>0.03 (95%)</p></td>
+<td><p>0.25 (0%)</p></td>
+<td><p>0.03 (96%)</p></td>
+<td><p>0.45 (0%)</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.06 (92%)</p></td>
+<td><p>0.24 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>OLS, history</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.33 (0%)</p></td>
+<td><p>0.04 (95%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.10 (93%)</p></td>
+<td><p>0.19 (1%)</p></td>
+</tr>
+<tr class="row-even"><td><p>Lasso, double selection</p></td>
+<td><p>0.04 (93%)</p></td>
+<td><p>0.33 (0%)</p></td>
+<td><p>0.04 (95%)</p></td>
+<td><p>0.04 (95%)</p></td>
+<td><p>0.11 (53%)</p></td>
+<td><p>0.09 (90%)</p></td>
+<td><p>0.22 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, forward folds, lasso</p></td>
+<td><p>0.05 (94%)</p></td>
+<td><p>0.33 (0%)</p></td>
+<td><p>0.08 (86%)</p></td>
+<td><p>0.05 (93%)</p></td>
+<td><p>0.05 (92%)</p></td>
+<td><p>0.19 (79%)</p></td>
+<td><p>0.20 (2%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, forward folds, forest</p></td>
+<td><p>0.11 (58%)</p></td>
+<td><p>0.06 (88%)</p></td>
+<td><p>0.69 (6%)</p></td>
+<td><p>0.09 (66%)</p></td>
+<td><p>0.22 (17%)</p></td>
+<td><p>0.15 (68%)</p></td>
+<td><p>0.32 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, forward folds, boosting</p></td>
+<td><p>0.07 (80%)</p></td>
+<td><p>0.06 (91%)</p></td>
+<td><p>0.65 (3%)</p></td>
+<td><p>0.11 (51%)</p></td>
+<td><p>0.09 (85%)</p></td>
+<td><p>0.13 (75%)</p></td>
+<td><p>0.25 (1%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, forward folds, stack</p></td>
+<td><p>0.05 (94%)</p></td>
+<td><p>0.06 (85%)</p></td>
+<td><p>0.07 (89%)</p></td>
+<td><p>0.05 (93%)</p></td>
+<td><p>0.05 (92%)</p></td>
+<td><p>0.16 (78%)</p></td>
+<td><p>0.20 (2%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, two-sided folds, stack</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.04 (95%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.09 (86%)</p></td>
+<td><p>0.19 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, true nuisances</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>0.04 (96%)</p></td>
+<td><p>0.04 (95%)</p></td>
+<td><p>0.04 (94%)</p></td>
+<td><p>—</p></td>
+<td><p>0.07 (92%)</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>A regression is enough where its terms are right.</strong> No method beats linear terms in the linear
+designs. Spline terms beat DML in the smooth one. With 40 series and 200 periods the regressions
+cover in 92% and 93%, and DML in 68% to 86%.</p></li>
+<li><p><strong>DML wins where its learner finds how the controls act, and a regression has no term for it.</strong> In
+the interaction designs treatment and outcome jump where two controls are both above zero. The
+interval of a regression misses the effect in at least 399 of 400 datasets, and so does that of DML
+with a lasso. Trees find the jump. As set here they miss other shapes of an interaction, as section 6
+shows.</p></li>
+<li><p><strong>No single learner is safe.</strong> The forest fails with many controls, all trees with persistent ones,
+and the lasso with interactions. The error of the stack is at most 13% above that of its best learner,
+except with many series and forward folds.</p></li>
+<li><p><strong>A slope is not an average.</strong> Where the effect varies, the slope estimators are precise about
+another number, 1.40. Matching and the AIPW score aim at the average effect.</p></li>
+<li><p><strong>The past belongs among the controls</strong> if the treatment reacts to it. With feedback, a regression
+on the current controls alone is always wrong.</p></li>
+<li><p><strong>Nothing repairs a hidden confounder</strong>, except more information, such as an instrument.</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="interactions-that-trees-can-miss">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">6. Interactions that trees can miss</a><a class="headerlink" href="#interactions-that-trees-can-miss" title="Link to this heading">#</a></h2>
+<p>A tree splits on one control at a time and takes the split that helps most at once. It finds a jump
+where two controls are both above zero, because each of the two helps by itself. In three other shapes one
+control alone says nothing: a jump where two controls have the same sign, their product, and a jump
+where the product of three controls is above zero. A tree comes upon these only by chance, which takes
+many trees. Boosting as it is set here stops after ten trees without gain, which is often too soon.
+<em>Patient boosting</em> may use 1,000 trees, and stops after 100 without gain.</p>
+<div class="pst-scrollable-table-container"><table class="table" id="id3">
+<caption><span class="caption-text">RMSE (and coverage) by the shape of the interaction, 100 datasets each. The DML rows use the partially linear score</span><a class="headerlink" href="#id3" title="Link to this table">#</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Corner</p></th>
+<th class="head"><p>Same sign</p></th>
+<th class="head"><p>Product</p></th>
+<th class="head"><p>Three signs</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><em>1,000 rows</em></p></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>OLS, squares and products</p></td>
+<td><p>0.42 (0%)</p></td>
+<td><p>0.75 (0%)</p></td>
+<td><p>0.07 (97%)</p></td>
+<td><p>1.16 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, boosting</p></td>
+<td><p>0.08 (90%)</p></td>
+<td><p>0.65 (0%)</p></td>
+<td><p>0.43 (0%)</p></td>
+<td><p>1.14 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, patient boosting</p></td>
+<td><p>0.08 (91%)</p></td>
+<td><p>0.17 (58%)</p></td>
+<td><p>0.12 (72%)</p></td>
+<td><p>1.04 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, patient boosting, best round</p></td>
+<td><p>0.08 (92%)</p></td>
+<td><p>0.22 (25%)</p></td>
+<td><p>0.18 (47%)</p></td>
+<td><p>1.11 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, boosting with products</p></td>
+<td><p>0.07 (93%)</p></td>
+<td><p>0.07 (96%)</p></td>
+<td><p>0.07 (96%)</p></td>
+<td><p>0.90 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p><em>4,000 rows</em></p></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>OLS, spline terms</p></td>
+<td><p>0.43 (0%)</p></td>
+<td><p>1.16 (0%)</p></td>
+<td><p>0.62 (0%)</p></td>
+<td><p>1.16 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>OLS, squares and products</p></td>
+<td><p>0.43 (0%)</p></td>
+<td><p>0.75 (0%)</p></td>
+<td><p>0.04 (90%)</p></td>
+<td><p>1.16 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, forest</p></td>
+<td><p>0.04 (93%)</p></td>
+<td><p>0.82 (0%)</p></td>
+<td><p>0.43 (0%)</p></td>
+<td><p>1.14 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, forest of deep trees</p></td>
+<td><p>0.04 (93%)</p></td>
+<td><p>0.32 (0%)</p></td>
+<td><p>0.15 (9%)</p></td>
+<td><p>0.92 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, boosting</p></td>
+<td><p>0.04 (93%)</p></td>
+<td><p>0.50 (0%)</p></td>
+<td><p>0.35 (0%)</p></td>
+<td><p>1.15 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, patient boosting</p></td>
+<td><p>0.04 (96%)</p></td>
+<td><p>0.06 (74%)</p></td>
+<td><p>0.05 (83%)</p></td>
+<td><p>1.01 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, patient boosting, best round</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.08 (60%)</p></td>
+<td><p>0.06 (63%)</p></td>
+<td><p>1.04 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, ridge + boosting</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.44 (0%)</p></td>
+<td><p>0.30 (0%)</p></td>
+<td><p>1.14 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, boosting with products</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.04 (91%)</p></td>
+<td><p>0.04 (91%)</p></td>
+<td><p>0.83 (0%)</p></td>
+</tr>
+<tr class="row-even"><td><p>DML, ridge + boosting with products</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.04 (88%)</p></td>
+<td><p>0.94 (0%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>DML, stack of the five learners</p></td>
+<td><p>0.04 (93%)</p></td>
+<td><p>0.04 (92%)</p></td>
+<td><p>0.04 (90%)</p></td>
+<td><p>0.82 (0%)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>With patience trees find two of the three.</strong> With the AIPW score and 4,000 rows the error for the
+same sign falls from 0.56 to 0.08. Patience in one model alone brings most of it: 0.12 if only the
+propensity model is patient, and 0.20 if only the outcome model is.</p></li>
+<li><p><strong>Patience has a price, the largest where a score divides by the propensity.</strong> On the first 100
+datasets of section 5 the error of the AIPW score rises from 0.09 to 0.22 in the linear design, and
+from 0.24 to 0.42 with weak overlap. That of the partially linear score rises from 0.065 to
+0.080 and from 0.099 to 0.124.
+Predictions from the round with the best held-out score limit the error of the AIPW score to 0.12
+and 0.24. But its interval then covers in 88% of the linear datasets, against 93% with
+boosting as set, and less of the shapes is found: 0.12 for the same sign.</p></li>
+<li><p><strong>Products of the controls repair the same two.</strong> The learner <code class="docutils literal notranslate"><span class="pre">boosting</span> <span class="pre">with</span> <span class="pre">products</span></code> of
+section 2 needs one split for the same sign, and finds the product as a column.</p></li>
+<li><p><strong>The stack chooses well without being told</strong>, if a learner that finds the shape is among its
+members.</p></li>
+<li><p><strong>A shape that no learner finds acts like a hidden confounder.</strong> In the last column every method is
+far off, and no interval says so.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">examples/example_compare_interactions.py</span></code> draws the four shapes, and has the patient learners.</p>
+</section>
+<hr class="docutils" />
+<section id="scripts">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">7. Scripts</a><a class="headerlink" href="#scripts" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 42.0%" />
+<col style="width: 58.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Script in <code class="docutils literal notranslate"><span class="pre">examples/</span></code></p></th>
+<th class="head"><p>Question</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_cross_section.py</span></code></p></td>
+<td><p>Which methods survive an interaction, an effect that varies, and 250 controls?</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_interactions.py</span></code></p></td>
+<td><p>Which interactions do trees find, and what helps them?</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_401k.py</span></code></p></td>
+<td><p>Does eligibility for a 401(k) plan raise financial assets, and how much does the answer
+depend on the method?</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_instrument.py</span></code></p></td>
+<td><p>What does an instrument repair that no controls can?</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_effect_functions.py</span></code></p></td>
+<td><p>How does the effect depend on the controls?</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_time_series.py</span></code></p></td>
+<td><p>What do feedback, an interaction and persistent controls do to each method?</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_impulse_responses.py</span></code></p></td>
+<td><p>How large is the effect some periods later?</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">example_rolling_window_dml.py</span></code></p></td>
+<td><p>How do you follow an effect that moves over time?</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_panel.py</span></code></p></td>
+<td><p>What do unit effects remove, and what do they leave?</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_dynamic_treatments.py</span></code></p></td>
+<td><p>What did each of three treatments in a row contribute?</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">example_compare_macro_data.py</span></code></p></td>
+<td><p>Which methods can be trusted with 202 quarters of macroeconomic data?</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="time_series_dml.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">DML for ordered data</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="production_pipeline.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Research Pipeline Utilities</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-a-table-can-show">1. What a table can show</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-rows">2. Independent rows</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ordered-data">3. Ordered data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#many-datasets">4. Many datasets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-dml-wins-and-where-it-does-not">5. Where DML wins, and where it does not</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interactions-that-trees-can-miss">6. Interactions that trees can miss</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scripts">7. Scripts</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Brandon Behring
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Brandon Behring.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

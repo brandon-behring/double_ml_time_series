@@ -151,8 +151,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -329,12 +330,17 @@
 <h1>Double ML Time Series<a class="headerlink" href="#double-ml-time-series" title="Link to this heading">#</a></h1>
 <p>Book-grade companion documentation for the Double Machine Learning manuscript.
 This is not a production deployment package and the API is not yet public-stable.</p>
-<p>The current code supports cross-sectional partially linear DML, temporal PLR DML
-with lagged controls, time-series cross-validation helpers, HAC inference, and
-synthetic companion examples. Deferred topics such as true dynamic g-estimation,
-period-specific treatment effects, causal forests, BLP/policy trees, and automatic
-stationarity enforcement are documented as future work unless an executable example
-or tested API proves otherwise.</p>
+<p>The code estimates:</p>
+<ul class="simple">
+<li><p>the effect in a partially linear model with independent rows (<code class="docutils literal notranslate"><span class="pre">double_ml</span></code>), and the average
+effect of a 0/1 treatment, or its average over the treated (<code class="docutils literal notranslate"><span class="pre">double_ml_interactive</span></code>);</p></li>
+<li><p>the effect in one ordered series (<code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code>), in moving windows
+(<code class="docutils literal notranslate"><span class="pre">RollingWindowDML</span></code>) and in a panel (<code class="docutils literal notranslate"><span class="pre">PanelDML</span></code>);</p></li>
+<li><p>the effect of each of several treatments in a row (<code class="docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code>).</p></li>
+</ul>
+<p><a class="reference internal" href="user_guide/comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a> sets every one of them beside the classical methods for the
+same question. Causal forests, estimators of effect functions, policy trees and checks that enforce
+stationarity are not implemented.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>Current status lives in <code class="docutils literal notranslate"><span class="pre">docs/CURRENT_STATUS.md</span></code>. Superseded roadmaps and reports
@@ -357,9 +363,9 @@ Getting Started</div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 User Guide</div>
-<p class="sd-card-text">Mathematical tutorials with worked examples from FWL to DML and temporal PLR.</p>
+<p class="sd-card-text">From FWL to DML, DML for ordered data, and DML beside other methods, with worked listings.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="user_guide/fwl_to_dml.html"><span class="doc">From FWL to Double Machine Learning</span></a></div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="user_guide/fwl_to_dml.html"><span class="doc">From FWL to double machine learning</span></a></div>
 </div>
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
@@ -406,13 +412,15 @@ Examples</div>
 </tr>
 <tr class="row-odd"><td><p>2</p></td>
 <td><p>Neyman Orthogonality + DML</p></td>
-<td><p><a class="reference internal" href="api/dml.html#module-dml_ts.dml.robinson" title="dml_ts.dml.robinson"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.robinson</span></code></a>, <a class="reference internal" href="api/dml.html#module-dml_ts.dml.double_ml" title="dml_ts.dml.double_ml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.double_ml</span></code></a></p></td>
-<td><p><a class="reference internal" href="api/dml.html#dml_ts.dml.double_ml.double_ml" title="dml_ts.dml.double_ml.double_ml"><code class="xref py py-func docutils literal notranslate"><span class="pre">double_ml()</span></code></a></p></td>
+<td><p><a class="reference internal" href="api/dml.html#module-dml_ts.dml.robinson" title="dml_ts.dml.robinson"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.robinson</span></code></a>, <a class="reference internal" href="api/dml.html#module-dml_ts.dml.double_ml" title="dml_ts.dml.double_ml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.double_ml</span></code></a>, <a class="reference internal" href="api/dml.html#module-dml_ts.dml.interactive" title="dml_ts.dml.interactive"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.interactive</span></code></a></p></td>
+<td><p><a class="reference internal" href="api/dml.html#dml_ts.dml.double_ml.double_ml" title="dml_ts.dml.double_ml.double_ml"><code class="xref py py-func docutils literal notranslate"><span class="pre">double_ml()</span></code></a>,
+<a class="reference internal" href="api/dml.html#dml_ts.dml.interactive.double_ml_interactive" title="dml_ts.dml.interactive.double_ml_interactive"><code class="xref py py-func docutils literal notranslate"><span class="pre">double_ml_interactive()</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p>3</p></td>
 <td><p>Validation Framework</p></td>
 <td><p><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.validation</span></code></p></td>
-<td><p><a class="reference internal" href="api/validation.html#dml_ts.validation.dgp_generator.DGPGenerator" title="dml_ts.validation.dgp_generator.DGPGenerator"><code class="xref py py-class docutils literal notranslate"><span class="pre">DGPGenerator</span></code></a></p></td>
+<td><p><a class="reference internal" href="api/validation.html#dml_ts.validation.dgp_generator.DGPGenerator" title="dml_ts.validation.dgp_generator.DGPGenerator"><code class="xref py py-class docutils literal notranslate"><span class="pre">DGPGenerator</span></code></a>,
+<a class="reference internal" href="api/validation.html#dml_ts.validation.method_comparison.compare_cross_section" title="dml_ts.validation.method_comparison.compare_cross_section"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare_cross_section()</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>4</p></td>
 <td><p>Cross-Sectional Application</p></td>
@@ -426,8 +434,9 @@ Examples</div>
 </tr>
 <tr class="row-odd"><td><p>6</p></td>
 <td><p>Panel DML + Rolling Window</p></td>
-<td><p><a class="reference internal" href="api/dml.html#module-dml_ts.dml.temporal_plr_dml" title="dml_ts.dml.temporal_plr_dml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.temporal_plr_dml</span></code></a></p></td>
-<td><p><a class="reference internal" href="api/dml.html#dml_ts.dml.temporal_plr_dml.RollingWindowDML" title="dml_ts.dml.temporal_plr_dml.RollingWindowDML"><code class="xref py py-class docutils literal notranslate"><span class="pre">RollingWindowDML</span></code></a>, <a class="reference internal" href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML" title="dml_ts.dml.temporal_plr_dml.PanelDML"><code class="xref py py-class docutils literal notranslate"><span class="pre">PanelDML</span></code></a></p></td>
+<td><p><a class="reference internal" href="api/dml.html#module-dml_ts.dml.temporal_plr_dml" title="dml_ts.dml.temporal_plr_dml"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.temporal_plr_dml</span></code></a>, <a class="reference internal" href="api/dml.html#module-dml_ts.dml.dynamic_g_estimation" title="dml_ts.dml.dynamic_g_estimation"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dml_ts.dml.dynamic_g_estimation</span></code></a></p></td>
+<td><p><a class="reference internal" href="api/dml.html#dml_ts.dml.temporal_plr_dml.RollingWindowDML" title="dml_ts.dml.temporal_plr_dml.RollingWindowDML"><code class="xref py py-class docutils literal notranslate"><span class="pre">RollingWindowDML</span></code></a>, <a class="reference internal" href="api/dml.html#dml_ts.dml.temporal_plr_dml.PanelDML" title="dml_ts.dml.temporal_plr_dml.PanelDML"><code class="xref py py-class docutils literal notranslate"><span class="pre">PanelDML</span></code></a>,
+<a class="reference internal" href="api/dml.html#dml_ts.dml.dynamic_g_estimation.DynamicGEstimationDML" title="dml_ts.dml.dynamic_g_estimation.DynamicGEstimationDML"><code class="xref py py-class docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p>7</p></td>
 <td><p>FRED Integration</p></td>
@@ -466,6 +475,8 @@ Examples</div>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="getting_started/quickstart.html">Quickstart</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#cross-sectional-plr-dml">Cross-Sectional PLR DML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#average-effect-of-a-0-1-treatment">Average Effect of a 0/1 Treatment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#the-same-data-other-methods">The Same Data, Other Methods</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#temporal-plr-dml">Temporal PLR DML</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#time-series-cross-validation">Time-Series Cross-Validation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="getting_started/quickstart.html#synthetic-macro-controls">Synthetic Macro Controls</a></li>
@@ -478,24 +489,42 @@ Examples</div>
 <div class="toctree-wrapper compound">
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#the-fwl-theorem">1. The FWL Theorem</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#when-linear-fails">2. When Linear Fails</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#robinson-s-semiparametric-estimator">3. Robinson’s Semiparametric Estimator</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#double-machine-learning">4. Double Machine Learning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#diagnostic-checklist">5. Diagnostic Checklist</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#full-worked-example-the-complete-progression">6. Full Worked Example: The Complete Progression</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#see-also">See Also</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/fwl_to_dml.html">From FWL to double machine learning</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#the-frisch-waugh-lovell-theorem">1. The Frisch-Waugh-Lovell theorem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#when-linear-terms-are-not-enough">2. When linear terms are not enough</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#a-learner-in-place-of-the-regression">3. A learner in place of the regression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#the-orthogonal-score">4. The orthogonal score</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#cross-fitting">5. Cross-fitting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#the-standard-error">6. The standard error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#effects-that-differ-between-units">7. Effects that differ between units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#a-confounder-that-was-not-measured">8. A confounder that was not measured</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#on-your-own-data">9. On your own data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/fwl_to_dml.html#see-also">See also</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">Temporal PLR DML</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#implemented-scope">Implemented Scope</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#temporal-cross-validation">Temporal Cross-Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#temporalplrdml">TemporalPLRDML</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#rolling-windows">Rolling Windows</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#panel-dml">Panel DML</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#methodology-checklist">Methodology Checklist</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#deferred-work">Deferred Work</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/time_series_dml.html">DML for ordered data</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#what-is-estimated-in-one-series">1. What is estimated in one series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#the-history-must-hold-the-confounders">2. The history must hold the confounders</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#folds">3. Folds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#persistent-controls-and-learners">4. Persistent controls and learners</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#the-standard-error">5. The standard error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#effects-some-periods-later">6. Effects some periods later</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#effects-that-move">7. Effects that move</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#panels">8. Panels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#treatments-in-several-periods">9. Treatments in several periods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#before-you-report-an-estimate">10. Before you report an estimate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#not-implemented">Not implemented</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/time_series_dml.html#see-also">See also</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user_guide/comparing_methods.html">Comparing methods on the same data</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#what-a-table-can-show">1. What a table can show</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#independent-rows">2. Independent rows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#ordered-data">3. Ordered data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#many-datasets">4. Many datasets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#where-dml-wins-and-where-it-does-not">5. Where DML wins, and where it does not</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#interactions-that-trees-can-miss">6. Interactions that trees can miss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user_guide/comparing_methods.html#scripts">7. Scripts</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="user_guide/production_pipeline.html">Research Pipeline Utilities</a><ul>
@@ -514,6 +543,7 @@ Examples</div>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#frisch-waugh-lovell-dml-ts-dml-fwl">Frisch-Waugh-Lovell (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.fwl</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#robinson-estimator-dml-ts-dml-robinson">Robinson Estimator (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.robinson</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#double-machine-learning-dml-ts-dml-double-ml">Double Machine Learning (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.double_ml</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/dml.html#interactive-model-dml-ts-dml-interactive">Interactive Model (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.interactive</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#temporal-plr-dml-dml-ts-dml-temporal-plr-dml">Temporal PLR DML (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.temporal_plr_dml</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#time-series-cross-validation-dml-ts-dml-cv-factory">Time Series Cross-Validation (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.cv_factory</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/dml.html#hac-inference-helpers-dml-ts-dml-inference">HAC Inference Helpers (<code class="docutils literal notranslate"><span class="pre">dml_ts.dml.inference</span></code>)</a></li>
@@ -532,6 +562,9 @@ Examples</div>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#insurance-dgp-dml-ts-validation-insurance-dgp">Insurance DGP (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.insurance_dgp</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#bias-validation-dml-ts-validation-bias-validation">Bias Validation (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.bias_validation</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#parallel-execution-dml-ts-validation-parallel">Parallel Execution (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.parallel</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/validation.html#method-comparison-dml-ts-validation-method-comparison">Method Comparison (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.method_comparison</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/validation.html#classical-estimators-dml-ts-validation-classical-estimators">Classical Estimators (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.classical_estimators</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/validation.html#designs-of-the-comparison-dml-ts-validation-comparison-designs">Designs of the Comparison (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.comparison_designs</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#ols-baselines-dml-ts-validation-ols-baseline">OLS Baselines (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.ols_baseline</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#ipw-baselines-dml-ts-validation-ipw-baseline">IPW Baselines (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.ipw_baseline</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/validation.html#ml-baselines-dml-ts-validation-ml-baseline">ML Baselines (<code class="docutils literal notranslate"><span class="pre">dml_ts.validation.ml_baseline</span></code>)</a></li>
@@ -563,11 +596,21 @@ Examples</div>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="examples/index.html">Examples</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="examples/index.html#fwl-to-dml-progression">FWL to DML Progression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#fwl-to-dml">FWL to DML</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#time-series-dml">Time Series DML</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/index.html#dynamic-g-estimation">Dynamic G-Estimation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#rolling-window-dml">Rolling-Window DML</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#panel-dml">Panel DML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#dynamic-g-estimation">Dynamic G-Estimation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-independent-rows">Comparison: Independent Rows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-four-shapes-of-an-interaction">Comparison: Four Shapes of an Interaction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-401-k-eligibility">Comparison: 401(k) Eligibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-an-instrument">Comparison: An Instrument</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-effect-functions">Comparison: Effect Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-one-series">Comparison: One Series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-effects-some-periods-later">Comparison: Effects Some Periods Later</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-panel">Comparison: Panel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-treatments-in-several-periods">Comparison: Treatments in Several Periods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/index.html#comparison-quarterly-macroeconomic-data">Comparison: Quarterly Macroeconomic Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#insurance-dgp">Insurance DGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#sensitivity-analysis">Sensitivity Analysis</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/index.html#research-pipeline-utilities">Research Pipeline Utilities</a></li>

@@ -88,6 +88,45 @@ on multi-core systems.
 
 ----
 
+Method Comparison (``dml_ts.validation.method_comparison``)
+-----------------------------------------------------------
+
+DML and the classical methods for the same question, fitted to the same rows and returned as
+one table. See :doc:`/user_guide/comparing_methods`.
+
+.. automodule:: dml_ts.validation.method_comparison
+   :members:
+   :undoc-members: False
+   :show-inheritance:
+
+----
+
+Classical Estimators (``dml_ts.validation.classical_estimators``)
+-----------------------------------------------------------------
+
+The methods that the comparison sets beside DML: regression, lasso selection, propensity
+weighting, matching, vector autoregression and linear g-estimation. Their results are tested
+against R and statsmodels.
+
+.. automodule:: dml_ts.validation.classical_estimators
+   :members:
+   :undoc-members: False
+   :show-inheritance:
+
+----
+
+Designs of the Comparison (``dml_ts.validation.comparison_designs``)
+--------------------------------------------------------------------
+
+Data with a known effect: independent rows, series, panels and treatments in several periods.
+
+.. automodule:: dml_ts.validation.comparison_designs
+   :members:
+   :undoc-members: False
+   :show-inheritance:
+
+----
+
 OLS Baselines (``dml_ts.validation.ols_baseline``)
 --------------------------------------------------
 

@@ -149,8 +149,9 @@
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">User Guide</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to Double Machine Learning</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">Temporal PLR DML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/fwl_to_dml.html">From FWL to double machine learning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/time_series_dml.html">DML for ordered data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../user_guide/comparing_methods.html">Comparing methods on the same data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../user_guide/production_pipeline.html">Research Pipeline Utilities</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
@@ -331,6 +332,16 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts.validation.validation_result</span><span class="w"> </span><span class="kn">import</span> <span class="n">ValidationResult</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_weighted_contrast</span><span class="p">(</span><span class="n">Y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ps</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Difference of the arms&#39; outcome means under normalized inverse-propensity weights.</span>
+
+<span class="sd">    Dividing the weighted sum by the sum of the weights, and not by the sample size, makes</span>
+<span class="sd">    the contrast invariant to a shift of the outcome. With the sample size in the</span>
+<span class="sd">    denominator, adding 10 to every outcome moved the mean estimate by -0.579 (#61).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">T</span> <span class="o">/</span> <span class="n">ps</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">Y</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ps</span><span class="p">)))</span>
+
+
 <div class="viewcode-block" id="IPWEstimator">
 <a class="viewcode-back" href="../../../api/validation.html#dml_ts.validation.ipw_baseline.IPWEstimator">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">IPWEstimator</span><span class="p">:</span>
@@ -338,6 +349,8 @@
 <span class="sd">    Inverse propensity weighting estimator.</span>
 
 <span class="sd">    Estimates treatment effect by weighting observations by inverse propensity scores.</span>
+<span class="sd">    The weights are normalized to sum to one in each arm (the Hájek form), so adding a</span>
+<span class="sd">    constant to every outcome leaves the estimate unchanged.</span>
 <span class="sd">    Provides consistent estimation when propensity score model is correct.</span>
 <span class="sd">    Sensitive to overlap violations (extreme propensity scores).</span>
 
@@ -407,11 +420,7 @@
             <span class="n">propensity_scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">propensity_scores</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="mf">1e-6</span><span class="p">)</span>
 
             <span class="c1"># Step 2: IPW estimator</span>
-            <span class="c1"># E[Y * T / P(T=1|X)] - E[Y * (1-T) / (1-P(T=1|X))]</span>
-            <span class="n">weights_t</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span> <span class="o">/</span> <span class="n">propensity_scores</span>
-            <span class="n">weights_0</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">propensity_scores</span><span class="p">)</span>
-
-            <span class="n">ate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span> <span class="o">*</span> <span class="n">weights_t</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span> <span class="o">*</span> <span class="n">weights_0</span><span class="p">)</span>
+            <span class="n">ate</span> <span class="o">=</span> <span class="n">_weighted_contrast</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">Y</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">propensity_scores</span><span class="p">)</span>
 
             <span class="c1"># Step 3: Approximate CI via bootstrap</span>
             <span class="n">ci_lower</span><span class="p">,</span> <span class="n">ci_upper</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate_ci_bootstrap</span><span class="p">(</span>
@@ -483,16 +492,16 @@
         <span class="n">bootstrap_estimates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_bootstrap</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bootstrap</span><span class="p">):</span>
-            <span class="c1"># Resample with replacement</span>
+            <span class="c1"># Resample with replacement; a resample without both arms has no contrast</span>
             <span class="n">indices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">),</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">while</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">T</span><span class="p">[</span><span class="n">indices</span><span class="p">])</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">indices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">Y</span><span class="p">),</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">Y_boot</span> <span class="o">=</span> <span class="n">Y</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span>
             <span class="n">T_boot</span> <span class="o">=</span> <span class="n">T</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span>
             <span class="n">ps_boot</span> <span class="o">=</span> <span class="n">ps</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span>
 
             <span class="c1"># Calculate IPW estimator on bootstrap sample</span>
-            <span class="n">weights_t</span> <span class="o">=</span> <span class="n">T_boot</span> <span class="o">/</span> <span class="n">ps_boot</span>
-            <span class="n">weights_0</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">T_boot</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ps_boot</span><span class="p">)</span>
-            <span class="n">bootstrap_estimates</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">Y_boot</span> <span class="o">*</span> <span class="n">weights_t</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">Y_boot</span> <span class="o">*</span> <span class="n">weights_0</span><span class="p">)</span>
+            <span class="n">bootstrap_estimates</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_weighted_contrast</span><span class="p">(</span><span class="n">Y_boot</span><span class="p">,</span> <span class="n">T_boot</span><span class="p">,</span> <span class="n">ps_boot</span><span class="p">)</span>
 
         <span class="c1"># Calculate percentile CI</span>
         <span class="k">return</span> <span class="n">percentile_interval</span><span class="p">(</span><span class="n">bootstrap_estimates</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">)</span>
