@@ -6,8 +6,8 @@ folds and several learners. The effect is 1 in all designs.
 
     feedback     the treatment reacts to the last outcome, so the past confounds
     interaction  two controls confound only together
-    persistent   the controls have autoregressive coefficient 0.98: the series wanders into
-                 values that earlier periods never took
+    persistent   the controls have autoregressive coefficient 0.98: they move slowly, and four
+                 times as far from their mean as in the other designs
 
 The last part repeats two of the designs, because one series cannot show how often a method is
 right.

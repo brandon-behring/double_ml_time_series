@@ -12,13 +12,13 @@ recipes that share the same boosted trees and differ only in what they fit:
                 depends on x (Nie and Wager 2021)
 
 The last two rest on the orthogonal scores of double machine learning: errors of the nuisance
-functions enter only as products. The error reported is the root mean squared distance between
-the estimated and the true function over new rows.
+functions enter only as products. Two simple answers stand beside the five: the average effect,
+given to everybody, and a linear regression of the AIPW signal on x. The error reported is the
+root mean squared distance between the estimated and the true function over new rows.
 
-A function estimated by trees comes without a standard error. The last part therefore fits a line
-to the AIPW signal, whose coefficients have ordinary robust standard errors. They are right if
-the nuisance functions are estimated well enough, and the table shows one learner that does this
-at 2,000 rows and one that does not.
+A function estimated by trees comes without a standard error. The coefficients of the linear
+regression have ordinary robust ones. They are right if the nuisance functions are estimated well
+enough, and the last table shows one learner that does this at 2,000 rows and one that does not.
 
 This is demonstration code. The package itself has no estimator of effect functions.
 
@@ -75,12 +75,15 @@ def effect_functions(d, X_new):
     e = result.propensity
     mean = e * result.outcome_treated + (1 - e) * result.outcome_control
     residual = T - e
+    line = np.linalg.lstsq(sm.add_constant(X), signal, rcond=None)[0]
     return {
+        "One effect for all": np.full(len(X_new), result.theta),
         "S-learner": with_ - without,
         "T-learner": arm1.predict(X_new) - arm0.predict(X_new),
         "X-learner": chance * imputed0.predict(X_new) + (1 - chance) * imputed1.predict(X_new),
         "DR-learner": fit(X, signal).predict(X_new),
         "R-learner": fit(X, (Y - mean) / residual, residual**2).predict(X_new),
+        "Line through the AIPW signal": sm.add_constant(X_new) @ line,
     }
 
 

@@ -4,7 +4,7 @@ From FWL to double machine learning
 This tutorial builds double machine learning (DML) for independent rows in steps: residualizing
 by linear regression, replacing the regression by a learner, and the two properties that make the
 result valid, an orthogonal score and cross-fitting. It ends with effects that differ between
-units and with what to check on your own data. The listings run in order, and the output below
+units, a confounder that was not measured, and what to check on your own data. The listings run in order, and the output below
 each one is what it prints.
 
 .. contents:: Contents
@@ -169,7 +169,7 @@ further control. Any learner can take the place of the kernels. That raises two 
 All three remove most of the bias. The two tree learners keep a part of it, and most of their
 intervals are wrong: trees approximate the square by steps, which at 1,000 rows are too coarse
 where few rows lie. The interval accounts for sampling error, not for a learner that is not good
-enough yet. Section 8 says what to do about that when the truth is unknown.
+enough yet. Section 9 says what to do about that when the truth is unknown.
 
 ----
 
@@ -335,12 +335,61 @@ treated larger still.
 
 ----
 
-8. On your own data
+8. A confounder that was not measured
+-------------------------------------
+
+No score and no learner removes the influence of a variable that is missing from the data. An
+**instrument** can. This is a variable :math:`Z` that moves the treatment and, given the controls,
+reaches the outcome only through it. Write :math:`\tilde Y`, :math:`\tilde T` and :math:`\tilde Z` for
+what is left of the three when their means given :math:`X` are subtracted. Then
+
+.. math::
+
+   \theta = \frac{\E{\tilde Z\,\tilde Y}}{\E{\tilde Z\,\tilde T}} .
+
+This is the slope of the outcome on the instrument, divided by the slope of the treatment on the
+instrument. Two calls of ``double_ml`` give the two slopes:
+
+.. code-block:: python
+
+   rng = np.random.default_rng(3)
+   n = 2000
+   X = rng.normal(size=(n, 5))
+   hidden = rng.normal(size=n)
+   Z = X[:, 0] ** 2 + rng.normal(size=n)
+   T = Z + X[:, 1] + hidden + rng.normal(size=n)
+   Y = 1.0 * T + 2 * X[:, 0] ** 2 + X[:, 1] + hidden + rng.normal(size=n)
+
+   models = {"outcome_model": squares, "treatment_model": squares}
+   direct = double_ml(Y, T, X, **models)
+   on_outcome = double_ml(Y, Z, X, **models)
+   on_treatment = double_ml(T, Z, X, **models)
+
+   ratio = on_outcome.theta / on_treatment.theta
+   scores = on_outcome.influence_scores - ratio * on_treatment.influence_scores
+   se = np.std(scores / on_treatment.theta) / np.sqrt(n)
+   print(f"without the instrument {direct.theta:.2f} (standard error {direct.se:.2f})")
+   print(f"with the instrument    {ratio:.2f} (standard error {se:.2f})")
+
+.. code-block:: text
+
+   without the instrument 1.36 (standard error 0.02)
+   with the instrument    1.04 (standard error 0.03)
+
+The interval without the instrument is narrow and far from the true 1. That the instrument has no
+other path to the outcome is an assumption, and the data cannot test it. The ratio also needs an
+instrument that moves the treatment clearly: if ``on_treatment.theta`` is only a few standard errors
+from zero, its standard error means nothing. ``examples/example_compare_instrument.py`` sets
+two-stage least squares beside it, and estimates the effect of taking part in a 401(k) plan.
+
+----
+
+9. On your own data
 -------------------
 
-- **Name the confounders first.** Every method on this page assumes that the controls hold all of
-  them. No diagnostic can show that one is missing, and the methods do not disagree when it is:
-  they all move together.
+- **Name the confounders first.** Without an instrument, every method on this page assumes that the
+  controls hold all of them. No diagnostic can show that one is missing, and the methods do not
+  disagree when it is: they all move together.
 - **Leave out consequences of the treatment.** A control that the treatment changes takes part of
   the effect away.
 - **Compare learners, and combine them.** You cannot see the bias of a learner, but you can see

@@ -93,9 +93,24 @@ Two controls raise the treatment and the outcome only when both are positive. Th
              DML-AIPW, boosting    1.004 0.072 [0.862, 1.145] +0.004    yes
                 DML-AIPW, stack    1.018 0.071 [0.879, 1.157] +0.018    yes
 
-The rows named ``stack`` combine the held-out predictions of all learners, with weights that
-minimize the squared prediction error (Ahrens et al. 2025). They need no further fits, and
-they spare you the choice of a learner.
+What the rows do:
+
+- **OLS** regresses the outcome on the treatment and the controls: as they are, as cubic splines, or
+  with squares and products.
+- **Lasso, single selection** keeps the controls that predict the outcome, and runs OLS on them.
+  **Double selection** keeps those that predict the outcome or the treatment (Belloni, Chernozhukov
+  and Hansen 2014). Single selection drops a control that moves mainly the treatment, and is biased.
+- **Matching** compares each row with the four rows of the other group whose controls are nearest, and
+  corrects for the distance that is left by a regression (Abadie and Imbens 2011).
+- **Inverse propensity weighting** divides by the probability of the treatment that a row received,
+  from a logistic regression. **AIPW** corrects a linear regression for the outcome by such weights.
+- **Boosting, plug-in** fits one model for the outcome and averages how its prediction changes with the
+  treatment. It has no valid standard error. **No cross-fitting** residualizes as DML does, but
+  predicts the rows that it was trained on.
+- **DML-PLR** is ``double_ml``, and **DML-AIPW** is ``double_ml_interactive``, with the learner named. The
+  rows named ``stack`` combine the held-out predictions of all learners, with weights that minimize
+  the squared prediction error (Ahrens et al. 2025). They need no further fits, and they spare you
+  the choice of a learner.
 
 A learner of your own joins under the name that you give it:
 
@@ -158,7 +173,7 @@ the current controls, and lags of the controls, the treatment and the outcome.
 
 The first two rows do not use the history, and are wrong. ``compare_impulse_responses`` takes a
 list of horizons in addition, ``compare_panel`` the unit and the period of every row, and
-``compare_dynamic_treatments`` the unit. Section 5 names a script for each of them.
+``compare_dynamic_treatments`` the unit. Section 6 names a script for each of them.
 
 ----
 
@@ -201,7 +216,228 @@ coverage :math:`c` is :math:`\sqrt{c(1-c)/R}`: 0.02 for a coverage of 0.95 and 1
 
 ----
 
-5. Scripts
+5. Where DML wins, and where it does not
+----------------------------------------
+
+The same functions ran on 400 datasets of each design below. A design makes one thing difficult;
+the docstring of ``dml_ts.validation.comparison_designs`` says what. The study and 23 predictions
+about it were written down before it ran. Its files are in
+``docs/audits/2026-12-23_method_comparison``, and Chapters 3 and 5 of the book hold the full tables.
+
+Independent rows, 1,000 of them (500 with many controls). The true value is the average effect:
+
+.. begin table: guide_cross_section
+
+.. list-table:: RMSE (and coverage of the 95% interval), 400 datasets for each design
+   :header-rows: 1
+
+   * - Method
+     - Linear
+     - Smooth
+     - Interaction
+     - Effect varies
+     - Weak overlap
+     - Many controls
+     - Hidden
+   * - OLS, linear terms
+     - 0.07 (95%)
+     - 0.97 (0%)
+     - 0.55 (0%)
+     - 0.47 (0%)
+     - 0.08 (95%)
+     - 0.06 (94%)
+     - 0.85 (0%)
+   * - OLS, spline terms
+     - 0.07 (95%)
+     - 0.07 (95%)
+     - 0.44 (0%)
+     - 0.42 (2%)
+     - 0.09 (96%)
+     - —
+     - 0.85 (0%)
+   * - Lasso, double selection
+     - 0.07 (95%)
+     - 0.97 (0%)
+     - 0.55 (0%)
+     - 0.47 (0%)
+     - 0.08 (95%)
+     - 0.05 (95%)
+     - 0.85 (0%)
+   * - Matching
+     - 0.08 (98%)
+     - 0.58 (0%)
+     - 0.43 (0%)
+     - 0.12 (97%)
+     - 0.12 (84%)
+     - —
+     - 0.86 (0%)
+   * - Weighting
+     - 0.10 (94%)
+     - 0.96 (0%)
+     - 0.48 (0%)
+     - 0.27 (86%)
+     - 0.33 (67%)
+     - —
+     - 0.86 (0%)
+   * - DML, lasso
+     - 0.07 (95%)
+     - 0.96 (0%)
+     - 0.55 (0%)
+     - 0.42 (1%)
+     - 0.09 (94%)
+     - 0.05 (94%)
+     - 0.85 (0%)
+   * - DML, forest
+     - 0.11 (82%)
+     - 0.15 (70%)
+     - 0.08 (95%)
+     - 0.46 (1%)
+     - 0.20 (57%)
+     - 0.24 (6%)
+     - 0.92 (0%)
+   * - DML, boosting
+     - 0.08 (92%)
+     - 0.10 (88%)
+     - 0.08 (92%)
+     - 0.44 (2%)
+     - 0.10 (92%)
+     - 0.10 (74%)
+     - 0.87 (0%)
+   * - DML, stack
+     - 0.07 (95%)
+     - 0.11 (83%)
+     - 0.08 (93%)
+     - 0.42 (2%)
+     - 0.09 (94%)
+     - 0.05 (94%)
+     - 0.85 (0%)
+   * - DML, AIPW score, stack
+     - 0.07 (96%)
+     - 0.17 (60%)
+     - 0.09 (90%)
+     - 0.11 (91%)
+     - 0.13 (92%)
+     - —
+     - 0.86 (0%)
+   * - DML, true nuisances
+     - 0.07 (95%)
+     - 0.07 (96%)
+     - 0.07 (94%)
+     - 0.41 (2%)
+     - 0.09 (94%)
+     - 0.05 (95%)
+     - 0.85 (0%)
+
+.. end table: guide_cross_section
+
+One series of 600 periods (200 with many series):
+
+.. begin table: guide_time_series
+
+.. list-table:: RMSE (and coverage of the 95% interval), 400 series for each design
+   :header-rows: 1
+
+   * - Method
+     - Linear
+     - Interaction
+     - Persistent
+     - Feedback
+     - Moving sums
+     - Many series
+     - Hidden
+   * - OLS, current controls
+     - 0.03 (95%)
+     - 0.25 (0%)
+     - 0.03 (96%)
+     - 0.45 (0%)
+     - 0.04 (92%)
+     - 0.06 (92%)
+     - 0.24 (0%)
+   * - OLS, history
+     - 0.04 (94%)
+     - 0.33 (0%)
+     - 0.04 (95%)
+     - 0.04 (94%)
+     - 0.04 (94%)
+     - 0.10 (93%)
+     - 0.19 (1%)
+   * - Lasso, double selection
+     - 0.04 (93%)
+     - 0.33 (0%)
+     - 0.04 (95%)
+     - 0.04 (95%)
+     - 0.11 (53%)
+     - 0.09 (90%)
+     - 0.22 (0%)
+   * - DML, forward folds, lasso
+     - 0.05 (94%)
+     - 0.33 (0%)
+     - 0.08 (86%)
+     - 0.05 (93%)
+     - 0.05 (92%)
+     - 0.19 (79%)
+     - 0.20 (2%)
+   * - DML, forward folds, forest
+     - 0.11 (58%)
+     - 0.06 (88%)
+     - 0.69 (6%)
+     - 0.09 (66%)
+     - 0.22 (17%)
+     - 0.15 (68%)
+     - 0.32 (0%)
+   * - DML, forward folds, boosting
+     - 0.07 (80%)
+     - 0.06 (91%)
+     - 0.65 (3%)
+     - 0.11 (51%)
+     - 0.09 (85%)
+     - 0.13 (75%)
+     - 0.25 (1%)
+   * - DML, forward folds, stack
+     - 0.05 (94%)
+     - 0.06 (85%)
+     - 0.07 (89%)
+     - 0.05 (93%)
+     - 0.05 (92%)
+     - 0.16 (78%)
+     - 0.20 (2%)
+   * - DML, two-sided folds, stack
+     - 0.04 (94%)
+     - 0.04 (95%)
+     - 0.04 (94%)
+     - 0.04 (94%)
+     - 0.04 (94%)
+     - 0.09 (86%)
+     - 0.19 (0%)
+   * - DML, true nuisances
+     - 0.04 (94%)
+     - 0.04 (96%)
+     - 0.04 (95%)
+     - 0.04 (94%)
+     - —
+     - 0.07 (92%)
+     - —
+
+.. end table: guide_time_series
+
+- **A regression is enough where its terms are right.** No method beats linear terms in the linear
+  designs. Spline terms beat DML in the smooth one. With 40 series and 200 periods the regressions
+  cover in 92% and 93%, and DML in 68% to 86%.
+- **DML wins where controls act together, if the learner can represent it.** In the interaction
+  designs the interval of a regression misses the effect in at least 399 of 400 datasets, and so does
+  that of DML with a lasso.
+- **No single learner is safe.** The forest fails with many controls, all trees with persistent ones,
+  and the lasso with interactions. The error of the stack is at most 13% above that of its best learner,
+  except with many series and forward folds.
+- **A slope is not an average.** Where the effect varies, the slope estimators are precise about
+  another number, 1.40. Matching and the AIPW score aim at the average effect.
+- **The past belongs among the controls** if the treatment reacts to it. With feedback, a regression
+  on the current controls alone is always wrong.
+- **Nothing repairs a hidden confounder**, except more information, such as an instrument.
+
+----
+
+6. Scripts
 ----------
 
 .. list-table::
@@ -215,12 +451,16 @@ coverage :math:`c` is :math:`\sqrt{c(1-c)/R}`: 0.02 for a coverage of 0.95 and 1
    * - ``example_compare_401k.py``
      - Does eligibility for a 401(k) plan raise financial assets, and how much does the answer
        depend on the method?
+   * - ``example_compare_instrument.py``
+     - What does an instrument repair that no controls can?
    * - ``example_compare_effect_functions.py``
      - How does the effect depend on the controls?
    * - ``example_compare_time_series.py``
-     - What do feedback, joint confounding and slow controls do to each method?
+     - What do feedback, joint confounding and persistent controls do to each method?
    * - ``example_compare_impulse_responses.py``
      - How large is the effect some periods later?
+   * - ``example_rolling_window_dml.py``
+     - How do you follow an effect that moves over time?
    * - ``example_compare_panel.py``
      - What do unit effects remove, and what do they leave?
    * - ``example_compare_dynamic_treatments.py``

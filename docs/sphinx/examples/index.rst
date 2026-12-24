@@ -97,6 +97,18 @@ eligible ones.
 
 ----
 
+Comparison: An Instrument
+-------------------------
+
+Two-stage least squares and DML with an instrument for a hidden confounder, on simulated data and
+for participation in a 401(k) plan.
+
+.. literalinclude:: ../../../examples/example_compare_instrument.py
+   :language: python
+   :caption: examples/example_compare_instrument.py
+
+----
+
 Comparison: Effect Functions
 ----------------------------
 
@@ -112,7 +124,7 @@ Comparison: One Series
 ----------------------
 
 Regressions on the history, double selection and DML with three kinds of folds, for feedback, joint
-confounding and slow controls.
+confounding and persistent controls.
 
 .. literalinclude:: ../../../examples/example_compare_time_series.py
    :language: python

@@ -5,8 +5,10 @@ only return an average of it. ``RollingWindowDML`` and an ordinary regression ar
 to the same windows of 300 periods. Two controls confound only together, which the regression
 cannot remove in any window: it follows the rise, at a distance.
 
-A window costs precision. The nuisance functions are learned from the rows of one window, so what
-learning gains in bias it can lose in variance.
+A window is a small sample to learn from: 300 rows are not enough for the boosted trees to find
+the joint confounding. If the controls act in the same way throughout, the nuisance functions can
+be learned once from all periods, with time as one more control. Only the slope of the residuals
+is then estimated by window. The last method does this.
 
 Usage:
     venv/bin/python examples/example_rolling_window_dml.py
@@ -15,7 +17,7 @@ Usage:
 import numpy as np
 import pandas as pd
 
-from dml_ts.dml import RollingWindowDML
+from dml_ts.dml import RollingWindowDML, double_ml
 from dml_ts.validation.classical_estimators import ols_effect
 from dml_ts.validation.method_comparison import default_learners
 
@@ -39,12 +41,14 @@ def windows(Y, T, X, effect):
         model = RollingWindowDML(WINDOW, STEP, model_y=learner, model_t=learner, random_state=0)
         centers, estimates, errors = model.fit(Y, T, X).get_effects()
         columns[name], columns[f"{name}: se"] = estimates, errors
-    regressions = []
-    for center in centers:
-        rows = slice(center - WINDOW // 2, center + WINDOW // 2)
-        regressions.append(ols_effect(Y[rows], T[rows], X[rows], hac=True))
-    columns["regression"] = [r.value for r in regressions]
-    columns["regression: se"] = [r.se for r in regressions]
+    once = double_ml(Y, T, np.column_stack([X, np.arange(PERIODS)]), model=boosting)
+    slopes = {"regression": (Y, T, X)}
+    slopes["DML, learned once"] = (once.Y_residual, once.T_residual, np.empty((PERIODS, 0)))
+    for name, (y, t, controls) in slopes.items():
+        rows = [slice(center - WINDOW // 2, center + WINDOW // 2) for center in centers]
+        fits = [ols_effect(y[w], t[w], controls[w], hac=True) for w in rows]
+        columns[name] = [fit.value for fit in fits]
+        columns[f"{name}: se"] = [fit.se for fit in fits]
     table = pd.DataFrame(columns, index=pd.Index(centers, name="center"))
     table.insert(0, "effect", effect[centers])
     return table
@@ -57,14 +61,17 @@ def main() -> None:
     print("\n=== One series, by window ===")
     print(windows(*data).round(2).to_string())
 
-    errors = []
+    errors, covered = [], []
     for seed in range(1, 11):
         table = windows(*draw(np.random.default_rng(seed)))
         methods = [name for name in table if name != "effect" and not name.endswith("se")]
         errors.append(table[methods].sub(table["effect"], axis=0))
+        inside = {name: errors[-1][name].abs() < 1.96 * table[f"{name}: se"] for name in methods}
+        covered.append(pd.DataFrame(inside))
     errors = pd.concat(errors)
     print(f"\n=== 10 series, {len(errors)} windows ===")
     summary = {"bias": errors.mean(), "rmse": np.sqrt((errors**2).mean())}
+    summary["coverage"] = pd.concat(covered).mean()
     print(pd.DataFrame(summary).round(2).to_string())
 
 

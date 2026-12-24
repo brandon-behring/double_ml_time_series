@@ -110,12 +110,14 @@ neighbouring periods share.
 
 ----
 
-4. Slow controls and learners
------------------------------
+4. Persistent controls and learners
+-----------------------------------
 
-Prices, rates and unemployment wander. A later period then has control values that no earlier
-period had, and a tree predicts a constant beyond the data that it has seen. The next design is
-linear, and its controls have autoregressive coefficient 0.98:
+Prices, rates and unemployment wander slowly and far. Both are hard for trees. A tree follows a line
+by steps, and the further the controls move treatment and outcome, the more the steps leave over.
+And in a slow series a later period has control values that no earlier period had; a tree predicts
+there what it learned at the edge. Chapter 5 of the book measures the two separately. The next design
+is linear, and its controls have autoregressive coefficient 0.98:
 
 .. code-block:: python
 
@@ -150,8 +152,8 @@ linear, and its controls have autoregressive coefficient 0.98:
    two-sided ridge + boosting  1.04  (standard error 0.04)
    two-sided stack             1.06  (standard error 0.05)
 
-Boosted trees leave the slow part of the controls in both residuals, and their standard error
-does not warn. The other two contain a linear fit, which extrapolates. The stack chooses by
+Boosted trees leave a part of the controls in both residuals, and their standard error
+does not warn. The other two contain a linear fit, which also extrapolates. The stack chooses by
 prediction error and avoids the trees here. Differencing the data, or adding a trend, are other
 ways out; each changes the model, and has to be argued for.
 
@@ -165,7 +167,8 @@ Newey and West's heteroskedasticity- and autocorrelation-consistent (HAC) varian
 bandwidth equal to the integer part of :math:`n^{1/3}`. That is a rule of thumb and not chosen from
 the data; ``hac_bandwidth`` overrides it. If the history holds everything that makes the errors
 predictable, the scores are uncorrelated and the correction only adds noise. In short series the
-interval is somewhat too narrow, as with every HAC estimator.
+interval is somewhat too narrow. In the design ``interaction``, with the true nuisance functions, it
+covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,000 periods.
 
 ----
 
@@ -226,6 +229,45 @@ every window has to learn the nuisance functions from its own rows.
    period  250: 1.07 (standard error 0.04)
    period  750: 1.01 (standard error 0.05)
    period 1250: 0.96 (standard error 0.04)
+
+Often only the effect moves, and the controls act in the same way throughout. Then learn the
+nuisance functions **once**, from all periods, with time as one more control, and compute only the
+slope of the residuals in each window. ``examples/example_rolling_window_dml.py`` does this with
+``double_ml`` in a few lines. On series in which two controls confound only together:
+
+.. begin table: ch06_rolling
+
+.. list-table:: An effect that rises from 0.5 to 2.5, estimated in 7 windows of 300 periods, 100 series
+   :header-rows: 1
+
+   * - Method
+     - Bias
+     - RMSE
+     - Coverage
+   * - One regression, all periods
+     - +0.32
+     - 0.63
+     - 13%
+   * - Regression by window
+     - +0.33
+     - 0.33
+     - 0%
+   * - DML by window, ridge
+     - +0.37
+     - 0.38
+     - 0%
+   * - DML by window, boosting
+     - +0.12
+     - 0.14
+     - 61%
+   * - DML learned once, boosting, slope by window
+     - 0.00
+     - 0.06
+     - 95%
+
+.. end table: ch06_rolling
+
+The regression has the wrong form, and boosted trees cannot learn the right one from 300 periods.
 
 ----
 
