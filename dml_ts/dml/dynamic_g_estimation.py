@@ -251,6 +251,51 @@ def _crossfit_residualize(
     return np.asarray(targets - preds, dtype=np.float64)
 
 
+def _solve_panel_moments(
+    R: Sequence[NDArray[np.float64]],
+    Ttil: Sequence[NDArray[np.float64]],
+    treatments: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Blips and their joint covariance from the residuals of every period.
+
+    Args:
+        R: ``R[tau]`` is the final outcome residualized on the history of period ``tau``, (n,).
+        Ttil: ``Ttil[tau]`` holds all treatments residualized on that history, (n, m).
+        treatments: The treatments themselves, (n, m).
+    """
+    n, m = treatments.shape
+    # Backward recursion for point estimates.
+    theta = np.zeros(m)
+    for tau in range(m - 1, -1, -1):
+        y_peeled = R[tau].copy()
+        for s in range(tau + 1, m):
+            y_peeled -= theta[s] * Ttil[tau][:, s]
+        t_tau = Ttil[tau][:, tau]
+        theta[tau], _ = theta_via_fwl(
+            y_peeled,
+            t_tau,
+            treatment=treatments[:, tau],
+            no_variation_msg=(
+                f"No residual treatment variation at period {tau} (weak/colinear treatment)."
+            ),
+        )
+
+    # Joint sandwich variance over the stacked moments (upper-triangular Jacobian).
+    g = np.zeros((n, m))
+    G = np.zeros((m, m))
+    for tau in range(m):
+        t_tau = Ttil[tau][:, tau]
+        resid_full = R[tau] - Ttil[tau][:, tau:] @ theta[tau:]
+        g[:, tau] = t_tau * resid_full
+        for s in range(tau, m):
+            G[tau, s] = -float(np.mean(t_tau * Ttil[tau][:, s]))
+    meat = (g.T @ g) / n
+    _warn_if_ill_conditioned(G, "panel moment Jacobian G")
+    G_inv = np.linalg.inv(G)
+    cov = (G_inv @ meat @ G_inv.T) / n
+    return theta, cov
+
+
 def _are_dependent(columns: NDArray[np.float64]) -> tuple[bool, float]:
     """Whether columns of non-zero norm are linearly dependent to working precision.
 
@@ -552,36 +597,7 @@ class DynamicGEstimationDML:
             Ttil[tau] = t_resid
             nuis_r2[tau] = _r2(Y_final, y_resid)
 
-        # Backward recursion for point estimates.
-        theta = np.zeros(m)
-        for tau in range(m - 1, -1, -1):
-            y_peeled = R[tau].copy()
-            for s in range(tau + 1, m):
-                y_peeled -= theta[s] * Ttil[tau][:, s]
-            t_tau = Ttil[tau][:, tau]
-            theta[tau], _ = theta_via_fwl(
-                y_peeled,
-                t_tau,
-                treatment=Tp[:, tau],
-                no_variation_msg=(
-                    f"No residual treatment variation at period {tau} (weak/colinear treatment)."
-                ),
-            )
-
-        # Joint sandwich variance over the stacked moments (upper-triangular Jacobian).
-        g = np.zeros((n, m))
-        G = np.zeros((m, m))
-        for tau in range(m):
-            t_tau = Ttil[tau][:, tau]
-            resid_full = R[tau] - Ttil[tau][:, tau:] @ theta[tau:]
-            g[:, tau] = t_tau * resid_full
-            for s in range(tau, m):
-                G[tau, s] = -float(np.mean(t_tau * Ttil[tau][:, s]))
-        meat = (g.T @ g) / n
-        _warn_if_ill_conditioned(G, "panel moment Jacobian G")
-        G_inv = np.linalg.inv(G)
-        cov = (G_inv @ meat @ G_inv.T) / n
-
+        theta, cov = _solve_panel_moments(R, Ttil, Tp)
         return self._package(theta, cov, alpha, n_units=n, m=m, nuis_r2=nuis_r2, mode="panel")
 
     # ----------------------------------------------------------------- series

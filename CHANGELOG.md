@@ -24,7 +24,14 @@ are the compatibility contract).
   inverse-propensity weighting, parametric AIPW, bias-adjusted nearest-neighbour matching, and
   impulse responses of a vector autoregression. Each is checked against an implementation from
   outside this package: statsmodels, or the R packages `hdm` and `Matching`
-  (`test/fixtures/r_references/`).
+  (`test/fixtures/r_references/`). Linear g-estimation is there too.
+- `dml_ts.validation.method_comparison`: five functions that fit double machine learning and the
+  other methods to the same rows and return one table: `compare_cross_section`,
+  `compare_time_series`, `compare_impulse_responses`, `compare_panel` and
+  `compare_dynamic_treatments`. A method that fails keeps its row, with the message; a method that
+  does not apply is listed with the reason. Several learners are combined by short-stacking.
+- `dml_ts.validation.comparison_designs`: the simulated designs for those tables, with their true
+  effects and, where they are known, the true nuisance functions.
 - Documentation only: a literature audit of 3 December 2026
   (`docs/audits/2026-12-03_literature_audit/`) and the two literature reviews of 2 December
   2026 that it checked (`docs/research/2026-12-02_dml_time_series_review/`, 161 works;

@@ -28,6 +28,9 @@ Economic Review, 95(1), 161-182.
 
 Lunceford, J. K., & Davidian, M. (2004). Stratification and weighting via the propensity score
 in estimation of causal treatment effects. Statistics in Medicine, 23(19), 2937-2960.
+
+Robins, J. M. (1994). Correcting for non-compliance in randomized trials using structural nested
+mean models. Communications in Statistics - Theory and Methods, 23(8), 2379-2412.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ from sklearn.preprocessing import PolynomialFeatures, SplineTransformer
 from temporalcv import newey_west_se
 
 from dml_ts.dml._utils import theta_via_fwl
+from dml_ts.dml.dynamic_g_estimation import _solve_panel_moments
 
 Array = NDArray[np.float64]
 
@@ -405,3 +409,34 @@ def var_impulse_response(
             gradient[k] = (moved[0] - moved[1]) / (2 * step)
         variance += np.einsum("ph,pq,qh->h", gradient, covariance, gradient)
     return [Estimate(float(v), float(s)) for v, s in zip(center, np.sqrt(variance))]
+
+
+# --------------------------------------------------------------------------- g-estimation
+
+
+def linear_g_estimation(Y: Array, T: Array, X: Array) -> list[Estimate]:
+    """Effect of each period's treatment on the final outcome, by linear g-estimation.
+
+    The last effect comes from OLS of Y on the last treatment and everything before it. It is
+    then subtracted from Y, and the effect of the treatment before follows in the same way from
+    what precedes that one (Robins 1994). This is the recursion of ``DynamicGEstimationDML``
+    with linear regressions that are fitted to the rows they predict.
+
+    Args:
+        Y: Final outcome, one value per unit, shape (n,).
+        T: Treatments in time order, shape (n, m).
+        X: States, each measured before the treatment of its period, shape (n, m, p).
+
+    Returns:
+        One estimate per period. The standard errors allow for heteroskedasticity across units
+        and for the estimation of the later effects.
+    """
+    n, m = T.shape
+    residuals = []
+    for period in range(m):
+        history = np.column_stack([np.ones(n), X[:, : period + 1].reshape(n, -1), T[:, :period]])
+        residuals.append(_least_squares(history, np.column_stack([Y, T]))[1])
+    effects, covariance = _solve_panel_moments(
+        [r[:, 0] for r in residuals], [r[:, 1:] for r in residuals], T
+    )
+    return [Estimate(float(v), float(s)) for v, s in zip(effects, np.sqrt(np.diag(covariance)))]
