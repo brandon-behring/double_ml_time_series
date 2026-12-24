@@ -1,7 +1,7 @@
 # Double machine learning beside other methods: review and plan
 
-Date: 2026-12-23, brought up to date on 2026-12-24. Branch: `feat/method-benchmarks`. Status: **built; waits
-for its review and for the owner's word on the merge** (a merge publishes the documentation and the web edition).
+Date: 2026-12-23, brought up to date on 2026-12-24. Branch: `feat/method-benchmarks`. Status: **built and
+reviewed; waits for the owner's word on the merge** (a merge publishes the documentation and the web edition).
 What was built and measured is in section 6.
 
 The owner's request: review the repository and make sure that the traditional and the
@@ -115,7 +115,8 @@ that Chapter 8 has printed since November: its two penalties are chosen separate
 ## 8. What the reviews changed
 
 Four reviewers read the change before the pull request. Each was a separate model session that had not written it
-and ran its own checks. None of them found an error in the draws or the summary of the benchmark. One found that
+and ran its own checks. The fourth read the repairs as well, in three more rounds. The six points of its last round
+are repaired as it proposed, and nobody has read those repairs again. None of them found an error in the draws or the summary of the benchmark. One found that
 `report.py` resampled cells that share their datasets as if they were independent; it now draws them together. All of
 them found claims in the text that the numbers do not support. The ones that matter most:
 
