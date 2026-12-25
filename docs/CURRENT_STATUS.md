@@ -54,7 +54,15 @@ missing, and several printed results had never been produced. The
 | Comparisons | `dml_ts.validation.method_comparison`: one function each for independent rows, one series, impulse responses, a panel, and treatments in several periods. It sets DML and the classical methods on the same rows |
 | Benchmark | 28 cells of 400 datasets under a protocol frozen before the run and amended once before any draw was read. DML wins where its learner finds how the controls act and a regression has no term for it. Trees find a jump where two controls are both high. Boosting as set here misses three other shapes of an interaction, and finds two of them with more patience or with products of the controls. Where a regression has the right terms, the regression is as good or better. Nothing repairs a hidden confounder. All 23 predictions held, seven of them narrowly, and a pilot had shown the outcome of twelve in whole or in part. `docs/audits/2026-12-23_method_comparison/` |
 | Book | Both editions set DML beside other methods in all ten chapters. Tables are written from the stored results by a script, and a test compares them. Seven figures are new. Chapter 2 has the interactive model and an instrument, Chapter 3 the 401(k) data and the National Supported Work experiment. #57, #59, #85, #97 and #105 are resolved |
-| Examples and tests | Ten examples that compare methods. Of the 95 listings of the chapters 66 run in tests that compare their output with the page, and so do those of the README and the guides |
+| Examples and tests | Ten examples that compare methods. Of the 96 listings of the chapters 67 run in tests that compare their output with the page, and so do those of the README and the guides |
+
+### With the follow-ups of the method comparison (since 2026-12-24)
+
+| Subject | State |
+|---|---|
+| Subtitle and documentation site (#128) | "Theory, Code, and Measured Comparisons"; the Sphinx documentation is online |
+| Folds of the time-series estimators (#53) | `cv_strategy="two_sided"` in `TemporalPLRDML` and `RollingWindowDML` trains on both sides of a scored block and scores every row. Forward folds stay the default. Chapter 5 states the two conditions: stable relations, and dependence that dies out with distance |
+| Interval of `TemporalPLRDML` (part of #54) | `hac_prewhiten=True` prewhitens the scores (Andrews and Monahan 1992). The default interval is unchanged; the cosine interval of the mathematical review is not in the package |
 
 ### Open, and what follows from it
 
@@ -104,7 +112,8 @@ missing, and several printed results had never been produced. The
   of equal size with an unstable sort. The issued forecast stands; the two tests that replay
   it are held (#86).
 - The default interval of `TemporalPLRDML` is far too short when few scored rows carry the
-  treatment's variation (#81), and under persistent scores (#54).
+  treatment's variation (#81), and under persistent scores (#54). For the second case there is the option
+  `hac_prewhiten=True`, which helps and does not rescue very persistent scores.
 - The default learners are biased under persistent covariates (#51); with the lasso learner the
   estimate depends on the treatment's units. The validation gates cannot detect these failures
   (#56).
@@ -112,17 +121,16 @@ missing, and several printed results had never been produced. The
   state (#50).
 - `FREDLoader`: in a daily frame, a series with no weekend rows repeats Friday's year-over-year
   change on some Mondays, and an unknown `series_set` means `"basic"` without a word (the two cases
-  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending series stands up to six days late and a quarter
-  months before its publication (#104). The 401(k) default control list includes
-  post-treatment wealth (#63).
+  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending
+  series stands up to six days late and a quarter months before its publication (#104). The 401(k)
+  default control list includes post-treatment wealth (#63).
 - `fwl_residualize` reports an R² of NaN for data scaled to 1e-170 or 1e155, where the right
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
   `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
   wrong OLS slope at extreme treatment scales (#95).
-- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106). Its
-  checks that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
-- The benchmark measures two-sided folds (#53), other learners (#51) and the coverage of the default
-  interval (#54). It changed no default. The owner chose on 2026-12-24 what follows from it, and the
+- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106) and closed. Its checks
+  that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
+- The benchmark changed no default. The owner chose on 2026-12-24 what follows from it, and the
   [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) carries it out one pull request at a
   time. Until a step is merged, the limits stand as they are written here.
 
@@ -156,7 +164,7 @@ the two commits before it. What changed after them is text, one test file of tie
 and results of two small studies. The six slow tests that read a chapter were repeated on `5a72656`.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
-29 of the 95 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
+29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
 reason: it needs a key for FRED, data that the repository does not hold, or the reader's own data, it is
 an excerpt, or it repeats a study that takes minutes.
 
