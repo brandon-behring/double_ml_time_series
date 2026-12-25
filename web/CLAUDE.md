@@ -1,12 +1,12 @@
 # double-ml-time-series-web — AI authoring guide
 
-Web companion to the Double Machine Learning for Time Series manuscript. Built with `@brandon_m_behring/book-scaffold-astro` (academic style, v4.2.0+ from npm).
+Web companion to the Double Machine Learning for Time Series manuscript. Built with `@brandon_m_behring/book-scaffold-astro` (academic style, from npm; `package.json` pins the version).
 
 **Project context:**
 
-This is a `web/` subdirectory inside the LaTeX repo at `~/Claude/double_ml_time_series/`. The LaTeX manuscript (`main.tex` + `chapters/*.tex`) is canonical during the migration window; this Astro consumer builds in parallel. See the parent `CLAUDE.md` for the methodology rules of the host repo.
+This is a `web/` subdirectory inside the LaTeX repo at `~/Claude/double_ml_time_series/`. The LaTeX manuscript (`main.tex` + `chapters/*.tex`) is canonical; this Astro consumer is a parallel port. See the parent `CLAUDE.md` for the methodology rules of the host repo.
 
-The pilot tracks GitHub issue [#1](https://github.com/brandon-behring/double_ml_time_series/issues/1).
+The pilot that started this port was GitHub issue [#1](https://github.com/brandon-behring/double_ml_time_series/issues/1); it closed on 2026-05-27.
 
 **Where things live:**
 

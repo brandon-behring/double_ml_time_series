@@ -95,27 +95,13 @@ section "Baseline", with the commit they were measured on. Re-measure with the c
 
 ## Source Layout
 
-```text
-dml_ts/dml/
-  fwl.py                 FWL residualization baseline
-  robinson.py            Robinson partially linear estimator
-  double_ml.py           Cross-fitted i.i.d.-style PLR DML
-  interactive.py         Cross-fitted AIPW for a 0/1 treatment
-  cv_factory.py          Time-series CV helpers
-  inference.py           HAC causal-layer helper (primitives via temporalcv)
-  temporal_plr_dml.py    TemporalPLRDML, RollingWindowDML, PanelDML
-  dynamic_g_estimation.py  DynamicGEstimationDML
+The tree is the layout: `ls dml_ts/ dml_ts/dml/` shows it. What the tree does not show:
 
-dml_ts/data/                FRED loader, OJ loader, synthetic macro controls
-dml_ts/validation/          DGPs and validation helpers (stationarity diagnostics
-                            retired to temporalcv)
-dml_ts/production/          Research/demo utilities only
-examples/                Runnable public examples
-docs/sphinx/             Sphinx docs
-docs/audits/             Current audit evidence
-docs/archive/            Superseded reports and plans
-chapters/                LaTeX manuscript
-```
+- `dml_ts/dml/inference.py`: HAC causal-layer helper; the primitives come from `temporalcv`.
+- `dml_ts/validation/`: DGPs and validation helpers; stationarity diagnostics were retired to
+  `temporalcv`.
+- `dml_ts/production/`: research/demo utilities only.
+- `docs/audits/`: current audit evidence. `docs/archive/`: superseded reports and plans.
 
 ## Methodology Rules
 
