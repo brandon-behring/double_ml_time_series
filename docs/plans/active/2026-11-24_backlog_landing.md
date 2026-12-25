@@ -1738,18 +1738,22 @@ of the three and found right.
   and the test that regenerates the archive's first three replications passes on GitHub's
   runner: the archive reproduces on a second machine to a relative 1e-9.
 
-## Addendum 11, 2026-12-25: what lands and what is archived
+## Addendum 11, 2026-12-25: what lands, what is archived, and when
 
-### Decision taken on 2026-12-25 (the owner's)
+### Decisions taken on 2026-12-25 (the owner's)
 
 | Decision | Choice |
 |---|---|
-| The files that are not on `main` | The end-to-end review and the second audit land as decided on 2026-11-30. What needs rewriting for the new `PanelDML` is archived on the mirror and not rewritten |
+| The files that are not on `main` | After release 1.2.0 the two dated reviews (101 files) land unchanged. The 14 files written for the old panel estimator and their tests stay on the private mirror, with a public note that says why |
+| Release 1.2.0 | It waits for the repair of #50, #54 and #81 |
 
 ### What follows
 
-- Of the three pull requests of Part III that Addendum 9 lists, the second, "the held audits and tests of
-  2026-11-19", shrinks to four files that run unchanged. Section 10.3 of the
-  [roadmap review](2026-12-25_roadmap_review.md) names them, and says what happens to each of the 128 files.
+- Two lines of Addendum 9 no longer hold. The release is not decided at the close: it comes before the
+  rest of Part III. And the methodology issues #50, #54 and #81 do not wait for the close.
+- The second of the three pull requests that Addendum 9 lists, "the held audits and tests of
+  2026-11-19", becomes the note on the archive. Three of the 14 files do not depend on the old estimator.
+  Section 10.3 of the [roadmap review](2026-12-25_roadmap_review.md) proposes to land them with two
+  tests, and says what happens to each of the 128 files.
 - The mirror branch `backup/backlog-2026-11-24-snapshot` is the archive. It is not deleted at the final
   conservation check, which Addendum 2 had planned for the three mirror branches.

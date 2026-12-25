@@ -1,11 +1,12 @@
 # Roadmap review of 2026-12-25: what is left, and what research could follow
 
 Date: 2026-12-25, with `main` at `8393027`. The owner asked what is left on the roadmap and what
-additional research could be done. This file answers both. It changes no plan: the
+additional research could be done. This file answers both. Sections 1 to 9 change no plan: the
 [status file](../../CURRENT_STATUS.md) stays the only status source, and the plans that it names stay in
-force. Read for the review: the status file, the files of this folder, the 36 issues that were open,
-both open pull requests, the three branches of the current round, the literature records and the backup
-folder. Section 9 says what was not checked.
+force. Section 10, added on the same day, records decisions that amend two of them. Read for the
+review: the status file, the files of this folder, the 36 issues that were open, both open pull requests,
+the three branches of the current round, the literature records and the backup folder. Section 9 says
+what was not checked.
 
 The owner's decisions of the same day are in section 10, which holds where it differs from what is
 above it.
@@ -265,9 +266,10 @@ on three of the 33 DOIs first tried.
   Plagborg-Møller (2021), cached, of which only the abstract's opening was read. Then `horizon=h` as an
   argument (#55), measured against `compare_impulse_responses`
   (`dml_ts/validation/method_comparison.py:792`).
-- **C2. The series g-estimator as published (#50, P1). M to L.** It is already the first item of the
-  methodology stage. A prototype of the recursion exists for one linear design, and the truth by
-  intervention exists. The fault does not depend on the unit root of the feedback design.
+- **C2. The series g-estimator as published (#50, P1). M to L.** (Since then the owner has put it before
+  release 1.2.0: section 10.) It is already the first item of the methodology stage. A prototype of the
+  recursion exists for one linear design, and the truth by intervention exists. The fault does not depend
+  on the unit root of the feedback design.
 - **C3. What the slope means when the effect changes over time. M.** Every series design of the
   [method comparison](../../audits/2026-12-23_method_comparison/README.md) is stationary. It goes with B3.
 - **C4. An instrument for one series. L, later.** Yu et al. (2026); the Fulton fish series has no
@@ -306,7 +308,8 @@ on three of the 33 DOIs first tried.
 
 ### F. The book
 
-- **F1. The four teaching examples named in section 4. L, after 1.2.0.** This is the "book content
+- **F1. The four teaching examples named in section 4. L, after 1.2.0.** (Since then the owner has
+  placed new examples in the research after the close: section 10.) This was the "book content
   expansion from a new baseline" of the row "Deferred".
 
 ### G. Questions of the literature review that no entry above takes up
@@ -396,90 +399,127 @@ Section 10 holds the answers, and section 10.4 what is still open.
 
 ## 10. Addendum of 2026-12-25: the owner's goals and decisions
 
-After this review was merged (#136) the owner answered questions about the goals. Where this section
-differs from sections 1 to 8, this section holds.
+After this review was merged (#136) the owner answered eight questions about the goals, each by choosing
+among written options. Where this section differs from sections 1 to 8, this section holds.
 
 | Question | Answer |
 |---|---|
-| What the project is for | a finished book |
+| What the project should mainly do in the next months | be a finished book: work toward 1.2.0, then repair faults, and add little that is new |
 | Its reader | working data scientists, who know regression and Python and little econometrics |
-| When it is done | release 1.2.0 is out and the landing of November is closed; the rest of the methodology stage comes after that |
-| Known faults in 1.2.0 | #50, #54 and #81 are repaired before the release |
-| The unlanded files | the two dated reviews land unchanged; what needs rewriting for the new panel estimator is archived on the mirror |
-| Research | the cross-check against DoubleML (#135) runs beside the release; after the close come intervals, then effects over several periods, then examples with real data |
-| Review | code, printed numbers and claims about methods: until nothing is open; plans and records: one round and one check of the repairs |
+| When it is done | 1.2.0 is out, the 128 files of November have landed or are dropped, and old branches and backups are cleaned up; the other methodology issues stay open |
+| Known faults in 1.2.0 | #50, #54 and #81 are repaired first, and the release waits for them |
+| The 128 files | after the release the two dated reviews (101 files) land unchanged; the 14 files written for the old panel estimator and their tests stay on the private mirror, with a public note that says why |
+| Research | all four directions: intervals, effects over several periods, checks against other software, examples with real data |
+| When the research happens | the comparison with DoubleML (#135) runs beside the release; once the project is done, intervals come first, then effects over several periods and new examples |
+| How much review | code, printed numbers and claims about methods: until nothing is open; plans and records: one round and one check of the repairs |
 
-### 10.1 What the evidence says about the three repairs
+These answers settle the first question of section 7: release 1.2.0 comes before the rest of Part III.
+
+### 10.1 What the records say about the three repairs
+
+The owner decided that the three faults are repaired, not how.
 
 - **#50 has a repair that was tried.** A recursion that residualizes each treatment on the state at its
   own date covered the three blips in 92.0% to 95.5% of 200 replications, on one linear design. The
-  issue recommends building it as `mode="series"` and keeping today's behaviour under another name.
-- **#54 has one too, and it is more than a new variance estimate.** At AR 0.95 with 500 rows the best
-  interval in the issue's table covers 85.0%, and the issue names added lags as the only remedy that
-  helped there. The archive of the mathematical review shows that the lags need two-sided folds as well.
-  Coverage of the package's default interval at AR 0.95 with 500 rows
-  (`docs/audits/2026-11-22_mathematical_review/summary.csv`, study `refute_f3`, designs `E_complete_rho95`
-  and `E3_incomplete_rho95`, ridge, 1,000 replications):
+  issue recommends building it as `mode="series"` and keeping today's behaviour under another name. No
+  chapter uses that mode; one example script does, and the user guide describes it.
+- **#54 has a partial one, and it is more than a new variance estimate.** At AR 0.95 with 500 rows the
+  best interval in the issue's table covers 85.0%, where today's covers 64.1%. The issue says that a
+  better interval "helps and does not rescue" there, and that completing the lags "was the only tested
+  remedy". The archive of the mathematical review shows what lags achieve, for the package's default
+  interval at AR 0.95
+  (`docs/audits/2026-11-22_mathematical_review/summary.csv`, study `refute_f3`, ridge, 1,000 replications):
 
-  | Folds | No lags added | One lag of the outcome, the treatment and the controls |
-  |---|---:|---:|
-  | forward | 62.7% | 89.7% |
-  | two-sided | 60.6% | 94.7% |
+  | Controls | Rows | Forward folds, as today | Forward folds, second half scored | Two-sided folds |
+  |---|---:|---:|---:|---:|
+  | the current controls only (`n_lags=0`) | 500 | 62.7% | 60.1% | 60.6% |
+  | the current controls, and one lag of the outcome, the treatment and the controls | 120 | 80.6% | 88.7% | 89.8% |
+  | the same | 500 | 89.7% | 95.4% | 94.7% |
+  | the same, with controls as persistent as the errors | 120 | 68.8% | 85.4% | 83.8% |
+  | the same, with controls as persistent as the errors | 500 | 82.7% | 93.7% | 92.7% |
 
-  - With 120 rows the last cell is 89.8%, and 83.8% when the controls are as persistent as the errors.
+  - Most of the gain comes from the lags. The rest comes from folds that do not predict from a few first
+    rows: two-sided folds, or forward folds with a larger first training block (#129). The middle column
+    is such a case, since each of its folds trains on at least half of the rows. Two-sided folds have the
+    smaller spread: in the third row the SD is 0.044 against 0.061.
+  - The learner matters more than the folds. With the package's boosting, the same lags and 200 rows, the
+    interval covers 52.3% with forward and 35.7% with two-sided folds, where ridge covers 79.6% and 92.1%
+    (studies `refute_f3_trees` and `refute_f3`).
   - The errors of these designs are AR(1), so one lag is exactly what they need. At this persistence
-    nothing was tested where the number of lags is unknown. Lags did not remove a persistent hidden
-    confounder either (#52).
-  - So the repair takes in a part of #52, and it needs a study of its own. Entry B4 above said that no
-    new study is needed. That is true of the choice among variance estimates only: the protocol of the
+    nothing was tested where the number of lags is unknown, nor the package's default controls, which
+    add a lag of the treatment only. Lags did not remove a persistent hidden confounder (#52).
+  - So the repair takes in parts of #52 and #129, and it needs a study of its own. Entry B4 above said that
+    no new study is needed. That is true of the choice among variance estimates only: the protocol of the
     fold study leaves the designs with added lags out.
-  - By the decision of 2026-12-24 two-sided folds are an option and forward folds the default. This repair
-    works only if the reader chooses the option, or if it becomes the default when lags are added.
-- **#81 has none.** With one treated row the reported standard error is 17 times smaller than the
-  spread, and no remedy was measured. Proposed here: 1.2.0 refuses or warns by a rule that is measured
-  on the five designs of the issue, and an interval for such data is the first research question after
-  the close.
+- **#81 has none.** With one treated row the reported standard error is 17 times smaller than the spread
+  of the estimates. The issue names three responses, a refusal, a warning and another variance estimate,
+  and tests none of them.
 
 ### 10.2 The order that follows
 
-The content is the owner's. The order is a proposal of this review.
+The owner fixed three things: the release waits for the three repairs, the files of November land after
+it, and #135 runs beside it. The rest of this order is a proposal of this review.
 
 1. Step 2 (#130): push `4d432a5` with its gate, the closing review, the merge.
-2. Step 3, the fold study (#116).
-3. The default interval of one series (#54), with the lags of #52, by a study whose protocol is frozen
-   before it. It comes before step 4 because step 4 measures the listings of the book again, and a later
-   change of the interval would make that necessary twice.
-4. Step 4, the learners (#51).
-5. The series g-estimator (#50) and the rule for few treated rows (#81), in either order. They come after
-   step 4 because it changes the same two files (`dynamic_g_estimation.py`, `temporal_plr_dml.py`).
-6. Steps 5 and 6: the slope of `PanelDML` (#126) and its notice (#107). The reading of the score (D1)
+2. Step 3, the fold study (#116). Its frozen protocol uses today's `"ridge"`, so it runs before step 4.
+3. The code of step 4 (#51), on its branch. Its listings wait for item 5.
+4. A study for #54 with the learner of step 4, under a protocol frozen before it. It compares the
+   controls (#52), the folds (two-sided, or a larger first training block, #129) and the intervals.
+5. The listings of the book, measured once for both changes. Then both merge.
+6. The series g-estimator (#50) and the response to few treated rows (#81), in either order. They come
+   after step 4 because it changes the same two files (`dynamic_g_estimation.py`, `temporal_plr_dml.py`).
+7. Steps 5 and 6: the slope of `PanelDML` (#126) and its notice (#107). The reading of the score (D1)
    comes before the protocol of step 5 is frozen.
-7. The files that land unchanged. They change no package code, so any time before the release will do.
-   With them landed, the landing plan's rule that 1.2.0 comes after Part III is kept.
-8. Step 7, release 1.2.0, and the close.
+8. Step 7, release 1.2.0.
+9. The files that land, the note on the archive, and the close.
 
 ### 10.3 What lands and what is archived
 
-| Files | Where | What happens |
+**A correction.** The question put to the owner said that all 14 held files were written for the old
+panel estimator. Three were not: `classical/replay.py`, `classical/results.json` and
+`questions/minimum-wage.md`. This review proposes to land these three, with the two tests that need only
+the first of them. That departs from the answer, so it stands in section 10.4 as well.
+
+| Files | Which | What happens |
 |---:|---|---|
-| 103 | the two dated reviews (101), the plan and the test of the end-to-end review | land as decided on 2026-11-30; the test keeps the checks that hold on `main` |
-| 4 | `classical/replay.py` and `classical/results.json` of the folder of 2026-11-19, `test_classical_benchmarks.py`, `test_matched_temporal_experiments.py` | land unchanged |
-| 15 | the other 12 held files of that folder, and the three tests that load them | archived, not rewritten |
+| 103 | the two dated reviews (101), the plan and the test of the end-to-end review | land after the release; the test keeps the checks that hold on `main` |
+| 14 | the other 11 held files of the folder of 2026-11-19, and the three tests that load them | archived, not rewritten |
+| 5 | the three files named above, `test_classical_benchmarks.py`, `test_matched_temporal_experiments.py` | proposed: land unchanged, with the 103 |
 | 2 | the plans of March and June | classified at the close |
 | 4 | `gdp-survey.csv` and the two receipts, held for their licence; `insurance-rolling.csv`, superseded | do not land |
 
-- **A correction.** The question put to the owner said that all 14 held files were written for the old
-  panel estimator. The two classical files were not. The script imports helpers from
-  `dml_ts/dml/_panel.py`, which reached `main` with #93, after the list of held files was made. Copied
-  unchanged onto `main` at `295beef`, the two test files pass (3 and 9 tests).
-- **The archive** is the mirror branch `backup/backlog-2026-11-24-snapshot` (`024708c`). It stays. The
-  landing plan had it deleted at the final check.
-- 18 pages of the audit folders on `main` link to one of the 12 archived files. A note in the README of
-  the folder of 2026-11-19 has to say where they are and why.
+- **Why the five can land.** Checked on a copy of `main` at `295beef`:
+  - The two test files pass (3 and 9 tests).
+  - `classical/replay.py`, run as it documents itself, gives 517 of the 524 stored numbers bit for bit
+    and the other seven to rounding. The landing plan had expected to produce the file again; that is not
+    needed. The script uses helpers of `dml_ts/dml/_panel.py` that came with #93 and #100, after the list
+    of held files was made. `external/run.py` on `main` already names the script.
+  - The report on the minimum wage does not use the panel estimator. Its script is on `main` since #93,
+    and its output, produced again, agrees with the report's tables.
+- **The archive** is the mirror branch `backup/backlog-2026-11-24-snapshot` (`024708c`). The mirror is
+  private. The branch stays; the landing plan had it deleted at the final check.
+- **What the pull request with the note has to do:**
+  - Put the note in the README of two folders. 16 pages on `main` link to one of the 11 archived files,
+    eight in the folder of 2026-11-19 and eight in the folder of 2026-11-21.
+  - Remove or mark the study `turnout` in `external/run.py` and in the commands of
+    `11-external-replication-benchmarks.md`. Its script is archived, and the runner fails on it today.
+  - Say that one test of the minimum-wage case is archived too. It expects a standard error of zero,
+    which `main` refuses.
+  - Say what `"ridge"` meant when the two reviews ran, because scripts of the end-to-end review pass it by
+    name. No archived script is rewritten, so nothing else is left of the question on learner names in
+    section 7.
 
 ### 10.4 Still open for the owner
 
-- What counts as a repair of #81: the proposal above, or an interval that covers, for which the release
-  would wait.
-- Whether two-sided folds become the default when lags are added, once the study of #54 has run.
-- #44, and the label of #62, as in section 7.
+- **What counts as the repair of #54 for a reader who keeps the defaults.** The gain in the table needs
+  lags that the default does not add. Either lags and better folds become the default; or only the
+  interval changes, which covers 92.3% to 93.0% at AR 0.8 and 82.0% to 85.0% at AR 0.95 (500 rows, the
+  issue's table); or the fit gives a notice when the scores stay autocorrelated. Proposed: the first, if
+  the study supports it, with the notice for what remains.
+- **What counts as the repair of #81.** Either a refusal or a warning, by a rule that is measured on the
+  five designs of the issue; or an interval that covers, for which the release would wait. Proposed: the
+  first, and the interval as the first research question after the close.
+- **Whether two-sided folds become the default**, if the study prefers them. By the decision of
+  2026-12-24 forward folds are the default.
+- **The five files** that the answer would archive and this review would land.
+- **#44, the label of #62, and the mirror's three new backup branches**, as in section 7.

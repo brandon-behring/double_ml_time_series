@@ -5,8 +5,8 @@ the package that it did not change. The owner decided on each of them on 2026-12
 carries the decisions out. One pull request a step.
 
 **Amended on 2026-12-25 by the owner:** release 1.2.0 also waits for the repair of #50, of #54 (the default
-interval of one series) and of #81. Section 5 had left these out of the round. The order is in section 10.2
-of the [roadmap review](2026-12-25_roadmap_review.md).
+interval of one series) and of #81. Section 5 had left these out of the round. Section 10 of the
+[roadmap review](2026-12-25_roadmap_review.md) proposes the order and names what is still open.
 
 ## 1. The owner's decisions
 
