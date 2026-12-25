@@ -336,6 +336,9 @@ def test_two_sided_folds_score_every_row_from_both_sides(series, n_lags):
     row = table.loc["DML, two-sided folds, ols"]
     assert_row(row, slope.params[0], slope.bse[0])
     assert row["rows"] == n
+    options = {"n_lags": np.uint8(n_lags), "learners": LINEAR}
+    unsigned = rows(compare_time_series(series.Y, series.T, series.X, **options))
+    pd.testing.assert_frame_equal(unsigned.drop(columns="seconds"), table.drop(columns="seconds"))
 
 
 def test_the_stack_of_equal_learners_is_that_learner_for_every_fold_scheme(series):

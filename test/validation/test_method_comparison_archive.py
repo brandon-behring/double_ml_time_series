@@ -167,6 +167,8 @@ def quoted_from_the_review() -> list[str]:
     assert two_sided_less_forward("refute_f3_trees", "bias").min() > -0.0015
 
     schemes = review.loc["refute_f3"]
+    rmse = schemes["rmse"].unstack("variant")
+    far = 100 * (rmse["neighbours_out_k10"] / rmse["two_sided_gap2"] - 1).max()
     fits = review.loc["refute_f4"].xs("fitted", level="variant")
     wider = (100 * (fits["width_prewhite"] / fits["width_nw"] - 1)).unstack("n")
     no_need = ["rho_u=0.0,rho_e=0.0", "rho_u=0.95,rho_e=0.0"]
@@ -186,10 +188,12 @@ def quoted_from_the_review() -> list[str]:
     )
     return [
         f"the bias exceeded that of forward folds by at most {more.max():.3f} in 24 settings. In "
-        "half of them the treatment responds to the last outcome.",
+        "half of them the treatment responds to the last outcome. Ten folds without the "
+        f"neighbouring blocks had in no setting an RMSE more than {far:.0f}% above that of five "
+        "folds with a gap of two dates.",
         f"In {(points > 0).sum()} of the 24 it covered more often than with forward folds, by up to "
         f"{points.max():.0f} points. In {(points < 0).sum()} it covered less often, by up to "
-        f"{-points.min():.0f} points, most where the controls lack a lag.",
+        f"{-points.min():.0f} points, most of all where the controls lack a lag.",
         f"it covered less often in all seven settings, by up to {-trees.min():.0f} points: the "
         "estimates spread less, and their bias stays or grows.",
         "The mean widths of the two intervals then differ by less than half a percent, and "

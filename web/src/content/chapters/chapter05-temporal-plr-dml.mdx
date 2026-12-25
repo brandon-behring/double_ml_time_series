@@ -9,7 +9,7 @@ description: "Extending DML to time series: what each kind of fold assumes, time
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: 5048fe5a7db8e26ba803b8ba845c778e8c6c75afdb758a63c10e32349e1cc829
+source_sha256: 1bc107a33df1d96d7b5ed1e93bb5c47710b9a1fbaa8855101f71d92b7f5904bf
 provenance:
   ai_tools:
     - Claude Code
@@ -271,9 +271,9 @@ with $\gamma_k = \mathrm{Cov}(\psi_t, \psi_{t-k})$ the autocovariance at lag $k$
 
 There is a second route. If the controls hold all of the past that matters, so that nobody could predict $v_t\varepsilon_t$ from earlier dates, the scores are martingale differences. Then forward folds need no gap, every $\gamma_k$ with $k>0$ is zero, and $\Omega=\gamma_0$. <Cite key="lewisSyrgkanis2021" /> give this result for one series. `TemporalPLRDML` combines forward folds without a gap with a HAC variance. That combination is covered when the scores are martingale differences, where the HAC terms do no harm in large samples. When the scores are autocorrelated, no theorem known to us covers it exactly, and its justification is the simulation below.
 
-With `cv_strategy="two_sided"` the theorem above is the nearest one. Its third condition asks for a distance between training and scored rows that grows with the series, and the package leaves out a fixed number of dates. No theorem known to us covers these folds exactly either, and the evidence is again a simulation. In the repository's mathematical review, with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome.
+With `cv_strategy="two_sided"` the theorem above is the nearest one. Its third condition asks for a distance between training and scored rows that grows with the series. A gap as long as a block, the number of dates divided by `n_splits`, meets it: it leaves out the neighbouring blocks, as in the theorem's own example. With a gap of a few dates no theorem known to us covers these folds exactly, and the evidence is again a simulation. In the repository's mathematical review, with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome. Ten folds without the neighbouring blocks had in no setting an RMSE more than 12% above that of five folds with a gap of two dates.
 
-The interval gains with two-sided folds in some settings and loses in others. In 10 of the 24 it covered more often than with forward folds, by up to 22 points. In 13 it covered less often, by up to 6 points, most where the controls lack a lag. With the trees that the package offers by name it covered less often in all seven settings, by up to 17 points: the estimates spread less, and their bias stays or grows. These folds repair neither a learner that is wrong nor a history that is incomplete.
+The interval gains with two-sided folds in some settings and loses in others. In 10 of the 24 it covered more often than with forward folds, by up to 22 points. In 13 it covered less often, by up to 6 points, most of all where the controls lack a lag. With the trees that the package offers by name it covered less often in all seven settings, by up to 17 points: the estimates spread less, and their bias stays or grows. These folds repair neither a learner that cannot represent the relation nor a history that is incomplete.
 
 </Theorem>
 
@@ -917,7 +917,7 @@ In the linear design DML with a lasso is now at most 6% behind the local project
 | `gap` | 0 | Outcome $h$ periods ahead: $h$; if two-sided, $h$ plus the longest lag |
 | `hac_bandwidth` | None | Automatic, $\lfloor n^{1/3}\rfloor$; report others beside it |
 | `hac_kernel` | bartlett | Or parzen, quadratic_spectral |
-| `hac_prewhiten` | False | True if the scores are strongly autocorrelated |
+| `hac_prewhiten` | False | True for strong positive autocorrelation of the scores |
 
 ### Diagnostic checks
 

@@ -59,9 +59,11 @@ def bartlett(scores, bandwidth):
     return d @ d / n + 2 * sum(lags)
 
 
-@pytest.mark.parametrize("n_lags,gap,buffer", [(0, 0, 0), (1, 0, 1), (3, 2, 3), (2, 7, 7)])
+@pytest.mark.parametrize(
+    "n_lags,gap,buffer", [(0, 0, 0), (1, 0, 1), (3, 2, 3), (2, 7, 7), (1, 48, 48)]
+)
 def test_two_sided_folds_train_on_both_sides_of_every_block(series, n_lags, gap, buffer):
-    """The estimate and its standard error, computed from their formulas."""
+    """The estimate and its standard error, from their formulas. 48 rows are one of five blocks."""
     model = TemporalPLRDML(n_lags=n_lags, gap=gap, cv_strategy="two_sided", **OLS)
     fit = model.fit(series.Y, series.T, series.X)
     Y, T = series.Y[n_lags:], series.T[n_lags:]

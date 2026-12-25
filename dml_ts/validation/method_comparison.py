@@ -762,7 +762,8 @@ def compare_time_series(
         return Estimate(result.theta, result.se), predictions
 
     def two_sided(learner: Learner) -> tuple[Estimate, tuple[Array, ...]]:
-        folds = PurgedKFold(n_splits=n_folds, purge_gap=n_lags, embargo_pct=0.0).split(history)
+        gap = int(n_lags)  # the splitter negates it, and an unsigned integer would wrap around
+        folds = PurgedKFold(n_splits=n_folds, purge_gap=gap, embargo_pct=0.0).split(history)
         models = learner.regressor, learner.for_treatment(binary)
         Y_hat, T_hat = cross_fit_predictions(history, Y, T, folds, *models)
         return _slope(Y - Y_hat, T - T_hat, T, hac=True), (Y_hat, T_hat)

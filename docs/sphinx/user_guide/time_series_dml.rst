@@ -124,8 +124,9 @@ training periods must not. The gap leaves out the nearest ones. It is at least `
 lags as well, make it at least as long as the longest of them. Keep to forward folds if the result has
 to reflect what was known at each period.
 
-They repair neither a learner that is wrong nor a history that lacks a lag. The estimates then spread
-less around a wrong value, and the interval covers less often than with forward folds.
+They repair neither a learner that cannot represent the relation nor a history that lacks a lag. The
+estimates can then spread less around a wrong value, and the interval can cover less often than with
+forward folds.
 
 ``compare_time_series`` computes both, and shuffled folds too, so you can see how much the folds
 matter for your data. Shuffled folds, as in ``double_ml``, scatter neighbours over training and
@@ -193,8 +194,8 @@ predictable, the scores are uncorrelated and the correction only adds noise. In 
 interval is somewhat too narrow. In the design ``interaction``, with the true nuisance functions, it
 covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,000 periods.
 
-If the scores are strongly autocorrelated, the interval is far too narrow. First ask whether a lag is
-missing from the history: autocorrelation in both residuals means that the past still explains
+If the scores have strong positive autocorrelation, the interval is far too narrow. First ask whether a
+lag is missing from the history: autocorrelation in both residuals means that the past still explains
 something. ``hac_prewhiten=True`` is for the autocorrelation that remains. It takes a first-order
 autoregression out of the scores before it computes the variance, and puts its effect back at the end
 (Andrews and Monahan 1992). In the next table the noise of treatment and outcome is autoregressive, and
