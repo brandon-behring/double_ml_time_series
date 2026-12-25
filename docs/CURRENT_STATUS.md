@@ -136,7 +136,7 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `623a08f` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `a8f652f` (step 2 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
@@ -145,9 +145,9 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | --- | --- |
 | `ruff check`, `ruff format --check` | pass (180 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,161 collected |
+| Test collection | 3,166 collected |
 | Tier 1 | 790 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,939 passed, 6 skipped; coverage 88.83% (gate 70%) |
+| Tier 1 + Tier 2, coverage | 2,944 passed, 6 skipped; coverage 88.83% (gate 70%) |
 | Tier 3 + Tier 4 | 209 passed, 26 skipped |
 | Examples | 18 of 18 run |
 | Doctests | 75 passed, 12 skipped |
@@ -159,8 +159,8 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-The tests of tiers 3 and 4 that need no network, the examples, the book and the web build were run
-before the branch was put on top of #128. That changed no code, no test and no chapter.
+The tests of tiers 3 and 4 that need no network were run on `13fa3b1`. The commit after it changes one
+line of the package, which converts an argument of `compare_time_series` to a Python integer.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
 29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
