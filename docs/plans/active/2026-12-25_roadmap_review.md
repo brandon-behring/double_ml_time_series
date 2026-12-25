@@ -17,9 +17,9 @@ folder. Section 9 says what was not checked.
 3. The roadmap table omitted twelve open issues, and two measured faults had no issue. The table is
    repaired by the pull request that adds this file, and the faults are now #133 and #134.
 4. One consequence of step 4 is in no plan: 13 of the unlanded Python files pass the learner name
-   `"ridge"` to the package, and step 4 changes what that name means. No record places the rest of the
-   landing relative to the round. This review recommends finishing the round first, and the choice is
-   the owner's.
+   `"ridge"` to the package, and step 4 changes what that name means. The records differ on whether
+   release 1.2.0 waits for the rest of the landing. This review recommends finishing the round first,
+   and the choice is the owner's.
 5. The research with the best return is small. An outside implementation of the panel estimators is
    installed and unused (#135). Completing the dynamics with lags bears on three open issues at once.
 
@@ -105,15 +105,16 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
   - `reproduce_audit_probes.py` of the second audit;
   - the held test `test/validation/test_end_to_end_review.py`, in a program that it runs.
 - **What follows from it.**
-  - Such a call gives other numbers after step 4 wherever the scale of the controls matters. Whether a
-    held test would detect that was not established. The one pinned number that was read,
+  - Such a call, where `main` accepts it, gives other numbers after step 4 wherever the scale of the
+    controls matters. Whether a held test would detect that was not established. The one pinned number that was read,
     `historical_native_ridge_39_rows` in `test/integration/test_adversarial_empirical.py`, comes from
     scikit-learn's `Ridge(alpha=1)` built in the script itself, which step 4 does not touch, and two of
     that file's three tests are skipped unless `DML_TS_EXTERNAL_REPLAY=1`.
   - The four scripts of the folder of 2026-11-19 have to be rewritten when they land, in any order:
     they call `PanelDML` with `fold_design` and without `nuisance`, which `main` refuses. Two of them
     pass `fixed_effects="time"`, which `main` offers only with `basis_within`, the treatment whose slope
-    step 5 may change.
+    step 5 may change. The same refused call is in `second_audit_checks/area2.py` and in the held
+    test's program, which belong to the end-to-end review.
   - The plan of 2026-12-24 has the remedy for one archived study: it "names the old learner, and its
     draws stay byte-identical". The rewritten scripts can do the same. Step 4's first pass over the
     golden tests is what shows that the old learners as objects reproduce the names.
@@ -313,14 +314,21 @@ questions of themes 2, 3, 5 and 6 ([`themes/`](../../literature_review_2026_12/t
 
 ## 6. Recommended order
 
-No record places the rest of Part III relative to the round. The roadmap table lists Part III above
-the follow-ups, and the plan of 2026-12-24 does not name Part III. The owner's decisions of 2026-12-24
-put release 1.2.0 inside the round, where Addendum 9 of the landing plan had left a release to the close.
+The records differ on where release 1.2.0 stands relative to the rest of Part III.
 
-This review recommends finishing the round first, for two reasons. The round is under way: step 2 is
-open, and steps 3 and 4 are begun. And the four held scripts have to be rewritten for the redesigned
-`PanelDML` in any case; after steps 4 and 5 they are written once, against the learner names and the
-slope that the round leaves.
+- The landing plan says in its table of decisions that "1.2.0 is decided after Part III", and gives the
+  reason: "The breaking PanelDML change is in Part III". Its Addendum 9 moved that decision to the close.
+- The owner's decisions of 2026-12-24 put release 1.2.0 inside the round, as its last step. That plan
+  does not name Part III, so it does not say that it replaces the earlier rule.
+- The roadmap table lists Part III above the follow-ups.
+
+This review recommends finishing the round first, release included, for three reasons. The round is
+under way: step 2 is open, and steps 3 and 4 are begun. The four held scripts have to be rewritten for
+the redesigned `PanelDML` in any case; after steps 4 and 5 they are written once, against the learner
+names and the slope that the round leaves. And the reason that the landing plan gave for waiting is
+met: the breaking change of `PanelDML` is on `main` since #100. The recommendation goes against the
+letter of the landing plan, so the choice is the owner's. An order that keeps the earlier rule is
+steps 2 to 6, then the rest of Part III, and step 7 at the close.
 
 1. Step 2: push `4d432a5` with its gate, the closing review, the merge.
 2. Steps 3 to 7. D1 is small and bears on step 5, so it comes before that step's protocol is frozen.
@@ -334,8 +342,9 @@ within the hour, to the mirror when the public branch waits for a gate.
 
 ## 7. Decisions that are the owner's
 
-- **The order of the round and the rest of Part III.** No record sets it. Section 6 recommends the
-  round first.
+- **The order of the round and the rest of Part III, and with it the place of release 1.2.0.** The
+  landing plan decides 1.2.0 after Part III, and the plan of 2026-12-24 puts it inside the round.
+  Section 6 recommends the round first and names the order that keeps the earlier rule.
 - **How the held files name their learner** once step 4 has changed `"ridge"`: the old learner as an
   object in the scripts that are rewritten, and a statement of what the name meant for the two folders
   that land unchanged. This is a proposal of this review. No plan has it yet.
@@ -354,11 +363,11 @@ within the hour, to the mirror when the public branch waits for a gate.
   facts for the decision), #62 (the label).
 - **The roadmap table** of the status file names the twelve issues and has a row "Research".
 - **Review.** A reviewer that did not write this file checked it against GitHub, git and the tree in
-  two rounds: the first version, about 110 statements by its own estimate, with 14 faults; then the
-  repairs, with five more. All are repaired above. The first version recommended landing the held
-  audits before step 4, and its ground did not hold: it counted the scripts of one folder, and it
-  relied on golden tests that do not run them. One fault was also in the comment on #44, which is
-  corrected, as is one argument value in #135.
+  rounds: 14 faults in the first version, of about 110 statements checked by its own estimate, then
+  five in the first repairs and one in the second. All are repaired above. The first version
+  recommended landing the held audits before step 4, and its ground did not hold: it counted the
+  scripts of one folder, and it relied on golden tests that do not run them. One fault was also in the
+  comment on #44, which is corrected, as is one argument value in #135.
 
 ## 9. Not checked
 
