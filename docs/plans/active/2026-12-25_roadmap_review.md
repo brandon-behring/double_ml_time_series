@@ -113,8 +113,10 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
   - The four scripts of the folder of 2026-11-19 have to be rewritten when they land, in any order:
     they call `PanelDML` with `fold_design` and without `nuisance`, which `main` refuses. Two of them
     pass `fixed_effects="time"`, which `main` offers only with `basis_within`, the treatment whose slope
-    step 5 may change. The same refused call is in `second_audit_checks/area2.py` and in the held
-    test's program, which belong to the end-to-end review.
+    step 5 may change. None of the 14 `PanelDML(` calls in the unlanded Python files passes `nuisance`.
+    Besides the four scripts they are in three files of the end-to-end review (`area1.py`, `area2.py`
+    and `area3_tasks.py` under `second_audit_checks/`), in `reproduce_audit_probes.py` of the second
+    audit, and in the held test's program.
   - The plan of 2026-12-24 has the remedy for one archived study: it "names the old learner, and its
     draws stay byte-identical". The rewritten scripts can do the same. Step 4's first pass over the
     golden tests is what shows that the old learners as objects reproduce the names.
