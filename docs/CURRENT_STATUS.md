@@ -162,16 +162,20 @@ an excerpt, or it repeats a study that takes minutes.
 
 ## Roadmap
 
+The owner's goal, stated on 2026-12-25: a finished book for working data scientists. It is done when
+release 1.2.0 is out and the landing of November is closed. The
+[roadmap review](plans/active/2026-12-25_roadmap_review.md), section 10, has the decisions and the order.
+
 | Stage | Content | Gate |
 |---|---|---|
 | **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
-| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. Next: the held audits and tests; the end-to-end review | as planned |
+| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. Next: the end-to-end review and the second audit, and four held files that run unchanged. What needs rewriting for the new `PanelDML` is archived, not landed | before the release |
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
-| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
-| Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed | the owner |
-| Methodology | #50; then #81 and #54, #56, #52, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #110, #133, #134, #90, #95, #108, #124, #129, #132 | P1 first, then by what printed numbers depend on |
-| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. Tracked: the cross-check of `PanelDML` against DoubleML (#135), Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
+| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. Added by the owner on 2026-12-25, before the release: the repair of #50, of #54 with the lags of #52, and of #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
+| Close | A final conservation check against the snapshot; the retired working copy and the mirror backups removed, except the branch that holds the archived files | the owner |
+| Methodology | #56; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #90, #95, #108, #124, #129, #132. The row Research has #52, #55, #110, #133 and #134 | after the close; by what printed numbers depend on |
+| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, in the owner's order: intervals (#133, #134, #110), effects over several periods (#52, #55), examples with real data. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |
 
 ## History

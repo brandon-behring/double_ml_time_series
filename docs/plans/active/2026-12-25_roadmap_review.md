@@ -7,6 +7,9 @@ force. Read for the review: the status file, the files of this folder, the 36 is
 both open pull requests, the three branches of the current round, the literature records and the backup
 folder. Section 9 says what was not checked.
 
+The owner's decisions of the same day are in section 10, which holds where it differs from what is
+above it.
+
 ## 1. The answer in short
 
 1. The repository is at step 2 of the seven steps to release 1.2.0. Also left are the last slices of
@@ -247,9 +250,9 @@ on three of the 33 DOIs first tried.
 - **B3. The rolling windows' standard errors (#133). M.** Which variance makes a contrast of two
   windows valid, when forward folds leave the first block of each window unscored? The answer decides
   whether Exercise 8.2's test can be repaired or must be withdrawn.
-- **B4. The default interval of one series (#54).** No new study: the fold study measures seven
-  intervals on seventeen fold arms. What stays open after it is the choice of a default, and the cosine
-  interval needs temporalcv's next release.
+- **B4. The default interval of one series (#54).** (Corrected in section 10.1: a study is needed.) No
+  new study: the fold study measures seven intervals on seventeen fold arms. What stays open after it is
+  the choice of a default, and the cosine interval needs temporalcv's next release.
 
 ### C. Estimands beyond the scalar slope
 
@@ -316,6 +319,8 @@ questions of themes 2, 3, 5 and 6 ([`themes/`](../../literature_review_2026_12/t
 
 ## 6. Recommended order
 
+Section 10.2 replaces this order.
+
 The records differ on where release 1.2.0 stands relative to the rest of Part III.
 
 - The landing plan says in its table of decisions that "1.2.0 is decided after Part III", and gives the
@@ -343,6 +348,8 @@ Heavy runs keep the limits of the round (16 processes, 16 GiB). Committed work s
 within the hour, to the mirror when the public branch waits for a gate.
 
 ## 7. Decisions that are the owner's
+
+Section 10 holds the answers, and section 10.4 what is still open.
 
 - **The order of the round and the rest of Part III, and with it the place of release 1.2.0.** The
   landing plan decides 1.2.0 after Part III, and the plan of 2026-12-24 puts it inside the round.
@@ -386,3 +393,93 @@ within the hour, to the mirror when the public branch waits for a gate.
 - The times given for the review rounds are the file times of the backup folder.
 - The chapters' prose was searched for terms, not read.
 - The cause of the stop of 2026-12-25.
+
+## 10. Addendum of 2026-12-25: the owner's goals and decisions
+
+After this review was merged (#136) the owner answered questions about the goals. Where this section
+differs from sections 1 to 8, this section holds.
+
+| Question | Answer |
+|---|---|
+| What the project is for | a finished book |
+| Its reader | working data scientists, who know regression and Python and little econometrics |
+| When it is done | release 1.2.0 is out and the landing of November is closed; the rest of the methodology stage comes after that |
+| Known faults in 1.2.0 | #50, #54 and #81 are repaired before the release |
+| The unlanded files | the two dated reviews land unchanged; what needs rewriting for the new panel estimator is archived on the mirror |
+| Research | the cross-check against DoubleML (#135) runs beside the release; after the close come intervals, then effects over several periods, then examples with real data |
+| Review | code, printed numbers and claims about methods: until nothing is open; plans and records: one round and one check of the repairs |
+
+### 10.1 What the evidence says about the three repairs
+
+- **#50 has a repair that was tried.** A recursion that residualizes each treatment on the state at its
+  own date covered the three blips in 92.0% to 95.5% of 200 replications, on one linear design. The
+  issue recommends building it as `mode="series"` and keeping today's behaviour under another name.
+- **#54 has one too, and it is more than a new variance estimate.** At AR 0.95 with 500 rows the best
+  interval in the issue's table covers 85.0%, and the issue names added lags as the only remedy that
+  helped there. The archive of the mathematical review shows that the lags need two-sided folds as well.
+  Coverage of the package's default interval at AR 0.95 with 500 rows
+  (`docs/audits/2026-11-22_mathematical_review/summary.csv`, study `refute_f3`, designs `E_complete_rho95`
+  and `E3_incomplete_rho95`, ridge, 1,000 replications):
+
+  | Folds | No lags added | One lag of the outcome, the treatment and the controls |
+  |---|---:|---:|
+  | forward | 62.7% | 89.7% |
+  | two-sided | 60.6% | 94.7% |
+
+  - With 120 rows the last cell is 89.8%, and 83.8% when the controls are as persistent as the errors.
+  - The errors of these designs are AR(1), so one lag is exactly what they need. At this persistence
+    nothing was tested where the number of lags is unknown. Lags did not remove a persistent hidden
+    confounder either (#52).
+  - So the repair takes in a part of #52, and it needs a study of its own. Entry B4 above said that no
+    new study is needed. That is true of the choice among variance estimates only: the protocol of the
+    fold study leaves the designs with added lags out.
+  - By the decision of 2026-12-24 two-sided folds are an option and forward folds the default. This repair
+    works only if the reader chooses the option, or if it becomes the default when lags are added.
+- **#81 has none.** With one treated row the reported standard error is 17 times smaller than the
+  spread, and no remedy was measured. Proposed here: 1.2.0 refuses or warns by a rule that is measured
+  on the five designs of the issue, and an interval for such data is the first research question after
+  the close.
+
+### 10.2 The order that follows
+
+The content is the owner's. The order is a proposal of this review.
+
+1. Step 2 (#130): push `4d432a5` with its gate, the closing review, the merge.
+2. Step 3, the fold study (#116).
+3. The default interval of one series (#54), with the lags of #52, by a study whose protocol is frozen
+   before it. It comes before step 4 because step 4 measures the listings of the book again, and a later
+   change of the interval would make that necessary twice.
+4. Step 4, the learners (#51).
+5. The series g-estimator (#50) and the rule for few treated rows (#81), in either order. They come after
+   step 4 because it changes the same two files (`dynamic_g_estimation.py`, `temporal_plr_dml.py`).
+6. Steps 5 and 6: the slope of `PanelDML` (#126) and its notice (#107). The reading of the score (D1)
+   comes before the protocol of step 5 is frozen.
+7. The files that land unchanged. They change no package code, so any time before the release will do.
+   With them landed, the landing plan's rule that 1.2.0 comes after Part III is kept.
+8. Step 7, release 1.2.0, and the close.
+
+### 10.3 What lands and what is archived
+
+| Files | Where | What happens |
+|---:|---|---|
+| 103 | the two dated reviews (101), the plan and the test of the end-to-end review | land as decided on 2026-11-30; the test keeps the checks that hold on `main` |
+| 4 | `classical/replay.py` and `classical/results.json` of the folder of 2026-11-19, `test_classical_benchmarks.py`, `test_matched_temporal_experiments.py` | land unchanged |
+| 15 | the other 12 held files of that folder, and the three tests that load them | archived, not rewritten |
+| 2 | the plans of March and June | classified at the close |
+| 4 | `gdp-survey.csv` and the two receipts, held for their licence; `insurance-rolling.csv`, superseded | do not land |
+
+- **A correction.** The question put to the owner said that all 14 held files were written for the old
+  panel estimator. The two classical files were not. The script imports helpers from
+  `dml_ts/dml/_panel.py`, which reached `main` with #93, after the list of held files was made. Copied
+  unchanged onto `main` at `295beef`, the two test files pass (3 and 9 tests).
+- **The archive** is the mirror branch `backup/backlog-2026-11-24-snapshot` (`024708c`). It stays. The
+  landing plan had it deleted at the final check.
+- 18 pages of the audit folders on `main` link to one of the 12 archived files. A note in the README of
+  the folder of 2026-11-19 has to say where they are and why.
+
+### 10.4 Still open for the owner
+
+- What counts as a repair of #81: the proposal above, or an interval that covers, for which the release
+  would wait.
+- Whether two-sided folds become the default when lags are added, once the study of #54 has run.
+- #44, and the label of #62, as in section 7.
