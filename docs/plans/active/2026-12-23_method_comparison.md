@@ -1,8 +1,8 @@
 # Double machine learning beside other methods: review and plan
 
-Date: 2026-12-23, brought up to date on 2026-12-24. Branch: `feat/method-benchmarks`. Status: **built and
-reviewed; waits for the owner's word on the merge** (a merge publishes the documentation and the web edition).
-What was built and measured is in section 6.
+Date: 2026-12-23, brought up to date on 2026-12-24. Status: **done, merged on 2026-12-24 as #127**
+(`0a4a947`). What was built and measured is in section 6. What the owner decided on section 7 is in the
+[plan of the follow-ups](2026-12-24_follow_ups.md).
 
 The owner's request: review the repository and make sure that the traditional and the
 time-series double machine learning are each well explained with examples, complete,
@@ -73,8 +73,9 @@ Errors of content found while reading are listed in section 5.
 2. Protocol frozen; pilot for timing; run; archive; report.
 3. Examples and Sphinx pages.
 4. Manuscript and web edition.
-5. Full gate, a review by someone who did not write it, pull request. A merge publishes the
-   documentation and the web edition, so it waits for the owner's word.
+5. Full gate, a review by someone who did not write it, pull request. A merge publishes the web
+   edition, so it waited for the owner's word. (The package documentation was not reachable at that
+   time: GitHub Pages was off until 2026-12-24.)
 
 ## 5. Errors of content to correct
 

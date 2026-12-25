@@ -1,0 +1,149 @@
+# Follow-ups of the method comparison: plan
+
+Date: 2026-12-24. The [method comparison](2026-12-23_method_comparison.md) (#127) measured faults of
+the package that it did not change. The owner decided on each of them on 2026-12-24, and this plan
+carries the decisions out. One pull request a step.
+
+## 1. The owner's decisions
+
+| Question | Decision |
+|---|---|
+| `PanelDML` is pulled toward 0 (#126) | Correct the slope, after a study whose rules are fixed in advance |
+| Default learner (#51) | Ridge, then boosting, in every estimator that the benchmark covers |
+| Names `"ridge"` and `"lasso"` (#51) | They put the controls on a common scale |
+| Two-sided folds (#53) | An option; forward stays the default |
+| Subtitle | "Theory, Code, and Measured Comparisons", on the cover and in the web sidebar |
+| Also in this round | A better interval (#54), the fold study (#116), a notice in `PanelDML` (#107), release 1.2.0 |
+| Package documentation | Published at <https://brandon-behring.github.io/double_ml_time_series/> |
+| Merges | After all checks pass and an independent reviewer has nothing open |
+
+## 2. Order of work
+
+| Step | Content | Issues | Why at this place |
+|---:|---|---|---|
+| 1 | Subtitle, records | #65 | repairs sentences that the merge of #127 made false |
+| 2 | Two-sided folds and the prewhitened interval, both as options | #53, part of #54 | changes no printed number |
+| 3 | Fold study | #116 | its frozen protocol uses today's `"ridge"`, so it runs before step 4 |
+| 4 | Learners | #51 | measures the listings again |
+| 5 | Slope of `PanelDML` | #126 | needs a frozen protocol of its own |
+| 6 | Notice in `PanelDML` | #107 | uses the runs of step 5 |
+| 7 | Release 1.2.0 | | last |
+
+## 3. The steps
+
+**Step 2** (`dml_ts/dml/temporal_plr_dml.py`).
+
+- `cv_strategy="two_sided"` in `TemporalPLRDML`, built on `temporalcv.PurgedKFold` as
+  `compare_time_series` already does. It leaves out `max(gap, n_lags)` dates on each side of a scored
+  block. `RollingWindowDML` gets the same choice, and then every row of a window is scored.
+- `hac_prewhiten=False`, passed to `newey_west_se`. The default interval stays, and #54 stays open for
+  the cosine interval and for a change of the default.
+- A test compares the option with the two-sided rows of `compare_time_series` on the same data. The
+  chapters state the condition under which training on both sides is valid: dependence that dies out
+  with distance.
+
+**Step 3.** As #116 and section 11 of the [frozen protocol](2026-12-03_fold_geometry_protocol.md) say:
+driver and test, dated amendment, a pilot that reads only times, memory and failures, an independent
+review of the driver, then the run.
+
+**Step 4.**
+
+- `RidgeThenBoosting` moves from `dml_ts/validation/method_comparison.py` into `dml_ts/dml`, named
+  `"ridge_boosting"`. It becomes the default of `double_ml`, `double_ml_interactive`,
+  `TemporalPLRDML`, `RollingWindowDML` and `DynamicGEstimationDML`. For a 0/1 treatment, `double_ml` and
+  `double_ml_interactive` get the boosted classifier that the benchmark used in both.
+- The benchmark covers neither rolling windows nor `robinson_estimator`. `RollingWindowDML` fits the model
+  of `TemporalPLRDML` in every window, so it should have the same default. The study of rolling windows
+  behind Chapter 6 first gets a row for the new learner and one for the forest, and the default changes
+  only if the new learner's error is not the larger one. `robinson_estimator` keeps its forest.
+- One table of names for all estimators. Today `"random_forest"` means another forest in
+  `DynamicGEstimationDML`.
+- #51 has two faults. The bias of the forest with persistent controls goes with the new default. The
+  dependence on units goes with the common scale: `"ridge"` standardizes the controls and has the
+  penalty 1 for both models. For `"lasso"` that scale is not enough, because a fixed penalty also depends
+  on the units of the outcome, so cross-validation chooses its penalty, as in the benchmark.
+- The penalty of `"ridge"` is not tuned: tuned apart for the two models, it brings the bias of #126 where
+  there are many columns for few rows. `"lasso"` and the new default do tune their penalties apart. Their
+  docstrings name this limit, with a measured case.
+- The golden tests first pass unchanged with the old learners as objects, and then get new values for
+  the names. The archived paired stress study names the old learner, and its draws stay byte-identical.
+- Two chapter listings use the default learner and eight use `"ridge"`, one of them through a
+  configuration field. They are measured again, except Experiment 3.3, whose subject is the forest: its
+  listing will name it. README, guides and examples use the name `"ridge"` too.
+
+**Step 5** (`dml_ts/dml/_panel.py`). The new estimate is the slope θ at which the held-out residual of
+the outcome model for `Y - θT` is uncorrelated with the treatment residual. Both models keep their
+own penalties. The standard error divides the score by the derivative of this equation. With today's
+formula the interval of the new slope covers in only about 51% in Chapter 8.
+
+A trial on 2026-12-24 with `RidgeCV`, 200 panels a design. Its scripts and output, and those of the
+reviewer below, will be archived with the protocol of this step:
+
+| Design | RMSE now → corrected | Coverage now → corrected |
+|---|---:|---:|
+| Chapter 8, effect -0.8 | 0.208 → 0.082 | 34% → 83% |
+| Chapter 8, effect +0.8 | 0.196 → 0.092 | 46% → 84% |
+| Chapter 8, effect 0 | 0.033 → 0.079 | 72% → 82% |
+| 40 units, 10 periods, 55 columns, effect 1, five settings | 0.076 to 0.323 → 0.059 to 0.312 | 85-90% → 90-96% |
+| One control (study of 2026-11-28), two designs | 0.054 → 0.054 | 94% → 94% |
+
+The five settings are a confounding of 0.1 and 0.3 for each control with noise 1, and of 0, 0.5 and 1 with
+noise 5. The reviewer of this plan ran the trial again with code of their own:
+
+- On the same panels of Chapter 8 the slope of today has the same error, and the corrected one 0.085, 0.094
+  and 0.081.
+- On other panels of 40 units, without unit effects, they ran eight settings, two of them among the five.
+  With an effect of 0, confounding 1 and noise 5 the corrected slope does worse: 0.330 against 0.275.
+- Their strongest case of the fault has an effect of 1, confounding -1 and noise 1. The error falls from
+  0.225 to 0.079, and the coverage rises from 4% to 85%.
+- With an effect of 1, noise 1 and confounding 1 or 5 the two slopes are alike (error 0.079 to 0.080), and
+  both cover in about 87%. So the corrected interval can cover less often than the table shows.
+
+What follows from both:
+
+- The corrected slope does not make `PanelDML` the best choice in Chapter 8: a regression with product
+  effects has an error of 0.015 and covers in 93%. The chapter keeps that advice.
+- Two alternatives failed in the trial and are not built: one penalty chosen by the slope's own loss
+  (it covered in 4% of the panels at 40 units, confounding 0.3, noise 1), and the usual one-step shortcut
+  (error 0.65 in Chapter 8 at the effect -0.8).
+- The equation can have more than one solution. It had three in 1 or 2 of 200 panels, in two of the five
+  settings and in two of the reviewer's eight. The protocol says which one is taken.
+- The protocol is frozen before the run and discloses both trials as pilots. It covers `RidgeCV` and
+  `LassoCV`, and it says whether both have to meet the rule or one is enough. The slope is adopted if all
+  of these hold:
+  - at least 92.5% coverage in each gating design of the study of 2026-11-28 whose model holds. The design
+    with a slope of the controls for each unit is not one of them. No treatment of this model removes that
+    slope, and the interval covers in under 1% of its panels with either estimate;
+  - in Chapter 8 at ±0.8 a bias of at most 0.03 and a smaller error than now;
+  - in the five 40-unit settings of the trial at most 1.1 times today's error, and no lower coverage beyond
+    simulation error.
+- Chapter 8 at effect 0 is reported and not judged: the larger spread there is a price that the owner
+  accepted. A 40-unit setting with an effect of 0 and the reviewer's strongest case are reported beside it.
+- The study of 2026-11-28 expected a repeat to miss 92.5% by chance in about one of ten runs, in its design
+  with period effects at 80 units. The protocol says before the run how such a miss is told from a fault.
+
+**Step 6.** The study of step 5 also varies the number of controls and of units. Its protocol lists the
+candidate rules (columns against rows, columns against units, units alone) and the criterion that picks
+one. If none meets it, the result states the facts and no warning is added.
+
+**Step 7.** Four version sites and `uv.lock`, the changelog, the full gate, tag and release page. Nothing
+goes to PyPI.
+
+## 4. When the work stops for the owner's word
+
+- The study of step 5 fails its rule. The estimator then stays as it is, and the result is recorded.
+- The fold study speaks against the two-sided option under the condition that the book states for it.
+- A number that is measured again overturns a conclusion of the book, and not only a digit.
+
+## 5. Not in this round
+
+The other open issues, among them #50 (g-estimation under feedback), #62 (two remaining FRED cases) and
+#81 (intervals with few treated rows). Also not: the cosine interval, a new default interval, and
+two-sided folds as the default.
+
+## 6. State
+
+| Step | State |
+|---:|---|
+| 1 | this pull request |
+| 2 to 7 | open |

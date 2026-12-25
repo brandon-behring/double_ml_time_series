@@ -1,6 +1,6 @@
   load_insurance_data in the two editions: 0 times
 Printed monitoring rules against CausalMonitor
-Python listings of the chapter that are not valid Python (not read): ['@dataclass']
+Python listings of the chapter that are not valid Python (not read): []
   printed monitoring rules: ['check_effect_stability', 'check_nuisance_degradation', 'check_overlap_violations', 'check_treatment_shift']
   CausalMonitor.check_overlap_violations: data parameters ['propensity_scores'] are the method's first ones, in order, with its defaults (the method also takes []); threshold parameters ['clip_min', 'clip_max'] default to the configuration
   CausalMonitor.check_overlap_violations: 4 printed alert thresholds read from the listing, 4 equal to their CausalMonitorConfig default (0.01 = propensity_clip_min, 0.99 = propensity_clip_max, 0.1 = overlap_violation_rate_critical, 0.05 = overlap_violation_rate_warning)

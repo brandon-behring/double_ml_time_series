@@ -38,7 +38,7 @@ The November 2026 work was held in one uncommitted working copy and is being lan
 | Paired stress study (#109) | Four scenarios of 500 replications, the methods of a scenario on the same draws, under a protocol frozen before the run (`docs/plans/active/2026-11-30_falsification_protocol.md`, two amendments after its reviews); the weekly tier 4 job replays the archived seed and compares with the archive. Its check passes; it does not check that the HAC or the panel intervals cover at 95%, and they do not (424, 452 and 451 of 500; `docs/audits/2026-11-19_time_series_dml/10-property-tests-and-falsification.md`) |
 | Literature audit of 3 December 2026 | The two literature reviews of 2 December 2026 are in the repository as maps, corrected in place, each with errata; the audit checked their counts, files and identifiers and a sample of their statements, and records 46 quotations from cached sources that a script checks against a local cache (`docs/audits/2026-12-03_literature_audit/`). It ran no study and changes no estimator; one test of its oracle pull request averages over 2,000 random treatment paths. What it implies for the fold schemes, the HAC interval, the estimand of the slope and the panel variance is set against the code by issue (#53, #54, #55, #110) |
 
-### With the method comparison (written on 23 and 24 December 2026)
+### With the method comparison (#127, merged on 2026-12-24 as `0a4a947`)
 
 A review of the whole repository asked whether double machine learning for independent rows and for
 time series is well explained, complete, benchmarked and shown beside other methods. The theory was
@@ -72,7 +72,8 @@ missing, and several printed results had never been produced. The
     is that cross-validation chooses one penalty for the outcome and another for the treatment. One small
     penalty for both removes the bias and leaves most of the spread, and a regression with product
     effects has the smallest error there.
-    Whether the package should choose one penalty is open (#126);
+    The owner decided on 2026-12-24 to correct the slope and to keep both penalties, after a study
+    whose rules are fixed in advance (#126);
   - Chapter 8's break test between two rolling windows rejects in about one draw in five with
     the break and without it (21.5% and 22.0% of 200 draws): its size is about 22%, not 5%,
     because the windows' standard errors are too small;
@@ -110,23 +111,25 @@ missing, and several printed results had never been produced. The
 - Series-mode g-estimation returns direct effects, not blips, under feedback from treatment to
   state (#50).
 - `FREDLoader`: in a daily frame, a series with no weekend rows repeats Friday's year-over-year
-  change on some Mondays (the case of #62 that #99 did not repair); a lower-frequency value
-  stands at FRED's date, so a week-ending series stands up to six days late and a quarter
+  change on some Mondays, and an unknown `series_set` means `"basic"` without a word (the two cases
+  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending series stands up to six days late and a quarter
   months before its publication (#104). The 401(k) default control list includes
   post-treatment wealth (#63).
 - `fwl_residualize` reports an R² of NaN for data scaled to 1e-170 or 1e155, where the right
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
   `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
   wrong OLS slope at extreme treatment scales (#95).
-- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106) and is left for the
-  owner to close.
+- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106). Its
+  checks that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
 - The benchmark measures two-sided folds (#53), other learners (#51) and the coverage of the default
-  interval (#54). It changes no default, and the choices are the owner's.
+  interval (#54). It changed no default. The owner chose on 2026-12-24 what follows from it, and the
+  [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) carries it out one pull request at a
+  time. Until a step is merged, the limits stand as they are written here.
 
 ## Baseline
 
-Gate on `3ae83d0` (the branch of the method comparison; the commits after it are listed in its
-pull request), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), with one
+Gate on `3ae83d0` (a commit of #127; the commits after it are listed in that pull request, and the
+merge added nothing), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), with one
 thread per process. The test suite was split over nine to eleven processes, by file for tiers 1
 and 2 and by test function for tiers 3 and 4:
 
@@ -164,9 +167,10 @@ an excerpt, or it repeats a study that takes minutes.
 | **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
 | **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. Next: the held audits and tests; the end-to-end review | as planned |
-| Method comparison | Done on its branch: benchmark, comparisons in every chapter, interactive model. Next: the owner's choice on the penalties of `PanelDML` (#126) and on the default learners (#51), for which the benchmark now has numbers | the owner's word on the merge, because it publishes the site and the docs |
-| Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed; whether to release 1.2.0 | the owner |
-| Methodology | #51, #50; then #81 and #54, #56, #52, #53, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
+| Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
+| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
+| Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed | the owner |
+| Methodology | #50; then #81 and #54, #56, #52, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |
 
 ## History
@@ -185,6 +189,8 @@ by 2026-06-01, drift-guarded), the `dml_ts` namespace (2026-06-01), `DynamicGEst
   `docs/audits/2026-05-02_repo_quality_methodology_audit.md`
 - Historical status and reports: `docs/archive/`; older plans: `docs/plans/archive/`
 - Active plans: `docs/plans/active/`
+- Package documentation: <https://brandon-behring.github.io/double_ml_time_series/>, served since
+  2026-12-24 from the branch `gh-pages`, which the docs workflow writes
 - Web companion: `web/CLAUDE.md`, `web/UPSTREAM_ISSUES.md`
 
 ## Working Rules
