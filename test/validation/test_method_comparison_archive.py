@@ -192,8 +192,9 @@ def quoted_from_the_review() -> list[str]:
     return [
         f"the bias exceeded that of forward folds by at most {more.max():.3f} in 24 settings. In "
         "half of them the treatment responds to the last outcome. With five folds, the default, a "
-        f"gap of one block raised the RMSE in all 24, by up to {five.max():.0f}%. Ten folds with "
-        f"such a gap stayed within {ten.max():.0f}% of five folds with a gap of two dates.",
+        "gap of one block instead of two dates raised the RMSE in all 24, by up to "
+        f"{five.max():.0f}%. Ten folds with such a gap stayed within {ten.max():.0f}% of five "
+        "folds with a gap of two dates.",
         f"In {(points > 0).sum()} of the 24 it covered more often than with forward folds, by up to "
         f"{points.max():.0f} points. In {(points < 0).sum()} it covered less often, by up to "
         f"{-points.min():.0f} points, most of all where the controls lack a lag.",
