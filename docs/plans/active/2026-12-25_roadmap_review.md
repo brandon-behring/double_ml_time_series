@@ -9,15 +9,17 @@ folder. Section 9 says what was not checked.
 
 ## 1. The answer in short
 
-1. The repository is at step 2 of the seven steps to release 1.2.0. After that round come the last
-   slices of the landing of November (128 files), and then about thirty methodology issues.
+1. The repository is at step 2 of the seven steps to release 1.2.0. Also left are the last slices of
+   the landing of November (128 files), its close, and about thirty methodology issues, which wait for
+   the close.
 2. Three pieces of the round existed on one machine only when it stopped without a shutdown sequence
    on the morning of the review. No file of the work was lost. The three are now backed up on the mirror.
 3. The roadmap table omitted twelve open issues, and two measured faults had no issue. The table is
    repaired by the pull request that adds this file, and the faults are now #133 and #134.
-4. One consequence of step 4 is in no plan: 14 of the unlanded Python files contain the learner name
-   `"ridge"`, and step 4 changes what that name means. The order of the records can stay. The landing
-   needs a rule for the name.
+4. One consequence of step 4 is in no plan: 13 of the unlanded Python files pass the learner name
+   `"ridge"` to the package, and step 4 changes what that name means. No record places the rest of the
+   landing relative to the round. This review recommends finishing the round first, and the choice is
+   the owner's.
 5. The research with the best return is small. An outside implementation of the panel estimators is
    installed and unused (#135). Completing the dynamics with lags bears on three open issues at once.
 
@@ -93,28 +95,33 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
   owner's decisions on 54 remote branches, the backup folder (32 folders and a bundle), the copy on the
   second disk and the mirror's backup branches, which now number seven.
 - **A consequence of step 4 that no plan names.** Step 4 changes the name `"ridge"` to standardized
-  controls with penalty 1. 14 of the 38 unlanded Python files contain that name:
+  controls with penalty 1. 14 of the 38 unlanded Python files contain that name, and 13 of them pass it
+  to one of the package's estimators:
   - four of the five scripts of the folder of 2026-11-19 (`adversarial/empirical.py`,
     `adversarial/failures.py`, `method_checks.py`, `external/turnout/replay.py`);
-  - eight files of the end-to-end review, one of them (`second_audit_checks/area0.py`) only as a search
+  - seven files of the end-to-end review, one of them (`second_audit_checks/earlier_audits.py`) through
+    a tuple of learner names; an eighth, `second_audit_checks/area0.py`, has the name only as a search
     pattern;
   - `reproduce_audit_probes.py` of the second audit;
-  - the held test `test/validation/test_end_to_end_review.py`.
+  - the held test `test/validation/test_end_to_end_review.py`, in a program that it runs.
 - **What follows from it.**
-  - A held script that keeps the name gives other numbers after step 4 wherever the scale of the
-    controls matters. A held test would show it: `test/integration/test_adversarial_empirical.py` of
-    the snapshot imports `adversarial/empirical.py` and pins the estimate
-    `historical_native_ridge_39_rows` to 1e-6 (its line 42).
+  - Such a call gives other numbers after step 4 wherever the scale of the controls matters. Whether a
+    held test would detect that was not established. The one pinned number that was read,
+    `historical_native_ridge_39_rows` in `test/integration/test_adversarial_empirical.py`, comes from
+    scikit-learn's `Ridge(alpha=1)` built in the script itself, which step 4 does not touch, and two of
+    that file's three tests are skipped unless `DML_TS_EXTERNAL_REPLAY=1`.
+  - The four scripts of the folder of 2026-11-19 have to be rewritten when they land, in any order:
+    they call `PanelDML` with `fold_design` and without `nuisance`, which `main` refuses. Two of them
+    pass `fixed_effects="time"`, which `main` offers only with `basis_within`, the treatment whose slope
+    step 5 may change.
   - The plan of 2026-12-24 has the remedy for one archived study: it "names the old learner, and its
-    draws stay byte-identical". The scripts of the folder of 2026-11-19 can do the same when they land.
-    Step 4's first pass over the golden tests is what shows that the old learners as objects reproduce
-    the names.
+    draws stay byte-identical". The rewritten scripts can do the same. Step 4's first pass over the
+    golden tests is what shows that the old learners as objects reproduce the names.
   - The end-to-end review and the second audit land unchanged by the decisions of 2026-11-30, so their
-    scripts cannot be edited. The note that lands with them has to say what the name meant when they
-    ran, and the review's test keeps only the checks that hold on `main`.
-  - No order avoids this work. If the held files landed before step 4, step 4 would have to treat them
-    too, and the four scripts that name `PanelDML` could change once more with step 5 if they use
-    `basis_within`. The order of the records, the round first, therefore stands.
+    scripts cannot be edited. For the end-to-end review, the note that lands with it has to say what
+    the name meant when it ran, and its test keeps only the checks that hold on `main`. For the second
+    audit, the audit index has that role.
+  - Neither order avoids this work. Section 6 says which order this review recommends, and why.
   - Not checked: which scripts of the two record folders a test runs.
 
 ### 3.4 Methodology, by subject
@@ -145,9 +152,11 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
 
 - **temporalcv.** 2.5.0 is locked and is the latest release. The cosine interval that #54 waits for
   (`temporalcv.hac.ewc_se`, with fixed-b critical values) is under "Unreleased" in temporalcv's changelog.
-  The warnings that announce 3.0 start with 2.6.0, which is not released. #124 plans a test run
-  against 2.6.0 with those warnings as errors, and then a wider pin. Its comment of 2026-12-22 lists the
-  12 names that this repository imports and what becomes of each.
+  2.5.0 already warns of removals in 3.0 that the package's calls do not reach: the two
+  `FutureWarning`s in its code are for `compute_hac_variance` and for `PurgedKFold` with `shuffle=True`.
+  For the names and call shapes used here the warnings start with 2.6.0, which is not released (#124,
+  comment of 2026-12-22). #124 plans a test run against 2.6.0 with those warnings as errors, and then a
+  wider pin. The comment lists the 12 names that this repository imports and what becomes of each.
 - **scikit-learn 1.10** rejects an argument that the package passes (#132). The lock holds 1.6.1.
 
 ### 3.7 Deferred
@@ -304,12 +313,19 @@ questions of themes 2, 3, 5 and 6 ([`themes/`](../../literature_review_2026_12/t
 
 ## 6. Recommended order
 
-The order of the records stands.
+No record places the rest of Part III relative to the round. The roadmap table lists Part III above
+the follow-ups, and the plan of 2026-12-24 does not name Part III. The owner's decisions of 2026-12-24
+put release 1.2.0 inside the round, where Addendum 9 of the landing plan had left a release to the close.
+
+This review recommends finishing the round first, for two reasons. The round is under way: step 2 is
+open, and steps 3 and 4 are begun. And the four held scripts have to be rewritten for the redesigned
+`PanelDML` in any case; after steps 4 and 5 they are written once, against the learner names and the
+slope that the round leaves.
 
 1. Step 2: push `4d432a5` with its gate, the closing review, the merge.
 2. Steps 3 to 7. D1 is small and bears on step 5, so it comes before that step's protocol is frozen.
    A1 (#135) is small and waits for nothing.
-3. The rest of Part III, with the rule for the learner name that the section on the close proposes.
+3. The rest of Part III, with the rule for the learner name that section 7 puts to the owner.
 4. The close.
 5. The methodology stage with #50 first, C1 beside it, and B1 and B2 after them.
 
@@ -318,11 +334,13 @@ within the hour, to the mirror when the public branch waits for a gate.
 
 ## 7. Decisions that are the owner's
 
+- **The order of the round and the rest of Part III.** No record sets it. Section 6 recommends the
+  round first.
 - **How the held files name their learner** once step 4 has changed `"ridge"`: the old learner as an
-  object in the scripts that may be edited, and a note for the two folders that land unchanged. This is
-  a proposal of this review. No plan has it yet.
+  object in the scripts that are rewritten, and a statement of what the name meant for the two folders
+  that land unchanged. This is a proposal of this review. No plan has it yet.
 - **Which research is taken up.** Section 5 lists candidates by subject and starts none. Section 6
-  places five of them in the order of the work.
+  places six of them in the order of the work.
 - **#44.** Whether the decision of June stands (D2).
 - **The priority of #62**, which this review moved from P1 to P2.
 - **The mirror's three new backup branches**, which join the list that the close decides on.
@@ -335,11 +353,12 @@ within the hour, to the mirror when the public branch waits for a gate.
 - **Comments.** #126 (the reading of the score), #81 (the diagnostic and the reading list), #44 (two
   facts for the decision), #62 (the label).
 - **The roadmap table** of the status file names the twelve issues and has a row "Research".
-- **Review.** A reviewer that did not write this file checked its statements against GitHub, git and
-  the tree, about 110 of them by its own estimate, and found 14 to repair. All 14 are repaired above.
-  The first version recommended landing the held audits before step 4; that recommendation is
-  withdrawn. One fault was also in the comment on #44, which is corrected, as is one argument value in
-  #135.
+- **Review.** A reviewer that did not write this file checked it against GitHub, git and the tree in
+  two rounds: the first version, about 110 statements by its own estimate, with 14 faults; then the
+  repairs, with five more. All are repaired above. The first version recommended landing the held
+  audits before step 4, and its ground did not hold: it counted the scripts of one folder, and it
+  relied on golden tests that do not run them. One fault was also in the comment on #44, which is
+  corrected, as is one argument value in #135.
 
 ## 9. Not checked
 
@@ -351,8 +370,8 @@ within the hour, to the mirror when the public branch waits for a gate.
 - A1 and D1 rest on docstrings, on DoubleML's source and on one paragraph of the plan of 2026-12-24.
   Neither was derived or run. What D2 says of DoubleML was run once, on one simulated panel:
   `sensitivity_analysis` ran on `DoubleMLPLR` and raised `NotImplementedError` on `DoubleMLPLPR`.
-- Which scripts of the end-to-end review and of the second audit a test runs. Whether the four held
-  scripts that name `PanelDML` use `basis_within`.
+- Which scripts of the end-to-end review and of the second audit a test runs, and whether any held
+  test would fail when step 4 changes the name.
 - The times given for the review rounds are the file times of the backup folder.
 - The chapters' prose was searched for terms, not read.
 - The cause of the stop of 2026-12-25.
