@@ -50,41 +50,63 @@ review of the driver, then the run.
 
 - `RidgeThenBoosting` moves from `dml_ts/validation/method_comparison.py` into `dml_ts/dml`, named
   `"ridge_boosting"`. It becomes the default of `double_ml`, `double_ml_interactive`,
-  `TemporalPLRDML`, `RollingWindowDML` and `DynamicGEstimationDML`. `robinson_estimator` keeps its
-  forest, because the benchmark does not cover it.
+  `TemporalPLRDML`, `RollingWindowDML` and `DynamicGEstimationDML`. The propensity of
+  `double_ml_interactive` gets the boosted classifier that the benchmark used.
+- The benchmark covers neither rolling windows nor `robinson_estimator`. The study of rolling windows
+  behind Chapter 6 gets a row for the new learner before the default changes there.
+  `robinson_estimator` keeps its forest.
 - One table of names for all estimators. Today `"random_forest"` means another forest in
   `DynamicGEstimationDML`.
-- `"ridge"` standardizes the controls and has the penalty 1 for both models. It is not tuned: two
-  penalties that are tuned apart are the fault of #126. `"lasso"` standardizes the controls and chooses
-  its penalty by cross-validation, as in the benchmark.
+- `"ridge"` standardizes the controls and has the penalty 1 for both models. The scale is what repairs
+  #51, so the penalty is not tuned: tuned apart for the two models, it brings the bias of #126 where
+  there are many columns for few rows. `"lasso"` and the new default do tune their penalties apart, as
+  they did in the benchmark. The change of the default says where that is safe.
 - The golden tests first pass unchanged with the old learners as objects, and then get new values for
   the names. The archived paired stress study names the old learner, and its draws stay byte-identical.
-- Two chapter listings use the default learner and seven use `"ridge"`. They are measured again, except
-  Experiment 3.3, whose subject is the forest: its listing will name it.
+- Two chapter listings use the default learner and eight use `"ridge"`, one of them through a
+  configuration field. They are measured again, except Experiment 3.3, whose subject is the forest: its
+  listing will name it. README, guides and examples use the name `"ridge"` too.
 
 **Step 5** (`dml_ts/dml/_panel.py`). The new estimate is the slope θ at which the held-out residual of
 the outcome model for `Y - θT` is uncorrelated with the treatment residual. Both models keep their
-own penalties. A trial on 2026-12-24 with `RidgeCV`, 200 panels a design:
+own penalties. The standard error divides the score by the derivative of this equation. With today's
+formula the interval of the new slope covers in only about 51% in Chapter 8.
+
+A trial on 2026-12-24 with `RidgeCV`, 200 panels a design. Its scripts and output are archived with the
+protocol of this step:
 
 | Design | RMSE now → corrected | Coverage now → corrected |
 |---|---:|---:|
 | Chapter 8, effect -0.8 | 0.208 → 0.082 | 34% → 83% |
 | Chapter 8, effect +0.8 | 0.196 → 0.092 | 46% → 84% |
 | Chapter 8, effect 0 | 0.033 → 0.079 | 72% → 82% |
-| 40 units, 10 periods, 55 columns, five settings | 0.076 to 0.323 → 0.059 to 0.312 | 85-90% → 90-96% |
+| 40 units, 10 periods, 55 columns, effect 1, five settings | 0.076 to 0.323 → 0.059 to 0.312 | 85-90% → 90-96% |
 | One control (study of 2026-11-28), two designs | 0.054 → 0.054 | 94% → 94% |
+
+The five settings are a confounding of 0.1 and 0.3 for each control with noise 1, and of 0, 0.5 and 1 with
+noise 5. The reviewer of this plan ran the trial again with other seeds and eight other settings of 40
+units. Chapter 8 agrees (0.085, 0.094 and 0.081). In one setting with an effect of 0 the new slope does
+worse: 0.330 against 0.275.
 
 - It does not make `PanelDML` the best choice in Chapter 8: a regression with product effects has an
   error of 0.015 and covers in 93%. The chapter keeps that advice.
 - Two alternatives failed in the trial and are not built: one penalty chosen by the slope's own loss
-  (it covered in 4% of the panels of one design), and the usual one-step shortcut (error 0.65 in
-  Chapter 8).
-- The protocol is frozen before the run and discloses the trial as a pilot. It covers `RidgeCV` and
-  `LassoCV`. The slope is adopted if all of these hold: at least 92.5% coverage in each gating design of
-  the study of 2026-11-28; a bias of at most 0.03 and a smaller error than now in Chapter 8 at ±0.8; in the
-  40-unit designs at most 1.1 times today's error, and no lower coverage beyond simulation error.
-  Chapter 8 at effect 0 is reported and not judged: the larger spread there is a price that the owner
-  accepted.
+  (it covered in 4% of the panels at 40 units, confounding 0.3, noise 1), and the usual one-step shortcut
+  (error 0.65 in Chapter 8).
+- The equation can have more than one solution: in two of the reviewer's settings it had three in 2 of 200
+  panels. The protocol says which one is taken.
+- The protocol is frozen before the run and discloses both trials as pilots. It covers `RidgeCV` and
+  `LassoCV`. The slope is adopted if all of these hold:
+  - at least 92.5% coverage in each gating design of the study of 2026-11-28 whose model holds. The design
+    with a slope of the controls for each unit is not one of them. No treatment of this model removes that
+    slope, and the interval covers in under 1% of its panels with either estimate;
+  - in Chapter 8 at ±0.8 a bias of at most 0.03 and a smaller error than now;
+  - in the five 40-unit settings of the trial at most 1.1 times today's error, and no lower coverage beyond
+    simulation error.
+- Chapter 8 at effect 0 is reported and not judged: the larger spread there is a price that the owner
+  accepted. A 40-unit setting with an effect of 0 is reported beside it.
+- The study of 2026-11-28 expected a repeat to miss 92.5% by chance in about one of ten runs, in its design
+  with period effects at 80 units. The protocol says before the run how such a miss is told from a fault.
 
 **Step 6.** The study of step 5 also varies the number of controls and of units. Its protocol lists the
 candidate rules (columns against rows, columns against units, units alone) and the criterion that picks
@@ -101,7 +123,7 @@ goes to PyPI.
 
 ## 5. Not in this round
 
-The other open issues, among them #50 (g-estimation under feedback), #62 (the remaining FRED case) and
+The other open issues, among them #50 (g-estimation under feedback), #62 (two remaining FRED cases) and
 #81 (intervals with few treated rows). Also not: the cosine interval, a new default interval, and
 two-sided folds as the default.
 

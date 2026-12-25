@@ -111,16 +111,16 @@ missing, and several printed results had never been produced. The
 - Series-mode g-estimation returns direct effects, not blips, under feedback from treatment to
   state (#50).
 - `FREDLoader`: in a daily frame, a series with no weekend rows repeats Friday's year-over-year
-  change on some Mondays (the case of #62 that #99 did not repair); a lower-frequency value
-  stands at FRED's date, so a week-ending series stands up to six days late and a quarter
+  change on some Mondays, and an unknown `series_set` means `"basic"` without a word (the two cases
+  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending series stands up to six days late and a quarter
   months before its publication (#104). The 401(k) default control list includes
   post-treatment wealth (#63).
 - `fwl_residualize` reports an R² of NaN for data scaled to 1e-170 or 1e155, where the right
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
   `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
   wrong OLS slope at extreme treatment scales (#95).
-- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106); its checks pass on
-  `main` after #127, and it is closed.
+- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106). Its
+  checks that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
 - The benchmark measures two-sided folds (#53), other learners (#51) and the coverage of the default
   interval (#54). It changed no default. The owner chose on 2026-12-24 what follows from it, and the
   [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) carries it out one pull request at a
@@ -189,8 +189,8 @@ by 2026-06-01, drift-guarded), the `dml_ts` namespace (2026-06-01), `DynamicGEst
   `docs/audits/2026-05-02_repo_quality_methodology_audit.md`
 - Historical status and reports: `docs/archive/`; older plans: `docs/plans/archive/`
 - Active plans: `docs/plans/active/`
-- Package documentation, published from `gh-pages` at every merge that changes it (since 2026-12-24):
-  <https://brandon-behring.github.io/double_ml_time_series/>
+- Package documentation: <https://brandon-behring.github.io/double_ml_time_series/>, served since
+  2026-12-24 from the branch `gh-pages`, which the docs workflow writes
 - Web companion: `web/CLAUDE.md`, `web/UPSTREAM_ISSUES.md`
 
 ## Working Rules

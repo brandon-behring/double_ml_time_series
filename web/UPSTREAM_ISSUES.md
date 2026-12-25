@@ -88,7 +88,7 @@ so consumers can record port provenance in the semantically correct block — an
 
 ### Academic sidebar: `siteTitle` / `siteSubtitle` hardcoded; not derived from `defineBookConfig({ title })`
 
-**Status:** OPEN — to file. No consumer-side workaround short of shadowing the scaffold component; non-blocking (cosmetic, but site-wide).
+**Status:** RESOLVED upstream for the title and the subtitle: scaffold 4.26.2 reads both from `defineBookConfig` (`components/Sidebar.astro:21-22`), and `astro.config.mjs` sets them here (#121, #128). Still open is the gap in the part numbers (I, IV, V; "Related" below). What follows describes the state of 2026-06-01, with an older scaffold.
 
 **Surfaced during:** Visual-polish proof of the 10 ported chapters (2026-06-01), reviewing rendered pages in a browser via Playwright against `npm run preview`.
 

@@ -15,8 +15,11 @@ Older reports and roadmaps live under
 A `web/` Astro companion (consumer of `book-scaffold-astro`, deployed at
 `dml.brandon-behring.dev`) renders the book online; LaTeX `chapters/*.tex` stays
 canonical and the MDX is a parallel port. See [web/CLAUDE.md](web/CLAUDE.md). The Sphinx docs
-are published too, at `brandon-behring.github.io/double_ml_time_series` (branch `gh-pages`), so a
-merge to `main` publishes whatever it changes under `web/`, `docs/sphinx/`, `dml_ts/` or `examples/`.
+are published too, at `brandon-behring.github.io/double_ml_time_series` (branch `gh-pages`).
+
+A merge to `main` publishes if it touches a path that one of these workflows lists:
+`deploy-web.yml` (`web/**`, `bibliography.bib`) or `docs.yml` (`docs/sphinx/**`, `dml_ts/**`,
+`examples/**`, `pyproject.toml`, `uv.lock`, `requirements-docs.txt`).
 
 Current core:
 
