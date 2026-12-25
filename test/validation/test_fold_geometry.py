@@ -12,6 +12,7 @@ import math
 import re
 import subprocess
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,7 @@ import pandas as pd
 import pytest
 import temporalcv
 from scipy import stats
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from temporalcv import newey_west_se
 
@@ -48,6 +50,17 @@ ROOT = Path(__file__).resolve().parents[2]
 SEED = CONFIG["pilot_seed"]
 FROZEN_PROTOCOL_SHA256 = "040772fe14073158c51d84bbfc3325a1320502876581075a792ece71df3a1eea"
 FROZEN_SCRIPT_SHA256 = "bcf7bba407118bbeb33ee2fd22fd70b121ef3e071712036c3b4368f18f59f980"
+
+
+@pytest.fixture(autouse=True)
+def no_draw_with_the_master_seed(monkeypatch):
+    """Any draw of the driver with another seed than the pilot's stops the test."""
+
+    def guarded(seed, *cell):
+        assert seed == SEED, "a test must not draw with the master seed"
+        return draw(seed, *cell)
+
+    monkeypatch.setattr(study, "draw", guarded)
 
 
 # --------------------------------------------------------------------------------------------
@@ -306,6 +319,15 @@ def test_the_local_learner_is_ridge_plus_the_mean_residual_of_its_neighbours():
 
 
 @pytest.mark.tier1
+def test_the_learners_of_the_package_are_the_objects_that_the_amendment_names():
+    names = {"Ridge": Ridge, "RandomForestRegressor": RandomForestRegressor}
+    for name, written in CONFIG["driver"]["learner_objects"].items():
+        expected, ours = eval(written, names), study.learner(name)
+        assert type(ours) is type(expected)
+        assert ours.get_params() == expected.get_params()
+
+
+@pytest.mark.tier1
 @pytest.mark.parametrize("arm", ["F4", "P4", "R4", "R5", "T4", "N5", "IS"])
 def test_the_leak_of_a_small_case_is_the_exact_sum_of_appendix_a(arm):
     """D1(0) at 40 rows, without a random draw.
@@ -444,6 +466,19 @@ def test_another_environment_is_refused(monkeypatch):
             SystemExit, match="uses bandwidth 10 at 1000 scored rows, the protocol 9"
         ):
             study.refuse_another_environment()
+    monkeypatch.setitem(CONFIG, "auto_bandwidth_by_scored_rows", {"1000": 99})
+    with pytest.raises(SystemExit, match="at 1000 scored rows, the protocol 99"):
+        study.refuse_another_environment()
+    monkeypatch.setitem(CONFIG, "auto_bandwidth_by_scored_rows", {})
+    installed = {name: version(name) for name in study.DRIVER["libraries"]}
+    monkeypatch.setitem(study.DRIVER, "libraries", installed | {"numpy": "0.1"})
+    with pytest.raises(SystemExit, match="are not the libraries of uv.lock of ca29bead"):
+        study.refuse_another_environment()
+    monkeypatch.setitem(study.DRIVER, "libraries", installed)
+    study.refuse_another_environment()
+    monkeypatch.setattr(study, "largest_departure_from_the_block", lambda: 0.00002)
+    with pytest.raises(SystemExit, match="is 0.0000200 from its exact sum"):
+        study.refuse_another_environment()
     monkeypatch.setenv("OMP_NUM_THREADS", "2")
     with pytest.raises(SystemExit, match="one numerical thread"):
         study.refuse_another_environment()
@@ -509,6 +544,22 @@ def test_a_failure_stays_as_a_row_with_its_reason():
 
 
 @pytest.mark.tier1
+def test_an_infinite_estimate_and_a_singular_matrix_are_failures(monkeypatch):
+    data = draw(SEED, "A", "D0", 200, 0)
+    monkeypatch.setattr(study, "slope", lambda ry, rt: math.inf)
+    row = fit_arm("ridge", "T5", data, True)
+    assert (row["failure_hat"], row["failure_twin"]) == ("estimate inf", "estimate inf")
+    assert not {"theta_hat", "theta_twin", "se_lag0"} & set(row)
+
+    def singular(*_):
+        raise np.linalg.LinAlgError("Singular matrix")
+
+    monkeypatch.setattr(study, "slope", singular)
+    row = fit_arm("ridge", "T5", data, True)
+    assert row["failure_hat"] == row["failure_twin"] == "LinAlgError: Singular matrix"
+
+
+@pytest.mark.tier1
 def test_the_pilot_reads_no_result():
     assert PILOT_FIELDS == (
         "study",
@@ -528,6 +579,25 @@ def test_the_pilot_reads_no_result():
     assert row["seconds"] > 0 and row["peak_memory_mib"] > 0
 
 
+@pytest.mark.tier1
+def test_the_pilot_counts_failures(monkeypatch):
+    """Study A with two arms that fail: F5 has no estimate, P5 no twin and no default interval."""
+
+    def fit(name, arm, data, intervals):
+        row = {"theta_hat": 1.0, "theta_twin": 1.0, **dict.fromkeys(study.MESSAGES, "")}
+        row |= {f"se_{name}": 0.1 for name in STANDARD_ERRORS}
+        if arm == "F5":
+            return {"failure_hat": "ValueError: no", "failure_twin": "", "failure_intervals": ""}
+        if arm == "P5":
+            row |= {"theta_twin": np.nan, "failure_twin": "ValueError: no", "se_default": np.nan}
+        return row
+
+    monkeypatch.setattr(study, "fit_arm", fit)
+    task = study.Task(SEED, "A", "D0", 200, (0, 1))
+    row = dict(zip(PILOT_FIELDS, study.time_task(task), strict=True))
+    assert [row[f"failed_{name}"] for name in ("fits", "twin_fits", "intervals")] == [6, 6, 6]
+
+
 @pytest.mark.tier2
 def test_one_and_two_workers_store_the_same_bytes_and_a_stopped_run_continues(tmp_path):
     """Two replications of each cell of study B with the pilot seed; only equality is read."""
@@ -536,30 +606,224 @@ def test_one_and_two_workers_store_the_same_bytes_and_a_stopped_run_continues(tm
     one = study.compute("B", SEED, 2, tmp_path / "one", 1)
     two = study.compute("B", SEED, 2, tmp_path / "two", 2)
     assert one.read_bytes() == two.read_bytes()
-    rows = study.one_worker_check("B", SEED, 2, one)
-    assert len(rows) == 4 * 2 * 6 and (rows.replication == 0).all()
+    stored, again = study.read_draws(one), study.one_worker_check("B", SEED, 2)
+    assert len(again) == 4 * 2 * 6
+    assert study.largest_difference(again, stored[stored.replication == 0]) == 0
 
     parts = sorted((tmp_path / "two/parts").iterdir())
     times = {part.name: part.stat().st_mtime_ns for part in parts}
+    parts[2].write_bytes(b"")  # as a power failure can leave it
     parts[3].unlink()
+    parts[4].write_text("".join(parts[4].read_text().splitlines(keepends=True)[:-1]))
     assert study.compute("B", SEED, 2, tmp_path / "two", 2).read_bytes() == one.read_bytes()
-    again = {part.name: part.stat().st_mtime_ns for part in (tmp_path / "two/parts").iterdir()}
-    assert {name for name in times if again[name] != times[name]} == {parts[3].name}
+    now = {part.name: part.stat().st_mtime_ns for part in (tmp_path / "two/parts").iterdir()}
+    assert {name for name in times if now[name] != times[name]} == {p.name for p in parts[2:5]}
 
-    stored = study.read_draws(one)
     cell = {"design": "D1_rho95", "n": 500, "arm": "T20", "replication": 1}
     (row,) = stored[np.logical_and.reduce([stored[k] == v for k, v in cell.items()])].to_dict(
         "records"
     )
     fitted = fit_arm("tknn5", "T20", draw(SEED, "B", "D1_rho95", 500, 1), False)
     assert (row["theta_hat"], row["theta_twin"]) == (fitted["theta_hat"], fitted["theta_twin"])
-    changed = stored.copy()
-    changed.loc[0, "theta_twin"] += 1e-11
-    changed.to_csv(tmp_path / "changed.csv", index=False)
-    with pytest.raises(SystemExit, match="one worker gives another number"):
-        study.one_worker_check("B", SEED, 2, tmp_path / "changed.csv")
+
+
+@pytest.mark.tier1
+def test_a_part_gets_its_name_when_it_is_complete(monkeypatch, tmp_path):
+    class Stopped:
+        def to_csv(self, path, index):
+            path.write_text("half")
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(study, "run_task", lambda task: Stopped())
+    task = study.Task(SEED, "B", "D2", 200, (0,))
+    with pytest.raises(KeyboardInterrupt):
+        study.store_task((task, tmp_path))
+    assert not (tmp_path / f"{task.name}.csv").exists()
+
+
+@pytest.mark.tier1
+def test_rows_differ_by_a_number_a_message_a_missing_number_or_their_order():
+    rows = pd.DataFrame(
+        {"study": "B", "design": "D2", "n": 200, "learner": "tknn5", "arm": ["F20", "T20"]}
+        | {"replication": 0, "theta_hat": [1.0, 1.1], "theta_twin": [0.9, np.nan]}
+        | {"failure_hat": "", "failure_twin": ["", "ValueError: no"], "failure_intervals": ""}
+        | {"bandwidths_nw94_per_fold": ["1 0", ""]}
+    )
+    assert study.largest_difference(rows, rows) == 0
+    assert study.largest_difference(rows, rows.assign(theta_hat=[1.0, 1.35])) == pytest.approx(0.25)
+    for changes, expected in (
+        ({"failure_twin": ""}, "failure_twin differs"),
+        ({"bandwidths_nw94_per_fold": "1 0"}, "bandwidths_nw94_per_fold differs"),
+        ({"theta_twin": [0.9, 1.0]}, "theta_twin is missing in other rows"),
+        ({"replication": [0, 1]}, "other keys or another order"),
+    ):
+        with pytest.raises(ValueError, match=expected):
+            study.largest_difference(rows, rows.assign(**changes))
     with pytest.raises(ValueError, match="other keys or another order"):
-        study.largest_difference(stored.iloc[::-1], stored)
+        study.largest_difference(rows, rows.iloc[::-1])
+
+
+# --------------------------------------------------------------------------------------------
+# The commands, on made-up rows
+# --------------------------------------------------------------------------------------------
+
+COMMIT = "a" * 40
+MADE_UP_SEED = 1234
+STUDIES = tuple(CONFIG["studies"])
+
+
+def made_up_fit(name, arm, key, intervals):
+    """Random numbers that depend on the cell and the replication, and on nothing else."""
+    rng = np.random.default_rng([*key, list(CONFIG["learners"]).index(name), ARMS.index(arm)])
+    row = dict.fromkeys(study.MESSAGES, "") | {"bandwidths_nw94_per_fold": ""}
+    row |= {"theta_hat": rng.uniform(0.5, 1.5), "theta_twin": rng.uniform(0.5, 1.5)}
+    if intervals:
+        row |= {"theta_fold_average": rng.uniform(0.5, 1.5), "bandwidths_nw94_per_fold": "1 0"}
+        row |= {f"se_{name}": rng.uniform(0.1, 0.5) for name in STANDARD_ERRORS}
+        row |= {f"bandwidth_{name}": int(rng.integers(0, 9)) for name in study.BANDWIDTHS}
+    return row
+
+
+@pytest.fixture
+def rehearsal(monkeypatch, tmp_path):
+    """A folder for the commands, with made-up rows in the place of draws and fits."""
+
+    def key_of(seed, name, design, n, replication):
+        assert seed == MADE_UP_SEED, "the commands have to take the master seed of the block"
+        return [seed, STUDIES.index(name), DESIGNS.index(design), n, replication]
+
+    monkeypatch.setattr(study, "draw", key_of)
+    monkeypatch.setattr(study, "fit_arm", made_up_fit)
+    monkeypatch.setattr(study, "refuse_another_environment", lambda: None)
+    monkeypatch.setitem(CONFIG, "master_seed", MADE_UP_SEED)
+    for name, repetitions in (("A", 2), ("B", 101), ("F", 2)):
+        monkeypatch.setitem(study.REPETITIONS, name, repetitions)
+    return tmp_path
+
+
+def change_a_number(folder, name, column, value):
+    """Another value in the first stored row of a study."""
+    path = folder / f"draws_{name}.csv.gz"
+    rows = study.read_draws(path)
+    rows[column] = rows[column].astype(object)
+    rows.loc[0, column] = value
+    rows.to_csv(path, index=False)
+
+
+@pytest.mark.tier2
+def test_the_commands_from_the_run_to_the_report(rehearsal):
+    for name in STUDIES:
+        study.run(name, rehearsal, 1, COMMIT)
+    with pytest.raises(SystemExit, match="no one-worker check of A, B, F: the run is not reported"):
+        study.evaluate(rehearsal)
+    for name in STUDIES:
+        study.check(name, rehearsal)
+    checked = study.read_draws(rehearsal / "check_B.csv")
+    assert checked.replication.unique().tolist() == [0, 50, 100]
+    study.evaluate(rehearsal)
+
+    record = json.loads((rehearsal / "provenance.json").read_text())
+    assert record["source"]["source_commit"] == COMMIT
+    assert record["source"]["versions"]["numpy"] == np.__version__
+    assert {name: entry["workers"] for name, entry in record["runs"].items()} == dict.fromkeys(
+        STUDIES, 1
+    )
+    assert record["one_worker_check"]["B"] == {"rows": 3 * 48, "largest_difference": 0.0}
+    tables = {"summary.csv", "pairs.csv", "predictions.csv"}
+    assert set(record["outputs"]) == {
+        *tables,
+        "draws.csv.gz",
+        "draws_every_50th.csv.gz",
+        "report.md",
+    }
+    for name, digest in record["outputs"].items():
+        assert hashlib.sha256((rehearsal / name).read_bytes()).hexdigest() == digest
+
+    draws = study.read_draws(rehearsal / "draws.csv.gz")
+    assert len(draws) == 2 * (1377 + 18) + 101 * 48
+    every_50th = study.read_draws(rehearsal / "draws_every_50th.csv.gz")
+    assert study.largest_difference(every_50th, draws[draws.replication % 50 == 0]) == 0
+    summary, pairs = (
+        pd.read_csv(rehearsal / f"{name}.csv", float_precision="round_trip")
+        for name in ("summary", "pairs")
+    )
+    assert len(summary) == 1443 and len(pairs) == 324
+    # The stored rules and the report follow from the two stored tables alone
+    rules = study.evaluate_rules(summary, pairs)
+    assert rules.to_csv(index=False) == (rehearsal / "predictions.csv").read_text()
+    assert study.report(summary, pairs, rules) == (rehearsal / "report.md").read_text()
+    assert record["reading"] == json.loads(json.dumps(study.reading(rules)))
+    with pytest.raises(ValueError, match="does not hold replications 0 to 1"):
+        study.by_cell(draws.iloc[1:], study.REPETITIONS)
+    unknown = draws.iloc[:1].assign(arm="T7")
+    with pytest.raises(ValueError, match="rows of unknown cells"):
+        study.by_cell(pd.concat([draws, unknown]), study.REPETITIONS)
+
+
+@pytest.mark.tier1
+def test_a_run_has_one_commit_one_script_and_one_environment(rehearsal):
+    study.run("B", rehearsal, 1, COMMIT)
+    stored = (rehearsal / "draws_B.csv.gz").read_bytes()
+    study.run("B", rehearsal, 1, COMMIT)
+    assert (rehearsal / "draws_B.csv.gz").read_bytes() == stored
+    with pytest.raises(SystemExit, match="study F has not run"):
+        study.check("F", rehearsal)
+    with pytest.raises(SystemExit, match="full hash"):
+        study.run("B", rehearsal, 1, "a" * 7)
+    with pytest.raises(SystemExit, match=f"holds a run of {COMMIT}"):
+        study.run("B", rehearsal, 1, "b" * 40)
+
+    record = json.loads((rehearsal / "provenance.json").read_text())
+    other = {**record, "source": {**record["source"], "script_sha256": "0" * 64}}
+    (rehearsal / "provenance.json").write_text(json.dumps(other))
+    commands = (
+        lambda: study.run("B", rehearsal, 1, COMMIT),
+        lambda: study.check("B", rehearsal),
+        lambda: study.evaluate(rehearsal),
+    )
+    for command in commands:
+        with pytest.raises(SystemExit, match="belongs to another script or environment"):
+            command()
+    (rehearsal / "provenance.json").unlink()  # the parts are there, and nothing says whose they are
+    for command in commands:
+        with pytest.raises(SystemExit, match="a run begins in an empty folder"):
+            command()
+
+
+@pytest.mark.tier1
+def test_every_command_asks_for_the_environment(rehearsal, monkeypatch):
+    def refuse():
+        raise SystemExit("asked")
+
+    monkeypatch.setattr(study, "refuse_another_environment", refuse)
+    for command in (
+        lambda: study.pilot(rehearsal, 1),
+        lambda: study.run("B", rehearsal, 1, COMMIT),
+        lambda: study.check("B", rehearsal),
+        lambda: study.evaluate(rehearsal),
+    ):
+        with pytest.raises(SystemExit, match="asked"):
+            command()
+    assert not list(rehearsal.iterdir())
+
+
+@pytest.mark.tier2
+def test_a_run_that_differs_from_its_check_is_not_reported(rehearsal):
+    for name in STUDIES:
+        study.run(name, rehearsal, 1, COMMIT)
+        study.check(name, rehearsal)
+    first = study.read_draws(rehearsal / "draws_B.csv.gz").theta_twin[0]
+    study.evaluate(rehearsal)
+    change_a_number(rehearsal, "B", "theta_twin", first + 9e-13)
+    study.evaluate(rehearsal)  # within the tolerance
+    change_a_number(rehearsal, "B", "theta_twin", first + 1e-11)
+    for command in (lambda: study.evaluate(rehearsal), lambda: study.check("B", rehearsal)):
+        with pytest.raises(SystemExit, match="study B: one worker gives another number"):
+            command()
+    change_a_number(rehearsal, "B", "theta_twin", first)
+    change_a_number(rehearsal, "B", "failure_twin", "ValueError: no")
+    with pytest.raises(SystemExit, match="one worker gives other rows: failure_twin differs"):
+        study.evaluate(rehearsal)
 
 
 # --------------------------------------------------------------------------------------------
@@ -589,6 +853,10 @@ def test_a_cell_by_hand():
         3,
     )
     assert line["bias"] == pytest.approx(-0.05)
+    twin = [1.0, 0.9, 0.8]
+    assert line["twin_bias"] == pytest.approx(-0.1)
+    assert line["sd_twin_bias"] == pytest.approx(np.std(twin, ddof=1))
+    assert line["mcse_twin_bias"] == pytest.approx(np.std(twin, ddof=1) / math.sqrt(3))
     assert line["leak"] == pytest.approx((0.1 + 0.0 - 0.3) / 3)
     assert line["mcse_leak"] == pytest.approx(np.std([0.1, 0.0, -0.3], ddof=1) / math.sqrt(3))
     assert line["sd_over_pairs"] == pytest.approx(np.std([1.1, 0.9, 0.5], ddof=1))
@@ -597,16 +865,27 @@ def test_a_cell_by_hand():
     assert (line["covered_lag0"], line["failed_lag0"]) == (2, 0)
     # Against 1.96 of 0.2 the errors 0.1 and 0.3 are covered; the failed interval is not
     assert (line["covered_default"], line["failed_default"]) == (2, 1)
-    assert line["coverage_default"] == 0.5
-    assert line["coverage_of_found_default"] == pytest.approx(2 / 3)
+    # No fit failed, so that both coverages divide by the four fits (section 1)
+    assert line["coverage_default"] == line["coverage_of_successful_fits_default"] == 0.5
+    assert (line["se_default"], line["mcse_se_default"]) == (pytest.approx(0.2), pytest.approx(0))
     assert line["nominal_inside_default"] == (line["low_default"] <= 0.95 <= line["high_default"])
     # An error of 0.1 is 2.062 of 0.0485 and 2.146 of 0.0466. The critical values are 2.074 (t on
     # 22 degrees of freedom), 2.139 (Table I) and 2.155 (the cubic)
     assert line["covered_cosine_t"] == 2
     assert (line["covered_fixed_b"], line["covered_fixed_b_cubic"]) == (0, 2)
+    changes = [-0.02, -0.01, -0.01, -0.04]
     assert line["change_per_fold_pooled_bandwidth"] == pytest.approx(-0.02)
+    assert line["mcse_change_per_fold_pooled_bandwidth"] == pytest.approx(
+        np.std(changes, ddof=1) / 2
+    )
     assert line["ratio_per_fold_pooled_bandwidth"] == pytest.approx(0.8)
     assert line["both_per_fold_pooled_bandwidth"] == 4
+    # A failed fit has no interval. Two of three successful fits cover, and two of four attempted
+    lost = rows.assign(theta_hat=[1.1, 0.9, np.nan, 0.5], se_lag0=[0.1, 0.1, np.nan, 0.1])
+    line = study.summarize_cell(("F", "D2", 500, "forest", "F5"), lost)
+    assert (line["failed_hat"], line["failed_lag0"], line["covered_lag0"]) == (1, 1, 2)
+    assert line["coverage_lag0"] == 0.5
+    assert line["coverage_of_successful_fits_lag0"] == pytest.approx(2 / 3)
 
 
 @pytest.mark.tier1
@@ -739,6 +1018,7 @@ def summary_by_hand() -> pd.DataFrame:
                     covered = short if design == "D3_rho95" else 950
                     line |= {f"covered_{interval}": covered, f"failed_{interval}": 0}
                     line |= {f"se_{interval}": 0.1, f"nominal_inside_{interval}": covered == 950}
+                line["covered_fixed_b_cubic"] = line["covered_fixed_b"]
                 for other in ("per_fold_pooled_bandwidth", "nw94_per_fold"):
                     line |= {f"both_{other}": attempted, f"change_{other}": -0.01}
                     line |= {f"mcse_change_{other}": 1e-4, f"ratio_{other}": 1.04}
@@ -819,6 +1099,10 @@ def test_which_rules_a_changed_cell_fails(by_hand):
     failed = changed(by_hand, cell, failed_twin=201, pairs=9799)
     assert failed.prediction.tolist() == ["P2a", "P8", "P4"]
     assert failed.outcome.eq(UNREADABLE).all()
+    # P8 reads the twin alone, and P4 also the cell of D1(0.8)
+    failed = changed(by_hand, cell | {"design": "D1_rho80"}, failed_hat=201, pairs=9799)
+    assert failed.prediction.tolist() == ["P2a", "P3", "P4"]
+    assert failed.outcome.eq(UNREADABLE).all()
     cell = {"study": "A", "design": "D0", "n": 1000, "learner": "ridge", "arm": "T10"}
     failed = changed(by_hand, cell, covered_default=921, failed_lag0=21, ratio_nw94_per_fold=0.94)
     assert failed[["prediction", "interval", "outcome"]].values.tolist() == [
@@ -831,6 +1115,19 @@ def test_which_rules_a_changed_cell_fails(by_hand):
     cell |= {"design": "D3_rho80", "n": 200, "arm": "R20"}
     failed = changed(by_hand, cell, change_per_fold_pooled_bandwidth=-3e-4)
     assert failed.prediction.tolist() == ["P10a"]
+    failed = changed(by_hand, cell, both_per_fold_pooled_bandwidth=979)
+    assert failed[["prediction", "outcome"]].values.tolist() == [["P10a", UNREADABLE]]
+    cell |= {"design": "D5", "n": 1000, "arm": "R10"}
+    failed = changed(by_hand, cell, both_nw94_per_fold=979)
+    assert failed[["prediction", "outcome"]].values.tolist() == [["P10b", UNREADABLE]]
+
+
+@pytest.mark.tier1
+def test_the_table_of_rules_holds_both_ends_of_the_band_of_rule_c(by_hand):
+    _, _, rules = by_hand
+    band = rules.loc[rules.rule == "C", ["bound", "upper_bound"]]
+    assert band.drop_duplicates().values.tolist() == [[922, 973]]
+    assert rules.loc[rules.rule != "C", "upper_bound"].isna().all()
 
 
 @pytest.mark.tier1
@@ -847,42 +1144,109 @@ def test_the_rules_of_section_7(by_hand):
     assert changed.prediction.tolist() == ["H, ridge"] * 3 + ["H, counterexample"]
 
 
+def read_after(rules, *changes):
+    """The reading after a change of outcomes, each given by a prediction, a cell and an outcome."""
+    rules = rules.copy()
+    for prediction, design, n, learner, arm, outcome in changes:
+        cell = {"prediction": prediction, "design": design, "n": n, "learner": learner, "arm": arm}
+        chosen = np.logical_and.reduce([rules[key] == value for key, value in cell.items()])
+        assert chosen.sum() == 1
+        rules.loc[chosen, "outcome"] = outcome
+    return study.reading(rules)
+
+
 @pytest.mark.tier1
-def test_the_reading_of_support(by_hand):
+def test_every_replicate_but_those_of_p4_has_one_original(by_hand):
+    _, _, rules = by_hand
+    cell = ["prediction", "study", "n", "learner", "arm"]
+    replicates = rules[(rules.kind == study.REPLICATE) & (rules.prediction != "P4")]
+    originals = rules[(rules.design == study.MIRRORED) & (rules.kind != study.REPLICATE)]
+    assert (replicates.design == study.MIRROR).all() and len(replicates) == 38 - 4
+    assert len(replicates[cell].merge(originals[cell], on=cell, validate="1:1")) == 38 - 4
+
+
+@pytest.mark.tier1
+@pytest.mark.parametrize("bad", [FAIL, UNREADABLE])
+def test_the_reading_of_support(by_hand, bad):
+    """Section 6.1: a replicate that fails with its original says what the original's kind says."""
     _, _, rules = by_hand
 
-    def support(prediction, kind, outcome):
-        changed = rules.copy()
-        row = changed.index[(changed.prediction == prediction) & (changed.kind == kind)][0]
-        changed.loc[row, "outcome"] = outcome
-        return study.reading(changed)
+    def support(*changes):
+        read = read_after(rules, *changes)
+        return read["support"], read["support_if_explained"]
 
+    original, copy = (("P2a", design, 500, "tknn5", "R20") for design in ("D1_rho80", "D2"))
+    forecast, its_copy = (("P6a", design, 1000, "ridge", "R20") for design in ("D1_rho80", "D2"))
+    control, other_arm = (("P1", "D4", 1000, "ridge", arm) for arm in ("R20", "R5"))
+    elsewhere = ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL)
+    assert support() == ("supported", "supported")
+    # The derivation fails, alone or together with its copy
+    assert support((*original, FAIL)) == ("not supported", "not supported")
+    assert support((*original, FAIL), (*copy, bad)) == ("not supported", "not supported")
+    # A forecast that fails, alone or with its copy, says nothing about the derivation
+    assert support((*forecast, bad)) == ("supported", "supported")
+    assert support((*forecast, bad), (*its_copy, bad)) == ("supported", "supported")
+    # A copy that fails alone, a comparison of the two or a control leaves the rules of its arm open
+    comparison = ("P4", "D2 against D1_rho80", 200, "tknn5", "R20")
+    for alone in (copy, its_copy, comparison, control):
+        assert support((*alone, bad)) == ("not decided", "supported")
+        assert support((*alone, bad), (*original, UNREADABLE))[1] == "not decided"
+        assert support((*alone, bad), elsewhere) == ("not supported", "not supported")
+    for guard in (comparison, control):
+        assert support((*guard, bad), (*original, FAIL)) == ("not decided", "not supported")
+    # No at-risk rule reads the arm R5
+    assert support((*other_arm, bad)) == ("supported", "supported")
+
+
+@pytest.mark.tier1
+def test_the_reading_names_what_decided_it(by_hand):
+    _, _, rules = by_hand
     read = study.reading(rules)
-    assert read["support"] == "supported"
     assert read["supporting_rules"] == CONFIG["reading"]["supported_rules"] == 106
+    assert read["supporting_rules_passed"] == 106
     assert {part["reading"] for part in read["as_a_whole"].values()} == {"holds"}
-    assert support("P3", "at_risk", FAIL)["support"] == "not supported"
-    assert support("P3", "at_risk", UNREADABLE)["support"] == "not decided"
-    assert support("P6a", "forecast_not_derived", FAIL)["support"] == "supported"
-    assert support("H, counterexample", "at_risk", FAIL)["support"] == "supported"
-    for prediction, kind in (("P1", "control_of_the_driver"), ("P4", "replicate_in_law")):
-        assert support(prediction, kind, FAIL)["support"].startswith("open")
-    whole = support("P7", "forecast_not_derived", UNDETERMINED)["as_a_whole"]
+    read = read_after(
+        rules,
+        ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL),
+        ("P5", "D1_rho00", 200, "tknn5", "N20", UNREADABLE),
+        ("P1", "D0", 1000, "ridge", "T20", FAIL),
+        ("P1", "D0", 1000, "ridge", "T5", FAIL),
+        ("H, counterexample", "D1_rho80", 1000, "tknn5", "T20 - N20", FAIL),
+    )
+    assert read["supporting_rules_passed"] == 104
+    assert read["supporting_rules_failed"] == ["P3 (D1_rho95, 500 rows, tknn5, F20)"]
+    assert read["supporting_rules_unreadable"] == ["P5 (D1_rho00, 200 rows, tknn5, N20)"]
+    assert read["unexplained_failures_that_touch_them"] == ["P1 (D0, 1000 rows, ridge, T20)"]
+    forest = ("P7", "D1_rho95", 500, "forest", "T10")
+    whole = read_after(rules, (*forest, UNDETERMINED))["as_a_whole"]
     assert (whole["P7"]["reading"], whole["P6a"]["reading"]) == ("not decided", "holds")
-    whole = support("P7", "forecast_not_derived", FAIL)["as_a_whole"]
+    whole = read_after(rules, (*forest, FAIL))["as_a_whole"]
     assert (whole["P7"]["reading"], whole["P7"][FAIL]) == ("fails", 1)
+
+
+@pytest.mark.tier1
+def test_how_many_controls_and_replicates_touch_the_at_risk_rules(by_hand):
+    """The amendment names these numbers."""
+    _, _, rules = by_hand
+    at_risk = rules[rules.prediction.isin(study.SUPPORTING) & (rules.kind == study.AT_RISK)]
+    assert sorted(at_risk.arm.unique()) == ["F20", "IS", "N20", "P20", "R20", "T20", "Tb20"]
+    touching = rules[rules.arm.isin(at_risk.arm)].kind.value_counts()
+    assert (touching[study.CONTROL], touching[study.REPLICATE]) == (105, 29)
 
 
 @pytest.mark.tier1
 def test_the_report_names_failures_in_its_first_paragraph_and_prints_every_rule(by_hand):
     summary, pairs, rules = by_hand
     rules = rules.copy()
-    rules.loc[rules.index[rules.prediction == "P1"][0], "outcome"] = FAIL
-    rules.loc[rules.index[rules.prediction == "P3"][:2], "outcome"] = FAIL
+    leaks = rules.index[(rules.prediction == "P3") & (rules.arm == "F20")][:2]
+    control = rules.index[(rules.prediction == "P1") & (rules.arm == "F20")][0]
+    rules.loc[[*leaks, control], "outcome"] = FAIL
     text = study.report(summary, pairs, rules)
     first = text.split("\n\n")[1]
+    assert "the derivation is **not decided**" in first
+    assert "the derivation would be not supported." in text
     assert "Of 625 rules 622 passed, 3 failed, 0 are undetermined and 0 unreadable." in first
-    assert "Failed or unreadable: P1 (1 of 255), P3 (2 of 20), in 2 groups" in first
+    assert "Failed or unreadable: P1 (1 of 255), P3 (2 of 20), in 3 groups" in first
     assert "Deviations from the protocol: none." in first
     controls = text.index("## Failed or unreadable controls of the driver and replicates in law")
     assert (
@@ -895,36 +1259,55 @@ def test_the_report_names_failures_in_its_first_paragraph_and_prints_every_rule(
     assert len(re.findall(r"^\| (?:ridge|tknn)", text[text.index("## Every pair") :], re.M)) == 324
 
 
-@pytest.mark.tier2
-def test_evaluate_from_stored_rows_to_the_report(tmp_path):
-    """Rows of random numbers for every cell, two replications each: files, hashes, rejections."""
-    rng = np.random.default_rng(SEED)
-    repetitions = dict.fromkeys(CONFIG["studies"], 2)
-    for name in repetitions:
-        cells = list(itertools.product(*study.study_cells(name), range(2)))
-        frame = pd.DataFrame(cells, columns=[*study.CELL[1:], "replication"])
-        frame.insert(0, "study", name)
-        frame = frame.reindex(columns=list(study.FIELDS))
-        numbers = ["theta_hat", "theta_twin"]
-        if name != "B":
-            numbers += ["theta_fold_average", *(f"se_{n}" for n in STANDARD_ERRORS)]
-        frame[numbers] = rng.uniform(0.5, 1.5, size=(len(frame), len(numbers)))
-        frame.to_csv(tmp_path / f"part_{name}.csv", index=False)
-        study.write_gzip(tmp_path / f"draws_{name}.csv.gz", [tmp_path / f"part_{name}.csv"])
-        frame[frame.replication == 0].to_csv(tmp_path / f"check_{name}.csv", index=False)
-    (tmp_path / "provenance.json").write_text("{}")
-    study.evaluate(tmp_path, repetitions)
-    record = json.loads((tmp_path / "provenance.json").read_text())
-    for name, digest in record["outputs"].items():
-        assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == digest
-    draws = study.read_draws(tmp_path / "draws.csv.gz")
-    assert len(draws) == 2 * 1443
-    summary = pd.read_csv(tmp_path / "summary.csv", float_precision="round_trip")
-    pairs = pd.read_csv(tmp_path / "pairs.csv", float_precision="round_trip")
-    assert len(summary) == 1443 and len(pairs) == 324
-    # The stored rules and the report follow from the two stored tables alone
+@pytest.mark.tier1
+def test_what_the_report_prints_of_a_cell_and_of_a_rule(by_hand):
+    """One cell with every number of its own, and three rules that did not pass."""
+    summary, pairs, _ = by_hand
+    summary = summary.copy()
+    chosen = (summary[study.CELL] == ["A", "D0", 1000, "ridge", "T10"]).all(axis=1)
+    numbers = {"bias": 0.0123, "twin_bias": -0.0045, "leak": 0.00168, "mcse_leak": 0.0002}
+    numbers |= {"sd_bias": 0.2, "failed_hat": 3, "failed_twin": 4, "se_default": 0.15}
+    numbers |= {"covered_default": 900, "failed_default": 5, "covered_fixed_b_cubic": 949}
+    for name, value in numbers.items():
+        summary.loc[chosen, name] = value
+    summary.loc[chosen, "nominal_inside_default"] = False
+    other = (summary[study.CELL] == ["A", "D0", 1000, "ridge", "T20"]).all(axis=1)
+    summary.loc[other, "failed_twin"] = (
+        2  # a failure of the twin alone, which counts for no interval
+    )
+    leaking = (summary[study.CELL] == ["A", "D1_rho00", 1000, "ridge", "F5"]).all(axis=1)
+    summary.loc[leaking, ["leak", "mcse_leak"]] = 0.0048, 0.0001
+    unreadable = (summary[study.CELL] == ["B", "D1_rho95", 500, "tknn5", "Tb20"]).all(axis=1)
+    summary.loc[unreadable, "pairs"] = 9000
     rules = study.evaluate_rules(summary, pairs)
-    assert rules.to_csv(index=False) == (tmp_path / "predictions.csv").read_text()
-    assert study.report(summary, pairs, rules) == (tmp_path / "report.md").read_text()
-    with pytest.raises(ValueError, match="does not hold replications 0 to 1"):
-        study.by_cell(draws.iloc[1:], repetitions)
+    control = (rules.prediction == "P1") & (rules.arm == "T20") & (rules.design == "D5")
+    rules.loc[control & (rules.learner == "tknn20"), "outcome"] = FAIL
+    text = study.report(summary, pairs, rules)
+    assert (
+        "\n| ridge | T10 | +0.0123 | -0.0045 | +0.00168 | 0.00020 | 0.2000 | 3 and 4 | "
+        "0.1000, 950 | 0.1500, 900*, 5f | 0.1000, 950 | 0.1000, 950 | 0.1000, 950 and 949 | "
+        "0.1000, 950 | 0.1000, 950 |\n"
+    ) in text
+    assert "differs from the one over the attempted fits in 1 cells" in text
+    assert "`nw94_pooled` is not the procedure that Newey and West recommend" in text
+    assert "Z (no leak detected), M (immaterial), S (negative), V (value)" in text
+    assert "The statistic of P10b is the ratio of the two mean standard errors, minus 1." in text
+
+    def section(title):
+        return text.split(f"\n## {title}\n")[1].split("\n## ")[0]
+
+    controls = section("Failed or unreadable controls of the driver and replicates in law")
+    others, undetermined = (
+        section("Other failed or unreadable rules"),
+        section("Undetermined rules"),
+    )
+    support = section("Support of the derivation")
+    assert re.findall(r"^\| (P\d\w*) \|", controls, re.M) == ["P1"]
+    assert re.findall(r"^\| (P\d\w*) \|", others, re.M) == ["P5", "P9a"]
+    assert re.findall(r"^\| (P\d\w*) \|", undetermined, re.M) == ["P6a"]
+    assert "922 to 973 | fail |" in others and "| unreadable |" in others
+    assert "- Failed at-risk rules: none." in support
+    assert "- Unreadable at-risk rules: P5 (D1_rho95, 500 rows, tknn5, Tb20)." in support
+    assert "touch at-risk rules: P1 (D5, 1000 rows, tknn20, T20)." in support
+    assert "the derivation would be not decided." in support
+    assert "the derivation is **not decided**" in text.split("\n\n")[1]

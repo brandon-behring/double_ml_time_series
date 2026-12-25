@@ -22,6 +22,7 @@ Commands, from the root of an export of the run's commit, in the environment of 
 import argparse
 import gzip
 import hashlib
+import importlib.metadata
 import itertools
 import json
 import math
@@ -78,10 +79,18 @@ DRIVER = {
             "random_state=42, n_jobs=1)"
         ),
     },
-    "garch_start": "the row before the first has e = 0 and s^2 = 1",
+    "libraries": {
+        "numpy": "2.4.6",
+        "pandas": "3.0.3",
+        "scipy": "1.17.1",
+        "scikit-learn": "1.6.1",
+        "temporalcv": "2.2.0",
+    },
+    "starting_values": "every recursion is at 0 in the row before the first, and s^2 of D4 at 1",
     "fixed_b_cubic": [1.9600, 2.9694, 0.4160, -0.5324],
     "per_fold_pooled_bandwidth": "weights 1 - j/(m + 1) with the pooled m; lags end with the fold",
     "coverage_interval": "Clopper-Pearson, from the attempted fits",
+    "failure_touches": "every at-risk rule on the same arm",
     "replications_per_task": {"A": 10, "B": 100, "F": 2},
     "memory_max_gib": 16,
 }
@@ -618,6 +627,15 @@ def store_task(job: tuple[Task, Path]) -> None:
     unfinished.rename(folder / f"{task.name}.csv")
 
 
+def is_complete(part: Path, task: Task) -> bool:
+    """Whether a stored part holds every row of its task. A power failure can leave it empty."""
+    if not part.exists() or not part.stat().st_size:
+        return False
+    _, _, learners, arms = study_cells(task.study)
+    rows = len(task.replications) * len(learners) * len(arms)
+    return len(pd.read_csv(part, usecols=["arm"])) == rows
+
+
 def in_pool(function, jobs: list, workers: int, label: str) -> list:
     """Map over the jobs in order, with one numerical thread a process, and report progress."""
     results = []
@@ -643,7 +661,7 @@ def in_pool(function, jobs: list, workers: int, label: str) -> list:
 
 
 def refuse_another_environment() -> None:
-    """Stop unless threads, automatic bandwidths and predicted values are the protocol's."""
+    """Stop unless threads, bandwidths, libraries and predicted values are the protocol's."""
     threads = {name: os.environ.get(name, "") for name in THREAD_VARIABLES}
     if set(threads.values()) != {"1"}:
         raise SystemExit(f"one numerical thread a process is part of the protocol: {threads}")
@@ -655,19 +673,25 @@ def refuse_another_environment() -> None:
                 f"temporalcv {temporalcv.__version__} uses bandwidth {used} at {n_s} scored rows, "
                 f"the protocol {bandwidth}: install {DRIVER['lock_file']}"
             )
+    libraries = {name: importlib.metadata.version(name) for name in DRIVER["libraries"]}
+    if libraries != DRIVER["libraries"]:
+        raise SystemExit(f"{libraries} are not the libraries of {DRIVER['lock_file']}")
     departure = largest_departure_from_the_block()
     if departure > 0.00001:
         raise SystemExit(f"a predicted value of the block is {departure:.7f} from its exact sum")
 
 
-def peak_memory_of_the_scope() -> str:
-    """The peak memory of the control group this process runs in, if the system tells it."""
-    try:
-        group = Path("/proc/self/cgroup").read_text().strip().split("::")[-1]
-        peak = int((Path("/sys/fs/cgroup") / group[1:] / "memory.peak").read_text())
-    except (OSError, ValueError):
-        return "unknown"
-    return f"{peak // 2**20} MiB"
+def memory_of_the_scope() -> dict[str, str]:
+    """The memory limit of the control group this process runs in, and its peak use."""
+    memory = {}
+    for name in ("max", "peak"):
+        try:
+            group = Path("/proc/self/cgroup").read_text().strip().split("::")[-1]
+            size = int((Path("/sys/fs/cgroup") / group[1:] / f"memory.{name}").read_text())
+            memory[f"memory_{name}"] = f"{size // 2**20} MiB"
+        except (OSError, ValueError):  # no control group, or a group without a limit
+            memory[f"memory_{name}"] = "unknown"
+    return memory
 
 
 def sha256(path: Path) -> str:
@@ -702,7 +726,7 @@ def compute(study: str, seed: int, repetitions: int, output: Path, workers: int)
     parts = output / "parts"
     parts.mkdir(exist_ok=True)
     every = tasks(study, seed, range(repetitions), DRIVER["replications_per_task"][study])
-    missing = [task for task in every if not (parts / f"{task.name}.csv").exists()]
+    missing = [task for task in every if not is_complete(parts / f"{task.name}.csv", task)]
     print(f"study {study}: {len(missing)} of {len(every)} tasks to compute", flush=True)
     in_pool(store_task, [(task, parts) for task in missing], workers, f"study {study}")
     target = output / f"draws_{study}.csv.gz"
@@ -733,17 +757,23 @@ def largest_difference(again: pd.DataFrame, stored: pd.DataFrame) -> float:
     return largest
 
 
-def one_worker_check(study: str, seed: int, repetitions: int, stored: Path) -> pd.DataFrame:
-    """Every 50th replication computed again in this process, and compared with the stored rows."""
+def one_worker_check(study: str, seed: int, repetitions: int) -> pd.DataFrame:
+    """Every 50th replication computed again, in this process."""
     every = tasks(study, seed, range(0, repetitions, 50), repetitions)
-    again = pd.concat([run_task(task) for task in every], ignore_index=True)
-    rows = read_draws(stored)
-    rows = rows[rows.replication % 50 == 0]
-    difference = largest_difference(again, rows)
+    return pd.concat([run_task(task) for task in every], ignore_index=True)
+
+
+def agreement(output: Path, study: str) -> dict:
+    """The rows of the one-worker check against the stored ones; a difference stops (section 8)."""
+    again = read_draws(output / f"check_{study}.csv")
+    stored = read_draws(output / f"draws_{study}.csv.gz")
+    try:
+        difference = largest_difference(again, stored[stored.replication % 50 == 0])
+    except ValueError as exc:
+        raise SystemExit(f"study {study}: one worker gives other rows: {exc}") from exc
     if difference > CONFIG["runs"]["one_worker_tolerance"]:
         raise SystemExit(f"study {study}: one worker gives another number, by {difference}")
-    print(f"study {study}: {len(rows)} rows again on one worker, largest difference {difference}")
-    return rows
+    return {"rows": len(again), "largest_difference": difference}
 
 
 # ---------------------------------------------------------------------------- cells, pairs, rules
@@ -779,7 +809,7 @@ def summarize_cell(key: tuple, rows: pd.DataFrame) -> dict:
     attempted = len(rows)
     hat, twin = rows.theta_hat.to_numpy(float), rows.theta_twin.to_numpy(float)
     good_hat, good_twin = np.isfinite(hat), np.isfinite(twin)
-    both = good_hat & good_twin
+    both, fitted = good_hat & good_twin, int(good_hat.sum())
     line = dict(zip(CELL, key, strict=True)) | {
         "attempted": attempted,
         "failed_hat": int((~good_hat).sum()),
@@ -806,12 +836,12 @@ def summarize_cell(key: tuple, rows: pd.DataFrame) -> dict:
         line[f"se_{name}"], _, line[f"mcse_se_{name}"] = mean_and_error(se[found])
     for name, critical in critical_values(scored_rows(arm, n)).items():
         se = errors[name.removesuffix("_cubic")]
-        covered, found = int(covers(hat, se, critical).sum()), int(np.isfinite(se).sum())
+        covered = int(covers(hat, se, critical).sum())
         low, high = exact_interval(covered, attempted)
         line |= {
             f"covered_{name}": covered,
             f"coverage_{name}": covered / attempted,
-            f"coverage_of_found_{name}": covered / found if found else np.nan,
+            f"coverage_of_successful_fits_{name}": covered / fitted if fitted else np.nan,
             f"low_{name}": low,
             f"high_{name}": high,
             f"nominal_inside_{name}": low <= NOMINAL <= high,
@@ -959,6 +989,7 @@ def evaluate_rules(summary: pd.DataFrame, pairs: pd.DataFrame) -> pd.DataFrame:
 
     def add(prediction, kind, rule, cell, statistic, bound, outcome, unreadable, **extra):
         blank = {"interval": "", "mcse": np.nan, "sd": np.nan, "predicted": np.nan}
+        blank["upper_bound"] = CHECKS["coverage_band_of_1000"][1] if rule == "C" else np.nan
         lines.append(
             {"prediction": prediction, "kind": kind, "rule": rule}
             | dict(zip(CELL, cell, strict=True))
@@ -1065,23 +1096,46 @@ def events(rules: pd.DataFrame) -> set[tuple[str, str, int]]:
     }
 
 
+def unexplained(rules: pd.DataFrame) -> pd.DataFrame:
+    """The failed controls, and the failed replicates whose original did not fail with them.
+
+    A replicate in law that fails together with its original is read as the original's kind says
+    (section 6.1). P4 compares the two cells in one rule, so that its replicates have no original.
+    """
+    failed = rules[rules.outcome.isin((FAIL, UNREADABLE))]
+    cells = list(zip(failed.prediction, failed.design, failed.n, failed.learner, failed.arm))
+    alone = [
+        kind == CONTROL or (kind == REPLICATE and (prediction, MIRRORED, *where) not in cells)
+        for kind, (prediction, _, *where) in zip(failed.kind, cells, strict=True)
+    ]
+    return failed[np.array(alone, dtype=bool)]
+
+
+def names_of(rules: pd.DataFrame) -> list[str]:
+    """Rules by their prediction and their cell."""
+    return [
+        f"{r['prediction']} ({r['design']}, {r['n']} rows, {r['learner']}, {r['arm']})"
+        for r in records(rules)
+    ]
+
+
 def reading(rules: pd.DataFrame) -> dict:
     """Support, and immateriality read as a whole, as section 6.1 defines them.
 
-    When a control or a replicate failed, whether it touches the at-risk rules, and what explains
-    it, is for the report to say in words, and the support stays open here.
+    A failed control or replicate touches the at-risk rules on the same arm, whose folds, twin and
+    estimate come from the same lines of this file. None is taken as explained here: what explains
+    it is for the words beside the report, and ``support_if_explained`` is the support after that.
     """
     tally = {outcome: int((rules.outcome == outcome).sum()) for outcome in OUTCOMES}
     supporting = rules[rules.prediction.isin(SUPPORTING) & (rules.kind == AT_RISK)]
-    guards = rules[rules.kind.isin((CONTROL, REPLICATE)) & rules.outcome.isin((FAIL, UNREADABLE))]
-    if len(guards):
-        support = "open, because a control of the driver or a replicate in law failed"
-    elif (supporting.outcome == PASS).all():
-        support = "supported"
-    elif (supporting.outcome == FAIL).any():
-        support = "not supported"
-    else:
-        support = "not decided"
+    open_failures = unexplained(rules)
+
+    def support(touched: np.ndarray) -> str:
+        if ((supporting.outcome == FAIL) & ~touched).any():
+            return "not supported"
+        whole = (supporting.outcome == PASS).all() and not touched.any()
+        return "supported" if whole else "not decided"
+
     whole = {}
     for prediction in AS_A_WHOLE:
         outcomes = rules.outcome[rules.prediction == prediction]
@@ -1093,7 +1147,13 @@ def reading(rules: pd.DataFrame) -> dict:
         "outcomes": tally,
         "supporting_rules": len(supporting),
         "supporting_rules_passed": int((supporting.outcome == PASS).sum()),
-        "support": support,
+        "supporting_rules_failed": names_of(supporting[supporting.outcome == FAIL]),
+        "supporting_rules_unreadable": names_of(supporting[supporting.outcome == UNREADABLE]),
+        "unexplained_failures_that_touch_them": names_of(
+            open_failures[open_failures.arm.isin(supporting.arm)]
+        ),
+        "support": support(supporting.arm.isin(open_failures.arm).to_numpy()),
+        "support_if_explained": support(np.zeros(len(supporting), dtype=bool)),
         "as_a_whole": whole,
     }
 
@@ -1156,6 +1216,7 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
         for prediction, part in failed.groupby("prediction", sort=False)
     ]
     tally = read["outcomes"]
+    with_failures = int((summary.failed_hat[summary.failed_default.notna()] > 0).sum())
     lines = [
         "# Fold geometry: every rule and every cell",
         "",
@@ -1173,6 +1234,25 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
         "",
         "Written by `scripts/validate_fold_geometry.py evaluate` from the stored draws. Do not "
         "edit. The protocol is `docs/plans/active/2026-12-03_fold_geometry_protocol.md`.",
+        "",
+        "## Support of the derivation",
+        "",
+        "A failed control of the driver, or a replicate in law that failed without its original, "
+        "touches the at-risk rules on the same arm. It leaves them undecided until it is "
+        "explained, and nothing is explained here. If every such failure were explained, the "
+        f"derivation would be {read['support_if_explained']}.",
+        "",
+        *(
+            f"- {title}: {'; '.join(read[key]) or 'none'}."
+            for title, key in (
+                ("Failed at-risk rules", "supporting_rules_failed"),
+                ("Unreadable at-risk rules", "supporting_rules_unreadable"),
+                (
+                    "Failed controls and replicates that touch at-risk rules",
+                    "unexplained_failures_that_touch_them",
+                ),
+            )
+        ),
         "",
         "## Rules by prediction",
         "",
@@ -1203,6 +1283,9 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
     lines += [
         "## Every rule",
         "",
+        "The rules are "
+        + ", ".join(f"{letter} ({name})" for letter, name in CHECKS["rule_names"].items())
+        + ". The statistic of P10b is the ratio of the two mean standard errors, minus 1. "
         "The bound is what the statistic is compared with; for V and P4 it is what its distance "
         "from the predicted value, or from 0, is compared with. Rule M compares the statistic "
         "plus and minus four Monte Carlo standard errors (MCSE). The threshold of materiality is "
@@ -1218,9 +1301,12 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
         "the exact binomial 95% interval of that coverage, and a number with an f counts failed "
         "intervals. If every interval covered in exactly 95%, about one in 24 would have a star: "
         "no interval is called calibrated or miscalibrated, and none is ranked, on these columns. "
-        "`nw94_pooled` is not the procedure that Newey and West recommend, which includes "
-        "prewhitening. `summary.csv` holds the Monte Carlo standard error of every mean, and the "
-        "columns that are description only.",
+        "In the column of `fixed_b` the first count takes its critical value from Table I, and the "
+        "second from the recalled cubic. `nw94_pooled` is not the procedure that Newey and West "
+        "recommend, which includes prewhitening. `summary.csv` also holds the Monte Carlo standard "
+        "error of every mean, the coverage over the successful fits, which differs from the one "
+        f"over the attempted fits in {with_failures} cells, and the columns that are description "
+        "only.",
         "",
     ]
     for (study, design, n), part in summary.groupby(["study", "design", "n"], sort=False):
@@ -1235,6 +1321,8 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
             for name in names:
                 star = "" if cell[f"nominal_inside_{name}"] else "*"
                 count = f"{cell[f'se_{name}']:.4f}, {int(cell[f'covered_{name}'])}{star}"
+                if name == "fixed_b":
+                    count += f" and {int(cell['covered_fixed_b_cubic'])}"
                 lost = int(cell[f"failed_{name}"])
                 row.append(f"{count}, {lost}f" if lost else count)
             rows.append(row)
@@ -1300,12 +1388,21 @@ def provenance(source_commit: str) -> dict:
     }
 
 
-def update_record(output: Path, key: str, value: object) -> dict:
-    """Set one entry of ``provenance.json``; an entry of a study joins those of the others."""
+def write_record(output: Path, record: dict) -> None:
+    """Replace ``provenance.json`` in one step, so that a crash cannot leave half of it."""
+    unfinished = output / "provenance.unfinished"
+    unfinished.write_text(json.dumps(record, indent=2) + "\n")
+    unfinished.replace(output / "provenance.json")
+
+
+def own_record(output: Path) -> dict:
+    """The record of a run by this script in this environment. Anything else is refused."""
     path = output / "provenance.json"
+    if not path.exists():
+        raise SystemExit(f"{output} has no {path.name}: a run begins in an empty folder")
     record = json.loads(path.read_text())
-    record[key] = {**record.get(key, {}), **value} if isinstance(value, dict) else value
-    path.write_text(json.dumps(record, indent=2) + "\n")
+    if record["source"] != provenance(record["source"]["source_commit"]):
+        raise SystemExit(f"{path} belongs to another script or environment")
     return record
 
 
@@ -1326,7 +1423,7 @@ def pilot(output: Path, workers: int) -> None:
             f"and {frame.failed_twin_fits.sum()}, failed intervals {frame.failed_intervals.sum()}",
             flush=True,
         )
-    print(f"peak memory of the scope: {peak_memory_of_the_scope()}")
+    print(f"all workers together: {memory_of_the_scope()}")
 
 
 def run(study: str, output: Path, workers: int, source_commit: str) -> None:
@@ -1334,35 +1431,45 @@ def run(study: str, output: Path, workers: int, source_commit: str) -> None:
     refuse_another_environment()
     if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
         raise SystemExit("--source-commit has to be the full hash of the exported commit")
-    record = output / "provenance.json"
-    source = provenance(source_commit)
-    if not record.exists():
+    if not any(output.iterdir()):
         started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        record.write_text(json.dumps({"source": source, "started": started}, indent=2) + "\n")
-    if json.loads(record.read_text())["source"] != source:
-        raise SystemExit(f"{record} belongs to another commit, script or environment")
+        write_record(output, {"source": provenance(source_commit), "started": started, "runs": {}})
+    record = own_record(output)
+    if record["source"]["source_commit"] != source_commit:
+        raise SystemExit(f"{output} holds a run of {record['source']['source_commit']}")
     compute(study, CONFIG["master_seed"], REPETITIONS[study], output, workers)
-    peak = peak_memory_of_the_scope()
-    update_record(output, "peak_memory_of_the_scope", {study: peak})
-    print(f"study {study}: peak memory of the scope {peak}")
+    record["runs"][study] = {"workers": workers, **memory_of_the_scope()}
+    write_record(output, record)
+    print(f"study {study}: {record['runs'][study]}")
 
 
 def check(study: str, output: Path) -> None:
-    """The one-worker check of section 8; the run is not reported if a row differs."""
+    """The one-worker check of section 8. Its rows are stored before they are compared."""
     refuse_another_environment()
-    stored = output / f"draws_{study}.csv.gz"
-    rows = one_worker_check(study, CONFIG["master_seed"], REPETITIONS[study], stored)
-    rows.to_csv(output / f"check_{study}.csv", index=False)
-    update_record(output, "one_worker_check", {study: f"{len(rows)} rows agree"})
+    own_record(output)
+    if not (output / f"draws_{study}.csv.gz").exists():
+        raise SystemExit(f"study {study} has not run")
+    again = one_worker_check(study, CONFIG["master_seed"], REPETITIONS[study])
+    again.to_csv(output / f"check_{study}.csv", index=False)
+    print(f"study {study}: {agreement(output, study)}")
 
 
-def evaluate(output: Path, repetitions: dict[str, int] = REPETITIONS) -> None:
-    """Join the three studies and write the cells, the pairs, the rules and the report."""
+def evaluate(output: Path) -> None:
+    """Join the three studies and write the cells, the pairs, the rules and the report.
+
+    The run is not reported if a study lacks its one-worker check or differs from it.
+    """
+    refuse_another_environment()
+    record = own_record(output)
     studies = tuple(CONFIG["studies"])
+    unchecked = [study for study in studies if not (output / f"check_{study}.csv").exists()]
+    if unchecked:
+        raise SystemExit(f"no one-worker check of {', '.join(unchecked)}: the run is not reported")
+    record["one_worker_check"] = {study: agreement(output, study) for study in studies}
     write_gzip(output / "draws.csv.gz", [output / f"draws_{study}.csv.gz" for study in studies])
     checked = [output / f"check_{study}.csv" for study in studies]
     write_gzip(output / "draws_every_50th.csv.gz", checked)
-    cells = by_cell(read_draws(output / "draws.csv.gz"), repetitions)
+    cells = by_cell(read_draws(output / "draws.csv.gz"), REPETITIONS)
     summary = pd.DataFrame([summarize_cell(key, rows) for key, rows in cells.items()])
     pairs = summarize_pairs(cells)
     rules = evaluate_rules(summary, pairs)
@@ -1371,8 +1478,9 @@ def evaluate(output: Path, repetitions: dict[str, int] = REPETITIONS) -> None:
     (output / "report.md").write_text(report(summary, pairs, rules), encoding="utf-8")
     names = ("draws.csv.gz", "draws_every_50th.csv.gz", "summary.csv", "pairs.csv")
     names += ("predictions.csv", "report.md")
-    update_record(output, "outputs", {name: sha256(output / name) for name in names})
-    record = update_record(output, "reading", reading(rules))
+    record["outputs"] = {name: sha256(output / name) for name in names}
+    record["reading"] = reading(rules)
+    write_record(output, record)
     print(json.dumps(record["reading"], indent=2))
 
 
