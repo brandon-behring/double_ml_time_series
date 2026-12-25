@@ -18,8 +18,8 @@ canonical and the MDX is a parallel port. See [web/CLAUDE.md](web/CLAUDE.md). Th
 are published too, at `brandon-behring.github.io/double_ml_time_series` (branch `gh-pages`).
 
 A merge to `main` publishes if it touches a path that one of these workflows lists:
-`deploy-web.yml` (`web/**`, `bibliography.bib`) or `docs.yml` (`docs/sphinx/**`, `dml_ts/**`,
-`examples/**`, `pyproject.toml`, `uv.lock`, `requirements-docs.txt`).
+`deploy-web.yml` (`web/**`, `bibliography.bib` and the workflow file itself) or `docs.yml`
+(`docs/sphinx/**`, `dml_ts/**`, `examples/**`, `pyproject.toml`, `uv.lock`, `requirements-docs.txt`).
 
 Current core:
 

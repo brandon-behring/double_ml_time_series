@@ -50,17 +50,21 @@ review of the driver, then the run.
 
 - `RidgeThenBoosting` moves from `dml_ts/validation/method_comparison.py` into `dml_ts/dml`, named
   `"ridge_boosting"`. It becomes the default of `double_ml`, `double_ml_interactive`,
-  `TemporalPLRDML`, `RollingWindowDML` and `DynamicGEstimationDML`. The propensity of
-  `double_ml_interactive` gets the boosted classifier that the benchmark used.
-- The benchmark covers neither rolling windows nor `robinson_estimator`. The study of rolling windows
-  behind Chapter 6 gets a row for the new learner before the default changes there.
-  `robinson_estimator` keeps its forest.
+  `TemporalPLRDML`, `RollingWindowDML` and `DynamicGEstimationDML`. For a 0/1 treatment, `double_ml` and
+  `double_ml_interactive` get the boosted classifier that the benchmark used in both.
+- The benchmark covers neither rolling windows nor `robinson_estimator`. `RollingWindowDML` fits the model
+  of `TemporalPLRDML` in every window, so it should have the same default. The study of rolling windows
+  behind Chapter 6 first gets a row for the new learner and one for the forest, and the default changes
+  only if the new learner's error is not the larger one. `robinson_estimator` keeps its forest.
 - One table of names for all estimators. Today `"random_forest"` means another forest in
   `DynamicGEstimationDML`.
-- `"ridge"` standardizes the controls and has the penalty 1 for both models. The scale is what repairs
-  #51, so the penalty is not tuned: tuned apart for the two models, it brings the bias of #126 where
-  there are many columns for few rows. `"lasso"` and the new default do tune their penalties apart, as
-  they did in the benchmark. The change of the default says where that is safe.
+- #51 has two faults. The bias of the forest with persistent controls goes with the new default. The
+  dependence on units goes with the common scale: `"ridge"` standardizes the controls and has the
+  penalty 1 for both models. For `"lasso"` that scale is not enough, because a fixed penalty also depends
+  on the units of the outcome, so cross-validation chooses its penalty, as in the benchmark.
+- The penalty of `"ridge"` is not tuned: tuned apart for the two models, it brings the bias of #126 where
+  there are many columns for few rows. `"lasso"` and the new default do tune their penalties apart. Their
+  docstrings name this limit, with a measured case.
 - The golden tests first pass unchanged with the old learners as objects, and then get new values for
   the names. The archived paired stress study names the old learner, and its draws stay byte-identical.
 - Two chapter listings use the default learner and eight use `"ridge"`, one of them through a
@@ -72,8 +76,8 @@ the outcome model for `Y - θT` is uncorrelated with the treatment residual. Bot
 own penalties. The standard error divides the score by the derivative of this equation. With today's
 formula the interval of the new slope covers in only about 51% in Chapter 8.
 
-A trial on 2026-12-24 with `RidgeCV`, 200 panels a design. Its scripts and output are archived with the
-protocol of this step:
+A trial on 2026-12-24 with `RidgeCV`, 200 panels a design. Its scripts and output, and those of the
+reviewer below, will be archived with the protocol of this step:
 
 | Design | RMSE now → corrected | Coverage now → corrected |
 |---|---:|---:|
@@ -84,19 +88,29 @@ protocol of this step:
 | One control (study of 2026-11-28), two designs | 0.054 → 0.054 | 94% → 94% |
 
 The five settings are a confounding of 0.1 and 0.3 for each control with noise 1, and of 0, 0.5 and 1 with
-noise 5. The reviewer of this plan ran the trial again with other seeds and eight other settings of 40
-units. Chapter 8 agrees (0.085, 0.094 and 0.081). In one setting with an effect of 0 the new slope does
-worse: 0.330 against 0.275.
+noise 5. The reviewer of this plan ran the trial again with code of their own:
 
-- It does not make `PanelDML` the best choice in Chapter 8: a regression with product effects has an
-  error of 0.015 and covers in 93%. The chapter keeps that advice.
+- On the same panels of Chapter 8 the slope of today has the same error, and the corrected one 0.085, 0.094
+  and 0.081.
+- On other panels of 40 units, without unit effects, they ran eight settings, two of them among the five.
+  With an effect of 0, confounding 1 and noise 5 the corrected slope does worse: 0.330 against 0.275.
+- Their strongest case of the fault has an effect of 1, confounding -1 and noise 1. The error falls from
+  0.225 to 0.079, and the coverage rises from 4% to 85%.
+- With an effect of 1, noise 1 and confounding 1 or 5 the two slopes are alike (error 0.079 to 0.080), and
+  both cover in about 87%. So the corrected interval can cover less often than the table shows.
+
+What follows from both:
+
+- The corrected slope does not make `PanelDML` the best choice in Chapter 8: a regression with product
+  effects has an error of 0.015 and covers in 93%. The chapter keeps that advice.
 - Two alternatives failed in the trial and are not built: one penalty chosen by the slope's own loss
   (it covered in 4% of the panels at 40 units, confounding 0.3, noise 1), and the usual one-step shortcut
-  (error 0.65 in Chapter 8).
-- The equation can have more than one solution: in two of the reviewer's settings it had three in 2 of 200
-  panels. The protocol says which one is taken.
+  (error 0.65 in Chapter 8 at the effect -0.8).
+- The equation can have more than one solution. It had three in 1 or 2 of 200 panels, in two of the five
+  settings and in two of the reviewer's eight. The protocol says which one is taken.
 - The protocol is frozen before the run and discloses both trials as pilots. It covers `RidgeCV` and
-  `LassoCV`. The slope is adopted if all of these hold:
+  `LassoCV`, and it says whether both have to meet the rule or one is enough. The slope is adopted if all
+  of these hold:
   - at least 92.5% coverage in each gating design of the study of 2026-11-28 whose model holds. The design
     with a slope of the controls for each unit is not one of them. No treatment of this model removes that
     slope, and the interval covers in under 1% of its panels with either estimate;
@@ -104,7 +118,7 @@ worse: 0.330 against 0.275.
   - in the five 40-unit settings of the trial at most 1.1 times today's error, and no lower coverage beyond
     simulation error.
 - Chapter 8 at effect 0 is reported and not judged: the larger spread there is a price that the owner
-  accepted. A 40-unit setting with an effect of 0 is reported beside it.
+  accepted. A 40-unit setting with an effect of 0 and the reviewer's strongest case are reported beside it.
 - The study of 2026-11-28 expected a repeat to miss 92.5% by chance in about one of ten runs, in its design
   with period effects at 80 units. The protocol says before the run how such a miss is told from a fault.
 
