@@ -63,10 +63,10 @@ Examples:
 for f in examples/*.py; do venv/bin/python "$f"; done
 ```
 
-Docs:
+Docs (the install reads `uv.lock`, as CI does):
 
 ```bash
-venv/bin/python -m pip install -e ".[dev,docs]"
+VIRTUAL_ENV=$PWD/venv uv sync --locked --active --extra dev --extra docs
 venv/bin/python -m sphinx -b html -W --keep-going docs/sphinx docs/sphinx/_build/html
 ```
 
