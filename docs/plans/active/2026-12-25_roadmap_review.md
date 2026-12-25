@@ -113,7 +113,7 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
   - The four scripts of the folder of 2026-11-19 have to be rewritten when they land, in any order:
     they call `PanelDML` with `fold_design` and without `nuisance`, which `main` refuses. Two of them
     pass `fixed_effects="time"`, which `main` offers only with `basis_within`, the treatment whose slope
-    step 5 may change. None of the 14 `PanelDML(` calls in the unlanded Python files passes `nuisance`.
+    step 5 may change. None of the 12 calls of `PanelDML` in the unlanded Python files passes `nuisance`.
     Besides the four scripts they are in three files of the end-to-end review (`area1.py`, `area2.py`
     and `area3_tasks.py` under `second_audit_checks/`), in `reproduce_audit_probes.py` of the second
     audit, and in the held test's program.
@@ -366,10 +366,10 @@ within the hour, to the mirror when the public branch waits for a gate.
 - **The roadmap table** of the status file names the twelve issues and has a row "Research".
 - **Review.** A reviewer that did not write this file checked it against GitHub, git and the tree in
   rounds: 14 faults in the first version, of about 110 statements checked by its own estimate, then
-  five in the first repairs and one in the second. All are repaired above. The first version
-  recommended landing the held audits before step 4, and its ground did not hold: it counted the
-  scripts of one folder, and it relied on golden tests that do not run them. One fault was also in the
-  comment on #44, which is corrected, as is one argument value in #135.
+  five in the first repairs, one in the second and one in the fourth. All are repaired above. The
+  first version recommended landing the held audits before step 4, and its ground did not hold: it
+  counted the scripts of one folder, and it relied on golden tests that do not run them. One fault was
+  also in the comment on #44, which is corrected, as is one argument value in #135.
 
 ## 9. Not checked
 
