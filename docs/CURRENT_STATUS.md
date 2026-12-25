@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in
@@ -170,7 +170,8 @@ an excerpt, or it repeats a study that takes minutes.
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
 | Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
 | Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed | the owner |
-| Methodology | #50; then #81 and #54, #56, #52, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
+| Methodology | #50; then #81 and #54, #56, #52, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #110, #133, #134, #90, #95, #108, #124, #129, #132 | P1 first, then by what printed numbers depend on |
+| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. Tracked: the cross-check of `PanelDML` against DoubleML (#135), Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |
 
 ## History
