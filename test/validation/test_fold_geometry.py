@@ -81,6 +81,13 @@ def test_the_protocol_is_the_frozen_text_and_amendments():
 
 
 @pytest.mark.tier1
+def test_the_amendment_lists_every_added_key():
+    amendment = PROTOCOL.read_text(encoding="utf-8").split("### Amendment 1", 1)[1]
+    listed = re.findall(r"^\| `driver\.(\w+)` \|", amendment, re.M)
+    assert listed == list(CONFIG["driver"])
+
+
+@pytest.mark.tier1
 def test_a_changed_block_is_refused(tmp_path):
     changed = tmp_path / "protocol.md"
     changed.write_text(

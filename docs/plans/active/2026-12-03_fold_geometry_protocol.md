@@ -2073,6 +2073,71 @@ function that takes the design from `CONFIG` and recomputes the values before an
 that differs from the block by more than 0.00001 is a deviation (item 3), reported with its
 cause.
 
+### Amendment 1 (24 December 2026): the driver
+
+**Additions only, no deviation.** Nothing that section 1 calls frozen has changed. The text before
+and after this amendment is the frozen text, with the words "None yet" at the head of this
+section. A test removes the amendment and compares the rest with the SHA-256 that the plan record
+holds since the freeze.
+
+**The driver** is `scripts/validate_fold_geometry.py`, with the tests in
+`test/validation/test_fold_geometry.py`. It reads the Configuration block from this file and
+refuses a block with another hash. It adds one key, `driver`:
+
+| Key | Value | Reason |
+|---|---|---|
+| `driver.deviations` | none | the report's first paragraph prints it |
+| `driver.lock_file` | `uv.lock` of `ca29bead9a72c905e6b15abae8dc72e956e77bc2`, with temporalcv 2.2.0 | the block pins the automatic bandwidths of this version |
+| `driver.learner_objects` | `Ridge(alpha=1.0)`; `RandomForestRegressor(n_estimators=100, max_depth=5, min_samples_leaf=10, random_state=42, n_jobs=1)` | the block names both learners by the package's names, and #51 will change what the names mean; on 24 December the names gave these objects, with `n_jobs` 1 when `DML_N_JOBS` is 1 |
+| `driver.garch_start` | the row before the first has `e` = 0 and `s^2` = 1 | which row "`s^2` at 1 in D4" is about |
+| `driver.fixed_b_cubic` | 1.9600, 2.9694, 0.4160, -0.5324 | the coefficients of the recalled cubic, from `fixed_b_critical_value` of the archived `checks.py` |
+| `driver.per_fold_pooled_bandwidth` | weights `1 - j/(m + 1)` with the pooled `m`; the lags end with the fold | what the pooled bandwidth does in a fold with fewer rows |
+| `driver.coverage_interval` | Clopper-Pearson, from the attempted fits | the "exact binomial 95% interval" |
+| `driver.replications_per_task` | 10 in A, 100 in B, 2 in F | the grouping of tasks |
+| `driver.memory_max_gib` | 16 | the owner's limit for this machine, in place of the 40 of section 8 |
+
+**What the text leaves open, and what was chosen.**
+
+- **Environment.** `main` now pins temporalcv 2.5.0, whose automatic bandwidth at 1,000 rows is 10
+  and not 9. The study therefore runs in the environment of the lock file above, and the driver
+  refuses any other bandwidth. The package's code comes from the export of the run's commit. The
+  file with the cross-fitting function, `dml_ts/dml/_utils.py`, is the one of `ca29bead`.
+- **Helpers** (section 9). The fold constructors, the cosine variance and the cubic are written in
+  the driver. The tests compare them with the archived `checks.py` (SHA-256
+  `f88b33e2d20f57b3313a94128f07dccefe93d2557bb80fe381967ee105c28e8e`).
+- **Counts of failures.** The failed intervals of a cell include those of its failed fits. A
+  coverage "over the successful fits" divides by the intervals that were found.
+- **Support** (section 6.1). If a control of the driver or a replicate in law fails, the driver
+  leaves the support open. Whether that failure touches the at-risk rules, and what explains it, is
+  then said in words.
+- **Outputs** (section 9). `draws.csv.gz` is forecast at 178 MB, more than GitHub takes in one file. It
+  is not committed: `provenance.json` holds its SHA-256, and the file is attached to the release
+  1.2.0. Two files are added to those of section 9: `pairs.csv`, the 324 pairs of section 7, and
+  `draws_every_50th.csv.gz`, the rows of the one-worker check. The tests rebuild every rule and the
+  report from `summary.csv` and `pairs.csv`, and compute some of the rows again. The test that
+  rebuilds the two tables from all draws needs the whole file, and it says so where it is skipped.
+- **A stopped run** continues with the missing tasks.
+
+**Pilot.** On 24 December, from an export of `e5e5b13`, with 15 workers: 43 seconds, no failure. A draw
+takes 1.50 seconds in A, 0.31 in B and 19.35 in F. A worker used at most 157 MiB, and all of them
+together 390 MiB. The forecast for the run is 26 core-hours, 1.8 hours on 15 workers, and half a
+core-hour for the one-worker check.
+
+**Every execution of the driver before the run of the master seed.** Times are local (UTC-5) on 24
+December. "Main" is the locked environment of the branch, with temporalcv 2.5.0; "freeze" is the one
+above. The tests use the pilot seed with the replications 0, 1 and 7, or hand-built inputs. The commit
+hook and CI run the test file again at each commit, and nothing but pass or fail is read there.
+
+| Time | Code | Environment | What ran | What was read |
+|---|---|---|---|---|
+| 20:28 | not committed | main | the exact sums of the predicted values, without a draw | their largest difference from the block, 4.9e-06 |
+| 20:28 | not committed | main | seed 9000: four tasks of one replication (D4 and D0 of A, D2 of B, D1(0.8) of F) | times, memory, failures |
+| 20:30 to 20:36 | not committed | main, freeze | the test file, five times | pass or fail; three wrong expectations of mine were corrected, and no line of the driver |
+| 20:33, 20:36 | not committed | main | the test file on 54 copies of the driver with one deliberate fault each | which test notices the fault: 52 of 54 at first, all after two tests were added |
+| 20:37 | `e5e5b13` | main | the commit hook | pass |
+| 20:44 | `e5e5b13` | freeze | the pilot: seed 9000, five replications a cell | times, memory, failures |
+| 20:45 | `e5e5b13` | freeze | seed 9000: three tasks at 500 rows with 2, 20 and 1 replications (A, B, F) | the size of the packed files |
+
 ## Appendix A. The first-order boundary derivation (ours)
 
 **This derivation is ours.** It is not taken from a paper, and it makes no claim of novelty:
