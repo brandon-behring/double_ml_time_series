@@ -13,10 +13,11 @@ folder. Section 9 says what was not checked.
    slices of the landing of November (128 files), and then about thirty methodology issues.
 2. Three pieces of the round existed on one machine only when it stopped without a shutdown sequence
    on the morning of the review. No file of the work was lost. The three are now backed up on the mirror.
-3. The roadmap table omitted twelve open issues, and two measured faults had no issue. The pull request
-   that adds this file repairs both.
-4. One change of order needs the owner's decision: four held audit scripts pass the learner name
-   `"ridge"`, and step 4 of the round changes what that name means.
+3. The roadmap table omitted twelve open issues, and two measured faults had no issue. The table is
+   repaired by the pull request that adds this file, and the faults are now #133 and #134.
+4. One consequence of step 4 is in no plan: 14 of the unlanded Python files contain the learner name
+   `"ridge"`, and step 4 changes what that name means. The order of the records can stay. The landing
+   needs a rule for the name.
 5. The research with the best return is small. An outside implementation of the panel estimators is
    installed and unused (#135). Completing the dynamics with lags bears on three open issues at once.
 
@@ -26,7 +27,7 @@ folder. Section 9 says what was not checked.
 |---|---|
 | Parts I and II of the landing; method comparison (#127) | done |
 | Follow-ups of the method comparison, seven steps to 1.2.0 | step 1 merged (#128); step 2 open (#130); steps 3 and 4 begun and not pushed; 5 to 7 not begun |
-| Part III of the landing: held audits and tests, end-to-end review | not begun; no branch exists |
+| Part III of the landing | begun in #100 and continued in #109; its remaining slices, the held audits and tests and the end-to-end review, have no branch |
 | Close of the landing | not begun |
 | Methodology stage | waits for the close |
 | Deferred | untouched |
@@ -48,7 +49,7 @@ back in full. The session that ran the round ended with the stop.
 
 | Work | On GitHub | On the machine only | Backup on the mirror |
 |---|---|---|---|
-| #130, two-sided folds and the prewhitened interval (step 2) | 9 commits, head `f394f1c`, 8 checks pass, no review recorded | Commit `4d432a5`: one sentence of Chapter 5, its web copy and a test string. The third review round ran from 09:35 to 10:02 and four repair commits followed. Nothing records that the round is closed | `backup/two-sided-folds-4d432a5` |
+| #130, two-sided folds and the prewhitened interval (step 2) | 9 commits, head `f394f1c`, 8 checks pass, no review recorded | Commit `4d432a5`: one sentence of Chapter 5, its web copy and a test string. The folder of the third review round holds scripts and outputs written from 09:35 to 10:02. Two repair commits were made inside that span (09:58, 09:59) and two after it (10:14); the later of these is the one not pushed. Nothing records that the round is closed | `backup/two-sided-folds-4d432a5` |
 | Fold study (#116, step 3), branch `feat/fold-study` | nothing | 3 commits, 2,937 lines: the driver `scripts/validate_fold_geometry.py`, its tests, the protocol's first amendment. The pilot has run. A second review of the driver was running at the stop, and no report of it is on disk | `backup/fold-study-4c78f0a` |
 | Learners (#51, step 4), worktree `feat/learners` | nothing | Uncommitted since 2026-12-24 21:53: 8 changed files and a new `dml_ts/dml/_learners.py` (271 lines), based 7 commits behind the local tip of #130 | `backup/learners-snapshot-2026-12-25` (`e20d260`), also the local ref `refs/snapshots/learners-2026-12-25` |
 
@@ -91,11 +92,30 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
 - Then the close itself: every snapshot path classified as landed, superseded or held, and the
   owner's decisions on 54 remote branches, the backup folder (32 folders and a bundle), the copy on the
   second disk and the mirror's backup branches, which now number seven.
-- **A consequence for the order.** Four of the five held scripts pass `model_y="ridge"` by name
-  (`adversarial/empirical.py`, `adversarial/failures.py`, `method_checks.py`,
-  `external/turnout/replay.py`). Step 4 changes that name to standardized controls with penalty 1. If
-  the held files land first, step 4's two passes over the golden tests cover them. If they land later,
-  their stored results have to be produced again, or the scripts have to name the old learner as an object.
+- **A consequence of step 4 that no plan names.** Step 4 changes the name `"ridge"` to standardized
+  controls with penalty 1. 14 of the 38 unlanded Python files contain that name:
+  - four of the five scripts of the folder of 2026-11-19 (`adversarial/empirical.py`,
+    `adversarial/failures.py`, `method_checks.py`, `external/turnout/replay.py`);
+  - eight files of the end-to-end review, one of them (`second_audit_checks/area0.py`) only as a search
+    pattern;
+  - `reproduce_audit_probes.py` of the second audit;
+  - the held test `test/validation/test_end_to_end_review.py`.
+- **What follows from it.**
+  - A held script that keeps the name gives other numbers after step 4 wherever the scale of the
+    controls matters. A held test would show it: `test/integration/test_adversarial_empirical.py` of
+    the snapshot imports `adversarial/empirical.py` and pins the estimate
+    `historical_native_ridge_39_rows` to 1e-6 (its line 42).
+  - The plan of 2026-12-24 has the remedy for one archived study: it "names the old learner, and its
+    draws stay byte-identical". The scripts of the folder of 2026-11-19 can do the same when they land.
+    Step 4's first pass over the golden tests is what shows that the old learners as objects reproduce
+    the names.
+  - The end-to-end review and the second audit land unchanged by the decisions of 2026-11-30, so their
+    scripts cannot be edited. The note that lands with them has to say what the name meant when they
+    ran, and the review's test keeps only the checks that hold on `main`.
+  - No order avoids this work. If the held files landed before step 4, step 4 would have to treat them
+    too, and the four scripts that name `PanelDML` could change once more with step 5 if they use
+    `basis_within`. The order of the records, the round first, therefore stands.
+  - Not checked: which scripts of the two record folders a test runs.
 
 ### 3.4 Methodology, by subject
 
@@ -113,8 +133,10 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
 
 ### 3.5 Manuscript and web edition
 
-- #49 (Chapter 4's elasticity) and #103 (the web edition numbers theorems with one shared counter; the
-  repair belongs in the scaffold first).
+- #49 (Chapter 4's elasticity) and #103 (the web edition numbers theorems with one shared counter).
+  For #103 the scaffold has the repair: 4.31.0 with `numberStyle: 'per-kind'` validated and built in a
+  scratch copy. What is left is this book's migration from `~4.26.2`. What else changed between the two
+  versions was not read (`web/UPSTREAM_ISSUES.md`, the consumer note).
 - The items of #58 in Chapters 5, 6 and 7. The comments of `main.tex` still carry the phase labels of 2025.
 - 29 of the 95 chapter listings run in no test, each for a reason that
   `test/docs/test_chapter_listings.py` names.
@@ -123,8 +145,9 @@ comm -23 <(git ls-tree -r --name-only refs/snapshots/backlog-2026-11-24 | sort) 
 
 - **temporalcv.** 2.5.0 is locked and is the latest release. The cosine interval that #54 waits for
   (`temporalcv.hac.ewc_se`, with fixed-b critical values) is under "Unreleased" in temporalcv's changelog.
-  2.5.0 already warns at each call that 3.0 will break. #124 plans a test run with those warnings as
-  errors and then a wider pin; it names seven imports of this repository.
+  The warnings that announce 3.0 start with 2.6.0, which is not released. #124 plans a test run
+  against 2.6.0 with those warnings as errors, and then a wider pin. Its comment of 2026-12-22 lists the
+  12 names that this repository imports and what becomes of each.
 - **scikit-learn 1.10** rejects an argument that the package passes (#132). The lock holds 1.6.1.
 
 ### 3.7 Deferred
@@ -140,8 +163,8 @@ of its lines name paths of the retired `src/` tree.
    #115, #117, #124, #129, #132. Seven of them were named nowhere in the status file: #108, #114, #115,
    #117, #124, #129, #132. The table now names all twelve.
 2. **Two measured faults stood in the status file's list of limits and had no issue.** The break test
-   between two rolling windows rejects in 21.5% and 22.0% of 200 draws where 5% is nominal
-   (`chapters/chapter_08.tex:1147-1156`); it is now #133. `PanelDML` offers no interval for few
+   between two rolling windows rejects in 22.0% of 200 draws without a break, where 5% is nominal, and
+   in 21.5% of the same draws with the break (`chapters/chapter_08.tex:1147-1156`); it is now #133. `PanelDML` offers no interval for few
    clusters: Chapter 6's 40 units cover in 89 and 88 of 100 draws, and `t(39)` would make that 91 and 90;
    it is now #134.
 3. **Three pieces of work were on one disk only**, and the stop of 2026-12-25 was the second without a
@@ -163,8 +186,8 @@ of its lines name paths of the retired `src/` tree.
 
 ## 5. Research that could be done
 
-Each entry gives the question, the evidence for it in the repository, and its size (S: a day or two of
-one session; M: a study with a frozen protocol; L: several studies). Works marked † are named from
+Each entry gives the question and the evidence for it in the repository. Most give a size (S: a day or
+two of one session; M: a study with a frozen protocol; L: several studies). Works marked † are named from
 memory and must be checked at Crossref before anything cites them: the
 [audit of 3 December](../../audits/2026-12-03_literature_audit/acquisition-list.md) found memory wrong
 on three of the 33 DOIs first tried.
@@ -183,14 +206,16 @@ on three of the 33 DOIs first tried.
   a replication suite of the same kind (temporalcv#193).
 - **A3. A design with known randomization and carryover. M; a gate of the kind #56 asks for.** Does the
   slope with lagged-treatment controls recover the design-based contrast of a switchback experiment?
-  Theme 7 of the [literature review](../../literature_review_2026_12/README.md) asks it and finds no
-  cached paper that answers it.
-- **A4. Reverse cross-fitting on the Italian series. S, after step 3.** The repository's forward fits
-  give -0.018% and -0.103% where the authors' scheme gives -0.144%
+  Theme 7 of the literature review asks it and says that no cached paper answers it for the partially
+  linear slope ([its open questions](../../literature_review_2026_12/themes/07_bridges_experiments_did_drl.md)).
+- **A4. Reverse cross-fitting on the Italian series. M, with a protocol of its own.** The repository's
+  forward fits give -0.018% and -0.103% where the authors' scheme gives -0.144%
   (`docs/audits/2026-11-19_time_series_dml/11-external-replication-benchmarks.md:13-15`). The forward
-  intervals contain the authors' estimate, and the forward fits score 39 and 36 origins where the
-  authors score 54. The fold study has a reverse arm, so its constructor can separate the scheme from
-  the scored origins.
+  intervals contain the authors' estimate and zero, and the forward fits score 39 and 36 origins where
+  the authors score 54. The audit says that the comparison changes training information, nuisance
+  fitting and scored dates together. The fold study does not answer the question: its protocol leaves
+  the re-estimation out, because "it would be a new empirical claim", and its reverse arm is the reverse
+  fold layout and not the authors' estimator. A study of its own could reuse that arm's fold constructor.
 
 ### B. Intervals that cover
 
@@ -205,8 +230,8 @@ on three of the 33 DOIs first tried.
   shortfall is mostly in the variance. Candidates: a bias-reduced cluster variance with adjusted degrees
   of freedom, a wild cluster bootstrap of the score, more folds (the exact fraction of #110 rises from
   0.877 at 3 folds to 0.952 at 24), and the folds and variance of Wu, Sun and Xiao, which are cached and
-  unread. The audit found no source that gives a variance for the layout of #110, so a result there may
-  be new.
+  unread. No passage read for the audit gives a variance for the layout of #110, and the audit did not
+  search for one specifically (#114). Whether the literature has one is open.
 - **B3. The rolling windows' standard errors (#133). M.** Which variance makes a contrast of two
   windows valid, when forward folds leave the first block of each window unscored? The answer decides
   whether Exercise 8.2's test can be repaired or must be withdrawn.
@@ -216,12 +241,15 @@ on three of the 33 DOIs first tried.
 
 ### C. Estimands beyond the scalar slope
 
-- **C1. Complete the dynamics, and the simple interval covers. M.** One change bears on #52, #54 and
-  #55. #52 measured it: with lags of outcome, treatment and controls added, the bias under a treatment
-  that responds to the last outcome falls from +0.451 to -0.002, and the interval without a kernel
-  covers in 94.5%. The source to read is Montiel Olea and Plagborg-Møller (2021), cached, of which only
-  the abstract's opening was read. Then `horizon=h` as an argument (#55), measured against
-  `compare_impulse_responses` (`dml_ts/validation/method_comparison.py:792`).
+- **C1. Complete the dynamics with lags. M.** One change bears on #52, #54 and #55. #52 measured it in
+  five designs. With lags of outcome, treatment and controls added, the bias under a treatment that
+  responds to the last outcome falls from +0.451 to -0.002, and the interval without a kernel covers
+  in 94.5%. It is not a general repair. With both residuals persistent the same interval covers in
+  92.6%. A latent persistent confounder keeps a bias of +0.284 and a coverage of 0% with four lags. The
+  lags can also raise the spread, by 66% in one design. The source to read is Montiel Olea and
+  Plagborg-Møller (2021), cached, of which only the abstract's opening was read. Then `horizon=h` as an
+  argument (#55), measured against `compare_impulse_responses`
+  (`dml_ts/validation/method_comparison.py:792`).
 - **C2. The series g-estimator as published (#50, P1). M to L.** It is already the first item of the
   methodology stage. A prototype of the recursion exists for one linear design, and the truth by
   intervention exists. The fault does not depend on the unit root of the feedback design.
@@ -244,8 +272,10 @@ on three of the 33 DOIs first tried.
   June the owner decided to reimplement Rosenbaum bounds, and a comment of 2026-11-22 on #44 asks
   whether that fits the estimand. Chapter 2 teaches the omitted-variable view, and Chapter 4 says that
   Rosenbaum's model concerns matched sets with a binary treatment. DoubleML 0.11.3 has
-  `sensitivity_analysis` for its partially linear and panel models, which could serve as an outside
-  check. The literature review lists sensitivity analysis under serial dependence among its gaps.
+  `sensitivity_analysis` for its partially linear model `DoubleMLPLR`, which could serve as an outside
+  check on independent rows. Its panel class `DoubleMLPLPR` inherits the method and does not implement
+  it: a call raises `NotImplementedError`. The literature review lists sensitivity analysis under serial
+  dependence among its gaps.
 
 ### E. Literature groundwork
 
@@ -269,14 +299,17 @@ on three of the 33 DOIs first tried.
 Whether the HAC bandwidth should shrink with the buffer; which scikit-learn learners meet the stability
 conditions of the theory for dependent data; misspecified later-period nuisances in recursive
 estimation; automatic (Riesz) scores against hand-derived ones for three or more periods; feedback bias
-in dynamic panels; whether folds should be cut by unit, by time or by both
-([executive synthesis](../../literature_review_2026_12/00_executive_synthesis.md)).
+in dynamic panels; whether folds should be cut by unit, by time or by both. They are among the open
+questions of themes 2, 3, 5 and 6 ([`themes/`](../../literature_review_2026_12/themes/)).
 
 ## 6. Recommended order
 
+The order of the records stands.
+
 1. Step 2: push `4d432a5` with its gate, the closing review, the merge.
-2. Land the held audits and tests before step 4, for the reason given under the close of the landing.
-3. Steps 3 to 7. Beside them A1 (#135) and D1: both are small, and both bear on step 5.
+2. Steps 3 to 7. D1 is small and bears on step 5, so it comes before that step's protocol is frozen.
+   A1 (#135) is small and waits for nothing.
+3. The rest of Part III, with the rule for the learner name that the section on the close proposes.
 4. The close.
 5. The methodology stage with #50 first, C1 beside it, and B1 and B2 after them.
 
@@ -285,8 +318,11 @@ within the hour, to the mirror when the public branch waits for a gate.
 
 ## 7. Decisions that are the owner's
 
-- **The order above**, where it departs from the records: the held audits before step 4.
-- **Which research is taken up.** Section 5 ranks candidates; it starts none.
+- **How the held files name their learner** once step 4 has changed `"ridge"`: the old learner as an
+  object in the scripts that may be edited, and a note for the two folders that land unchanged. This is
+  a proposal of this review. No plan has it yet.
+- **Which research is taken up.** Section 5 lists candidates by subject and starts none. Section 6
+  places five of them in the order of the work.
 - **#44.** Whether the decision of June stands (D2).
 - **The priority of #62**, which this review moved from P1 to P2.
 - **The mirror's three new backup branches**, which join the list that the close decides on.
@@ -299,6 +335,11 @@ within the hour, to the mirror when the public branch waits for a gate.
 - **Comments.** #126 (the reading of the score), #81 (the diagnostic and the reading list), #44 (two
   facts for the decision), #62 (the label).
 - **The roadmap table** of the status file names the twelve issues and has a row "Research".
+- **Review.** A reviewer that did not write this file checked its statements against GitHub, git and
+  the tree, about 110 of them by its own estimate, and found 14 to repair. All 14 are repaired above.
+  The first version recommended landing the held audits before step 4; that recommendation is
+  withdrawn. One fault was also in the comment on #44, which is corrected, as is one argument value in
+  #135.
 
 ## 9. Not checked
 
@@ -308,6 +349,10 @@ within the hour, to the mirror when the public branch waits for a gate.
 - None of the 35 works of the acquisition list, and no cached paper, was read for this review. The
   owner's index of papers was asked about ten works, not about the whole corpus.
 - A1 and D1 rest on docstrings, on DoubleML's source and on one paragraph of the plan of 2026-12-24.
-  Neither was derived or run.
+  Neither was derived or run. What D2 says of DoubleML was run once, on one simulated panel:
+  `sensitivity_analysis` ran on `DoubleMLPLR` and raised `NotImplementedError` on `DoubleMLPLPR`.
+- Which scripts of the end-to-end review and of the second audit a test runs. Whether the four held
+  scripts that name `PanelDML` use `basis_within`.
+- The times given for the review rounds are the file times of the backup folder.
 - The chapters' prose was searched for terms, not read.
 - The cause of the stop of 2026-12-25.
