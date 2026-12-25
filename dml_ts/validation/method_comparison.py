@@ -676,7 +676,8 @@ def compare_time_series(
     - DML, forward folds: ``TemporalPLRDML`` on the history. Its first block of rows is never
       scored, so it uses fewer rows.
     - DML, two-sided folds: contiguous blocks, trained on both sides at a distance of ``n_lags``
-      rows. This arm is a computation of this module and not an option of ``TemporalPLRDML``.
+      rows. ``TemporalPLRDML`` on the history gives the same estimate with
+      ``cv_strategy="two_sided"`` and ``gap=n_lags``.
 
     All standard errors but those of the shuffled rows are Newey-West with the automatic
     bandwidth, the integer part of ``n ** (1/3)``.
