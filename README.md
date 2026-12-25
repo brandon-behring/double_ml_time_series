@@ -29,7 +29,11 @@ source. Older reports and roadmaps are archived under
 
 The current gate numbers (tests by tier, coverage, book pages, docs and web checks) are kept in
 one place: [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md), section "Baseline", with the
-commit they were measured on. Sphinx docs require the optional docs dependencies.
+commit they were measured on.
+
+The book is online at <https://dml.brandon-behring.dev>, and the documentation of the package at
+<https://brandon-behring.github.io/double_ml_time_series/>. Building the documentation yourself needs
+the optional docs dependencies.
 
 ## Installation
 

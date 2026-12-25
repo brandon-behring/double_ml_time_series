@@ -35,9 +35,10 @@ export default await defineBookConfig({
   // BRANDON_PORTFOLIO_DEFAULT — no `portfolio:` override needed here.
   title: 'Double Machine Learning for Time Series',
   description: 'Companion code + manuscript-style material for temporal partially-linear DML, cross-fitting, HAC inference, and synthetic examples.',
-  // #121: empty, so the sidebar shows no second line instead of the scaffold's
-  // placeholder ("A scaffold-astro book"). A subtitle with words is the owner's.
-  subtitle: '',
+  // The sidebar's second line. The owner's words (2026-12-24), the same as on the
+  // cover of the PDF (`\guidesubtitle` in main.tex). Without this key the scaffold
+  // prints its placeholder ("A scaffold-astro book", #121).
+  subtitle: 'Theory, Code, and Measured Comparisons',
   styles: [academicStyle],
   output: 'static',
   routes: { chapters: true },
