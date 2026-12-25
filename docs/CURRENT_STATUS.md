@@ -136,7 +136,7 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `a8f652f` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `d135585` (step 2 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
@@ -159,8 +159,9 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-The tests of tiers 3 and 4 that need no network were run on `13fa3b1`. The commit after it changes one
-line of the package, which converts an argument of `compare_time_series` to a Python integer.
+The tests of tiers 3 and 4 were run on `13fa3b1`, and the examples, the doctests and the paired stress
+study on `a8f652f`. Since the first of these commits one line of the package has changed, which converts
+an argument of `compare_time_series` to a Python integer, and since the second none.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
 29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
