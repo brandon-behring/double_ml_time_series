@@ -9,7 +9,7 @@ description: "Extending DML to time series: what each kind of fold assumes, time
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_05.tex
-source_sha256: 23ab8680b3c25440ae856ffbd72da04ff7c03b281d9f7da1ad21306b46ef155d
+source_sha256: 5048fe5a7db8e26ba803b8ba845c778e8c6c75afdb758a63c10e32349e1cc829
 provenance:
   ai_tools:
     - Claude Code
@@ -271,7 +271,9 @@ with $\gamma_k = \mathrm{Cov}(\psi_t, \psi_{t-k})$ the autocovariance at lag $k$
 
 There is a second route. If the controls hold all of the past that matters, so that nobody could predict $v_t\varepsilon_t$ from earlier dates, the scores are martingale differences. Then forward folds need no gap, every $\gamma_k$ with $k>0$ is zero, and $\Omega=\gamma_0$. <Cite key="lewisSyrgkanis2021" /> give this result for one series. `TemporalPLRDML` combines forward folds without a gap with a HAC variance. That combination is covered when the scores are martingale differences, where the HAC terms do no harm in large samples. When the scores are autocorrelated, no theorem known to us covers it exactly, and its justification is the simulation below.
 
-With `cv_strategy="two_sided"` it is the theorem above that applies. It lets the distance between training and scored rows grow with the series, so a gap of a few dates is an approximation. In the repository's mathematical review it cost little: with ridge regressions and a gap of two dates the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome.
+With `cv_strategy="two_sided"` the theorem above is the nearest one. Its third condition asks for a distance between training and scored rows that grows with the series, and the package leaves out a fixed number of dates. No theorem known to us covers these folds exactly either, and the evidence is again a simulation. In the repository's mathematical review, with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome.
+
+The interval gains with two-sided folds in some settings and loses in others. In 10 of the 24 it covered more often than with forward folds, by up to 22 points. In 13 it covered less often, by up to 6 points, most where the controls lack a lag. With the trees that the package offers by name it covered less often in all seven settings, by up to 17 points: the estimates spread less, and their bias stays or grows. These folds repair neither a learner that is wrong nor a history that is incomplete.
 
 </Theorem>
 
@@ -403,7 +405,7 @@ The explicit `long_run_variance` / `variance` / `se` split exists precisely beca
 
 ### Prewhitening
 
-Every weight below 1 shrinks a covariance. If the scores are strongly autocorrelated, much of the variance lies in these covariances, and the standard error comes out too small. **Prewhitening** (<Cite key="andrews1992improved" />) first removes most of the autocorrelation, and puts its effect back at the end:
+Every weight below 1 shrinks a covariance. If the autocorrelation of the scores is strong and positive, much of the variance lies in these covariances, and the standard error comes out too small. **Prewhitening** (<Cite key="andrews1992improved" />) first removes most of the autocorrelation, and puts its effect back at the end:
 
 1. Regress each score on the one before it: $\psi_t = \phi\,\psi_{t-1} + u_t$.
 2. Estimate the long-run variance $\Omega_u$ of the remainders $u_t$ with the kernel. They are nearly uncorrelated, so the weights have little left to shrink.
@@ -435,8 +437,8 @@ The table compares the two intervals of `TemporalPLRDML` in designs like the sec
 
 {/* end table: ch05_interval */}
 
-1. **It costs nothing where it is not needed.** If the noise of the treatment or that of the outcome has no autocorrelation, the scores have none. The widths of the two intervals then differ by less than half a percent.
-2. **It helps where the scores are autocorrelated.** With a coefficient of 0.8 in both noises and 500 dates the coverage rises from 87% to 92%. The interval is 16% to 25% wider.
+1. **It costs little where it is not needed.** If the noise of the treatment or that of the outcome has no autocorrelation, the scores have none. The mean widths of the two intervals then differ by less than half a percent, and prewhitening lowers the coverage by at most 0.3 points.
+2. **It helps where the scores are autocorrelated.** With a coefficient of 0.8 in both noises and 500 dates the coverage rises from 87% to 92%, and the interval is 16% wider. With 200 and 100 dates it is 22% and 25% wider.
 3. **It does not rescue very persistent scores.** With 0.95 the interval is wider by two thirds, and still covers in only 73% to 85%.
 
 **First ask whether a lag is missing.** Autocorrelation in both residuals means that the past explains something that the controls do not hold. Two more sets of 1,000 series come from the design with 500 dates and a coefficient of 0.95. With the current covariates as controls the default interval covers in 63%, and the RMSE is 0.24. With the last outcome, treatment and covariates beside them it covers in 90%, and the RMSE is 0.06. With two-sided folds as well, it covers in 95%. Prewhitening is for the autocorrelation that remains.
@@ -837,7 +839,7 @@ What does today's treatment do to the outcome $h$ periods later? A **local proje
 
 DML fits in without a new theory. Take $Y_{t+h}$ as the outcome, learn both nuisance functions of the history at $t$, and regress residual on residual. Two settings change with the horizon:
 
-- **The gap** between training and scored dates is at least $h$. Otherwise a training outcome lies among the scored dates.
+- **The gap** between training and scored dates is at least $h$. Otherwise a training outcome lies among the scored dates. With two-sided folds add the longest lag among the controls: the rows after the block hold its outcomes as lags.
 - **The bandwidth** is at least $h$, as a precaution. The outcomes $Y_{t+h}$ of nearby dates share shocks, so the errors of the projection are correlated over $h$ periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. <Cite key="montielolea2021local" /> prove this for linear vector autoregressions. A projection on the lags of all variables, with one lag to spare, needs no correction for serial correlation, if past and future shocks do not help to predict a shock.
 
 With `TemporalPLRDML` these are the arguments `gap` and `hac_bandwidth`. The function `compare_impulse_responses` sets both, and puts the three methods side by side. In its two designs treatment and outcome each keep half of their last value. One unit of treatment moves the outcome by 1 in the same period and again by 1 in the next, and then its effect dies out.
@@ -912,7 +914,7 @@ In the linear design DML with a lasso is now at most 6% behind the local project
 |---|---|---|
 | `n_lags` | 1 | Past treatments that still act on treatment and outcome |
 | `cv_strategy` | time_series_split | `two_sided` loses no early dates; it has two conditions |
-| `gap` | 0 | At least $h$ if the outcome reaches $h$ periods ahead |
+| `gap` | 0 | Outcome $h$ periods ahead: $h$; if two-sided, $h$ plus the longest lag |
 | `hac_bandwidth` | None | Automatic, $\lfloor n^{1/3}\rfloor$; report others beside it |
 | `hac_kernel` | bartlett | Or parzen, quadratic_spectral |
 | `hac_prewhiten` | False | True if the scores are strongly autocorrelated |

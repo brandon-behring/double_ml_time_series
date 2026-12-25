@@ -124,6 +124,9 @@ training periods must not. The gap leaves out the nearest ones. It is at least `
 lags as well, make it at least as long as the longest of them. Keep to forward folds if the result has
 to reflect what was known at each period.
 
+They repair neither a learner that is wrong nor a history that lacks a lag. The estimates then spread
+less around a wrong value, and the interval covers less often than with forward folds.
+
 ``compare_time_series`` computes both, and shuffled folds too, so you can see how much the folds
 matter for your data. Shuffled folds, as in ``double_ml``, scatter neighbours over training and
 scoring rows. What that does depends on how much the errors of neighbouring periods share.
@@ -257,7 +260,8 @@ of the default interval from 63% to 90%, and two-sided folds raise it to 95%.
 -----------------------------
 
 For the effect of :math:`T_t` on :math:`Y_{t+h}`, use the later outcome with the same history. Leave a
-gap of :math:`h` periods, so that no training outcome falls into the scored block. As a precaution
+gap of :math:`h` periods, so that no training outcome falls into the scored block. With two-sided folds
+make it :math:`h` plus the longest lag in the history: the rows after a block hold its outcomes as lags. As a precaution
 let the bandwidth reach :math:`h`: the outcomes overlap, so the errors are correlated over
 :math:`h` periods, although the scores need not be.
 

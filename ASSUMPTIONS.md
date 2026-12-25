@@ -31,8 +31,11 @@ contrast under exchangeability and overlap. [Executable comparisons](test/dml/te
 - **Sequential exogeneity** with lagged treatment controls (chapter 5). This is
   scalar PLR DML with lags as controls — NOT recursive dynamic g-estimation and
   it does not estimate period-specific effects.
-- **Temporal cross-fitting**: nuisances trained strictly on the past; early rows
-  without out-of-fold predictions are excluded (counts reported on the result).
+- **Temporal cross-fitting**: by default the nuisances are trained strictly on the past, and
+  early rows without out-of-fold predictions are excluded (counts reported on the result).
+  With `cv_strategy="two_sided"` they are trained on both sides of the scored block, less a
+  gap. That needs relations that stay the same over time, and dependence that dies out with
+  distance (chapter 5).
 - **HAC inference**: influence scores may be serially correlated; Newey-West
   long-run variance with data-driven bandwidth. SE = sqrt(Omega_hat / n)
   (issue #7 fixed the sqrt(n) understatement).

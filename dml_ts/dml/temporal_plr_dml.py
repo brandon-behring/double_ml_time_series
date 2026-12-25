@@ -344,10 +344,12 @@ class TemporalPLRDML:
             earlier rows if the result has to reflect what was known at each date, or if the
             argument for the interval is that the scores are martingale differences
         n_splits: Number of CV splits
-        gap: Rows left out between the training rows and the scored block. With "two_sided"
-            they are left out on both sides, and they are at least ``n_lags``, because the
+        gap: Rows left out between the training rows and the scored block. "blocked_cv" leaves
+            out whole blocks instead: one, or ``gap // 10`` if that is more. "two_sided"
+            leaves rows out on both sides, and at least ``n_lags`` of them, because the
             rows just after the block hold its treatments among their controls. If X holds
-            lagged outcomes, use a gap of at least that many lags
+            lags itself, use a gap no shorter than the longest of them. If the outcome lies
+            ``h`` periods ahead, use ``h``, and with "two_sided" ``h`` plus the longest lag
         hac_bandwidth: Bandwidth for HAC covariance (None = automatic; 0 = no lags)
         hac_kernel: Kernel for HAC estimation
         random_state: Random seed for reproducibility
@@ -396,7 +398,7 @@ class TemporalPLRDML:
             model_t: Learner of the treatment nuisance, by name or as an estimator
             cv_strategy: Which rows train the learners of a scored block
             n_splits: Number of cross-validation splits
-            gap: Rows left out next to the scored block; with "two_sided" at least n_lags
+            gap: Rows left out next to the scored block, as described above
             hac_bandwidth: HAC bandwidth (None = automatic floor(n^(1/3))
                 selection; 0 = no lags, i.e. heteroskedasticity-only SEs)
             hac_kernel: Kernel function for HAC estimation
@@ -418,12 +420,12 @@ class TemporalPLRDML:
         if isinstance(n_lags, bool) or not isinstance(n_lags, (int, np.integer)) or n_lags < 0:
             raise ValueError(f"n_lags must be a non-negative integer, got {n_lags!r}")
         _check_folds(cv_strategy, gap)
-        self.n_lags = n_lags
+        self.n_lags = int(n_lags)  # as Python integers: a splitter negates the gap
         self.model_y = model_y
         self.model_t = model_t
         self.cv_strategy = cv_strategy
         self.n_splits = n_splits
-        self.gap = gap
+        self.gap = int(gap)
         self.hac_bandwidth = hac_bandwidth
         self.hac_kernel = hac_kernel
         self.random_state = random_state
@@ -809,8 +811,8 @@ class RollingWindowDML:
         cv_strategy: Which rows of the window train the learners of a scored block, as in
             ``TemporalPLRDML``
         gap: Rows left out next to a scored block, as in ``TemporalPLRDML``. No lags are added
-            here, so with "two_sided" the gap is what you ask for: use at least the number of
-            lags that X holds
+            here, so with "two_sided" the gap is what you ask for: make it no shorter than the
+            longest lag that X holds
 
     Examples:
         >>> import numpy as np
@@ -853,7 +855,7 @@ class RollingWindowDML:
         self.hac_bandwidth = hac_bandwidth
         self.random_state = random_state
         self.cv_strategy: CVStrategy = cv_strategy
-        self.gap = gap
+        self.gap = int(gap)
 
         self._theta_series: NDArray[np.float64] | None = None
         self._se_series: NDArray[np.float64] | None = None

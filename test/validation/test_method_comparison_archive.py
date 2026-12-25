@@ -148,16 +148,31 @@ def prose(chapter: int) -> dict[str, str]:
 
 def quoted_from_the_review() -> list[str]:
     """Chapter 5's sentences on two-sided folds and on the interval, from the study of 22 November."""
-    review = pd.read_csv(REVIEW / "summary.csv").set_index(["study", "design", "n", "variant"])
-    schemes = review.loc["refute_f3"].sort_index()
-    bias = schemes["bias"].abs().unstack("variant")
-    assert len(bias) == 24
-    assert sum("feedback" in design for design, _ in bias.index) == 12
-    more = (bias["two_sided_gap2"] - bias["forward_gap0"]).max()
+    review = pd.read_csv(REVIEW / "summary.csv")
+    review = review.set_index(["study", "design", "n", "variant"]).sort_index()
 
-    fits = review.loc["refute_f4"].xs("fitted", level="variant").sort_index()
+    def two_sided_less_forward(study: str, column: str) -> pd.Series:
+        by_folds = review.loc[study, column].abs().unstack("variant")
+        return by_folds["two_sided_gap2"] - by_folds["forward_gap0"]
+
+    more = two_sided_less_forward("refute_f3", "bias")
+    assert len(more) == 24
+    assert sum("feedback" in design for design, _ in more.index) == 12
+    points = 100 * two_sided_less_forward("refute_f3", "coverage_nw")
+    lacks_a_lag = {"C_feedback_confounded", "E3_incomplete_rho95"}
+    assert set(points.nsmallest(6).index.get_level_values("design")) == lacks_a_lag
+    trees = 100 * two_sided_less_forward("refute_f3_trees", "coverage_nw")
+    assert len(trees) == 7 and trees.max() < 0
+    assert two_sided_less_forward("refute_f3_trees", "sd").max() < 0
+    assert two_sided_less_forward("refute_f3_trees", "bias").min() > -0.0015
+
+    schemes = review.loc["refute_f3"]
+    fits = review.loc["refute_f4"].xs("fitted", level="variant")
     wider = (100 * (fits["width_prewhite"] / fits["width_nw"] - 1)).unstack("n")
-    assert wider.loc[["rho_u=0.0,rho_e=0.0", "rho_u=0.95,rho_e=0.0"]].abs().max(axis=None) < 0.5
+    no_need = ["rho_u=0.0,rho_e=0.0", "rho_u=0.95,rho_e=0.0"]
+    assert wider.loc[no_need].abs().max(axis=None) < 0.5
+    lost = 100 * (fits["coverage_nw"] - fits["coverage_prewhite"]).loc[no_need]
+    assert lost.min() >= 0
     strong, extreme = (wider.loc[f"rho_u={r},rho_e={r}"] for r in (0.8, 0.95))
     assert 60 < extreme.min() < 100 * 2 / 3 < extreme.max() < 75
     long = fits.loc[("rho_u=0.8,rho_e=0.8", 500)]
@@ -170,11 +185,21 @@ def quoted_from_the_review() -> list[str]:
         full.loc["two_sided_gap2"],
     )
     return [
-        f"the bias exceeded that of forward folds by at most {more:.3f} in 24 settings.",
+        f"the bias exceeded that of forward folds by at most {more.max():.3f} in 24 settings. In "
+        "half of them the treatment responds to the last outcome.",
+        f"In {(points > 0).sum()} of the 24 it covered more often than with forward folds, by up to "
+        f"{points.max():.0f} points. In {(points < 0).sum()} it covered less often, by up to "
+        f"{-points.min():.0f} points, most where the controls lack a lag.",
+        f"it covered less often in all seven settings, by up to {-trees.min():.0f} points: the "
+        "estimates spread less, and their bias stays or grows.",
+        "The mean widths of the two intervals then differ by less than half a percent, and "
+        f"prewhitening lowers the coverage by at most {lost.max():.1f} points.",
         "With a coefficient of 0.8 in both noises and 500 dates the coverage rises from "
-        f"{long['coverage_nw']:.0%} to {long['coverage_prewhite']:.0%}. The interval is "
-        f"{strong.min():.0f}% to {strong.max():.0f}% wider.",
-        f"still covers in only {rescued.min():.0%} to {rescued.max():.0%}.",
+        f"{long['coverage_nw']:.0%} to {long['coverage_prewhite']:.0%}, and the interval is "
+        f"{strong[500]:.0f}% wider. With 200 and 100 dates it is {strong[200]:.0f}% and "
+        f"{strong[100]:.0f}% wider.",
+        "With 0.95 the interval is wider by two thirds, and still covers in only "
+        f"{rescued.min():.0%} to {rescued.max():.0%}.",
         "With the current covariates as controls the default interval covers in "
         f"{before['coverage_nw']:.0%}, and the RMSE is {before['rmse']:.2f}. With the last outcome, "
         f"treatment and covariates beside them it covers in {after['coverage_nw']:.0%}, and the "

@@ -94,6 +94,19 @@ def test_the_option_is_the_two_sided_row_of_the_comparison(series, n_lags):
         assert_allclose([fit.theta, fit.se], [row["estimate"], row["se"]], rtol=1e-12)
 
 
+@pytest.mark.filterwarnings("error:overflow")
+@pytest.mark.parametrize("strategy", ["time_series_split", "blocked_cv", "purged_cv", "two_sided"])
+def test_an_unsigned_integer_is_the_same_gap(series, strategy):
+    """A splitter negates the gap, and an unsigned integer would wrap around to no gap at all."""
+    folds, estimates = {"cv_strategy": strategy, **OLS}, []
+    for kind in (int, np.uint8):
+        lagged = TemporalPLRDML(n_lags=kind(3), gap=kind(2), **folds).fit(*series_of(series))
+        apart = TemporalPLRDML(n_lags=kind(0), gap=kind(5), **folds).fit(*series_of(series))
+        windows = RollingWindowDML(120, 120, gap=kind(5), **folds).fit(*series_of(series))
+        estimates.append([lagged.theta, apart.theta, *windows.get_effects()[1]])
+    assert estimates[0] == estimates[1]
+
+
 def test_too_wide_a_gap_leaves_nothing_to_train_on(series):
     with pytest.raises(ValueError, match="emptied the train set"):
         TemporalPLRDML(gap=200, cv_strategy="two_sided", **OLS).fit(series.Y, series.T, series.X)

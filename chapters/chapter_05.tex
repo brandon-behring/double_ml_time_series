@@ -286,7 +286,9 @@ folds without a gap with a HAC variance. That combination is covered when the sc
 terms do no harm in large samples. When the scores are autocorrelated, no theorem known to us covers it exactly, and its justification is the
 simulation in \cref{sec:monte_carlo_validation}.
 
-With \texttt{cv\_strategy="two\_sided"} it is the theorem above that applies. It lets the distance between training and scored rows grow with the series, so a gap of a few dates is an approximation. In the repository's mathematical review it cost little: with ridge regressions and a gap of two dates the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome.
+With \texttt{cv\_strategy="two\_sided"} the theorem above is the nearest one. Its third condition asks for a distance between training and scored rows that grows with the series, and the package leaves out a fixed number of dates. No theorem known to us covers these folds exactly either, and the evidence is again a simulation. In the repository's mathematical review, with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome.
+
+The interval gains with two-sided folds in some settings and loses in others. In 10 of the 24 it covered more often than with forward folds, by up to 22 points. In 13 it covered less often, by up to 6 points, most where the controls lack a lag. With the trees that the package offers by name it covered less often in all seven settings, by up to 17 points: the estimates spread less, and their bias stays or grows. These folds repair neither a learner that is wrong nor a history that is incomplete.
 \end{remark}
 
 The lag-zero standard error uses only $\gamma_0$. A positive sum of lagged score autocovariances raises the long-run variance above $\gamma_0$. A negative sum lowers it. When the sum is zero, the lag-zero variance suffices for this part of inference. Autocorrelation in $Y_t$ or $\varepsilon_t$ alone does not determine the sign or size of the adjustment.
@@ -418,7 +420,7 @@ twice at exactly this seam.
 
 \subsection{Prewhitening}
 \label{sec:ch05_prewhitening}
-Every weight below 1 shrinks a covariance. If the scores are strongly autocorrelated, much of the variance lies in these covariances, and the standard error comes out too small. \textbf{Prewhitening} \parencite{andrews1992improved} first removes most of the autocorrelation, and puts its effect back at the end:
+Every weight below 1 shrinks a covariance. If the autocorrelation of the scores is strong and positive, much of the variance lies in these covariances, and the standard error comes out too small. \textbf{Prewhitening} \parencite{andrews1992improved} first removes most of the autocorrelation, and puts its effect back at the end:
 
 \begin{enumerate}
 \item Regress each score on the one before it: \(\psi_t = \phi\,\psi_{t-1} + u_t\).
@@ -460,8 +462,8 @@ Autocorrelation & \shortstack[r]{100 dates\\default} & \shortstack[r]{100 dates\
 % end table: ch05_interval
 
 \begin{enumerate}
-\item \textbf{It costs nothing where it is not needed.} If the noise of the treatment or that of the outcome has no autocorrelation, the scores have none. The widths of the two intervals then differ by less than half a percent.
-\item \textbf{It helps where the scores are autocorrelated.} With a coefficient of 0.8 in both noises and 500 dates the coverage rises from 87\% to 92\%. The interval is 16\% to 25\% wider.
+\item \textbf{It costs little where it is not needed.} If the noise of the treatment or that of the outcome has no autocorrelation, the scores have none. The mean widths of the two intervals then differ by less than half a percent, and prewhitening lowers the coverage by at most 0.3 points.
+\item \textbf{It helps where the scores are autocorrelated.} With a coefficient of 0.8 in both noises and 500 dates the coverage rises from 87\% to 92\%, and the interval is 16\% wider. With 200 and 100 dates it is 22\% and 25\% wider.
 \item \textbf{It does not rescue very persistent scores.} With 0.95 the interval is wider by two thirds, and still covers in only 73\% to 85\%.
 \end{enumerate}
 
@@ -914,7 +916,7 @@ What does today's treatment do to the outcome \(h\) periods later? A \textbf{loc
 DML fits in without a new theory. Take \(Y_{t+h}\) as the outcome, learn both nuisance functions of the history at \(t\), and regress residual on residual. Two settings change with the horizon:
 
 \begin{itemize}
-\item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates.
+\item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates. With two-sided folds add the longest lag among the controls: the rows after the block hold its outcomes as lags.
 \item \textbf{The bandwidth} is at least \(h\), as a precaution. The outcomes \(Y_{t+h}\) of nearby dates share shocks, so the errors of the projection are correlated over \(h\) periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. \textcite{montielolea2021local} prove this for linear vector autoregressions. A projection on the lags of all variables, with one lag to spare, needs no correction for serial correlation, if past and future shocks do not help to predict a shock.
 \end{itemize}
 
@@ -1020,7 +1022,7 @@ effect rises from 57\% to 78\%. Neither choice reaches the precision of the auto
 \hline
 \texttt{n\_lags} & 1 & Past treatments that still act on treatment and outcome \\
 \texttt{cv\_strategy} & time\_series\_split & \texttt{two\_sided} loses no early dates; it has two conditions \\
-\texttt{gap} & 0 & At least \(h\) if the outcome reaches \(h\) periods ahead \\
+\texttt{gap} & 0 & Outcome \(h\) periods ahead: \(h\); if two-sided, \(h\) plus the longest lag \\
 \texttt{hac\_bandwidth} & None & Automatic, \(\lfloor n^{1/3}\rfloor\); report others beside it \\
 \texttt{hac\_kernel} & bartlett & Or parzen, quadratic\_spectral \\
 \texttt{hac\_prewhiten} & False & True if the scores are strongly autocorrelated \\
