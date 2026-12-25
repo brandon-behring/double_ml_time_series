@@ -136,32 +136,31 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `3ae83d0` (a commit of #127; the commits after it are listed in that pull request, and the
-merge added nothing), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), with one
-thread per process. The test suite was split over nine to eleven processes, by file for tiers 1
-and 2 and by test function for tiers 3 and 4:
+Gate on `623a08f` (step 2 of the follow-ups; the commit after it changes this section only), in the
+locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
+test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
+3 and 4:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (179 files) |
+| `ruff check`, `ruff format --check` | pass (180 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,138 collected |
-| Tier 1 | 789 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,916 passed, 6 skipped; coverage 88.80% (gate 70%) |
+| Test collection | 3,161 collected |
+| Tier 1 | 790 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 2,939 passed, 6 skipped; coverage 88.83% (gate 70%) |
 | Tier 3 + Tier 4 | 209 passed, 26 skipped |
 | Examples | 18 of 18 run |
-| Doctests | 75 passed, 12 skipped; with the extra `dev` only, 74 and 13 |
+| Doctests | 75 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 261 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Book (`make`) | 264 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
 | Web (`npm run validate`, `npm run build`) | 10 chapters, no errors; the build succeeded |
 | Drift guard | every ported chapter's recorded hash matches its `.tex` (the guard compares hashes, not content) |
 | Tables of the method comparison (`tables.py --check`) | every printed table equals the stored results |
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-Tiers 3 and 4, the examples, the doctests and the last two rows were run on `b060757` or `5a72656`,
-the two commits before it. What changed after them is text, one test file of tier 1, and the scripts
-and results of two small studies. The six slow tests that read a chapter were repeated on `5a72656`.
+The tests of tiers 3 and 4 that need no network, the examples, the book and the web build were run
+before the branch was put on top of #128. That changed no code, no test and no chapter.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
 29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
