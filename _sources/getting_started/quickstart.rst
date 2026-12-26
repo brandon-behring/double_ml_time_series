@@ -89,8 +89,9 @@ Temporal PLR DML
 ----------------
 
 ``TemporalPLRDML`` estimates one effect in an ordered series, with lagged treatments among the
-controls, folds that train on the past, and standard errors that allow for autocorrelation. For
-the effects of several treatments in a row use ``DynamicGEstimationDML``.
+controls, and standard errors that allow for autocorrelation. Its folds train on the past, or with
+``cv_strategy="two_sided"`` on both sides of the scored periods. For the effects of several
+treatments in a row use ``DynamicGEstimationDML``.
 
 .. code-block:: python
 

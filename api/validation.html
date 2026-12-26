@@ -2715,7 +2715,8 @@ rows. This is what applying the cross-sectional estimator to a series gives.</p>
 <li><p>DML, forward folds: <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> on the history. Its first block of rows is never
 scored, so it uses fewer rows.</p></li>
 <li><p>DML, two-sided folds: contiguous blocks, trained on both sides at a distance of <code class="docutils literal notranslate"><span class="pre">n_lags</span></code>
-rows. This arm is a computation of this module and not an option of <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code>.</p></li>
+rows. On this history, which holds the lags already, <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> gives the same
+estimate with its own <code class="docutils literal notranslate"><span class="pre">n_lags=0</span></code>, <code class="docutils literal notranslate"><span class="pre">cv_strategy=&quot;two_sided&quot;</span></code> and this <code class="docutils literal notranslate"><span class="pre">n_lags</span></code> as gap.</p></li>
 </ul>
 <p>All standard errors but those of the shuffled rows are Newey-West with the automatic
 bandwidth, the integer part of <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">**</span> <span class="pre">(1/3)</span></code>.</p>

@@ -358,7 +358,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">cast</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">get_args</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
@@ -366,6 +366,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEstimator</span><span class="p">,</span> <span class="n">clone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">temporalcv</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BlockedTimeSeriesCV</span><span class="p">,</span>
+    <span class="n">PurgedKFold</span><span class="p">,</span>
     <span class="n">PurgedWalkForward</span><span class="p">,</span>
     <span class="n">TimeSeriesCrossValidator</span><span class="p">,</span>
     <span class="n">ci_ordered</span><span class="p">,</span>
@@ -403,7 +404,7 @@
 
 <span class="c1"># Type aliases</span>
 <span class="n">ArrayLike</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
-<span class="n">CVStrategy</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span> <span class="s2">&quot;blocked_cv&quot;</span><span class="p">,</span> <span class="s2">&quot;purged_cv&quot;</span><span class="p">]</span>
+<span class="n">CVStrategy</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span> <span class="s2">&quot;blocked_cv&quot;</span><span class="p">,</span> <span class="s2">&quot;purged_cv&quot;</span><span class="p">,</span> <span class="s2">&quot;two_sided&quot;</span><span class="p">]</span>
 <span class="n">KernelType</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;bartlett&quot;</span><span class="p">,</span> <span class="s2">&quot;parzen&quot;</span><span class="p">,</span> <span class="s2">&quot;quadratic_spectral&quot;</span><span class="p">]</span>
 
 
@@ -430,8 +431,10 @@
 <span class="sd">        T_residual: Treatment residuals (T̃ = T - ℓ̂(X))</span>
 <span class="sd">        influence_scores: Influence function values for each observation</span>
 <span class="sd">        dropped_initial_rows: Rows excluded because temporal CV cannot produce</span>
-<span class="sd">            out-of-fold predictions without training on future observations</span>
+<span class="sd">            out-of-fold predictions without training on future observations. None with</span>
+<span class="sd">            two-sided folds</span>
 <span class="sd">        lagged_rows_dropped: Rows excluded by lag-feature construction</span>
+<span class="sd">        hac_prewhitened: Whether the scores were prewhitened for the standard error</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
@@ -466,6 +469,7 @@
     <span class="n">influence_scores</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span>
     <span class="n">dropped_initial_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">lagged_rows_dropped</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">hac_prewhitened</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_validate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;B3 numeric hard-fails at the result boundary.&quot;&quot;&quot;</span>
@@ -486,6 +490,7 @@
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDMLResult.summary">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Return formatted summary of TemporalPLRDML results.&quot;&quot;&quot;</span>
+        <span class="n">whitened</span> <span class="o">=</span> <span class="s2">&quot;, after prewhitening&quot;</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hac_prewhitened</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
 <span class="s2">Temporal PLR DML Results</span>
 <span class="s2">========================</span>
@@ -506,7 +511,7 @@
 <span class="s2">  Treatment R² (CV):     </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">treatment_r2_cv</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span>
 
 <span class="s2">HAC Inference:</span>
-<span class="s2">  Bandwidth:             </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span><span class="si">}</span>
+<span class="s2">  Bandwidth:             </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span><span class="si">}{</span><span class="n">whitened</span><span class="si">}</span>
 <span class="s2">  CV Strategy:           </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span><span class="si">}</span>
 
 <span class="s2">Interpretation:</span>
@@ -562,14 +567,14 @@
     <span class="n">X</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
     <span class="n">Y</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
     <span class="n">T</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
-    <span class="n">cv</span><span class="p">:</span> <span class="n">TimeSeriesCrossValidator</span> <span class="o">|</span> <span class="n">BlockedTimeSeriesCV</span> <span class="o">|</span> <span class="n">PurgedWalkForward</span><span class="p">,</span>
+    <span class="n">cv</span><span class="p">:</span> <span class="n">TimeSeriesCrossValidator</span> <span class="o">|</span> <span class="n">BlockedTimeSeriesCV</span> <span class="o">|</span> <span class="n">PurgedWalkForward</span> <span class="o">|</span> <span class="n">PurgedKFold</span><span class="p">,</span>
     <span class="n">outcome_model</span><span class="p">:</span> <span class="n">BaseEstimator</span><span class="p">,</span>
     <span class="n">treatment_model</span><span class="p">:</span> <span class="n">BaseEstimator</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Generate cross-fitted predictions for nuisance models using time series CV.</span>
 
-<span class="sd">    Each fold trains its nuisance models on earlier observations and predicts</span>
-<span class="sd">    the outcomes and treatments for its held-out rows.</span>
+<span class="sd">    Each fold trains its nuisance models on earlier observations (with ``PurgedKFold``</span>
+<span class="sd">    also on later ones) and predicts the outcomes and treatments for its held-out rows.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        X: Covariates (n, p)</span>
@@ -618,6 +623,15 @@
     <span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_folds</span><span class="p">(</span><span class="n">cv_strategy</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">gap</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Refuse a fold scheme that does not exist, e.g. &quot;forward&quot;, before any row is read.&quot;&quot;&quot;</span>
+    <span class="n">strategies</span> <span class="o">=</span> <span class="n">get_args</span><span class="p">(</span><span class="n">CVStrategy</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cv_strategy</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">strategies</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;cv_strategy must be one of </span><span class="si">{</span><span class="n">strategies</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">cv_strategy</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">gap</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;gap must be a non-negative integer, got </span><span class="si">{</span><span class="n">gap</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="TemporalPLRDML">
 <a class="viewcode-back" href="../../../api/dml.html#dml_ts.dml.temporal_plr_dml.TemporalPLRDML">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TemporalPLRDML</span><span class="p">:</span>
@@ -627,7 +641,7 @@
 <span class="sd">    - Lagged treatment controls</span>
 <span class="sd">    - Time-indexed confounders</span>
 <span class="sd">    - Autocorrelation in residuals (HAC standard errors)</span>
-<span class="sd">    - Temporal cross-validation (respects time ordering)</span>
+<span class="sd">    - Cross-fitting by blocks of consecutive rows (``cv_strategy`` says which rows train)</span>
 
 <span class="sd">    The algorithm:</span>
 <span class="sd">    1. Create lagged controls</span>
@@ -644,12 +658,27 @@
 <span class="sd">            settings, or a scikit-learn estimator, which is cloned for every fold and</span>
 <span class="sd">            keeps its own seed. A classifier contributes its predicted mean.</span>
 <span class="sd">        model_t: Learner of the treatment nuisance, likewise</span>
-<span class="sd">        cv_strategy: Cross-validation strategy for time series</span>
+<span class="sd">        cv_strategy: Which rows train the learners that score a block of rows.</span>
+<span class="sd">            &quot;time_series_split&quot; (an expanding window), &quot;blocked_cv&quot; and &quot;purged_cv&quot; train on</span>
+<span class="sd">            earlier rows only, so the first rows are never scored. &quot;two_sided&quot; trains on the</span>
+<span class="sd">            rows before and after the block, and scores every row. It is meant for relations</span>
+<span class="sd">            that are stable over time and for dependence that dies out with distance. Keep to</span>
+<span class="sd">            earlier rows if the result has to reflect what was known at each date, or if the</span>
+<span class="sd">            argument for the interval is that the scores are martingale differences</span>
 <span class="sd">        n_splits: Number of CV splits</span>
-<span class="sd">        gap: Gap between train and test sets (to prevent leakage)</span>
+<span class="sd">        gap: Rows left out between the training rows and the scored block. &quot;blocked_cv&quot; leaves</span>
+<span class="sd">            out whole blocks instead: one, or ``gap // 10`` if that is more. &quot;two_sided&quot;</span>
+<span class="sd">            leaves rows out on both sides, and at least ``n_lags`` of them, because the</span>
+<span class="sd">            rows just after the block hold its treatments among their controls. If X holds</span>
+<span class="sd">            lags itself, use a gap no shorter than the longest of them. If the outcome lies</span>
+<span class="sd">            ``h`` periods ahead, use ``h``, and with &quot;two_sided&quot; ``h`` plus the longest lag</span>
 <span class="sd">        hac_bandwidth: Bandwidth for HAC covariance (None = automatic; 0 = no lags)</span>
 <span class="sd">        hac_kernel: Kernel for HAC estimation</span>
 <span class="sd">        random_state: Random seed for reproducibility</span>
+<span class="sd">        hac_prewhiten: Fit a first-order autoregression to the scores, estimate the</span>
+<span class="sd">            long-run variance of its errors, and scale it back (Andrews and Monahan 1992).</span>
+<span class="sd">            With persistent scores the interval is wider and covers more often, though still</span>
+<span class="sd">            less often than its nominal level</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
@@ -664,6 +693,10 @@
 <span class="sd">        &gt;&gt;&gt; result = model.fit(Y, T, X, time_index=time)</span>
 <span class="sd">        &gt;&gt;&gt; bool(abs(result.theta - 2.0) &lt; 0.3)  # Should be close to 2.0</span>
 <span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; model = TemporalPLRDML(n_lags=3, model_y=&quot;ridge&quot;, model_t=&quot;ridge&quot;, n_splits=3,</span>
+<span class="sd">        ...                        cv_strategy=&quot;two_sided&quot;, hac_prewhiten=True)</span>
+<span class="sd">        &gt;&gt;&gt; model.fit(Y, T, X).n_periods, result.n_periods  # rows that are scored</span>
+<span class="sd">        (297, 222)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
 <div class="viewcode-block" id="TemporalPLRDML.__init__">
@@ -679,6 +712,7 @@
         <span class="n">hac_bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">hac_kernel</span><span class="p">:</span> <span class="n">KernelType</span> <span class="o">=</span> <span class="s2">&quot;bartlett&quot;</span><span class="p">,</span>
         <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">hac_prewhiten</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize TemporalPLRDML.</span>
 
@@ -686,16 +720,18 @@
 <span class="sd">            n_lags: Number of past treatments to append to X</span>
 <span class="sd">            model_y: Learner of the outcome nuisance, by name or as an estimator</span>
 <span class="sd">            model_t: Learner of the treatment nuisance, by name or as an estimator</span>
-<span class="sd">            cv_strategy: Time series CV strategy</span>
+<span class="sd">            cv_strategy: Which rows train the learners of a scored block</span>
 <span class="sd">            n_splits: Number of cross-validation splits</span>
-<span class="sd">            gap: Gap between train and test (prevents leakage)</span>
+<span class="sd">            gap: Rows left out next to the scored block, as described above</span>
 <span class="sd">            hac_bandwidth: HAC bandwidth (None = automatic floor(n^(1/3))</span>
 <span class="sd">                selection; 0 = no lags, i.e. heteroskedasticity-only SEs)</span>
 <span class="sd">            hac_kernel: Kernel function for HAC estimation</span>
 <span class="sd">            random_state: Random seed</span>
+<span class="sd">            hac_prewhiten: Whether to prewhiten the scores for the standard error</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: If hac_bandwidth is not None or a non-negative int.</span>
+<span class="sd">            ValueError: If hac_bandwidth is not None or a non-negative int, if n_lags or</span>
+<span class="sd">                gap is not a non-negative int, or if cv_strategy is unknown.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="n">hac_bandwidth</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
             <span class="nb">isinstance</span><span class="p">(</span><span class="n">hac_bandwidth</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
@@ -707,15 +743,17 @@
             <span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_lags</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_lags</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">n_lags</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;n_lags must be a non-negative integer, got </span><span class="si">{</span><span class="n">n_lags</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">n_lags</span> <span class="o">=</span> <span class="n">n_lags</span>
+        <span class="n">_check_folds</span><span class="p">(</span><span class="n">cv_strategy</span><span class="p">,</span> <span class="n">gap</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_lags</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_lags</span><span class="p">)</span>  <span class="c1"># as Python integers: a splitter negates the gap</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span> <span class="o">=</span> <span class="n">model_y</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_t</span> <span class="o">=</span> <span class="n">model_t</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span> <span class="o">=</span> <span class="n">cv_strategy</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_splits</span> <span class="o">=</span> <span class="n">n_splits</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gap</span> <span class="o">=</span> <span class="n">gap</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gap</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">gap</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span> <span class="o">=</span> <span class="n">hac_bandwidth</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hac_kernel</span> <span class="o">=</span> <span class="n">hac_kernel</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span> <span class="o">=</span> <span class="n">random_state</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hac_prewhiten</span> <span class="o">=</span> <span class="n">hac_prewhiten</span>
 
         <span class="c1"># Fitted state</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_outcome_model</span><span class="p">:</span> <span class="n">BaseEstimator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -731,7 +769,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_create_cv</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimeSeriesCrossValidator</span> <span class="o">|</span> <span class="n">BlockedTimeSeriesCV</span> <span class="o">|</span> <span class="n">PurgedWalkForward</span><span class="p">:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TimeSeriesCrossValidator</span> <span class="o">|</span> <span class="n">BlockedTimeSeriesCV</span> <span class="o">|</span> <span class="n">PurgedWalkForward</span> <span class="o">|</span> <span class="n">PurgedKFold</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Create the appropriate cross-validator based on strategy.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span> <span class="o">==</span> <span class="s2">&quot;time_series_split&quot;</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">TimeSeriesCrossValidator</span><span class="p">(</span>
@@ -747,11 +785,10 @@
                 <span class="n">gap_blocks</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap</span> <span class="o">//</span> <span class="mi">10</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span> <span class="o">==</span> <span class="s2">&quot;purged_cv&quot;</span><span class="p">:</span>
-            <span class="c1"># Forward-only purged walk (temporalcv). The retired</span>
-            <span class="c1"># PurgedGroupTimeSeriesCV trained on observations AFTER each test</span>
-            <span class="c1"># fold — temporal leakage — so this strategy now purges `gap`</span>
-            <span class="c1"># observations before each test window and never trains on the</span>
-            <span class="c1"># future. gap maps directly to the absolute purge_gap.</span>
+            <span class="c1"># Forward-only purged walk (temporalcv): it leaves out `gap` observations</span>
+            <span class="c1"># before each test window and never trains on later ones. Folds that train</span>
+            <span class="c1"># on both sides are the strategy &quot;two_sided&quot;. gap maps directly to the</span>
+            <span class="c1"># absolute purge_gap.</span>
             <span class="k">return</span> <span class="n">PurgedWalkForward</span><span class="p">(</span>
                 <span class="n">n_splits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_splits</span><span class="p">,</span>
                 <span class="n">purge_gap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span>
@@ -759,6 +796,12 @@
                 <span class="c1"># this, PurgedWalkForward&#39;s default 1%-of-test embargo would</span>
                 <span class="c1"># add undisclosed extra separation.</span>
                 <span class="n">embargo_pct</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span> <span class="o">==</span> <span class="s2">&quot;two_sided&quot;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">PurgedKFold</span><span class="p">(</span>
+                <span class="n">n_splits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_splits</span><span class="p">,</span>
+                <span class="n">purge_gap</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_lags</span><span class="p">),</span>
+                <span class="n">embargo_pct</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>  <span class="c1"># the same distance before and after the block</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown CV strategy: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -939,6 +982,7 @@
             <span class="n">influence_scores</span><span class="p">,</span>
             <span class="n">bandwidth</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
             <span class="n">kernel</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_kernel</span><span class="p">,</span>
+            <span class="n">prewhiten</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_prewhiten</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">hac_se</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">hac_res</span><span class="o">.</span><span class="n">se</span><span class="p">)</span>
         <span class="n">bandwidth_used</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">hac_res</span><span class="o">.</span><span class="n">bandwidth</span><span class="p">)</span>
@@ -978,6 +1022,7 @@
             <span class="n">influence_scores</span><span class="o">=</span><span class="n">influence_scores</span><span class="p">,</span>
             <span class="n">dropped_initial_rows</span><span class="o">=</span><span class="n">dropped_initial_rows</span><span class="p">,</span>
             <span class="n">lagged_rows_dropped</span><span class="o">=</span><span class="n">n_dropped</span><span class="p">,</span>
+            <span class="n">hac_prewhitened</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_prewhiten</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_result</span> <span class="o">=</span> <span class="n">result</span>
@@ -1086,9 +1131,10 @@
 <span class="sd">    `start + window_size // 2`, the later middle row for an even-sized window.</span>
 <span class="sd">    Returns local effects and HAC standard errors at those row positions.</span>
 
-<span class="sd">    The folds of a window go forward, so its first block only trains and is never scored. If the</span>
-<span class="sd">    effect moves, the estimate therefore belongs to later dates than the center: with three folds</span>
-<span class="sd">    by an eighth of a window, on average.</span>
+<span class="sd">    By default the folds of a window go forward, so its first block only trains and is never scored.</span>
+<span class="sd">    If the effect moves, the estimate therefore belongs to later dates than the center: with three</span>
+<span class="sd">    folds by an eighth of a window, on average. With ``cv_strategy=&quot;two_sided&quot;`` every row of a</span>
+<span class="sd">    window is scored, by learners trained on both sides of its block.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        window_size: Size of rolling window</span>
@@ -1099,6 +1145,11 @@
 <span class="sd">        n_folds: Number of CV folds within each window</span>
 <span class="sd">        hac_bandwidth: HAC bandwidth (None = auto)</span>
 <span class="sd">        random_state: Random seed</span>
+<span class="sd">        cv_strategy: Which rows of the window train the learners of a scored block, as in</span>
+<span class="sd">            ``TemporalPLRDML``</span>
+<span class="sd">        gap: Rows left out next to a scored block, as in ``TemporalPLRDML``. No lags are added</span>
+<span class="sd">            here, so with &quot;two_sided&quot; the gap is what you ask for: make it no shorter than the</span>
+<span class="sd">            longest lag that X holds</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
@@ -1127,11 +1178,14 @@
         <span class="n">n_folds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
         <span class="n">hac_bandwidth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">cv_strategy</span><span class="p">:</span> <span class="n">CVStrategy</span> <span class="o">=</span> <span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span>
+        <span class="n">gap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize RollingWindowDML.&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;window_size&quot;</span><span class="p">,</span> <span class="n">window_size</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;step_size&quot;</span><span class="p">,</span> <span class="n">step_size</span><span class="p">)):</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a positive integer, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">_check_folds</span><span class="p">(</span><span class="n">cv_strategy</span><span class="p">,</span> <span class="n">gap</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">window_size</span> <span class="o">=</span> <span class="n">window_size</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">step_size</span> <span class="o">=</span> <span class="n">step_size</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_y</span> <span class="o">=</span> <span class="n">model_y</span>
@@ -1139,6 +1193,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span> <span class="o">=</span> <span class="n">n_folds</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span> <span class="o">=</span> <span class="n">hac_bandwidth</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">random_state</span> <span class="o">=</span> <span class="n">random_state</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span><span class="p">:</span> <span class="n">CVStrategy</span> <span class="o">=</span> <span class="n">cv_strategy</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gap</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">gap</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_theta_series</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_se_series</span><span class="p">:</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1218,8 +1274,9 @@
                     <span class="n">n_lags</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># No lags for rolling window</span>
                     <span class="n">model_y</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model_y</span><span class="p">,</span>
                     <span class="n">model_t</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model_t</span><span class="p">,</span>
-                    <span class="n">cv_strategy</span><span class="o">=</span><span class="s2">&quot;time_series_split&quot;</span><span class="p">,</span>
+                    <span class="n">cv_strategy</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">cv_strategy</span><span class="p">,</span>
                     <span class="n">n_splits</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_folds</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y_window</span><span class="p">)</span> <span class="o">//</span> <span class="mi">10</span><span class="p">),</span>
+                    <span class="n">gap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gap</span><span class="p">,</span>
                     <span class="n">hac_bandwidth</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hac_bandwidth</span><span class="p">,</span>
                     <span class="n">random_state</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">random_state</span><span class="p">,</span>
                 <span class="p">)</span>

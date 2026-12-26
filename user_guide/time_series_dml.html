@@ -347,23 +347,23 @@ which are the same here.</p>
 <nav class="contents local" id="contents">
 <p class="topic-title">Contents</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#what-is-estimated-in-one-series" id="id2">1. What is estimated in one series</a></p></li>
-<li><p><a class="reference internal" href="#the-history-must-hold-the-confounders" id="id3">2. The history must hold the confounders</a></p></li>
-<li><p><a class="reference internal" href="#folds" id="id4">3. Folds</a></p></li>
-<li><p><a class="reference internal" href="#persistent-controls-and-learners" id="id5">4. Persistent controls and learners</a></p></li>
-<li><p><a class="reference internal" href="#the-standard-error" id="id6">5. The standard error</a></p></li>
-<li><p><a class="reference internal" href="#effects-some-periods-later" id="id7">6. Effects some periods later</a></p></li>
-<li><p><a class="reference internal" href="#effects-that-move" id="id8">7. Effects that move</a></p></li>
-<li><p><a class="reference internal" href="#panels" id="id9">8. Panels</a></p></li>
-<li><p><a class="reference internal" href="#treatments-in-several-periods" id="id10">9. Treatments in several periods</a></p></li>
-<li><p><a class="reference internal" href="#before-you-report-an-estimate" id="id11">10. Before you report an estimate</a></p></li>
-<li><p><a class="reference internal" href="#not-implemented" id="id12">Not implemented</a></p></li>
-<li><p><a class="reference internal" href="#see-also" id="id13">See also</a></p></li>
+<li><p><a class="reference internal" href="#what-is-estimated-in-one-series" id="id3">1. What is estimated in one series</a></p></li>
+<li><p><a class="reference internal" href="#the-history-must-hold-the-confounders" id="id4">2. The history must hold the confounders</a></p></li>
+<li><p><a class="reference internal" href="#folds" id="id5">3. Folds</a></p></li>
+<li><p><a class="reference internal" href="#persistent-controls-and-learners" id="id6">4. Persistent controls and learners</a></p></li>
+<li><p><a class="reference internal" href="#the-standard-error" id="id7">5. The standard error</a></p></li>
+<li><p><a class="reference internal" href="#effects-some-periods-later" id="id8">6. Effects some periods later</a></p></li>
+<li><p><a class="reference internal" href="#effects-that-move" id="id9">7. Effects that move</a></p></li>
+<li><p><a class="reference internal" href="#panels" id="id10">8. Panels</a></p></li>
+<li><p><a class="reference internal" href="#treatments-in-several-periods" id="id11">9. Treatments in several periods</a></p></li>
+<li><p><a class="reference internal" href="#before-you-report-an-estimate" id="id12">10. Before you report an estimate</a></p></li>
+<li><p><a class="reference internal" href="#not-implemented" id="id13">Not implemented</a></p></li>
+<li><p><a class="reference internal" href="#see-also" id="id14">See also</a></p></li>
 </ul>
 </nav>
 <hr class="docutils" />
 <section id="what-is-estimated-in-one-series">
-<h2><a class="toc-backref" href="#id2" role="doc-backlink">1. What is estimated in one series</a><a class="headerlink" href="#what-is-estimated-in-one-series" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">1. What is estimated in one series</a><a class="headerlink" href="#what-is-estimated-in-one-series" title="Link to this heading">#</a></h2>
 <div class="math notranslate nohighlight">
 \[\begin{split}Y_t &amp;= \theta T_t + g(H_t) + \varepsilon_t, \qquad &amp; \E{\varepsilon_t \mid H_t, T_t} &amp;= 0,\\
 T_t &amp;= m(H_t) + \eta_t, &amp; \E{\eta_t \mid H_t} &amp;= 0.\end{split}\]</div>
@@ -375,7 +375,7 @@ long-run effect, and not the effect of a policy that changes later treatments to
 </section>
 <hr class="docutils" />
 <section id="the-history-must-hold-the-confounders">
-<h2><a class="toc-backref" href="#id3" role="doc-backlink">2. The history must hold the confounders</a><a class="headerlink" href="#the-history-must-hold-the-confounders" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">2. The history must hold the confounders</a><a class="headerlink" href="#the-history-must-hold-the-confounders" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML(n_lags=k)</span></code> appends <code class="docutils literal notranslate"><span class="pre">k</span></code> earlier <strong>treatments</strong> to the controls. Earlier outcomes
 and earlier controls are up to you: put them into <code class="docutils literal notranslate"><span class="pre">X</span></code>. If the treatment reacts to the last
 outcome, and the outcome carries over, leaving the last outcome out is an ordinary omitted
@@ -417,9 +417,9 @@ and the last outcome 0.99, 95% interval 0.92 to 1.06
 </section>
 <hr class="docutils" />
 <section id="folds">
-<h2><a class="toc-backref" href="#id4" role="doc-backlink">3. Folds</a><a class="headerlink" href="#folds" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> uses <strong>forward folds</strong>: a block of periods is scored by learners that were
-fitted on the periods before it. <code class="docutils literal notranslate"><span class="pre">gap</span></code> leaves out periods between the two. The first block has
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">3. Folds</a><a class="headerlink" href="#folds" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> uses <strong>forward folds</strong> by default: a block of periods is scored by learners that
+were fitted on the periods before it. <code class="docutils literal notranslate"><span class="pre">gap</span></code> leaves out periods between the two. The first block has
 nothing before it and is never scored; the result reports the number of periods lost.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">history</span><span class="p">,</span> <span class="n">n_splits</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">gap</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="p">)</span><span class="si">}</span><span class="s2"> periods&quot;</span><span class="p">)</span>
@@ -437,16 +437,33 @@ nothing before it and is never scored; the result reports the number of periods 
 <p>Forward folds have a price: the first learners see few periods, and all of them predict periods
 later than any they have seen. If the controls move slowly, their values there can lie outside the
 range that the learners know. Forecasting needs that. Estimating an effect does not: it needs learners
-that have not adapted to the noise of the scored periods. Blocks trained on <strong>both sides</strong>, at a
-distance, meet that too if the dependence fades with time. All three values of <code class="docutils literal notranslate"><span class="pre">cv_strategy</span></code>
-train on the past only. <code class="docutils literal notranslate"><span class="pre">compare_time_series</span></code> computes the two-sided estimate as well, so you
-can see how much the folds matter for your data. Shuffled folds, as in <code class="docutils literal notranslate"><span class="pre">double_ml</span></code>, scatter
-neighbours over training and scoring rows. What that does depends on how much the errors of
-neighbouring periods share.</p>
+that have not adapted to the noise of the scored periods.</p>
+<p><strong>Two-sided folds</strong> can meet that too. Every block is scored by learners that were fitted on the
+periods before <strong>and</strong> after it, less a gap on each side. No period is lost:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">Y</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">d</span><span class="o">.</span><span class="n">T</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">history</span><span class="p">,</span> <span class="n">cv_strategy</span><span class="o">=</span><span class="s2">&quot;two_sided&quot;</span><span class="p">,</span> <span class="n">gap</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">dropped_initial_rows</span><span class="si">}</span><span class="s2"> without a score&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">n_periods</span><span class="si">}</span><span class="s2"> used&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>0 without a score
+998 used
+</pre></div>
+</div>
+<p>They ask for two things. The relations must be the same before and after a block. And the dependence
+must fade with distance: the neighbours of a scored period may share its noise, but most of the
+training periods must not. The gap leaves out the nearest ones. It is at least <code class="docutils literal notranslate"><span class="pre">n_lags</span></code>. If <code class="docutils literal notranslate"><span class="pre">X</span></code> holds
+lags as well, make it at least as long as the longest of them. Keep to forward folds if the result has
+to reflect what was known at each period.</p>
+<p>They repair neither a learner that cannot represent the relation nor a history that lacks a lag. The
+estimates can then spread less around a wrong value, and the interval can cover less often than with
+forward folds.</p>
+<p><code class="docutils literal notranslate"><span class="pre">compare_time_series</span></code> computes both, and shuffled folds too, so you can see how much the folds
+matter for your data. Shuffled folds, as in <code class="docutils literal notranslate"><span class="pre">double_ml</span></code>, scatter neighbours over training and
+scoring rows. What that does depends on how much the errors of neighbouring periods share.</p>
 </section>
 <hr class="docutils" />
 <section id="persistent-controls-and-learners">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">4. Persistent controls and learners</a><a class="headerlink" href="#persistent-controls-and-learners" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">4. Persistent controls and learners</a><a class="headerlink" href="#persistent-controls-and-learners" title="Link to this heading">#</a></h2>
 <p>Prices, rates and unemployment wander slowly and far. Both are hard for trees. A tree follows a line
 by steps, and the further the controls move treatment and outcome, the more the steps leave over.
 And in a slow series a later period has control values that no earlier period had; a tree predicts
@@ -490,7 +507,7 @@ data, or adding a trend, are other ways out; each changes the model, and has to 
 </section>
 <hr class="docutils" />
 <section id="the-standard-error">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">5. The standard error</a><a class="headerlink" href="#the-standard-error" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">5. The standard error</a><a class="headerlink" href="#the-standard-error" title="Link to this heading">#</a></h2>
 <p>The scores <span class="math notranslate nohighlight">\(\varepsilon_t \eta_t\)</span> may be correlated over time. <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> therefore uses
 Newey and West’s heteroskedasticity- and autocorrelation-consistent (HAC) variance, with a
 bandwidth equal to the integer part of <span class="math notranslate nohighlight">\(n^{1/3}\)</span>. That is a rule of thumb and not chosen from
@@ -498,12 +515,78 @@ the data; <code class="docutils literal notranslate"><span class="pre">hac_bandw
 predictable, the scores are uncorrelated and the correction only adds noise. In short series the
 interval is somewhat too narrow. In the design <code class="docutils literal notranslate"><span class="pre">interaction</span></code>, with the true nuisance functions, it
 covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,000 periods.</p>
+<p>If the scores have strong positive autocorrelation, the interval is far too narrow. First ask whether a
+lag is missing from the history: autocorrelation in both residuals means that the past still explains
+something. <code class="docutils literal notranslate"><span class="pre">hac_prewhiten=True</span></code> is for the autocorrelation that remains. It takes a first-order
+autoregression out of the scores before it computes the variance, and puts its effect back at the end
+(Andrews and Monahan 1992). In the next table the noise of treatment and outcome is autoregressive, and
+only the current covariates are in the history:</p>
+<div class="pst-scrollable-table-container"><table class="table" id="id1">
+<caption><span class="caption-text">Coverage of the 95% interval by the autocorrelation of the noise in treatment and outcome, 2,000 series for each cell</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Autocorrelation</p></th>
+<th class="head"><p>100 dates: default</p></th>
+<th class="head"><p>100 dates: prewhitened</p></th>
+<th class="head"><p>200 dates: default</p></th>
+<th class="head"><p>200 dates: prewhitened</p></th>
+<th class="head"><p>500 dates: default</p></th>
+<th class="head"><p>500 dates: prewhitened</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>92%</p></td>
+<td><p>92%</p></td>
+<td><p>92%</p></td>
+<td><p>92%</p></td>
+<td><p>94%</p></td>
+<td><p>94%</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.5</p></td>
+<td><p>89%</p></td>
+<td><p>90%</p></td>
+<td><p>90%</p></td>
+<td><p>92%</p></td>
+<td><p>92%</p></td>
+<td><p>94%</p></td>
+</tr>
+<tr class="row-even"><td><p>0.8</p></td>
+<td><p>78%</p></td>
+<td><p>85%</p></td>
+<td><p>82%</p></td>
+<td><p>89%</p></td>
+<td><p>87%</p></td>
+<td><p>92%</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.95</p></td>
+<td><p>56%</p></td>
+<td><p>73%</p></td>
+<td><p>58%</p></td>
+<td><p>76%</p></td>
+<td><p>64%</p></td>
+<td><p>85%</p></td>
+</tr>
+<tr class="row-even"><td><p>0.95, treatment only</p></td>
+<td><p>88%</p></td>
+<td><p>87%</p></td>
+<td><p>90%</p></td>
+<td><p>90%</p></td>
+<td><p>91%</p></td>
+<td><p>91%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The prewhitened interval helps, and it does not rescue very persistent scores. With a coefficient of
+0.95 and 500 dates, adding the last outcome, treatment and covariates to the history raises the coverage
+of the default interval from 63% to 90%, and two-sided folds raise it to 95%.</p>
 </section>
 <hr class="docutils" />
 <section id="effects-some-periods-later">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">6. Effects some periods later</a><a class="headerlink" href="#effects-some-periods-later" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">6. Effects some periods later</a><a class="headerlink" href="#effects-some-periods-later" title="Link to this heading">#</a></h2>
 <p>For the effect of <span class="math notranslate nohighlight">\(T_t\)</span> on <span class="math notranslate nohighlight">\(Y_{t+h}\)</span>, use the later outcome with the same history. Leave a
-gap of <span class="math notranslate nohighlight">\(h\)</span> periods, so that no training outcome falls into the scored block. As a precaution
+gap of <span class="math notranslate nohighlight">\(h\)</span> periods, so that no training outcome falls into the scored block. With two-sided folds
+make it <span class="math notranslate nohighlight">\(h\)</span> plus the longest lag in the history: the rows after a block hold its outcomes as lags. As a precaution
 let the bandwidth reach <span class="math notranslate nohighlight">\(h\)</span>: the outcomes overlap, so the errors are correlated over
 <span class="math notranslate nohighlight">\(h\)</span> periods, although the scores need not be.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="n">TIME_SERIES</span><span class="p">[</span><span class="s2">&quot;linear&quot;</span><span class="p">](</span><span class="mi">2000</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
@@ -529,11 +612,11 @@ projections and a vector autoregression.</p>
 </section>
 <hr class="docutils" />
 <section id="effects-that-move">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">7. Effects that move</a><a class="headerlink" href="#effects-that-move" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">7. Effects that move</a><a class="headerlink" href="#effects-that-move" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">RollingWindowDML</span></code> fits one effect for every window of consecutive periods. It describes how
 stable the effect is. Neighbouring windows share data, so their estimates are correlated. Every
-window learns the nuisance functions from its own rows, in forward folds: the first learner sees
-only a quarter of the window.</p>
+window learns the nuisance functions from its own rows, by default in forward folds: the first learner
+sees only a quarter of the window.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">RollingWindowDML</span>
 
 <span class="n">rolling</span> <span class="o">=</span> <span class="n">RollingWindowDML</span><span class="p">(</span>
@@ -555,8 +638,8 @@ period 1250: 0.96 (standard error 0.04)
 nuisance functions <strong>once</strong>, from all periods, with time as one more control, and compute only the
 slope of the residuals in each window. <code class="docutils literal notranslate"><span class="pre">examples/example_rolling_window_dml.py</span></code> does this with
 <code class="docutils literal notranslate"><span class="pre">double_ml</span></code> in a few lines. On series in which two controls act as a pair:</p>
-<div class="pst-scrollable-table-container"><table class="table" id="id1">
-<caption><span class="caption-text">An effect that rises from 0.5 to 2.5, estimated in 7 windows of 300 periods, 100 series</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
+<div class="pst-scrollable-table-container"><table class="table" id="id2">
+<caption><span class="caption-text">An effect that rises from 0.5 to 2.5, estimated in 7 windows of 300 periods, 100 series</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
 <thead>
 <tr class="row-odd"><th class="head"><p>Method</p></th>
 <th class="head"><p>Bias</p></th>
@@ -590,6 +673,16 @@ slope of the residuals in each window. <code class="docutils literal notranslate
 <td><p>0.10</p></td>
 <td><p>84%</p></td>
 </tr>
+<tr class="row-odd"><td><p>DML by window, boosting, two-sided folds</p></td>
+<td><p>+0.02</p></td>
+<td><p>0.07</p></td>
+<td><p>90%</p></td>
+</tr>
+<tr class="row-even"><td><p>DML by window, no early stop, two-sided folds</p></td>
+<td><p>+0.01</p></td>
+<td><p>0.07</p></td>
+<td><p>89%</p></td>
+</tr>
 <tr class="row-odd"><td><p>DML by window, boosting, random folds</p></td>
 <td><p>+0.02</p></td>
 <td><p>0.07</p></td>
@@ -609,12 +702,14 @@ decides when the trees as set here stop, and they stop too soon. Without early s
 falls from 0.12 to 0.06. Most of the rest is a second cost of forward folds. The first 75 periods of a window
 are never scored, so the estimate belongs to dates that lie on average 37 periods after the center.
 The effect is 0.05 higher there, and no learner removes that.</p>
-<p>Random folds are right here because the noise is independent from period to period. With correlated
-noise use two-sided folds.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">cv_strategy=&quot;two_sided&quot;</span></code> every period of a window is scored, and predicted from the 200 periods of
+the other two blocks. The bias is then 0.02, and 0.01 without early stopping. Random folds do as well
+here, because the noise is independent from period to period. With correlated noise use two-sided
+folds, with a <code class="docutils literal notranslate"><span class="pre">gap</span></code> beside the scored block.</p>
 </section>
 <hr class="docutils" />
 <section id="panels">
-<h2><a class="toc-backref" href="#id9" role="doc-backlink">8. Panels</a><a class="headerlink" href="#panels" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">8. Panels</a><a class="headerlink" href="#panels" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">PanelDML</span></code> estimates one effect in a partially linear panel model with unit effects
 (and period effects with <code class="docutils literal notranslate"><span class="pre">fixed_effects=&quot;twoway&quot;</span></code>). Folds hold out whole units, and the
 standard error is clustered by unit. How the learners see the controls is a required
@@ -742,7 +837,7 @@ with a common penalty of 1 has a root mean squared error of 0.13, and least squa
 </section>
 <hr class="docutils" />
 <section id="treatments-in-several-periods">
-<h2><a class="toc-backref" href="#id10" role="doc-backlink">9. Treatments in several periods</a><a class="headerlink" href="#treatments-in-several-periods" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">9. Treatments in several periods</a><a class="headerlink" href="#treatments-in-several-periods" title="Link to this heading">#</a></h2>
 <p>Let each unit be treated in several periods, let a treatment change the state on which the next
 one is decided, and ask for the effect of <strong>each</strong> treatment on the final outcome. No single
 regression answers that. Without the later states the later treatments are confounded; with
@@ -777,30 +872,30 @@ the same period.</p>
 </section>
 <hr class="docutils" />
 <section id="before-you-report-an-estimate">
-<h2><a class="toc-backref" href="#id11" role="doc-backlink">10. Before you report an estimate</a><a class="headerlink" href="#before-you-report-an-estimate" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id12" role="doc-backlink">10. Before you report an estimate</a><a class="headerlink" href="#before-you-report-an-estimate" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Say which effect it is: of the same period, of a later one, or of one treatment among several.</p></li>
 <li><p>List what is in the history, and why nothing else moved the treatment and the outcome.</p></li>
 <li><p>Plot the controls. If they wander, compare a learner with a linear part against a tree learner.</p></li>
 <li><p>Compare fold schemes and learners with <code class="docutils literal notranslate"><span class="pre">compare_time_series</span></code>, beside a plain regression on the
 same history. Explain large differences before choosing a row.</p></li>
-<li><p>Report the periods lost to lags and folds, the bandwidth, and the held-out R² of both nuisance
-functions.</p></li>
+<li><p>Report the periods lost to lags and folds, the kind of folds and their gap, the bandwidth, and the
+held-out R² of both nuisance functions.</p></li>
 </ul>
 </section>
 <section id="not-implemented">
-<h2><a class="toc-backref" href="#id12" role="doc-backlink">Not implemented</a><a class="headerlink" href="#not-implemented" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">Not implemented</a><a class="headerlink" href="#not-implemented" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Checks that stop an analysis of nonstationary or cointegrated series. <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> warns
 about a poor held-out fit and about a treatment that the history almost determines. It does not
 test for either property, and it always returns an estimate.</p></li>
-<li><p>Forward or two-sided folds in <code class="docutils literal notranslate"><span class="pre">double_ml</span></code>; two-sided folds in <code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code>.</p></li>
+<li><p>Forward or two-sided folds in <code class="docutils literal notranslate"><span class="pre">double_ml</span></code>.</p></li>
 <li><p>Effects of a period that differ between units, in <code class="docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code>.</p></li>
 <li><p>Estimators of effect functions, such as causal forests.</p></li>
 </ul>
 </section>
 <section id="see-also">
-<h2><a class="toc-backref" href="#id13" role="doc-backlink">See also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id14" role="doc-backlink">See also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="comparing_methods.html"><span class="doc">Comparing methods on the same data</span></a></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">examples/example_compare_time_series.py</span></code>, <code class="docutils literal notranslate"><span class="pre">example_compare_impulse_responses.py</span></code>,

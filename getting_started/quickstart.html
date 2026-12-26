@@ -408,8 +408,9 @@ and treatments in several periods.</p>
 <section id="temporal-plr-dml">
 <h2>Temporal PLR DML<a class="headerlink" href="#temporal-plr-dml" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">TemporalPLRDML</span></code> estimates one effect in an ordered series, with lagged treatments among the
-controls, folds that train on the past, and standard errors that allow for autocorrelation. For
-the effects of several treatments in a row use <code class="docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code>.</p>
+controls, and standard errors that allow for autocorrelation. Its folds train on the past, or with
+<code class="docutils literal notranslate"><span class="pre">cv_strategy=&quot;two_sided&quot;</span></code> on both sides of the scored periods. For the effects of several
+treatments in a row use <code class="docutils literal notranslate"><span class="pre">DynamicGEstimationDML</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dml_ts</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporalPLRDML</span>
