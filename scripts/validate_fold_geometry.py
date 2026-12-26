@@ -70,7 +70,10 @@ def frozen_block(path: Path = PROTOCOL) -> dict:
 
 
 DRIVER = {
-    "deviations": "none",
+    "deviations": (
+        "one, of sections 8 and 11: before the run, a trial of a test drew 16 samples with the "
+        "master seed; it printed names of columns and no estimate (amendment 1)"
+    ),
     "lock_file": "uv.lock of ca29bead9a72c905e6b15abae8dc72e956e77bc2, with temporalcv 2.2.0",
     "learner_objects": {
         "ridge": "Ridge(alpha=1.0)",
@@ -1268,8 +1271,8 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
         "A failed control of the driver touches every rule. A replicate in law that failed "
         "without its original touches every rule on the same layout, whatever the number of "
         "folds, and every rule of D2. What is touched stays undecided until the failure is "
-        "explained, and nothing is explained here. If every such failure were explained, the "
-        f"derivation would be {read['support_if_explained']}.",
+        "explained. Chance is not an explanation, and nothing is explained here. If every such "
+        f"failure were explained, the derivation would be {read['support_if_explained']}.",
         "",
         *(
             f"- {title}: {'; '.join(read[key]) or 'none'}."

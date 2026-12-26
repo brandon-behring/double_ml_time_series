@@ -2075,11 +2075,38 @@ cause.
 
 ### Amendment 1 (24 to 26 December 2026): the driver
 
-**Additions and one changed value; no deviation.** Nothing that section 1 calls frozen has changed.
+**Additions, one changed value and one deviation.** Nothing that section 1 calls frozen has changed.
 The changed value is the memory guard of section 8, which section 1 does not call frozen: 16 GiB, the
 owner's limit for this machine, in place of 40. The text before and after this amendment is the frozen
 text, with the words "None yet" at the head of this section. A test removes the amendment and compares
 the rest with the SHA-256 that the plan record holds since the freeze.
+
+**Deviation: 16 samples were drawn with the master seed before the run.** Section 8 and item 2 above
+forbid that. On 26 December, from 10:50:44 to 10:51:06, I tried a draft of the tests that will come with
+the results. One of them computes some of the archived rows again. It took the seed from the
+configuration, and I ran it on an archive of made-up rows without thinking of that.
+
+- *What was drawn:* one replication of each of the nine designs of A at 200 rows (all learners and arms),
+  of the four of B at 500 rows (all arms) and of the three of F (the arm F5 only). The replications are 0,
+  50, ..., 400, in the order of the nine designs. It ran once in each of the two environments.
+- *What was read:* for each design the test compared the rows of A first and stopped at the first column
+  that differs from the made-up rows. It printed the name of that column, for example "`theta_twin` is
+  missing in other rows". No estimate, standard error, leak or coverage was printed or stored. The draft
+  (SHA-256 `828485225510c16c...`), its command (`a5d203cae6881e56...`) and its whole output
+  (`dd740165fafb3411...`) were recovered from the session's transcript and will be archived with the
+  results.
+- *The seed stays.* It has been frozen since 3 December, with the rules, the thresholds and the predicted
+  values (section 1). Another seed would be a change to something frozen, and one more free choice.
+- *The word.* Item 3 calls a change to something frozen a deviation, and nothing frozen has changed. The
+  word is used here all the same, so that the report's first paragraph names the event.
+- *After the run* every rule is computed once more without these 16 samples. They are read by 112 of the
+  625 rules, among them 46 of the 106 at-risk rules of the support and no control of the driver. The
+  results name each outcome that changes. Such a change only shows that the rule was at its edge, and it
+  decides nothing.
+- *What was settled after the draw:* the paragraph "What explains a failure" below, the three sentences
+  that begin with "The layout is", "An original that fails" and "The positive controls", the words "Chance
+  is not an explanation" in the report, this entry, and corrections of times and counts. No rule, no
+  threshold and no line that computes a number was changed.
 
 **The driver** is `scripts/validate_fold_geometry.py`, with the tests in
 `test/validation/test_fold_geometry.py`. It reads the Configuration block from this file and
@@ -2087,7 +2114,7 @@ refuses a block with another hash. It adds one key, `driver`:
 
 | Key | Value | Reason |
 |---|---|---|
-| `driver.deviations` | none | the report's first paragraph prints it |
+| `driver.deviations` | one, of sections 8 and 11: before the run, a trial of a test drew 16 samples with the master seed; it printed names of columns and no estimate (amendment 1) | the report's first paragraph prints it |
 | `driver.lock_file` | `uv.lock` of `ca29bead9a72c905e6b15abae8dc72e956e77bc2`, with temporalcv 2.2.0 | the block pins the automatic bandwidths of this version |
 | `driver.learner_objects` | `Ridge(alpha=1.0)`; `RandomForestRegressor(n_estimators=100, max_depth=5, min_samples_leaf=10, random_state=42, n_jobs=1)` | the block names both learners by the package's names, and #51 will change what the names mean; on 24 December the names gave these objects, with `n_jobs` 1 when `DML_N_JOBS` is 1 |
 | `driver.libraries` | numpy 2.4.6, pandas 3.0.3, scipy 1.17.1, scikit-learn 1.6.1, temporalcv 2.2.0 | the versions of the lock file; the driver refuses others |
@@ -2123,23 +2150,43 @@ refuses a block with another hash. It adds one key, `driver`:
     tell which.
   - *A failed replicate touches every rule on the same fold layout, whatever the number of folds, and
     every rule that reads D2.* It compares D2 with its original on one layout, so its failure points to
-    chance, to that layout or to the draw of D2. For a pair of section 7, each of its two layouts counts.
+    chance, to that layout, to the draw of D2 or, for the local learners and the forest, to the difference
+    in law that section 6.1 names. For a pair of section 7, each of its two layouts counts. The layout is
+    the letter of section 5.1: T and Tb are two layouts, although one branch of the driver builds both.
   - A replicate that fails together with its original is read as the original's kind says, as section 6.1
     has it, and does not count as a failed replicate. The four replicates of P4 compare the two cells
     in one rule and have no original: a failure there is one that stands alone.
+  - An original that fails while its replicate passes is read as its own kind says, so that an at-risk rule
+    counts as failed, as the definition of support has it. The words beside the report then say that the
+    replicate passed.
   - So each of the 255 controls and each of the 38 replicates can leave the support undecided. The
     chance that one of the controls fails although its prediction holds is at most 0.02, under the
     condition that P1 names.
   - P6a, P7 and the `ridge` rules of section 7, which section 6.1 reads as a whole, are stopped in the
     same way: such a prediction holds only if none of its cells is touched, and fails only if an
     untouched cell is shown material. Otherwise it is not decided.
+  - The positive controls of P9a stop no reading of the driver: section 6.1 gives that to controls of the
+    driver and to replicates, and no rule of the support reads an interval. If one of the 15 fails, the
+    intervals or the driver are wrong (section 6.1), and no coverage is interpreted until the cause is
+    shown. A defect of the driver would end the reading of the support as well (next entry).
   - The driver takes no failure as explained. It prints every reading on that basis, names the
     unexplained failures, and prints what the reading would be if they were explained. For the
-    predictions read as a whole, this second reading is the one that section 6.1 defines. An explanation
-    is then given in words.
+    predictions read as a whole, this second reading is the one that section 6.1 defines.
   - Until 26 December this entry let a failure touch only the at-risk rules on its own arm. 150 controls
-    and nine replicates could then fail without any effect on the support. Nothing had been drawn with the
-    master seed when it was changed.
+    and nine replicates could then fail without any effect on the support. It was changed at 10:43, before
+    the deviation above.
+- **What explains a failure** of a control or a replicate. Section 6.1 stops a reading "until it is
+  explained". An explanation names the cause and shows it by a computation. Chance is not one, as section
+  6.1 has it for the at-risk rules. Two causes can be shown:
+  - *A defect* of the driver or of the environment. The run is then repaired and repeated as an amendment,
+    and no reading of the first run counts.
+  - *A cause that this file named before the run:* for a control the term of the ridge penalty (Appendix A,
+    step 5), for a replicate of a local learner or of the forest the difference in law (section 6.1). The
+    failed cell is computed again on the same draws without that cause: with a penalty close to zero, or
+    with the training rows of D2 in the reversed order, in which ties and random draws fall as in the
+    original. If the rule then passes, the reading "if explained" counts for that failure; with several
+    failures the reading is computed again with those that remain.
+  - Otherwise the reading stays "not decided".
 - **One run, one source.** The first `run` needs an empty folder. It writes a record with the commit, the
   hashes of the driver and of this file, the configuration, the versions and the threads. From then on
   `run`, `check` and `evaluate` refuse the folder if the record is missing, or if it names another
@@ -2162,7 +2209,7 @@ refuses a block with another hash. It adds one key, `driver`:
 **Pilot.** On 24 December, from an export of `e5e5b13`, with 15 workers: 43 seconds, no failure. A draw
 takes 1.50 seconds in A, 0.31 in B and 19.35 in F. A worker used at most 157 MiB, and all of them
 together 390 MiB, which the pilot prints and does not store. The forecast for the run is 26
-core-hours, 1.8 hours on 15 workers, and half a core-hour for the one-worker check.
+core-hours, 1.7 hours on 15 workers, and half a core-hour for the one-worker check.
 
 **The review of the driver** (item 5 above). A reviewer who had not written the driver wrote one
 replication of the study before opening the driver, from sections 1, 4 to 7 and 11, the block, and
@@ -2191,16 +2238,25 @@ touches, and this amendment, which held a false time and sentences that said too
 faults two change nothing and 16 went unnoticed by the tests; the driver is right in all 16 places.
 
 On 26 December the meaning of "touches" was changed to the one above, and the tests were extended once
-more. They notice every fault of a joint list of 182, of which 41 lie in the lines changed that day. The
-four readings were also computed a second time, without the driver's code for them and from the
+more. The four readings were also computed a second time, without the driver's code for them and from the
 reviewer's own list of the rules: on 2,800 tables of random outcomes the two agree in every case.
+
+A second reviewer, who had written none of it and had not seen it before, then looked at `c5c23fd`. This
+reviewer's own list of the rules and own reading agree with the driver on 20,001 made-up tables; 513 rows of
+the pilot seed are byte for byte the same as at `4c78f0a`; and a run on made-up rows that was killed at 915 of
+2,700 parts resumed to the same bytes. No fault was found in the numbers, the code of the definition or the
+commands. The run had to wait for this text: for the deviation, for what explains a failure, for the three
+sentences named there, for three wrong numbers and for the missing executions. Of 25 further faults the tests
+had missed nine, and the driver was right in all nine places. The tests now notice every fault of a joint
+list of 202, in which a fault that two of us wrote counts once.
 
 **Every execution of the driver before the run of the master seed.** Times are local (UTC-5). "Main"
 is the locked environment of the branch, with temporalcv 2.5.0; "freeze" is the one above. The tests
 use the pilot seed with the replications 0, 1 and 7, hand-built inputs or made-up rows. The commit hook
-and CI run the test file again at each commit, and nothing but pass or fail is read there. No execution
-drew with the master seed, and none read a mean over replications. What runs between this text and the
-master seed, a rehearsal on made-up rows among it, is listed with the results.
+and CI run the test file again at each commit, and nothing but pass or fail is read there. One execution
+drew with the master seed, by mistake: the deviation above. None read a mean over replications of drawn
+samples. After this text four things run before the master seed, and they are listed with the results: the
+commit hook, CI, a rehearsal on made-up rows, and the comparison of the export with the commit.
 
 | Time | Code | Environment | What ran | What was read |
 |---|---|---|---|---|
@@ -2208,7 +2264,7 @@ master seed, a rehearsal on made-up rows among it, is listed with the results.
 | 20:28 | not committed | main | seed 9000: four tasks of one replication (D4 and D0 of A, D2 of B, D1(0.8) of F) | times, memory, failures |
 | 20:30 to 20:36 | not committed | main, freeze | the test file, five times | pass or fail; three wrong expectations of mine were corrected, and no line of the driver |
 | 20:33, 20:36 | not committed | main | the test file on 54 copies of the driver with one deliberate fault each | which test notices the fault: 52 of 54 at first, all after two tests were added |
-| 20:37, 20:47 | `e5e5b13`, `2f50146` | main | the commit hook, and six tests by hand before the second commit | pass |
+| 20:35, 20:47 | `e5e5b13`, `2f50146` | main | the commit hook, and six tests by hand before the second commit | pass |
 | 20:44 | `e5e5b13` | freeze | the pilot: seed 9000, five replications a cell | times, memory, failures |
 | 20:45 | `e5e5b13` | freeze | seed 9000: three tasks at 500 rows with 2, 20 and 1 replications (A, B, F) | the size of the packed files |
 | 20:54 to 20:59 | `2f50146` | freeze | the reviewer, seed 9000: all designs, learners and arms of A (replications 0 and 617, and 998 up to 500 rows), all cells of B (0, 57, 4999) and of F (0, 3); six more tasks of A at 200 rows (3) | differences of single rows from the reviewer's own computation, and from faulty copies of it |
@@ -2224,9 +2280,20 @@ master seed, a rehearsal on made-up rows among it, is listed with the results.
 | 10:07 to 10:41 | `4c78f0a` | freeze | the reviewer: the commands, the rules, the readings and the report on made-up rows and tables, at full size once, and with damaged, missing or changed files | messages, times, equality of files, outcomes for made-up numbers |
 | 10:32, 10:38 | `4c78f0a` | freeze | the reviewer: the import, and the record in two trees | parameters of the learners, whether the records are equal |
 | 10:39, 10:40 | `4c78f0a` | freeze | the reviewer: `fit_arm` on six samples of the reviewer's own, not of the study's streams, on the right and on wrong folds | single estimates |
-| 26 Dec, 09:47 to 10:20 | not committed | main, freeze | the test file, five times | pass or fail. In the first run, before the driver was changed, the 15 tests of the new reading failed as they should; in the end all passed in both environments |
+| 26 Dec, 09:47 to 10:26 | not committed | main, freeze | the test file, seven times, and twice only its list of tests | pass or fail. In the first run, before the driver was changed, the 15 tests of the new reading failed as they should; in the end all passed in both environments |
 | 09:50, 10:20 | not committed | freeze | the test file on the joint list of 182 faulty copies, twice | which test notices the fault: 179 at first, all after three tests were sharpened |
 | 10:19, 10:20 | not committed | freeze | the readings on 2,800 tables of random outcomes, twice | whether they agree with the second computation. The first comparison was void, because my script looked for one prediction under a wrong name |
+| 10:45 to 10:50 | `4c78f0a`; a trial merge of `c5c23fd` with `c265767` | freeze | seed 9000, all cells: A (replications 0, 1), B (0, 1, 50, 9999), F (0); the test file; `run`, `check` and `evaluate` at full size on made-up rows | whether the stored files are equal; pass or fail; messages, times, the report of made-up numbers |
+| 10:50, 10:51 | the trial merge | main, freeze | **the deviation above, 16 samples of the master seed**: a draft of the archive's tests on the made-up rows | names of columns; pass or fail |
+| 10:52 to 10:54 | the trial merge | main, freeze | seed 9000: the same 16 replications with this seed, and the repaired draft on their rows; the rules on made-up rows with and without the 16 samples | pass or fail; counts for made-up numbers |
+| 10:56 | the trial merge, not committed | freeze | five tests of the text of this amendment and of the report, on two copies | pass or fail |
+| 10:50 to 11:10 | `4c78f0a`, `c5c23fd`, `adbadc6` | freeze | the second reviewer, seed 9000: six cells of A (D4 at 1,000 rows: replication 2; D2 at 200: 3, 4; D3(0.95) at 500: 2; D5 at 1,000: 7; D0 at 200: 11; D1(0.95) at 1,000: 5), all cells of B (5, 6, 777), two cells of F (D2: 3; D1(0.95): 4) | whether the stored files are equal |
+| 10:53 to 11:12 | `c5c23fd` | freeze | the second reviewer: the rules, the readings and the report on made-up tables, and on five faulty copies | outcomes and text for made-up numbers |
+| 10:57 to 11:10 | `4c78f0a`, `c5c23fd`, `adbadc6` | freeze | the second reviewer: the test file on the three drivers and on 25 faulty copies | which tests fail |
+| 11:01 | `c5c23fd` | freeze | the second reviewer, seed 9000: the 13 samples of A and B at the replications of the deviation, against the made-up rows | names of columns that differ |
+| 11:02 to 11:12 | `c5c23fd` | freeze | the second reviewer: the commands on made-up rows at full size; runs that were killed and resumed, with parts cut short; folders and environments that must be refused; the rules without the 16 samples | messages, times, memory, whether files are equal, counts for made-up numbers |
+| 11:02 to 11:06 | `adbadc6` | freeze | `run`, `check` and `evaluate` at full size on made-up rows | messages, times, whether the files are equal to those of the trial merge |
+| 11:16 to 11:22 | not committed | main, freeze | the new tests, the test file three times, and the test file on the joint list of 202 faulty copies | pass or fail, which test notices the fault. Two of the new tests failed before the text and the driver were changed, as they should |
 
 ## Appendix A. The first-order boundary derivation (ours)
 

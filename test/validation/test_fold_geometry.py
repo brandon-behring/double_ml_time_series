@@ -95,11 +95,24 @@ def test_the_protocol_is_the_frozen_text_and_amendments():
     assert hashlib.sha256(frozen.encode()).hexdigest() == FROZEN_PROTOCOL_SHA256
 
 
+def added_values():
+    """The amendment's table: each key that the driver adds, with its value in words."""
+    amendment = PROTOCOL.read_text(encoding="utf-8").split("### Amendment 1", 1)[1]
+    return dict(re.findall(r"^\| `driver\.(\w+)` \| (.+?) \|", amendment, re.M))
+
+
 @pytest.mark.tier1
 def test_the_amendment_lists_every_added_key():
-    amendment = PROTOCOL.read_text(encoding="utf-8").split("### Amendment 1", 1)[1]
-    listed = re.findall(r"^\| `driver\.(\w+)` \|", amendment, re.M)
-    assert listed == list(CONFIG["driver"])
+    assert list(added_values()) == list(CONFIG["driver"])
+
+
+@pytest.mark.tier1
+def test_the_draw_before_the_run_is_named_a_deviation():
+    """The amendment tells it, and the driver holds the words that the report prints."""
+    assert added_values()["deviations"] == study.DRIVER["deviations"]
+    assert "drew 16 samples with the master seed" in study.DRIVER["deviations"]
+    title = "**Deviation: 16 samples were drawn with the master seed before the run.**"
+    assert title in PROTOCOL.read_text(encoding="utf-8")
 
 
 @pytest.mark.tier1
@@ -1306,6 +1319,45 @@ def test_a_control_touches_every_rule_and_a_replicate_its_layout_and_its_design(
 
 
 @pytest.mark.tier1
+def test_two_failures_touch_what_each_of_them_touches(by_hand):
+    """Two replicates on different layouts, or a control beside a replicate, and an at-risk rule."""
+    _, _, rules = by_hand
+    reverse = ("P2a", "D2", 500, "tknn5", "R20", FAIL)
+    no_split = ("P2b", "D2", 500, "tknn5", "IS", FAIL)
+    control = ("P1", "D4", 1000, "ridge", "T5", FAIL)
+    at_risk = {
+        "R": ("P2a", "D1_rho95", 500, "tknn5", "R20", FAIL),
+        "IS": ("P2b", "D1_rho95", 500, "tknn5", "IS", FAIL),
+        "F": ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL),
+    }
+    for guards, touched in (
+        ((reverse,), {"R"}),
+        ((no_split,), {"IS"}),
+        ((reverse, no_split), {"R", "IS"}),
+        ((reverse, control), {"R", "IS", "F"}),
+    ):
+        for layout, rule in at_risk.items():
+            support = read_after(rules, *guards, rule)["support"]
+            assert support == ("not decided" if layout in touched else "not supported")
+
+
+@pytest.mark.tier1
+def test_the_definition_is_stated_as_it_is_applied(by_hand):
+    """In the configuration, in the amendment's table and in the report."""
+    assert study.DRIVER["failure_touches"] == {
+        "control_of_the_driver": "every rule",
+        "replicate_in_law": "every rule on the same layout, whatever K, and every rule of D2",
+    }
+    control, replicate = study.DRIVER["failure_touches"].values()
+    stated = added_values()["failure_touches"].replace("`", "")
+    assert stated == f"a control: {control}; a replicate: {replicate}"
+    text = study.report(*by_hand)
+    assert "A failed control of the driver touches every rule. A replicate in law" in text
+    assert "every rule on the same layout, whatever the number of folds, and every rule of" in text
+    assert "until the failure is explained. Chance is not an explanation" in text
+
+
+@pytest.mark.tier1
 def test_every_control_and_every_replicate_can_stop_the_support(by_hand):
     """The amendment names these numbers."""
     _, _, rules = by_hand
@@ -1342,6 +1394,15 @@ def test_a_replicate_is_not_explained_by_another_arm_or_prediction(by_hand):
     for other in (("P2a", "T20"), ("P8", "R20")):
         read = read_after(rules, copy, (other[0], "D1_rho80", 500, "tknn5", other[1], FAIL))
         assert read["unexplained_failures"] == ["P2a (D2, 500 rows, tknn5, R20)"]
+
+
+@pytest.mark.tier1
+def test_an_undetermined_original_explains_nothing(by_hand):
+    """Its rule has not failed, so the replicate failed alone."""
+    _, _, rules = by_hand
+    original = ("P6a", "D1_rho80", 1000, "ridge", "R5", UNDETERMINED)
+    read = read_after(rules, original, ("P6a", "D2", 1000, "ridge", "R5", FAIL))
+    assert read["unexplained_failures"] == ["P6a (D2, 1000 rows, ridge, R5)"]
 
 
 @pytest.mark.tier1
@@ -1422,7 +1483,7 @@ def test_the_report_names_failures_in_its_first_paragraph_and_prints_every_rule(
     assert "the derivation would be not supported." in text
     assert "Of 625 rules 622 passed, 3 failed, 0 are undetermined and 0 unreadable." in first
     assert "Failed or unreadable: P1 (1 of 255), P3 (2 of 20), in 3 groups" in first
-    assert "Deviations from the protocol: none." in first
+    assert f"Deviations from the protocol: {study.DRIVER['deviations']}." in first
     controls = text.index("## Failed or unreadable controls of the driver and replicates in law")
     assert (
         controls < text.index("## Other failed or unreadable rules") < text.index("## Every rule")
