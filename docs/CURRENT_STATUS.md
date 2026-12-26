@@ -138,7 +138,7 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `4d432a5` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `5261c01` (step 2 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
@@ -147,9 +147,9 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | --- | --- |
 | `ruff check`, `ruff format --check` | pass (180 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,166 collected |
+| Test collection | 3,170 collected |
 | Tier 1 | 790 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,944 passed, 6 skipped; coverage 88.83% (gate 70%) |
+| Tier 1 + Tier 2, coverage | 2,948 passed, 6 skipped; coverage 88.83% (gate 70%) |
 | Tier 3 + Tier 4 | 209 passed, 26 skipped |
 | Examples | 18 of 18 run |
 | Doctests | 75 passed, 12 skipped |
