@@ -1752,8 +1752,8 @@ of the three and found right.
 - Two lines of Addendum 9 no longer hold. The release is not decided at the close: it comes before the
   rest of Part III. And the methodology issues #50, #54 and #81 do not wait for the close.
 - The second of the three pull requests that Addendum 9 lists, "the held audits and tests of
-  2026-11-19", becomes the note on the archive. Three of the 14 files do not depend on the old estimator.
-  Section 10.3 of the [roadmap review](2026-12-25_roadmap_review.md) proposes to land them with two
-  tests, and says what happens to each of the 128 files.
+  2026-11-19", becomes the note on the archive. Three of the 14 files do not need the old estimator and
+  stand on their own. Section 10.3 of the [roadmap review](2026-12-25_roadmap_review.md) proposes to land
+  them with two tests, and says what happens to each of the 128 files.
 - The mirror branch `backup/backlog-2026-11-24-snapshot` is the archive. It is not deleted at the final
   conservation check, which Addendum 2 had planned for the three mirror branches.

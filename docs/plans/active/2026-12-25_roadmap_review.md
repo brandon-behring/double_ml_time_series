@@ -432,7 +432,8 @@ The owner decided that the three faults are repaired, not how.
 
   | Controls | Rows | Forward folds, as today | Forward folds, second half scored | Two-sided folds |
   |---|---:|---:|---:|---:|
-  | the current controls only (`n_lags=0`) | 500 | 62.7% | 60.1% | 60.6% |
+  | the current controls only (`n_lags=0`) | 120 | 57.2% | 50.8% | 53.1% |
+  | the same | 500 | 62.7% | 60.1% | 60.6% |
   | the current controls, and one lag of the outcome, the treatment and the controls | 120 | 80.6% | 88.7% | 89.8% |
   | the same | 500 | 89.7% | 95.4% | 94.7% |
   | the same, with controls as persistent as the errors | 120 | 68.8% | 85.4% | 83.8% |
@@ -441,10 +442,10 @@ The owner decided that the three faults are repaired, not how.
   - Most of the gain comes from the lags. The rest comes from folds that do not predict from a few first
     rows: two-sided folds, or forward folds with a larger first training block (#129). The middle column
     is such a case, since each of its folds trains on at least half of the rows. Two-sided folds have the
-    smaller spread: in the third row the SD is 0.044 against 0.061.
+    smaller spread: with the lags and 500 rows the SD is 0.044 against 0.061.
   - The learner matters more than the folds. With the package's boosting, the same lags and 200 rows, the
     interval covers 52.3% with forward and 35.7% with two-sided folds, where ridge covers 79.6% and 92.1%
-    (studies `refute_f3_trees` and `refute_f3`).
+    (studies `refute_f3_trees`, 384 replications, and `refute_f3`). The design is linear, which suits ridge.
   - The errors of these designs are AR(1), so one lag is exactly what they need. At this persistence
     nothing was tested where the number of lags is unknown, nor the package's default controls, which
     add a lag of the treatment only. Lags did not remove a persistent hidden confounder (#52).
@@ -460,12 +461,26 @@ The owner decided that the three faults are repaired, not how.
 The owner fixed three things: the release waits for the three repairs, the files of November land after
 it, and #135 runs beside it. The rest of this order is a proposal of this review.
 
+**Two corrections to section 3.1.** It was written without the transcripts of the stopped session. They
+hold both reports that it calls missing.
+
+- The last review of #130 ended at 10:03 on 2026-12-25. It left one sentence to correct, in the text of the
+  pull request, and that was done by 10:14. Step 2 still needs the push of `4d432a5`, a look at what
+  changed since the commit that was reviewed (`75474ab`), and the merge.
+- The second review of the fold study's driver ended at 10:42, before the stop. It found that the driver
+  computes, compares and judges as the protocol's amendment says. Two points have to be settled before the
+  study runs: which rules a failed control stops, and errors in the text of the amendment.
+
 1. Step 2 (#130): push `4d432a5` with its gate, the closing review, the merge.
 2. Step 3, the fold study (#116). Its frozen protocol uses today's `"ridge"`, so it runs before step 4.
 3. The code of step 4 (#51), on its branch. Its listings wait for item 5.
 4. A study for #54 with the learner of step 4, under a protocol frozen before it. It compares the
-   controls (#52), the folds (two-sided, or a larger first training block, #129) and the intervals.
-5. The listings of the book, measured once for both changes. Then both merge.
+   controls (#52), the folds (two-sided, or a larger first training block, #129) and the intervals. The
+   protocol needs the owner's answer to two points of section 10.4 first: what counts as the repair of
+   #54, and whether two-sided folds may become the default.
+5. The change for #54 and the listings of the book, in one pull request with step 4. That is an exception
+   to the plan's rule of one pull request a step. Tests hold the listings to their printed output, so a
+   page with the numbers of both changes fails on a branch that has only one of them.
 6. The series g-estimator (#50) and the response to few treated rows (#81), in either order. They come
    after step 4 because it changes the same two files (`dynamic_g_estimation.py`, `temporal_plr_dml.py`).
 7. Steps 5 and 6: the slope of `PanelDML` (#126) and its notice (#107). The reading of the score (D1)
@@ -476,9 +491,12 @@ it, and #135 runs beside it. The rest of this order is a proposal of this review
 ### 10.3 What lands and what is archived
 
 **A correction.** The question put to the owner said that all 14 held files were written for the old
-panel estimator. Three were not: `classical/replay.py`, `classical/results.json` and
-`questions/minimum-wage.md`. This review proposes to land these three, with the two tests that need only
-the first of them. That departs from the answer, so it stands in section 10.4 as well.
+panel estimator, that is, the `PanelDML` of the November working copy, which never landed because #100
+brought another design. Four were not. Three of these stand on their own: `classical/replay.py`,
+`classical/results.json` and `questions/minimum-wage.md`. This review proposes to land the three, with the
+two tests that need only the first of them. That departs from the answer, so it stands in section 10.4 as
+well. The fourth, `external/turnout/household_counts.csv`, is a table of counts that only the archived
+turnout script and its test read, so it stays with them.
 
 | Files | Which | What happens |
 |---:|---|---|
@@ -501,21 +519,30 @@ the first of them. That departs from the answer, so it stands in section 10.4 as
 - **What the pull request with the note has to do:**
   - Put the note in the README of two folders. 16 pages on `main` link to one of the 11 archived files,
     eight in the folder of 2026-11-19 and eight in the folder of 2026-11-21.
-  - Remove or mark the study `turnout` in `external/run.py` and in the commands of
-    `11-external-replication-benchmarks.md`. Its script is archived, and the runner fails on it today.
+  - Mark what still calls an archived script: the study `turnout` in `external/run.py`, on which the
+    runner fails today; the commands in `02-code-and-methodology.md`, `08-bias-test-correction.md` and
+    `11-external-replication-benchmarks.md`; and three jobs of `reproduction/standalone.py` in the folder
+    of 2026-11-21. The entry `turnout` is marked and not removed, because a test counts the 40 studies of
+    the runner.
   - Say that one test of the minimum-wage case is archived too. It expects a standard error of zero,
-    which `main` refuses.
-  - Say what `"ridge"` meant when the two reviews ran, because scripts of the end-to-end review pass it by
-    name. No archived script is rewritten, so nothing else is left of the question on learner names in
-    section 7.
+    which `main` refuses. The last paragraph of the report on the minimum wage still lists what it checked.
+  - Give one test a file of its own: that `external/benchmark_io.py` refuses changed bytes. It is part of
+    the archived turnout test, no test on `main` covers this, and 33 scripts import that helper.
+- **The pull request that lands the two reviews** says what `"ridge"` meant when they ran, in the two
+  places that section 3.3 names, because scripts of both pass it by name. No archived script is rewritten,
+  so nothing else is left of the question on learner names in section 7.
 
 ### 10.4 Still open for the owner
 
+- **How #50 is repaired.** The issue names three ways: build the recursion, only describe the mode as
+  what it is, or remove the mode. Proposed: the first.
 - **What counts as the repair of #54 for a reader who keeps the defaults.** The gain in the table needs
   lags that the default does not add. Either lags and better folds become the default; or only the
-  interval changes, which covers 92.3% to 93.0% at AR 0.8 and 82.0% to 85.0% at AR 0.95 (500 rows, the
-  issue's table); or the fit gives a notice when the scores stay autocorrelated. Proposed: the first, if
-  the study supports it, with the notice for what remains.
+  interval changes; or the fit gives a notice when the scores stay autocorrelated. The prewhitened
+  interval, which the locked temporalcv has, covers 92.3% at AR 0.8 and 85.0% at AR 0.95 (500 rows, the
+  issue's table). The two other intervals of that table wait for temporalcv's next release, and at AR 0.95
+  with 500 rows they do no better. Proposed: lags and better folds, if the study supports them, with the
+  notice for what remains.
 - **What counts as the repair of #81.** Either a refusal or a warning, by a rule that is measured on the
   five designs of the issue; or an interval that covers, for which the release would wait. Proposed: the
   first, and the interval as the first research question after the close.

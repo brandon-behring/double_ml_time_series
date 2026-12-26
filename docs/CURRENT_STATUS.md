@@ -86,15 +86,16 @@ missing, and several printed results had never been produced. The
     cover in 452 and 451 of 500, of which `t` critical values would recover 8 and 13 (#110);
   - nothing says so when a fit runs: `cre` and `first_difference` warn on every fit, and
     `basis_within` never does (#107).
-- **Held for Part III**, recorded file by file in the plan (the two dated reviews land after release
-  1.2.0, and what was written for the old panel estimator is archived): the audit files that call the
-  redesigned estimator or report its numbers, the end-to-end review of 2026-11-22 and the
-  second audit it reviews, five test files that need a held file, and one test of the
-  minimum-wage case that expects a zero date-HAC standard error to be returned rather than
-  refused. #100 lands the held publication test and recomputed versions of the held Chapter 6
-  and 8 draws. Several landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19
-  folder, a held report of the November working copy; `docs/audits/2026-11-29_chapters_6_8/`
-  supersedes it for Chapters 6 and 8.
+- **Held for Part III**, recorded file by file in the plan: the audit files that call the
+  `PanelDML` of the November working copy or report its numbers, the end-to-end review of
+  2026-11-22 and the second audit it reviews, five test files that need a held file, and one
+  test of the minimum-wage case that expects a zero date-HAC standard error to be returned
+  rather than refused. That `PanelDML` never landed, because #100 brought another design: what
+  was written for it is archived, and the two reviews land after release 1.2.0. #100 lands the
+  held publication test and recomputed versions of the held Chapter 6 and 8 draws. Several
+  landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19 folder, a held
+  report of the November working copy; `docs/audits/2026-11-29_chapters_6_8/` supersedes it for
+  Chapters 6 and 8.
 - **Held for their licence:** the rows of the Survey of Professional Forecasters and two
   receipts that embed them ([`DATA_SOURCES.md`](audits/DATA_SOURCES.md)).
 
@@ -171,12 +172,12 @@ release 1.2.0 is out and the landing of November is closed. The
 |---|---|---|
 | **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
-| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. What remains, by the owner's decision of 2026-12-25: the two dated reviews of 2026-11-22 land unchanged, and what was written for the old panel estimator is archived with a public note | after release 1.2.0 |
+| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. What remains, by the owner's decision of 2026-12-25: the two dated reviews of 2026-11-22 land unchanged, and what was written for the `PanelDML` of the November working copy is archived with a public note | after release 1.2.0 |
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
 | Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
 | Close | A final conservation check against the snapshot; old branches, the retired working copy and the mirror backups removed, except the branch that holds the archived files | the owner |
 | Methodology | #56; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #90, #95, #108, #124, #129, #132. The row Research has #52, #55, #110, #133 and #134 | after the close; by what printed numbers depend on |
-| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, by the owner's decision: intervals first (#110, #133, #134, and an interval for few treated rows, #81), then effects over several periods (#52, #55) and examples with real data. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
+| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, by the owner's decision, intervals come first, then effects over several periods and examples with real data. Their issues are #110, #133 and #134 (and #81, if 1.2.0 only refuses or warns), and #52 and #55. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
 | Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; other book content from a new baseline | after the methodology stage |
 
 ## History
