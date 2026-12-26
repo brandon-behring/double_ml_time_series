@@ -50,6 +50,13 @@ interval of one series) and of #81. Section 5 had left these out of the round. S
 driver and test, dated amendment, a pilot that reads only times, memory and failures, an independent
 review of the driver, then the run.
 
+**Its result** is in the [audit of 2026-12-26](../../audits/2026-12-26_fold_geometry/README.md). No rule failed,
+and nothing speaks against the two-sided option under the condition that the book states. Two things are left
+for later steps:
+
+- Step 4 changes Chapter 5 anyway and adds the sentence on what neighbouring rows can bias.
+- Step 7 attaches the table of all draws to the release.
+
 **Step 4.**
 
 - `RidgeThenBoosting` moves from `dml_ts/validation/method_comparison.py` into `dml_ts/dml`, named
@@ -131,7 +138,9 @@ candidate rules (columns against rows, columns against units, units alone) and t
 one. If none meets it, the result states the facts and no warning is added.
 
 **Step 7.** Four version sites and `uv.lock`, the changelog, the full gate, tag and release page. Nothing
-goes to PyPI.
+goes to PyPI. The release page gets `draws.csv.gz` of the fold study (163 MB; SHA-256 in the `provenance.json`
+of its audit), which is kept outside the repository until then. With that file in the audit's folder the
+tier 3 test of the archive runs.
 
 ## 4. When the work stops for the owner's word
 
@@ -151,5 +160,5 @@ two-sided folds as the default.
 |---:|---|
 | 1 | merged (#128) |
 | 2 | merged (#130) |
-| 3 | this pull request |
+| 3 | done (#138) |
 | 4 to 7 | open |

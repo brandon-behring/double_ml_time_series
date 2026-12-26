@@ -1,0 +1,316 @@
+# Fold geometry: when the way the folds are cut biases an estimate from one series (2026-12-26)
+
+**No rule failed.** Of 625 rules, 604 passed and 21 are undetermined: all 18 rules on the forest, and three
+of the 64 rules that ask whether the leak of a ridge regression is immaterial. The 106 rules that could have
+refuted the derivation of the leak all passed, so the derivation is *supported* as the protocol defines the
+word. No control of the driver and no replicate failed, and no fit and no interval. **There is one deviation
+from the protocol:** before the run, a trial of a test drew 16 samples with the master seed. It printed names
+of columns and no estimate, and without these samples no outcome changes.
+
+The *leak* is the part of the bias that comes from what the training rows know about the scored rows. In
+short:
+
+- **Training rows close to a scored row can bias an estimate, and the side on which they lie does not
+  matter.** In these designs a leak that mattered took two things at once: a treatment whose disturbance is
+  related to the outcome's errors at nearby dates, and a learner that gives weight to rows because they are near
+  in time. Forward folds then leak too.
+- **The leak of a ridge regression on the current controls was too small to matter.** At 1,000 rows it was
+  shown to be below 0.05 standard deviations of the estimate in 61 of 64 cells, among them all those with
+  training rows on both sides. The other three are the forward folds of the design with the longest memory.
+- **Leaving out rows next to the scored block gained nothing for ridge.** It changed the estimate by less than
+  0.10 standard deviations in all 94 pairs that a rule reads, and never lowered the squared error by more than
+  simulation error.
+- **No layout repaired an interval that is too short for persistent scores.** Where both disturbances have an
+  autocorrelation of 0.95, the interval that the package uses by default covered the effect in 656 to 702 of
+  1,000 series of 1,000 rows, on each of the five layouts that a rule reads.
+- **The forest is not decided.** Its 500 replications were too few for its rule.
+
+## The question
+
+The nuisance models of a series should not learn from the row that they score. Its neighbours in time may
+know something about it, so the place of the training rows could matter. The study asks two things about
+one slope of a partially linear model, whose learners see the current controls only:
+
+1. When does the way the folds are cut change the part of the bias that comes from dependence between
+   training rows and scored rows?
+2. How often do seven intervals contain the true effect on each cut?
+
+It is a simulation: nine designs with a true effect of 1, at 200, 500 and 1,000 rows, and seventeen fold
+layouts. Its 625 rules were fixed on 3 December 2026
+([protocol](../../plans/active/2026-12-03_fold_geometry_protocol.md)), before the script that judges them was
+written.
+
+| Layout | Training rows of a scored block | Folds |
+|---|---|---|
+| F, forward | all earlier rows. With five folds this is the default of `TemporalPLRDML` | 5, 10, 20 |
+| P, progressive | all earlier rows; only the second half of the series is scored | 5, 10, 20 |
+| R, reverse | all later rows for the first half of the blocks, all earlier rows for the second | 5, 10, 20 |
+| T, two-sided | all other rows | 5, 10, 20 |
+| Tb, two-sided with a buffer | all other rows, less 6, 8 or 10 rows on each side of the block | 10, 20 |
+| N, neighbours left out | all blocks but the scored one and its two neighbours | 10, 20 |
+| IS, no split | all rows, the scored one included | |
+
+| Design | The disturbances of the treatment and of the outcome |
+|---|---|
+| D0 | both white |
+| D1(rho) | the treatment responds to a filtered sum of past outcome shocks, which reaches back about 1, 5 or 20 rows (rho = 0, 0.8, 0.95) |
+| D2 | D1(0.8) with the order of its rows reversed, so that the treatment anticipates later shocks |
+| D3(rho) | independent of each other, and both persistent: AR(1) at 0.8 or 0.95 |
+| D4 | independent of each other, and not reversible in time: skewed shocks of the treatment, volatile errors of the outcome |
+| D5 | the treatment is assigned at random; the outcome's error is AR(1) at 0.95 |
+
+**The leak is measured with a twin.** Every sample has a twin with the same controls and independent copies of
+all other shocks. The slope is estimated twice from the scored rows of the sample: with nuisance models trained
+on the sample, and with nuisance models trained on the twin. The mean of the difference is the leak. It is one
+part of what a layout does to the bias, and not all of it: what a layout does through the controls alone is
+in both estimates and cancels.
+
+**Learners.** `ridge` is the package's ridge with a penalty of 1. `tknn5` and `tknn20` add to it the mean
+residual of the 5 or 20 training rows that are nearest in time. They exist to show a leak where there is
+one, and are not meant for use. `forest` is the package's forest, run in D1(0.8), D1(0.95) and D2 at 500 rows
+only.
+
+**Words.** SD is the standard deviation of the estimate over the replications, and MCSE the Monte Carlo standard
+error of a mean. A rule that shows something allows for 4 MCSE. "Description" marks a number that no rule
+reads: nothing was predicted about it.
+
+## What was found
+
+### The leak has the size that the derivation gives
+
+In D1(0.8) with 500 rows, 20 folds and `tknn5` (10,000 replications, MCSE 0.0005 to 0.0007):
+
+| Layout | Predicted leak | Measured | Measured in the reversed series, D2 |
+|---|---:|---:|---:|
+| Forward | -0.0116 | -0.0110 | -0.0105 |
+| Progressive | -0.0202 | -0.0209 | -0.0200 |
+| Reverse | -0.0107 | -0.0098 | -0.0106 |
+| Two-sided | -0.0193 | -0.0193 | -0.0189 |
+| Two-sided with a buffer | -0.0032 | -0.0041 | -0.0035 |
+| Neighbours left out | -0.0001 | +0.0006 | -0.0001 |
+
+- **Size (P3, 20 rules).** The measured leak is 0.89 to 1.28 times the predicted one.
+- **Forward folds (P2a, 28 rules).** The leak is negative in all 28 cells, those with forward folds included.
+  Forward folds leak less than two-sided folds of the same number in all eight cells of the study with 10,000
+  replications (description), because a block has earlier neighbours only.
+- **Direction (P4, 8 rules).** A series read backwards leaks as the original does. The largest difference is
+  0.0016.
+- **Buffer (P5, 12 rules).** It lowers the leak to the predicted level, which depends on the memory. At 500 rows a
+  buffer of 8 rows leaves 21% of the leak in D1(0.8) and 70% in D1(0.95), where 17% and 66% were predicted. In five
+  of the twelve cells, which the protocol names, a pass says less: no leak at all, or the full one, could have
+  passed there too.
+- **No relation, no leak (P1, 255 rules).** Where the disturbances of treatment and outcome are unrelated (D0, D3,
+  D4, D5), no leak was detected with any of three learners on any of 17 layouts, however persistent the
+  disturbances are. These rules test the driver: for these learners the prediction is exact.
+- **No split (P2b and P6b, 36 rules).** Models that score their own training rows leak in every cell: `tknn5` by
+  -0.17 in D1(0), and ridge by up to 0.16 SD.
+- **The local learner is biased without a leak as well (P8, 36 rules).** Its twin has 0.90 to 1.04 times the
+  predicted bias of +0.022 to +0.053.
+
+### Ridge
+
+- **Leak at 1,000 rows (P6a, 64 rules).** 61 cells are shown to be below 0.05 SD, and none is shown to be above. The
+  three forward cells of D1(0.95) are undetermined: -0.021, -0.028 and -0.048 SD with 5, 10 and 20 folds, where
+  4 MCSE are 0.032 to 0.038 SD. With 20 folds a leak is detected, and it is about twice its forecast of 0.022
+  SD. The prediction as a whole is therefore not decided.
+- **Leak in shorter series (description).** In the designs with a relation the largest one of a cross-fitted
+  layout is 0.06 SD, at 200 rows with 20 folds.
+- **Bias (description).** The absolute bias with two-sided folds exceeds that of forward folds of the same
+  number by at most 0.0023, in 81 comparisons. In D1(0) with 200 rows and five folds it is smaller: +0.0056
+  against +0.0140. The twins have +0.0056 and +0.0128, so this difference is not a leak.
+- **Error (description).** The root mean squared error relative to five forward folds, over the 27 combinations
+  of design and size:
+
+| Layout, folds | Lowest | Median | Highest | Below 1 |
+|---|---:|---:|---:|---:|
+| Forward, 10 | 0.88 | 0.96 | 0.99 | 27 |
+| Forward, 20 | 0.78 | 0.94 | 0.96 | 27 |
+| Two-sided, 5 | 0.84 | 0.90 | 1.01 | 26 |
+| Two-sided, 10 | 0.77 | 0.89 | 0.94 | 27 |
+| Two-sided, 20 | 0.70 | 0.88 | 0.94 | 27 |
+| Neighbours left out, 10 | 0.84 | 0.92 | 1.07 | 26 |
+| Reverse, 5 | 0.84 | 0.91 | 1.07 | 26 |
+| Progressive, 5 | 1.12 | 1.24 | 1.33 | 0 |
+
+Five forward folds score about 83% of the rows. If only the number of scored rows counted, scoring all of them would
+give a ratio of about 0.91.
+
+### A buffer, and the hypothesis about it
+
+The hypothesis was that a buffer changes an estimate materially, by more than 0.10 SD, only where the block is
+short relative to the memory of the series.
+
+- **Ridge (94 rules).** In all 94 pairs whose block is not short, the change is shown to be below 0.10 SD. The
+  hypothesis predicts this, and so does the derivation, which predicts no material change for ridge anywhere. The
+  result does not tell the two apart.
+- **Counterexample (1 rule).** With `tknn5` in D1(0.8), at 1,000 rows and 20 folds, a block has ten times the length
+  of the memory, and leaving out its neighbours still changes the estimate by 0.21 SD. So the length of the
+  block does not decide. What counts is how much weight the learner gives to the rows next to the boundary.
+- **Accuracy (description).** For ridge the squared error with a buffer is higher by more than 4 MCSE in 35 of
+  108 pairs, and lower by as much in none. For the two local learners it is higher in 61 of 216 pairs and lower
+  in 2. In the counterexample the buffer removes the leak and raises the root
+  mean squared error from 0.048 to 0.051: the leak and the rest of the bias have opposite signs, and the standard
+  deviation stays at 0.045.
+
+### The forest
+
+- **Leak (P7, 18 rules).** All cells are undetermined, and none is shown to be above 0.05 SD. The measured leaks lie
+  between -0.072 and +0.003 SD, and 4 MCSE are 0.096 to 0.122 SD. So no cell could have passed: even with a leak
+  of exactly 0 that would have taken 1,800 to 3,000 replications.
+- **Bias (description).** With ten two-sided folds the forest has more bias than with ten forward folds: -0.0113
+  against -0.0007 in D1(0.8), -0.0153 against -0.0089 in D1(0.95), and -0.0085 against +0.0004 in D2. The twins
+  show the same (-0.0093 against +0.0002, -0.0140 against -0.0066, -0.0078 against +0.0025), so the difference
+  is not a leak. The root mean squared error is lower all the same, by 4% to 8%.
+
+### Intervals
+
+- **White disturbances, 1,000 rows (P9a, 15 rules).** `lag0`, `default` and `cosine_t` cover in 938 to 949 of 1,000
+  series, on five layouts.
+- **Uncorrelated scores, dependent data (P9b, 10 rules).** `lag0` covers in 926 to 946.
+- **Persistent scores (P9c, 10 rules).** In D3(0.95) with 1,000 rows `lag0` covers in 291 to 315 series and
+  `default` in 656 to 702.
+- **One variance for each fold (P10a, 12 rules; P10b, 6).** Where scores persist, it gives a standard error that is
+  3% to 12% below that of `nw94_pooled` at the same bandwidth (200 and 500 rows, 20 folds), because the products
+  across the edges of the folds are missing. Where scores are uncorrelated, the two differ by at most 1.1%
+  (1,000 rows, 10 folds, each fold with a bandwidth of its own).
+
+- **Two-sided against forward folds (description).** With five folds the default interval covers more often on
+  two-sided folds in 17 of the 27 combinations of design and size, and less often in 9. The change lies between
+  -4.2 and +2.8 points.
+
+How many of 1,000 intervals cover for ridge when both disturbances persist: the lowest and the highest count over
+the 16 cross-fitted layouts (description).
+
+| Interval | D3(0.8), 200 rows | 500 | 1,000 | D3(0.95), 200 rows | 500 | 1,000 |
+|---|---:|---:|---:|---:|---:|---:|
+| `lag0` | 524 to 605 | 589 to 621 | 587 to 638 | 262 to 336 | 274 to 354 | 281 to 319 |
+| `default` | 760 to 825 | 856 to 874 | 873 to 888 | 505 to 621 | 599 to 689 | 643 to 721 |
+| `prewhitened` | 832 to 886 | 913 to 930 | 913 to 929 | 721 to 815 | 821 to 881 | 852 to 894 |
+| `cosine_t` | 856 to 895 | 911 to 934 | 911 to 931 | 698 to 802 | 786 to 847 | 824 to 865 |
+| `fixed_b` | 838 to 886 | 902 to 925 | 907 to 934 | 682 to 781 | 797 to 850 | 824 to 865 |
+| `nw94_pooled` | 782 to 834 | 871 to 894 | 887 to 903 | 568 to 689 | 714 to 784 | 750 to 822 |
+| `nw94_per_fold` | 694 to 756 | 779 to 864 | 813 to 885 | 416 to 556 | 502 to 640 | 534 to 718 |
+
+`default` is the interval of `TemporalPLRDML`, and `prewhitened` the one with `hac_prewhiten=True`, both computed
+here from the study's own scores. `nw94_pooled` and `nw94_per_fold` are not the procedure that Newey and West
+recommend, which includes prewhitening. In the other seven designs the seven intervals cover in 854 to 962 series
+at 200 rows, 894 to 962 at 500 and 922 to 965 at 1,000. No interval is ranked here, because no rule was fixed for
+that.
+
+## What follows for an estimate from one series
+
+These statements hold for the designs above, and for learners that see the current controls only.
+
+1. **That a row lies later is no reason to leave it out of the training.** By the derivation a row leaks as much from
+   the one side as from the other, and the local learner showed it. Forward folds do not protect against this leak.
+2. **The learner decides whether the leak matters.** Ridge fits one line to all training rows, and its leak was
+   too small to matter. Where the treatment is related to nearby errors of the outcome, a learner that follows the
+   residuals of its neighbours in time leaks on every layout without a buffer. It is biased even without the leak.
+3. **For ridge two-sided folds without a gap had the smaller error in these designs** in 78 of 81 comparisons with
+   forward folds of the same number. The other three are D3(0.95) with 200 rows, where the error of forward folds
+   was smaller by at most 2%. Whoever wants forward folds gains with more than five: 20 forward folds had a smaller
+   error than five in all 27 combinations. These counts are description.
+4. **Where scores persist, other folds do not repair the interval.** The default one was predicted to cover in
+   fewer than 850 of 1,000 series on five layouts, and did. As description: none of the seven intervals reached
+   900 in D3(0.95) on any cross-fitted layout.
+
+**The book.** No sentence of Chapter 5 is contradicted. The study supports three of its statements on new designs:
+that training on later dates is not in itself a mistake, that for serial correlation alone a gap has no systematic
+benefit, and that with ridge regressions the bias of two-sided folds exceeds that of forward folds by at most 0.003.
+
+The chapter also has a table of the default and the prewhitened interval, from designs whose controls are white. Here
+the controls are persistent. With 500 rows and five forward folds the two intervals cover as they do there: 86% and
+92% at an autocorrelation of 0.8 in both disturbances (there 87% and 92%), and 64% and 86% at 0.95 (there 64% and
+85%). With 200 rows and 0.8 they cover less often than there: 76% and 85% against 82% and 89%.
+
+One passage of the chapter can be more precise. Its Section 5.2 says that where neighbouring errors are correlated, a
+learner trained on the next date has seen something of the scored one. In this study that alone did not bias the
+slope: the outcome's errors are persistent in D3 and D5, and no leak was detected there. The sentence comes with
+step 4 of the [plan](../../plans/active/2026-12-24_follow_ups.md), which changes the chapter anyway.
+
+## What the study does not say
+
+- **Nothing about controls that include lags** of the outcome or of the treatment. The mathematical review of
+  22 November found its only large effect of the folds on coverage there.
+- **Nothing about rows that span several dates,** for example an outcome several periods ahead. Chapter 5 asks for
+  a gap in that case, and the study does not test it.
+- **Nothing about a learner that it did not run**, and nothing about the forest outside D1(0.8), D1(0.95) and D2. No
+  learner was tuned.
+- **The local learners are controls.** Their numbers say how large a leak can get, and not how large it is for a
+  learner that somebody would use.
+- **No interval is ranked.** Except for the rules P9a to P10b, the coverages are description.
+- **The derivation behind the predicted values is our own** (Appendix A of the protocol). It holds to first
+  order, for learners whose weights do not depend on the outcomes.
+- **"No leak detected" has the sharpness of its cell.** In the 255 rules of P1 4 MCSE are 0.01 to 0.10 SD for ridge
+  and 0.05 to 0.79 SD for the local learners. A smaller leak would have gone unnoticed.
+
+## How it was run
+
+- **Code:** an export of commit `bb15fabb22a626ffcb9b44ed9e91c0a1641ff41a`, compared with the commit file by file. The
+  commit, with the protocol's amendment, was public in pull request #138 before the run.
+- **Environment:** Python 3.13.17 and the lock file of `ca29bead9a72c905e6b15abae8dc72e956e77bc2`, with temporalcv 2.2.0,
+  numpy 2.4.6, pandas 3.0.3, scipy 1.17.1 and scikit-learn 1.6.1. The version of temporalcv matters in one place:
+  for exactly 1,000 scores its automatic bandwidth is 9 lags in 2.2.0 and 10 in 2.5.0.
+- **Run:** 26 December 2026, 17:50:59 to 19:28:33 UTC, in one start. Fifteen workers with one thread each, under a
+  memory limit of 16 GiB, of which at most 1.1 GiB were used. Study A took 43 minutes, B 24 and F 29.
+- **Check:** every 50th replication was computed again with one worker, 37,320 rows in all. Every number is the
+  same.
+- **After the results** nothing in the driver or the protocol was changed. In the tests of the archive, which were
+  written before the run, one mistake was corrected: a forest row was computed again without its intervals. The
+  tests of the numbers in this file were written after the run.
+
+## Executions between the amendment and the results
+
+The amendment lists every execution of the driver up to its last change. These followed. Times are local
+(UTC-5); "main" and "freeze" are the environments that the amendment names.
+
+| 26 December | Code | Environment | What ran | What was read |
+|---|---|---|---|---|
+| 12:18, 12:19 | `bb15fab` before its commit | main, freeze | the commit hook, and the test file | pass |
+| 12:47 to 13:06 | `bb15fab` | GitHub | the test file in the jobs of tiers 1 and 2. Tier 1 started twice, because a download for other tests had failed | pass |
+| 12:47 to 12:49 | export | freeze | `run`, `check` and `evaluate` at full size on made-up rows | messages, times, and whether the files are those of the rehearsal on `adbadc6`: only the two sentences that the amendment had changed differ |
+| 12:49 to 12:50 | export | freeze | the start of `run` as a service, on the finished rehearsal | messages, and that the draws are unchanged |
+| 12:50 | export | | the comparison of the export with the commit | equal, 1,138 files |
+| 12:50:59 to 14:28:33 | export | freeze | **the run** | messages, times, hashes |
+| 14:28:53 to 14:41:08 | export | freeze | the check with one worker | the largest difference, 0 |
+| 14:41:16 to 14:42:29 | export | freeze | the evaluation | the results |
+
+## Files
+
+| File | Content |
+|---|---|
+| `report.md` | every rule and every cell, written by the script; failures first |
+| `summary.csv` | one row a cell: biases, leak, standard errors and coverages |
+| `pairs.csv` | one row a pair of a two-sided layout and the same folds with a buffer |
+| `predictions.csv` | one row a rule: what it read, its bound, its outcome |
+| `provenance.json` | commit, configuration, versions, threads, times, the check with one worker, the readings, and the SHA-256 of each output |
+| `draws_every_50th.csv.gz` | the rows of every 50th replication, which were also computed with one worker |
+| `tables_for_readme.py`, `tables.txt` | the outcomes by prediction and nine short tables; the script was fixed before the run |
+| `without_the_16_samples.py`, `without_the_16_samples.txt` | every rule once more without the samples of the deviation; the script was fixed before the run |
+| `deviation/` | the test that drew before the run, its command, and what it displayed |
+
+`draws.csv.gz` holds all 1,866,000 rows (163 MB). It is too large for the repository and will be attached to
+release 1.2.0; `provenance.json` has its SHA-256.
+
+## How to compute it again
+
+In an export of the commit above, with the environment above (`uv sync --locked --extra dev` in an export of
+`ca29bead`):
+
+```bash
+export PYTHONPATH=$PWD OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 DML_N_JOBS=1
+commit=bb15fabb22a626ffcb9b44ed9e91c0a1641ff41a
+for study in A B F; do
+  python scripts/validate_fold_geometry.py run --study $study --workers 15 --output out --source-commit $commit
+done
+for study in A B F; do python scripts/validate_fold_geometry.py check --study $study --output out; done
+python scripts/validate_fold_geometry.py evaluate --output out
+```
+
+In the repository, tests rebuild the rules, the readings, the report and the numbers of this file from the
+archived tables, and compute some of the draws again. With `draws.csv.gz` in this folder, one more test rebuilds
+`summary.csv` and `pairs.csv` from all draws:
+
+```bash
+venv/bin/python -m pytest test/validation/test_fold_geometry_archive.py test/validation/test_fold_geometry_readme.py --no-cov -q
+```

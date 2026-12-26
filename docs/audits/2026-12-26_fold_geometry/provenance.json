@@ -1,0 +1,1191 @@
+{
+  "source": {
+    "script": "scripts/validate_fold_geometry.py",
+    "script_sha256": "1c1be2351ce19ab847fe02946bb5e0024a27f5540ef88b19699072d4c9145fff",
+    "protocol": "docs/plans/active/2026-12-03_fold_geometry_protocol.md",
+    "protocol_sha256": "ed1a3ae73c1831e2bf13a2ea93478893309c05c25d0a7e7045c8f4814ede2c54",
+    "source_commit": "bb15fabb22a626ffcb9b44ed9e91c0a1641ff41a",
+    "config": {
+      "target": 1.0,
+      "nominal": 0.95,
+      "master_seed": 20261203,
+      "pilot_seed": 9000,
+      "pilot_repetitions": 5,
+      "streams": {
+        "seed": "numpy.random.SeedSequence([master_seed, study, design, n, replication]).spawn(3)",
+        "children": [
+          "controls",
+          "the sample's other innovations",
+          "the twin's other innovations"
+        ],
+        "study": {
+          "A": 1,
+          "B": 2,
+          "F": 3
+        },
+        "design": {
+          "D0": 0,
+          "D1_rho00": 1,
+          "D1_rho80": 2,
+          "D1_rho95": 3,
+          "D2": 4,
+          "D3_rho80": 5,
+          "D3_rho95": 6,
+          "D4": 7,
+          "D5": 8
+        },
+        "n": "the number of rows",
+        "replication": "counted from 0",
+        "bit_generator": "numpy.random.PCG64; one numpy.random.Generator for each child",
+        "draws": "one call for each child, standard_normal((burn_in + n, 2)), before any other use",
+        "columns": {
+          "controls": [
+            "innovation of X1",
+            "innovation of X2"
+          ],
+          "D0": [
+            "u",
+            "e"
+          ],
+          "D1_rho00, D1_rho80, D1_rho95": [
+            "u",
+            "e"
+          ],
+          "D3_rho80, D3_rho95": [
+            "innovation of v",
+            "innovation of e"
+          ],
+          "D4": [
+            "z_a, with a = (z_a^2 - 1) / sqrt(2)",
+            "z"
+          ],
+          "D5": [
+            "u",
+            "innovation of e"
+          ]
+        },
+        "D2": "drawn as D1_rho80 and then reversed, twin included",
+        "start": "every recursion at 0, and s^2 at 1 in D4; the first burn_in rows are discarded"
+      },
+      "burn_in": 200,
+      "controls": {
+        "count": 2,
+        "ar_coefficient": 0.8,
+        "variance": 1.0
+      },
+      "equations": {
+        "T": "X1 + v",
+        "Y": "target * T + X2 + e",
+        "learners_see": "current X1 and X2"
+      },
+      "designs": {
+        "D0": {
+          "v": "white",
+          "e": "white"
+        },
+        "D1_rho00": {
+          "v": "u + 0.5 * S[t-1]",
+          "S": "rho * S[t-1] + (1 - rho) * e[t]",
+          "e": "white",
+          "rho": 0.0
+        },
+        "D1_rho80": {
+          "v": "u + 0.5 * S[t-1]",
+          "S": "rho * S[t-1] + (1 - rho) * e[t]",
+          "e": "white",
+          "rho": 0.8
+        },
+        "D1_rho95": {
+          "v": "u + 0.5 * S[t-1]",
+          "S": "rho * S[t-1] + (1 - rho) * e[t]",
+          "e": "white",
+          "rho": 0.95
+        },
+        "D2": {
+          "as": "D1_rho80",
+          "rows": "in reversed order",
+          "stream": "its own: a fresh draw of D1_rho80",
+          "twin": "reversed with the sample"
+        },
+        "D3_rho80": {
+          "v": "AR(1), unit variance",
+          "e": "AR(1), unit variance",
+          "rho": 0.8
+        },
+        "D3_rho95": {
+          "v": "AR(1), unit variance",
+          "e": "AR(1), unit variance",
+          "rho": 0.95
+        },
+        "D4": {
+          "v": "0.8 * v[t-1] + 0.6 * a[t]",
+          "a": "(chi2(1) - 1) / sqrt(2)",
+          "e": "s[t] * z[t]",
+          "s_squared": "omega + (alpha + gamma * [e[t-1] < 0]) * e[t-1]^2 + beta * s[t-1]^2",
+          "omega": 0.075,
+          "alpha": 0.05,
+          "gamma": 0.15,
+          "beta": 0.8
+        },
+        "D5": {
+          "T": "v",
+          "v": "white",
+          "e": "AR(1), unit variance",
+          "rho": 0.95
+        }
+      },
+      "sizes": [
+        200,
+        500,
+        1000
+      ],
+      "arms": {
+        "F": {
+          "layout": "TimeSeriesCrossValidator(n_splits=K, gap=0, expanding=True)",
+          "K": [
+            5,
+            10,
+            20
+          ]
+        },
+        "P": {
+          "layout": "K blocks of the second half, each trained on all earlier rows",
+          "K": [
+            5,
+            10,
+            20
+          ]
+        },
+        "R": {
+          "layout": "blocks 1 to K/2 trained on all later rows, the others on all earlier rows",
+          "odd_K": "the centre block is trained once on the rows of both sides",
+          "K": [
+            5,
+            10,
+            20
+          ]
+        },
+        "T": {
+          "layout": "each block trained on all other rows",
+          "K": [
+            5,
+            10,
+            20
+          ]
+        },
+        "Tb": {
+          "layout": "T less the buffer rows on each side of the block",
+          "K": [
+            10,
+            20
+          ],
+          "buffer_rows": {
+            "200": 6,
+            "500": 8,
+            "1000": 10
+          }
+        },
+        "N": {
+          "layout": "each block trained on all blocks but itself and its two neighbours",
+          "K": [
+            10,
+            20
+          ]
+        },
+        "IS": {
+          "layout": "one fit on all rows, scored on the same rows"
+        }
+      },
+      "twin": {
+        "draw": "the sample's controls, independent copies of all other innovations",
+        "fit": "each fold's nuisances are trained on the twin's training rows",
+        "residuals": "taken for the sample's scored rows",
+        "time_column": "the row's time in its own series, 0 to n - 1, not its position in the stack"
+      },
+      "learners": {
+        "ridge": "get_nuisance_model('ridge', 0)",
+        "tknn5": {
+          "base": "ridge",
+          "plus": "the mean ridge residual of the k training rows nearest in time",
+          "k": 5,
+          "ties": "the earlier row",
+          "no_split": "the row itself is one of the k"
+        },
+        "tknn20": {
+          "as": "tknn5",
+          "k": 20
+        },
+        "forest": "get_nuisance_model('random_forest', 42)"
+      },
+      "estimate": {
+        "theta": "sum(Yr * Tr) / sum(Tr^2) over the scored rows",
+        "score": "(Yr - theta * Tr) * Tr / mean(Tr^2)"
+      },
+      "intervals": {
+        "lag0": {
+          "call": "newey_west_se",
+          "bandwidth": 0,
+          "critical_value": "normal"
+        },
+        "default": {
+          "call": "newey_west_se",
+          "bandwidth": "auto",
+          "kernel": "bartlett",
+          "critical_value": "normal"
+        },
+        "prewhitened": {
+          "call": "newey_west_se",
+          "bandwidth": "auto",
+          "prewhiten": true,
+          "critical_value": "normal"
+        },
+        "cosine_t": {
+          "call": "cosine_long_run_variance",
+          "terms": "max(2, floor(0.4 * n_s^(2/3)))",
+          "critical_value": "Student t on as many degrees of freedom as terms"
+        },
+        "fixed_b": {
+          "call": "newey_west_se",
+          "S": "ceil(1.3 * sqrt(n_s))",
+          "bandwidth": "S - 1",
+          "critical_value": "table_I, interpolated linearly at b = S / n_s"
+        },
+        "nw94_pooled": {
+          "kernel": "bartlett",
+          "n_lag": "floor(4 * (T / 100)^(2/9))",
+          "gamma": "1.1447 * ((s1 / s0)^2)^(1/3)",
+          "bandwidth": "floor(gamma * T^(1/3)), at most T - 1, and 0 if s0 is 0",
+          "prewhiten": false,
+          "T": "n_s",
+          "critical_value": "normal"
+        },
+        "nw94_per_fold": {
+          "variance": "sum over folds of (|T_i| / n_s) * V_i",
+          "V_i": "from the fold's own rows, with no centring within the fold",
+          "bandwidth": "the rule of nw94_pooled on the fold's own scores, T = |T_i|",
+          "critical_value": "normal"
+        }
+      },
+      "descriptive_columns": [
+        "theta_fold_average",
+        "fixed_b_cubic",
+        "per_fold_pooled_bandwidth"
+      ],
+      "descriptive_columns_read_by_a_rule": {
+        "per_fold_pooled_bandwidth": "P10a, in its cells"
+      },
+      "table_I": {
+        "0.02": 2.018,
+        "0.04": 2.072,
+        "0.06": 2.125,
+        "0.08": 2.179,
+        "0.10": 2.235,
+        "0.12": 2.296,
+        "0.14": 2.355,
+        "0.16": 2.417,
+        "0.18": 2.481,
+        "0.20": 2.553
+      },
+      "auto_bandwidth_by_scored_rows": {
+        "100": 4,
+        "165": 5,
+        "180": 5,
+        "200": 5,
+        "250": 6,
+        "415": 7,
+        "450": 7,
+        "460": 7,
+        "500": 7,
+        "830": 9,
+        "900": 9,
+        "940": 9,
+        "1000": 9
+      },
+      "fixed_b_S_by_scored_rows": {
+        "100": 13,
+        "165": 17,
+        "180": 18,
+        "200": 19,
+        "250": 21,
+        "415": 27,
+        "450": 28,
+        "460": 28,
+        "500": 30,
+        "830": 38,
+        "900": 39,
+        "940": 40,
+        "1000": 42
+      },
+      "cosine_terms_by_scored_rows": {
+        "100": 8,
+        "165": 12,
+        "180": 12,
+        "200": 13,
+        "250": 15,
+        "415": 22,
+        "450": 23,
+        "460": 23,
+        "500": 25,
+        "830": 35,
+        "900": 37,
+        "940": 38,
+        "1000": 39
+      },
+      "nw94_pooled_n_lag_by_scored_rows": {
+        "100": 4,
+        "165": 4,
+        "180": 4,
+        "200": 4,
+        "250": 4,
+        "415": 5,
+        "450": 5,
+        "460": 5,
+        "500": 5,
+        "830": 6,
+        "900": 6,
+        "940": 6,
+        "1000": 6
+      },
+      "pinned_values": "in floating point; at 1,000 scored rows the exact cosine_t terms are 40",
+      "studies": {
+        "A": {
+          "designs": "all nine",
+          "sizes": [
+            200,
+            500,
+            1000
+          ],
+          "learners": [
+            "ridge",
+            "tknn5",
+            "tknn20"
+          ],
+          "arms": "all seventeen",
+          "repetitions": 1000,
+          "intervals": true
+        },
+        "B": {
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D1_rho95",
+            "D2"
+          ],
+          "sizes": [
+            200,
+            500
+          ],
+          "learners": [
+            "tknn5"
+          ],
+          "arms": [
+            "F20",
+            "P20",
+            "R20",
+            "T20",
+            "Tb20",
+            "N20"
+          ],
+          "repetitions": 10000,
+          "intervals": false
+        },
+        "F": {
+          "designs": [
+            "D1_rho80",
+            "D1_rho95",
+            "D2"
+          ],
+          "sizes": [
+            500
+          ],
+          "learners": [
+            "forest"
+          ],
+          "arms": [
+            "F5",
+            "F10",
+            "P10",
+            "R10",
+            "T10",
+            "N10"
+          ],
+          "repetitions": 500,
+          "intervals": true
+        }
+      },
+      "failures": {
+        "raises": [
+          "ValueError",
+          "LinAlgError"
+        ],
+        "or_returns": "an estimate that is not finite",
+        "interval_fails": "if its standard error is not finite or not positive; the others stand",
+        "other_exception": "stops the run; it is a defect of the driver",
+        "kept": "as a row with the exception's type and message",
+        "coverage": "over the successful fits, and over all attempted fits",
+        "rule_C": "over all attempted fits; a failed fit or interval does not cover",
+        "rule_U": "passes only if the covering intervals plus the failed ones are below the threshold",
+        "means": "Z, M, S and V over the successful fits; P10a and P10b over fits with both intervals",
+        "unreadable": "more than max_failed_share of what a rule reads failed",
+        "unreadable_cell": "fails the rules of section 6 that read it; decides nothing in section 7"
+      },
+      "runs": {
+        "workers": 15,
+        "threads_per_process": 1,
+        "one_worker_check": "replications whose index is a multiple of 50",
+        "pilot_output": "timings, peak memory and failure flags; no estimate, error, coverage or leak",
+        "pilot_may_change": "timings, the number of workers and the grouping of tasks; nothing frozen",
+        "one_worker_tolerance": 1e-12,
+        "one_worker_mismatch": "a defect of the driver; the run is not reported (section 8)"
+      },
+      "checks": {
+        "monte_carlo_se_multiple": 4,
+        "max_failed_share": 0.02,
+        "no_leak_sd_share": 0.02,
+        "immaterial_sd_share": 0.05,
+        "value_tolerance": 0.2,
+        "direction_tolerance": 0.1,
+        "coverage_band_of_1000": [
+          922,
+          973
+        ],
+        "per_fold_equal_tolerance": 0.05,
+        "material_sd_share": 0.1,
+        "short_block": "n / K <= 3 / (1 - rho)",
+        "rule_names": {
+          "Z": "no leak detected",
+          "M": "immaterial",
+          "S": "negative",
+          "V": "value",
+          "C": "not shown miscalibrated",
+          "U": "under-covering"
+        },
+        "M_outcomes": {
+          "shown_immaterial": "|D_bar| + 4 MCSE <= immaterial_sd_share * SD",
+          "shown_material": "|D_bar| - 4 MCSE > immaterial_sd_share * SD",
+          "undetermined": "otherwise; counts neither way"
+        },
+        "coverage_band_inclusive": true,
+        "V_reads_q": "the value in this block as written",
+        "mcse": "sample SD (ddof = 1) of what the mean averages, over sqrt(replications read)",
+        "mcse_P4": "the root of the sum of the squares of the two cells' MCSE",
+        "sd": "sample standard deviation (ddof = 1) of theta_hat over the replications the rule reads",
+        "replications_read": {
+          "rule_on_D": "those in which theta_hat and theta_twin both succeeded",
+          "P8": "those in which theta_twin succeeded",
+          "P4": "each cell as a rule on D reads it; unreadable if either cell is",
+          "P10a_and_P10b": "those in which the fit and both of its intervals succeeded",
+          "section_7_pair": "those in which theta_hat succeeded in both arms",
+          "section_7_pair_unreadable": "if more than max_failed_share of its replications lack one"
+        }
+      },
+      "reading": {
+        "kinds": {
+          "section_6": {
+            "control_of_the_driver": 255,
+            "replicate_in_law": 38,
+            "positive_control": 15,
+            "restated_from_the_archive": 10,
+            "arithmetical_sign": 12,
+            "forecast_not_derived": 94,
+            "at_risk": 106,
+            "all": 530
+          },
+          "with_section_7": {
+            "control_of_the_driver": 255,
+            "replicate_in_law": 38,
+            "positive_control": 15,
+            "restated_from_the_archive": 10,
+            "arithmetical_sign": 12,
+            "forecast_not_derived": 188,
+            "at_risk": 107,
+            "all": 625
+          }
+        },
+        "supported_if": [
+          "every at-risk rule of P2a, P2b, P3, P4, P5 and P8 passes",
+          "no failed control or replicate that touches their cells is unexplained",
+          "none of their cells is unreadable"
+        ],
+        "not_supported_if": "one of them fails in a readable cell that no unexplained failure touches",
+        "not_supported_report": "the failed rules are named",
+        "not_decided_if": "otherwise: a cell is unreadable, or a failure touching them is unexplained",
+        "supported_rules": 106,
+        "registered_counterexample": "outside the supported set; reported on its own",
+        "pass_mark": "none",
+        "failed_control_or_replicate": "stops the interpretation of what it touches; reported first",
+        "failed_at_risk_rule": "the derivation failing in that cell, with no appeal to chance",
+        "failed_forecast": "the forecast failing; it says nothing about Appendix A",
+        "immaterial_as_a_whole": {
+          "predictions": [
+            "P6a",
+            "P7",
+            "working_hypothesis.ridge"
+          ],
+          "holds": "every cell shown immaterial",
+          "fails": "any cell shown material",
+          "not_decided": "otherwise; the three counts are reported"
+        },
+        "one_event": "failures within one study, design and size",
+        "groups": {
+          "section_6": 32,
+          "with_section_7": 38
+        }
+      },
+      "predictions": {
+        "P1": {
+          "study": "A",
+          "designs": [
+            "D0",
+            "D3_rho80",
+            "D3_rho95",
+            "D4",
+            "D5"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge",
+            "tknn5",
+            "tknn20"
+          ],
+          "arms": "all seventeen",
+          "rule": "Z",
+          "rules": 255,
+          "kinds": {
+            "control_of_the_driver": 255
+          }
+        },
+        "P2a": {
+          "study": "B",
+          "designs": {
+            "D1_rho80": [
+              200,
+              500
+            ],
+            "D1_rho95": [
+              200,
+              500
+            ],
+            "D2": [
+              200,
+              500
+            ],
+            "D1_rho00": [
+              200
+            ]
+          },
+          "arms": [
+            "F20",
+            "P20",
+            "R20",
+            "T20"
+          ],
+          "rule": "S",
+          "rules": 28,
+          "kinds": {
+            "at_risk": 24,
+            "replicate_in_law": 4
+          }
+        },
+        "P2b": {
+          "study": "A",
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D1_rho95",
+            "D2"
+          ],
+          "sizes": [
+            200,
+            500,
+            1000
+          ],
+          "learners": [
+            "tknn5",
+            "tknn20"
+          ],
+          "arms": [
+            "IS"
+          ],
+          "rule": "S",
+          "rules": 24,
+          "kinds": {
+            "at_risk": 18,
+            "replicate_in_law": 6
+          }
+        },
+        "P3": {
+          "study": "B",
+          "designs": {
+            "D1_rho80": [
+              200,
+              500
+            ],
+            "D1_rho95": [
+              200,
+              500
+            ],
+            "D1_rho00": [
+              200
+            ]
+          },
+          "arms": [
+            "F20",
+            "P20",
+            "R20",
+            "T20"
+          ],
+          "rule": "V on the leak",
+          "rules": 20,
+          "kinds": {
+            "at_risk": 20
+          }
+        },
+        "P4": {
+          "study": "B",
+          "designs": [
+            "D2 against D1_rho80"
+          ],
+          "sizes": [
+            200,
+            500
+          ],
+          "arms": [
+            "F20",
+            "P20",
+            "R20",
+            "T20"
+          ],
+          "rule": "difference of the two leaks, direction_tolerance",
+          "rules": 8,
+          "kinds": {
+            "at_risk": 4,
+            "replicate_in_law": 4
+          }
+        },
+        "P5": {
+          "study": "B",
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D1_rho95"
+          ],
+          "sizes": [
+            200,
+            500
+          ],
+          "arms": [
+            "Tb20",
+            "N20"
+          ],
+          "rule": "V on the leak",
+          "rules": 12,
+          "kinds": {
+            "at_risk": 12
+          }
+        },
+        "P6a": {
+          "study": "A",
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D1_rho95",
+            "D2"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": "the sixteen cross-fitted arms",
+          "rule": "M",
+          "rules": 64,
+          "kinds": {
+            "forecast_not_derived": 54,
+            "replicate_in_law": 10
+          }
+        },
+        "P6b": {
+          "study": "A",
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D1_rho95",
+            "D2"
+          ],
+          "sizes": [
+            200,
+            500,
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "IS"
+          ],
+          "rule": "S",
+          "rules": 12,
+          "kinds": {
+            "forecast_not_derived": 9,
+            "replicate_in_law": 3
+          }
+        },
+        "P7": {
+          "study": "F",
+          "cells": "all eighteen",
+          "rule": "M",
+          "rules": 18,
+          "kinds": {
+            "forecast_not_derived": 15,
+            "replicate_in_law": 3
+          }
+        },
+        "P8": {
+          "study": "B",
+          "designs": [
+            "D1_rho00",
+            "D1_rho80",
+            "D2"
+          ],
+          "sizes": [
+            200,
+            500
+          ],
+          "arms": [
+            "F20",
+            "P20",
+            "R20",
+            "T20",
+            "Tb20",
+            "N20"
+          ],
+          "rule": "V on theta_twin - target",
+          "rules": 36,
+          "kinds": {
+            "at_risk": 28,
+            "replicate_in_law": 8
+          }
+        },
+        "P9a": {
+          "study": "A",
+          "designs": [
+            "D0"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "F5",
+            "P10",
+            "R10",
+            "T10",
+            "N10"
+          ],
+          "intervals": [
+            "lag0",
+            "default",
+            "cosine_t"
+          ],
+          "rule": "C",
+          "rules": 15,
+          "kinds": {
+            "positive_control": 15
+          }
+        },
+        "P9b": {
+          "study": "A",
+          "designs": [
+            "D4",
+            "D5"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "F5",
+            "P10",
+            "R10",
+            "T10",
+            "N10"
+          ],
+          "intervals": [
+            "lag0"
+          ],
+          "rule": "C",
+          "rules": 10,
+          "kinds": {
+            "forecast_not_derived": 10
+          }
+        },
+        "P9c": {
+          "study": "A",
+          "designs": [
+            "D3_rho95"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "F5",
+            "P10",
+            "R10",
+            "T10",
+            "N10"
+          ],
+          "intervals": [
+            "lag0",
+            "default"
+          ],
+          "rule": "U",
+          "rules": 10,
+          "fewer_than_of_1000": {
+            "lag0": 500,
+            "default": 850
+          },
+          "kinds": {
+            "restated_from_the_archive": 10
+          }
+        },
+        "P10a": {
+          "study": "A",
+          "designs": [
+            "D3_rho80",
+            "D3_rho95"
+          ],
+          "sizes": [
+            200,
+            500
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "T20",
+            "R20",
+            "N20"
+          ],
+          "rule": "mean of se(per_fold_pooled_bandwidth) - se(nw94_pooled) below -4 of its MCSE",
+          "rules": 12,
+          "reads": [
+            "per_fold_pooled_bandwidth",
+            "nw94_pooled"
+          ],
+          "description": "the same difference for nw94_per_fold",
+          "kinds": {
+            "arithmetical_sign": 12
+          }
+        },
+        "P10b": {
+          "study": "A",
+          "designs": [
+            "D0",
+            "D5"
+          ],
+          "sizes": [
+            1000
+          ],
+          "learners": [
+            "ridge"
+          ],
+          "arms": [
+            "T10",
+            "R10",
+            "N10"
+          ],
+          "rule": "ratio of the two mean standard errors within per_fold_equal_tolerance of 1",
+          "rules": 6,
+          "kinds": {
+            "forecast_not_derived": 6
+          }
+        }
+      },
+      "predicted_leak_tknn5": {
+        "D1_rho00": {
+          "200": {
+            "F20": -0.00741,
+            "P20": -0.01333,
+            "R20": -0.00667,
+            "T20": -0.01267,
+            "Tb20": 0.0,
+            "N20": 0.0
+          },
+          "500": {
+            "F20": -0.0029,
+            "P20": -0.00533,
+            "R20": -0.00267,
+            "T20": -0.00507,
+            "Tb20": 0.0,
+            "N20": 0.0
+          }
+        },
+        "D1_rho80": {
+          "200": {
+            "F20": -0.02591,
+            "P20": -0.03639,
+            "R20": -0.02402,
+            "T20": -0.03604,
+            "Tb20": -0.00932,
+            "N20": -0.00368
+          },
+          "500": {
+            "F20": -0.01157,
+            "P20": -0.02016,
+            "R20": -0.01066,
+            "T20": -0.0193,
+            "Tb20": -0.00321,
+            "N20": -7e-05
+          }
+        },
+        "D1_rho95": {
+          "200": {
+            "F20": -0.01539,
+            "P20": -0.01696,
+            "R20": -0.01503,
+            "T20": -0.01691,
+            "Tb20": -0.0124,
+            "N20": -0.00997
+          },
+          "500": {
+            "F20": -0.01126,
+            "P20": -0.01417,
+            "R20": -0.0108,
+            "T20": -0.01388,
+            "Tb20": -0.00919,
+            "N20": -0.00374
+          }
+        },
+        "D2": "the values of D1_rho80"
+      },
+      "predicted_twin_bias_tknn5": {
+        "D1_rho00": {
+          "200": {
+            "F20": 0.05333,
+            "P20": 0.05333,
+            "R20": 0.05333,
+            "T20": 0.04853,
+            "Tb20": 0.04813,
+            "N20": 0.04907
+          },
+          "500": {
+            "F20": 0.05333,
+            "P20": 0.05333,
+            "R20": 0.05333,
+            "T20": 0.05141,
+            "Tb20": 0.05141,
+            "N20": 0.05163
+          }
+        },
+        "D1_rho80": {
+          "200": {
+            "F20": 0.02626,
+            "P20": 0.02626,
+            "R20": 0.02626,
+            "T20": 0.02251,
+            "Tb20": 0.02181,
+            "N20": 0.02253
+          },
+          "500": {
+            "F20": 0.02626,
+            "P20": 0.02626,
+            "R20": 0.02626,
+            "T20": 0.02459,
+            "Tb20": 0.02458,
+            "N20": 0.02477
+          }
+        },
+        "D2": "the values of D1_rho80"
+      },
+      "working_hypothesis": {
+        "pairs": "each of Tb and N against T with the same K, on the same draws",
+        "difference": "the estimate under T minus the estimate under Tb or N",
+        "material": "a true difference above material_sd_share of the SD of T",
+        "range": "of the cross-covariance: 1 / (1 - rho) in D1 and D2; none elsewhere, D3_rho95 too",
+        "read": "per learner",
+        "cells_not_short": 282,
+        "cells_not_short_per_learner": 94,
+        "ridge": {
+          "prediction": "no material difference where the block is not short",
+          "rules": 94,
+          "agrees_with": "H, and the derivation's stronger prediction of none anywhere",
+          "evidence_for_the_mechanism_of_H": "none",
+          "rule": "M_outcomes at material_sd_share of the SD of T",
+          "outcomes": {
+            "shown_immaterial": "|d_bar| + 4 MCSE <= material_sd_share * SD",
+            "shown_material": "|d_bar| - 4 MCSE > material_sd_share * SD",
+            "undetermined": "otherwise; counts neither way"
+          },
+          "printed": "4 MCSE in units of the SD of T, beside each pair",
+          "kinds": {
+            "forecast_not_derived": 94
+          },
+          "restated": "in part"
+        },
+        "local_learners": {
+          "prediction": "H is false",
+          "rule": "registered_counterexample",
+          "other_cells": "thirty, forecast above material_sd_share; description"
+        },
+        "unreadable_cell": "decides nothing",
+        "registered_counterexample": {
+          "study": "A",
+          "design": "D1_rho80",
+          "n": 1000,
+          "learner": "tknn5",
+          "pair": [
+            "T20",
+            "N20"
+          ],
+          "predicted_difference": -0.01023,
+          "rule": "difference below -4 paired MCSE and below -material_sd_share of the SD of T20",
+          "kinds": {
+            "at_risk": 1
+          }
+        }
+      },
+      "driver": {
+        "deviations": "one, of sections 8 and 11: before the run, a trial of a test drew 16 samples with the master seed; it printed names of columns and no estimate (amendment 1)",
+        "lock_file": "uv.lock of ca29bead9a72c905e6b15abae8dc72e956e77bc2, with temporalcv 2.2.0",
+        "learner_objects": {
+          "ridge": "Ridge(alpha=1.0)",
+          "forest": "RandomForestRegressor(n_estimators=100, max_depth=5, min_samples_leaf=10, random_state=42, n_jobs=1)"
+        },
+        "libraries": {
+          "numpy": "2.4.6",
+          "pandas": "3.0.3",
+          "scipy": "1.17.1",
+          "scikit-learn": "1.6.1",
+          "temporalcv": "2.2.0"
+        },
+        "starting_values": "every recursion is at 0 in the row before the first, and s^2 of D4 at 1",
+        "fixed_b_cubic": [
+          1.96,
+          2.9694,
+          0.416,
+          -0.5324
+        ],
+        "per_fold_pooled_bandwidth": "weights 1 - j/(m + 1) with the pooled m; lags end with the fold",
+        "coverage_interval": "Clopper-Pearson, from the attempted fits",
+        "failure_touches": {
+          "control_of_the_driver": "every rule",
+          "replicate_in_law": "every rule on the same layout, whatever K, and every rule of D2"
+        },
+        "replications_per_task": {
+          "A": 10,
+          "B": 100,
+          "F": 2
+        },
+        "memory_max_gib": 16
+      }
+    },
+    "versions": {
+      "python": "3.13.17",
+      "dml_ts": "1.1.4",
+      "numpy": "2.4.6",
+      "pandas": "3.0.3",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.6.1",
+      "temporalcv": "2.2.0"
+    },
+    "threads": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "DML_N_JOBS": "1"
+    }
+  },
+  "started": "2026-12-26T17:51:00Z",
+  "runs": {
+    "A": {
+      "workers": 15,
+      "memory_max": "16384 MiB",
+      "memory_peak": "857 MiB"
+    },
+    "B": {
+      "workers": 15,
+      "memory_max": "16384 MiB",
+      "memory_peak": "428 MiB"
+    },
+    "F": {
+      "workers": 15,
+      "memory_max": "16384 MiB",
+      "memory_peak": "1112 MiB"
+    }
+  },
+  "one_worker_check": {
+    "A": {
+      "rows": 27540,
+      "largest_difference": 0.0
+    },
+    "B": {
+      "rows": 9600,
+      "largest_difference": 0.0
+    },
+    "F": {
+      "rows": 180,
+      "largest_difference": 0.0
+    }
+  },
+  "outputs": {
+    "draws.csv.gz": "aa9f3eeff894b0a329b9568cd56944ea7ee26c10c4d93ac6d9bbf0dd4d489728",
+    "draws_every_50th.csv.gz": "2bc6ef484b1f963d564b456f7478c39123c0a654c57dfadd341bf06c34160cec",
+    "summary.csv": "e7d8b700eb53a3125700955cb2414a714099791fc81602a1f04d6221c49b6a43",
+    "pairs.csv": "c041ce84ac04b795fb4e074757dcdeef0b2e0de5d0620fd7852a63f3f4e62b7a",
+    "predictions.csv": "528f34c9370773c41d3ef4c67eb57c5f90c5d03f633666ddccd1a7e7ce480946",
+    "report.md": "33fbbe0bf343fa697e75135d4edc25a8339f0afccfed278f0cac81a58a2069f3"
+  },
+  "reading": {
+    "rules": 625,
+    "outcomes": {
+      "pass": 604,
+      "fail": 0,
+      "undetermined": 21,
+      "unreadable": 0
+    },
+    "supporting_rules": 106,
+    "supporting_rules_passed": 106,
+    "supporting_rules_failed": [],
+    "supporting_rules_unreadable": [],
+    "unexplained_failures": [],
+    "support": "supported",
+    "support_if_explained": "supported",
+    "as_a_whole": {
+      "P6a": {
+        "pass": 61,
+        "fail": 0,
+        "undetermined": 3,
+        "unreadable": 0,
+        "reading": "not decided",
+        "reading_if_explained": "not decided"
+      },
+      "P7": {
+        "pass": 0,
+        "fail": 0,
+        "undetermined": 18,
+        "unreadable": 0,
+        "reading": "not decided",
+        "reading_if_explained": "not decided"
+      },
+      "H, ridge": {
+        "pass": 94,
+        "fail": 0,
+        "undetermined": 0,
+        "unreadable": 0,
+        "reading": "holds",
+        "reading_if_explained": "holds"
+      }
+    }
+  }
+}

@@ -4,6 +4,12 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-12-26 Fold geometry for one series](2026-12-26_fold_geometry/README.md)
+  — when the way the folds are cut biases an estimate, and how often seven intervals cover on
+  seventeen fold layouts: 625 rules, frozen before the script that judges them was written. None
+  failed, and 21 are undetermined, 18 of them on the forest. Training rows leak from either side
+  of a scored row; for ridge neither the leak nor a buffer mattered. One deviation from the
+  protocol: a trial of a test drew 16 samples with the master seed before the run.
 - [2026-12-23 Double machine learning beside other methods](2026-12-23_method_comparison/README.md)
   — 28 cells of 400 simulated datasets under a protocol frozen before the run: independent rows,
   one series, impulse responses, a panel and treatments in several periods, each with
