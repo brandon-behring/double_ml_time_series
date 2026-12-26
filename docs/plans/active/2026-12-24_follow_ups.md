@@ -4,6 +4,10 @@ Date: 2026-12-24. The [method comparison](2026-12-23_method_comparison.md) (#127
 the package that it did not change. The owner decided on each of them on 2026-12-24, and this plan
 carries the decisions out. One pull request a step.
 
+**Amended on 2026-12-25 by the owner:** release 1.2.0 also waits for the repair of #50, of #54 (the default
+interval of one series) and of #81. Section 5 had left these out of the round. Section 10 of the
+[roadmap review](2026-12-25_roadmap_review.md) proposes the order and names what is still open.
+
 ## 1. The owner's decisions
 
 | Question | Decision |
