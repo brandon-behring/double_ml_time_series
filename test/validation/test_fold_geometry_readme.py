@@ -1,9 +1,11 @@
 """The numbers in the README of the fold-geometry study follow from its archived tables (#116).
 
-Each test writes sentences of the README from the tables and looks for them in the text. These
-tests were written after the run, and those in ``test_fold_geometry_archive.py`` before it.
+Most tests write sentences of the README from the tables and look for them in the text. The last
+ones compute parts of ``after_the_results.csv`` again. These tests were written after the run, and
+those in ``test_fold_geometry_archive.py`` before it.
 """
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -13,10 +15,9 @@ import pytest
 
 from scripts import validate_fold_geometry as study
 
-pytestmark = pytest.mark.tier1
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "docs/audits/2026-12-26_fold_geometry"
+ALL_DRAWS = ARCHIVE / "draws.csv.gz"
 REVIEW = ROOT / "docs/audits/2026-11-22_mathematical_review"
 WITH_A_RELATION = ["D1_rho00", "D1_rho80", "D1_rho95", "D2"]
 
@@ -25,19 +26,40 @@ def read(name):
     return pd.read_csv(ARCHIVE / f"{name}.csv", float_precision="round_trip")
 
 
+def in_one_line(path):
+    return " ".join(path.read_text("utf-8").split())
+
+
 def span(values, form):
     return f"{min(values):{form}} to {max(values):{form}}"
+
+
+def the_row(table, **where):
+    """The one row of the table with these values."""
+    for column, value in where.items():
+        table = table[table[column] == value]
+    assert len(table) == 1, where
+    return table.iloc[0]
 
 
 @pytest.fixture(scope="module")
 def stated():
     """A check that the README holds each phrase, wherever its lines break."""
-    text = " ".join((ARCHIVE / "README.md").read_text("utf-8").split())
+    text = in_one_line(ARCHIVE / "README.md")
 
     def check(*phrases):
         assert [phrase for phrase in phrases if phrase not in text] == []
 
     return check
+
+
+@pytest.fixture(scope="module")
+def further():
+    """The checks made after the results, with the leak in units of the estimate's SD."""
+    table = read("after_the_results")
+    table["in_sd"] = table["mean"] / table.sd_of_estimate
+    table["band"] = study.MULTIPLE * table.mcse / table.sd_of_estimate
+    return table.set_index("check")
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +82,7 @@ def ridge(cells):
     return cells.loc["A", "ridge"]
 
 
+@pytest.mark.tier1
 def test_the_outcomes_of_the_rules(stated, rules):
     outcomes, number = rules.outcome.value_counts(), rules.index.value_counts()
     undetermined = rules[rules.outcome == study.UNDETERMINED].index.value_counts()
@@ -80,6 +103,7 @@ def test_the_outcomes_of_the_rules(stated, rules):
     stated(*(f"({name}, {number[name]} rules)" for name in alone))
 
 
+@pytest.mark.tier1
 def test_the_leak_of_the_local_learner(stated, cells, rules):
     local = cells.loc["B", "tknn5"]
     layouts = {
@@ -125,12 +149,19 @@ def test_the_leak_of_the_local_learner(stated, cells, rules):
     )
 
 
+@pytest.mark.tier1
 def test_the_leaks_without_a_split_and_the_sharpness_of_the_controls(stated, rules):
     assert (rules.loc[["P2b", "P6b"]].statistic < 0).all()
     largest = rules.loc["P2b"].nsmallest(1, "statistic").iloc[0]
     assert (largest.learner, largest.design) == ("tknn5", "D1_rho00")
     ridge = (rules.loc["P6b"].statistic / rules.loc["P6b"].sd).abs().max()
-    stated(f"`tknn5` by {largest.statistic:.2f} in D1(0), and ridge by up to {ridge:.2f} SD")
+    stated(
+        f"`tknn5` by {largest.statistic:.2f} in D1(0), and ridge by up to {ridge:.2f} SD",
+        f"`tknn5` without one leaks by {largest.statistic:.2f}",
+    )
+    own = rules.loc["P6b"]
+    above = own.statistic.abs() - study.MULTIPLE * own.mcse > 0.05 * own.sd
+    stated(f"For ridge {above.sum()} of the {len(own)} cells are shown to be above 0.05 SD")
 
     controls = rules.loc["P1"]
     sharpness = study.MULTIPLE * controls.mcse / controls.sd
@@ -141,6 +172,7 @@ def test_the_leaks_without_a_split_and_the_sharpness_of_the_controls(stated, rul
     )
 
 
+@pytest.mark.tier1
 def test_the_leak_and_the_bias_of_ridge(stated, ridge, rules):
     leak = rules.loc["P6a"].set_index(["design", "arm"])
     unsettled = leak[leak.outcome == study.UNDETERMINED]
@@ -156,17 +188,33 @@ def test_the_leak_and_the_bias_of_ridge(stated, ridge, rules):
     )
     assert list(in_sd.abs() > band) == [False, False, True]
 
-    split = ridge.drop(index="IS", level="arm")
-    share = split.loc[WITH_A_RELATION].leak_in_sd.abs()
-    _, n, arm = share.idxmax()
-    stated(f"cross-fitted layout is {share.max():.2f} SD, at {n} rows with {arm[1:]} folds")
+    split = ridge.drop(index="IS", level="arm").loc[WITH_A_RELATION]
+    share, error = split.leak_in_sd.abs(), study.MULTIPLE * split.mcse_leak / split.sd_over_pairs
+    below = (share + error <= 0.05).groupby("n").agg(["sum", "size"])
+    stated(
+        "below 0.05 SD in {} of {} cells at 500 rows".format(*below.loc[500]),
+        "and in {} of {} at 200 rows".format(*below.loc[200]),
+        "At 200 rows the study does not settle it: {} of {} cells".format(*below.loc[200]),
+        f"and the largest estimate is {share.max():.2f}",
+        f"and the largest is {share.max():.2f} SD",
+    )
+    above = share[share > 0.05].index
+    assert {(n, arm[1:]) for _, n, arm in above} == {(200, "20")} and len(above) == 4
+    stated("Four estimates are above 0.05 SD, all at 200 rows with 20 folds")
+    protocol = in_one_line(study.PROTOCOL)
+    assert "The largest forecast is 0.022 SD (F20, `rho` = 0.95" in protocol
+    assert "500 rows the same forecast is 0.042 SD and at 200 rows 0.08 SD" in protocol
+    stated("about twice its forecast of 0.022 SD", "The largest forecasts were 0.04 and 0.08 SD")
 
     excess = [
         ridge.bias.xs(f"T{k}", level="arm").abs() - ridge.bias.xs(f"F{k}", level="arm").abs()
         for k in (5, 10, 20)
     ]
     excess = pd.concat(excess)
-    stated(f"same number by at most {excess.max():.4f}, in {len(excess)} comparisons")
+    stated(
+        f"same number by at most {excess.max():.4f}, in {len(excess)} comparisons",
+        f"Here it is at most {excess.max():.4f}, without a gap",
+    )
     two_sided, forward = (ridge.loc["D1_rho00", 200, arm] for arm in ("T5", "F5"))
     stated(
         "In D1(0) with 200 rows and five folds it is smaller: "
@@ -175,15 +223,24 @@ def test_the_leak_and_the_bias_of_ridge(stated, ridge, rules):
     )
 
 
+@pytest.mark.tier1
 def test_the_errors_of_ridge(stated, ridge):
     error = ridge.rmse.unstack("arm")
     names = {"F": "Forward", "T": "Two-sided", "N": "Neighbours left out"}
     names |= {"R": "Reverse", "P": "Progressive"}
-    for arm in ("F10", "F20", "T5", "T10", "T20", "N10", "R5", "P5"):
+    for arm in ("F10", "F20", "T5", "T10", "T20", "N10", "R5", "P5", "IS"):
         ratio = error[arm] / error.F5
         numbers = [f"{x:.2f}" for x in (ratio.min(), ratio.median(), ratio.max())]
         below = str((ratio < 1).sum())
-        stated(f"| {names[arm[0]]}, {arm[1:]} | {' | '.join([*numbers, below])} |")
+        name = "No split" if arm == "IS" else f"{names[arm[0]]}, {arm[1:]}"
+        stated(f"| {name} | {' | '.join([*numbers, below])} |")
+    others = error.drop(columns="IS").min(axis=1)
+    beside = error.IS / others
+    stated(
+        f"of all seventeen layouts in {(beside < 1).sum()} of the {len(beside)} combinations",
+        f"Its error is {span(beside, '.2f')} times that of the best cross-fitted layout, with a "
+        f"median of {beside.median():.2f}",
+    )
     assert len(error) == 27 and (error.F20 < error.F5).all()
     ratio = pd.concat({k: error[f"T{k}"] / error[f"F{k}"] for k in (5, 10, 20)})
     larger = ratio[ratio > 1]
@@ -199,6 +256,7 @@ def test_the_errors_of_ridge(stated, ridge):
     stated("score about 83% of the rows", f"a ratio of about {np.sqrt(0.83):.2f}")
 
 
+@pytest.mark.tier1
 def test_the_buffers(stated, cells, rules):
     pairs = read("pairs")
     change = pairs.squared_error_difference / pairs.mcse_squared_error_difference
@@ -218,6 +276,9 @@ def test_the_buffers(stated, cells, rules):
         "With `tknn5` in D1(0.8), at 1,000 rows and 20 folds, a block has ten times the length",
         f"changes the estimate by {abs(rule.statistic / rule.sd):.2f} SD",
     )
+    ten = pairs.set_index(["learner", "design", "n", "two_sided", "buffered"]).sort_index()
+    ten = ten.loc["tknn5", "D1_rho80", 1000, "T10", "N10"]
+    stated(f"ten folds in place of twenty the change is {abs(ten.difference / ten.sd):.2f} SD")
     without, buffered = (cells.loc["A", "tknn5", "D1_rho80", 1000, arm] for arm in ("T20", "N20"))
     assert f"{without.sd_bias:.3f}" == f"{buffered.sd_bias:.3f}"
     assert without.leak < 0 < without.twin_bias
@@ -227,7 +288,8 @@ def test_the_buffers(stated, cells, rules):
     )
 
 
-def test_the_forest(stated, cells, rules):
+@pytest.mark.tier1
+def test_the_forest(stated, cells, rules, further):
     rule = rules.loc["P7"]
     band = study.MULTIPLE * rule.mcse / rule.sd
     needed = study.REPETITIONS["F"] * (band / study.CHECKS["immaterial_sd_share"]) ** 2
@@ -238,16 +300,32 @@ def test_the_forest(stated, cells, rules):
         f"Its {study.REPETITIONS['F']} replications were too few",
     )
     forest = cells.loc["F", "forest"]
-    two_sided, forward = (forest.xs(arm, level="arm").droplevel("n") for arm in ("T10", "F10"))
-    bias, twin = (
-        [f"{two_sided[x][d]:+.4f} against {forward[x][d]:+.4f}" for d in WITH_A_RELATION[1:]]
-        for x in ("bias", "twin_bias")
+    layouts = [arm for arm in study.study_cells("F")[3] if arm.endswith("10")]
+    assert len(layouts) == 5
+    stated("on six layouts: F5, F10, P10, R10, T10 and N10")
+    bias, twin = (forest[x].droplevel("n").unstack("arm") for x in ("bias", "twin_bias"))
+    for estimate in (bias, twin):
+        assert (estimate[layouts].abs().idxmin(axis=1) == "F10").all()
+    stated(
+        "{:+.4f} in D1(0.8), {:+.4f} in D1(0.95) and {:+.4f} in D2".format(*bias.F10),
+        "two-sided folds have {:+.4f}, {:+.4f} and {:+.4f}".format(*bias.T10),
+        "({:+.4f}, {:+.4f} and {:+.4f} against ".format(*twin.F10)
+        + "{:+.4f}, {:+.4f} and {:+.4f})".format(*twin.T10),
+        "on earlier rows only, have {:+.4f}, {:+.4f} and {:+.4f}".format(*bias.P10),
     )
-    stated("{} in D1(0.8), {} in D1(0.95), and {} in D2".format(*bias), f"({', '.join(twin)})")
-    stated(f"by {span(1 - two_sided.rmse / forward.rmse, '.0%')}")
+    rmse = forest.rmse.droplevel("n").unstack("arm")
+    paired = further.loc["paired"].set_index("quantity")
+    error = paired.loc["squared_error"]
+    stated(
+        f"two-sided folds is {span(1 - rmse.T10 / rmse.F10, '.0%')} below",
+        f"in squared error are {span((error['mean'] / error.mcse).abs(), '.1f')} MCSE",
+        f"by {span(bias.T10.abs() - bias.F10.abs(), '.3f')} at 500 rows and ten folds",
+    )
+    assert np.allclose(paired.loc["estimate", "mean"], bias.T10 - bias.F10)
 
 
-def test_the_intervals(stated, ridge, rules):
+@pytest.mark.tier1
+def test_the_intervals(stated, ridge, rules, further):
     counts = {name: rules.loc[name].groupby("interval").statistic for name in ("P9b", "P9c")}
     persistent = {name: span(values, ".0f") for name, values in counts["P9c"]}
     bounds = rules.loc["P9c"].groupby("interval").bound.first()
@@ -271,6 +349,15 @@ def test_the_intervals(stated, ridge, rules):
         f"often in {(change < 0).sum()}. The change lies between {change.min():.1f} and "
         f"{change.max():+.1f} points"
     )
+    design, n = change.idxmin()
+    assert (design, n) == ("D3_rho95", 200)
+    here = default.loc[design, n]
+    again = the_row(further.loc["further series"], design=design, layout="T5 - F5")
+    assert again["mean"] < -study.MULTIPLE * again.mcse
+    stated(
+        f"The largest loss is in D3(0.95) with {n} rows, {here.T5:.0f} against {here.F5:.0f} series",
+        f"In {again.series:,} further series of that design it is {-100 * again['mean']:.1f} points",
+    )
 
     split = ridge.drop(index="IS", level="arm")
     covered = split[[f"covered_{name}" for name in study.INTERVALS]]
@@ -286,26 +373,88 @@ def test_the_intervals(stated, ridge, rules):
     stated(f"in {small} series at 200 rows, {middle} at 500 and {large} at 1,000")
 
 
-def test_the_comparison_with_the_table_of_chapter_5(stated, ridge):
+@pytest.mark.tier1
+def test_the_comparison_with_chapter_5(stated, ridge, further):
     """The chapter's table is the review's study ``refute_f4``."""
-    table = pd.read_csv(REVIEW / "summary.csv").set_index(["study", "variant", "design", "n"])
-    table = table.sort_index().loc["refute_f4", "fitted"]
-
-    def here(rho, n):
-        cell = ridge.loc[f"D3_rho{100 * rho:.0f}", n, "F5"]
-        return f"{cell.coverage_default:.0%} and {cell.coverage_prewhitened:.0%}"
-
-    def there(rho, n):
-        cell = table.loc[f"rho_u={rho},rho_e={rho}", n]
-        return f"{cell.coverage_nw:.0%} and {cell.coverage_prewhite:.0%}"
-
+    table = pd.read_csv(REVIEW / "summary.csv")
+    for rho in (0.8, 0.95):
+        row = []
+        for n in (200, 500):
+            here = ridge.loc[f"D3_rho{100 * rho:.0f}", n, "F5"]
+            design = f"rho_u={rho},rho_e={rho}"
+            there = the_row(table, study="refute_f4", variant="fitted", design=design, n=n)
+            row.append(f"{here.coverage_default:.0%} and {here.coverage_prewhitened:.0%}")
+            row.append(f"{there.coverage_nw:.0%} and {there.coverage_prewhite:.0%}")
+        stated(f"| {rho} | {' | '.join(row)} |")
+    again = [
+        the_row(further, design="D3_rho80", layout="F5", quantity=f"covered_{name}")
+        for name in ("default", "prewhitened")
+    ]
     stated(
-        f"{here(0.8, 500)} at an autocorrelation of 0.8 in both disturbances (there "
-        f"{there(0.8, 500)}), and {here(0.95, 500)} at 0.95 (there {there(0.95, 500)})",
-        f"they cover less often than there: {here(0.8, 200)} against {there(0.8, 200)}",
+        f"in {again[0].series:,} further series of the same design the two cover in "
+        "{:.0%} and {:.0%}".format(*(row["mean"] for row in again))
+    )
+
+    chapter = in_one_line(ROOT / "chapters/chapter_05.tex")
+    bound = (
+        "with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by "
+    )
+    assert bound + "at most 0.003 in 24 settings" in chapter
+    stated("The chapter says by at most 0.003, with a gap of two dates")
+
+    lags = table[table.study == "refute_f3"]
+    lags = lags.set_index(["design", "n", "variant"]).coverage_nw.unstack("variant")
+    gain = 100 * (lags.two_sided_gap2 - lags.forward_gap0)
+    persistent = gain.index.get_level_values("design").isin(
+        ["E_complete_rho95", "E2_complete_rho95_x95"]
+    )
+    stated(
+        f"by {span(gain[persistent], '.0f')} points where complete lags met an autocorrelation of "
+        f"0.95, and by at most {gain[~persistent].max():.0f} points elsewhere"
+    )
+    review = in_one_line(REVIEW / "README.md")
+    assert "| | x AR 0.98: bias | Default coverage |" in review
+    assert "| Default forest, forward | **+0.746** | **5.8%** |" in review
+    assert "| Forest, two-sided, gap 5 | +0.369 | 35.0% |" in review
+    stated(
+        "covered in 5.8% of the series with forward folds, and in 35.0% with two-sided folds and a "
+        "gap of five dates, where a confounder had an autocorrelation of 0.98"
     )
 
 
+@pytest.mark.tier1
+def test_the_checks_after_the_results(stated, further):
+    leak = further.loc["two learners"].set_index(
+        ["design", "layout", "outcome_learner", "treatment_learner"]
+    )
+    detected = leak["mean"].abs() > study.MULTIPLE * leak.mcse
+    same = leak.index.get_level_values(2) == leak.index.get_level_values(3)
+    assert not detected[same].any() and not detected.loc["D5"].any()
+    local = leak["mean"].xs(("tknn5", "ridge"), level=(2, 3))
+    of_layout = {arm: [local[d, arm] for d in ("D3_rho80", "D3_rho95")] for arm in ("T20", "F20")}
+    stated(
+        "the leak was {:.2f} in D3(0.8) and {:.2f} in D3(0.95)".format(*of_layout["T20"]),
+        "With forward folds it was {:.2f} and {:.2f}".format(*of_layout["F20"]),
+    )
+    forest = leak[leak.index.isin(["F10", "T10"], level="layout")]
+    mixed = forest[forest.index.get_level_values(2) != forest.index.get_level_values(3)]
+    assert len(mixed) == 4 and not detected[mixed.index].any()
+    stated(f"where 4 MCSE are {span(mixed.band, '.2f')} SD")
+
+    ridge = further.loc["more controls"].set_index(["layout", "controls"])
+    assert (ridge["mean"] < 0).all()
+    two_sided, forward = (ridge.loc[arm] for arm in ("T20", "F20"))
+    assert list(two_sided.index) == [2, 10, 20]
+    stated(
+        "leaked by {:.2f} SD with two controls, {:.2f} with ten and {:.2f} with twenty".format(
+            *two_sided.in_sd.abs()
+        ),
+        "With 20 forward folds it was {:.2f}, {:.2f} and {:.2f}".format(*forward.in_sd.abs()),
+        f"where 4 MCSE are {span(forward.band, '.2f')}.",
+    )
+
+
+@pytest.mark.tier1
 def test_the_run(stated, cells):
     record = json.loads((ARCHIVE / "provenance.json").read_text())
     source, versions = record["source"], record["source"]["versions"]
@@ -316,7 +465,47 @@ def test_the_run(stated, cells):
         f"of which at most {peak / 1024:.1f} GiB were used",
         f"with one worker, {checked:,} rows in all",
         f"`draws.csv.gz` holds all {cells.attempted.sum():,.0f} rows",
+        "Its samples have a seed of their own, 20261226",
         f"with temporalcv {versions['temporalcv']}, numpy {versions['numpy']}, pandas "
         f"{versions['pandas']}, scipy {versions['scipy']} and scikit-learn "
         f"{versions['scikit-learn']}",
     )
+
+
+@pytest.fixture(scope="module")
+def after():
+    """The script behind ``after_the_results.csv``."""
+    path = ARCHIVE / "after_the_results.py"
+    spec = importlib.util.spec_from_file_location("after_the_results", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FOREST = 3  # the place of the check whose learners include the forest, half a minute
+CHECKS = [
+    pytest.param(check, marks=pytest.mark.tier3 if check == FOREST else pytest.mark.tier2)
+    for check in range(7)
+]
+
+
+@pytest.mark.parametrize("check", CHECKS)
+def test_the_first_series_of_each_check_are_computed_again(after, check):
+    assert len(after.CHECKS) == len(CHECKS)
+    assert ("forest" in after.CHECKS[check][1][-1]) == (check == FOREST)
+    found = [after.one((check, series)) for series in range(after.FIRST)]
+    again = {key: np.mean([series[key][0] for series in found]) for key in found[0]}
+    stored = read("after_the_results").set_index(after.KEYS)["first"]
+    assert {key: stored[key] for key in again} == pytest.approx(again, rel=1e-9)
+
+
+@pytest.mark.tier3
+@pytest.mark.skipif(
+    not ALL_DRAWS.exists(),
+    reason="needs draws.csv.gz, which is attached to the release 1.2.0, in the archive's folder",
+)
+def test_the_paired_differences_follow_from_all_draws(after):
+    again = pd.DataFrame(after.paired(study.read_draws(ALL_DRAWS)))
+    stored = read("after_the_results")
+    stored = stored[stored.check == "paired"].reset_index(drop=True)
+    pd.testing.assert_frame_equal(again, stored, rtol=1e-12)

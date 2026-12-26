@@ -50,11 +50,22 @@ interval of one series) and of #81. Section 5 had left these out of the round. S
 driver and test, dated amendment, a pilot that reads only times, memory and failures, an independent
 review of the driver, then the run.
 
-**Its result** is in the [audit of 2026-12-26](../../audits/2026-12-26_fold_geometry/README.md). No rule failed,
-and nothing speaks against the two-sided option under the condition that the book states. Two things are left
-for later steps:
+**Its result** is in the [audit of 2026-12-26](../../audits/2026-12-26_fold_geometry/README.md). No rule failed. Rows
+after a scored date bias an estimate as rows before it do, so training on both sides is no mistake under the
+condition that the book states. With ridge the two-sided option had the smaller error in 78 of 81 comparisons with
+forward folds. Three results are less favourable to it:
 
-- Step 4 changes Chapter 5 anyway and adds the sentence on what neighbouring rows can bias.
+- Where there was a leak, two-sided folds had more of it than forward folds of the same number, because a block has
+  neighbours on both sides.
+- With the package's forest their bias was larger by about 0.01. It was as large on folds that train on earlier rows
+  only and score the second half of the series.
+- In series of 200 rows whose disturbances both have an autocorrelation of 0.95 the default interval covered less
+  often on them, by 4 points.
+
+Two things are left for later steps:
+
+- Step 4 changes Chapter 5 anyway and makes two passages exact: what whole blocks keep out of a prediction (its
+  summary), and when neighbouring rows bias the slope (Section 5.2). The audit says how, under "The book".
 - Step 7 attaches the table of all draws to the release.
 
 **Step 4.**
