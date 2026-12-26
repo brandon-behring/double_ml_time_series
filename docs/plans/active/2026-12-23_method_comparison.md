@@ -61,7 +61,7 @@ Errors of content found while reading are listed in section 5.
   `PanelDML` and `DynamicGEstimationDML` do. Defaults do not change: which learner is the
   default is the owner's decision (#51), and so are two-sided folds (#53) and the default
   interval (#54). The two-sided arm of the benchmark is code of the comparison, not an option
-  of the estimator.
+  of the estimator. (It became one on 24 December, with #130.)
 - The comparators must be right before anything is compared with them: the OLS baseline's
   standard error and the unnormalized weighting baseline (#61, items 1 and 3) are repaired
   first.

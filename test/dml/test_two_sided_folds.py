@@ -4,6 +4,8 @@ The defaults do not change; the golden snapshots hold them. These tests hold the
 rows train the learners of a scored block, and how the standard error is computed.
 """
 
+import math
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -59,9 +61,11 @@ def bartlett(scores, bandwidth):
     return d @ d / n + 2 * sum(lags)
 
 
-@pytest.mark.parametrize("n_lags,gap,buffer", [(0, 0, 0), (1, 0, 1), (3, 2, 3), (2, 7, 7)])
+@pytest.mark.parametrize(
+    "n_lags,gap,buffer", [(0, 0, 0), (1, 0, 1), (3, 2, 3), (2, 7, 7), (1, 48, 48)]
+)
 def test_two_sided_folds_train_on_both_sides_of_every_block(series, n_lags, gap, buffer):
-    """The estimate and its standard error, computed from their formulas."""
+    """The estimate and its standard error, from their formulas. 48 rows are one of five blocks."""
     model = TemporalPLRDML(n_lags=n_lags, gap=gap, cv_strategy="two_sided", **OLS)
     fit = model.fit(series.Y, series.T, series.X)
     Y, T = series.Y[n_lags:], series.T[n_lags:]
@@ -92,6 +96,38 @@ def test_the_option_is_the_two_sided_row_of_the_comparison(series, n_lags):
         fit = model.fit(series.Y[n_lags:], series.T[n_lags:], history)
         row = table.loc[f"DML, two-sided folds, {name}"]
         assert_allclose([fit.theta, fit.se], [row["estimate"], row["se"]], rtol=1e-12)
+
+
+@pytest.mark.filterwarnings("error:overflow")
+@pytest.mark.parametrize("strategy", ["time_series_split", "blocked_cv", "purged_cv", "two_sided"])
+def test_an_unsigned_integer_is_the_same_gap(series, strategy):
+    """A splitter negates the gap, and an unsigned integer would wrap around to no gap at all."""
+    folds, estimates = {"cv_strategy": strategy, **OLS}, []
+    for kind in (int, np.uint8):
+        lagged = TemporalPLRDML(n_lags=kind(3), gap=kind(2), **folds).fit(*series_of(series))
+        apart = TemporalPLRDML(n_lags=kind(0), gap=kind(5), **folds).fit(*series_of(series))
+        windows = RollingWindowDML(120, 120, gap=kind(5), **folds).fit(*series_of(series))
+        estimates.append([lagged.theta, apart.theta, *windows.get_effects()[1]])
+    assert estimates[0] == estimates[1]
+
+
+@pytest.mark.parametrize("n", [120, 121, 123, 499])
+def test_a_gap_of_a_block_rounded_up_leaves_out_the_neighbours_from_four_folds_on(n):
+    """Chapter 5 gives this gap and this number of folds. Rounded down, a row or two would train."""
+
+    def training_rows(n_folds):
+        gap = math.ceil(n / n_folds)
+        model = TemporalPLRDML(n_lags=0, n_splits=n_folds, gap=gap, cv_strategy="two_sided")
+        return [train for train, _ in model._create_cv(n).split(np.zeros((n, 1)))]
+
+    for n_folds in (2, 3):
+        with pytest.raises(ValueError, match="emptied the train set"):
+            training_rows(n_folds)
+    for n_folds in range(4, 11):
+        blocks = np.array_split(np.arange(n), n_folds)
+        for i, rows in enumerate(training_rows(n_folds)):
+            near = np.concatenate(blocks[max(i - 1, 0) : i + 2])
+            assert len(rows) and not np.isin(near, rows).any()
 
 
 def test_too_wide_a_gap_leaves_nothing_to_train_on(series):

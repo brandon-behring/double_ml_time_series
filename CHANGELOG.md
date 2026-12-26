@@ -18,8 +18,8 @@ are the compatibility contract).
   the bound and counted in a warning and in the result. Estimate and standard error equal
   DoubleML's `DoubleMLIRM` on the same folds to 1e-9.
 - `cv_strategy="two_sided"` in `TemporalPLRDML`: every block of rows is scored by learners that were
-  trained on the rows before and after it, less `max(gap, n_lags)` rows on each side, and no row is
-  lost at the start. It is meant for relations that are stable over time and dependence that dies out
+  trained on the rows before and after it, less `max(gap, n_lags)` rows on each side. Every row after
+  the first `n_lags` is scored. It is meant for relations that are stable over time and dependence that dies out
   with distance; Chapter 5 states both conditions. `RollingWindowDML` takes `cv_strategy` and `gap` too.
   Forward folds stay the default. With the same history and gap the estimate equals that of the
   two-sided rows of `compare_time_series`, with which the benchmark was run. In Chapter 6's rolling

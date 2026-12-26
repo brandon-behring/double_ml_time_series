@@ -124,6 +124,10 @@ training periods must not. The gap leaves out the nearest ones. It is at least `
 lags as well, make it at least as long as the longest of them. Keep to forward folds if the result has
 to reflect what was known at each period.
 
+They repair neither a learner that cannot represent the relation nor a history that lacks a lag. The
+estimates can then spread less around a wrong value, and the interval can cover less often than with
+forward folds.
+
 ``compare_time_series`` computes both, and shuffled folds too, so you can see how much the folds
 matter for your data. Shuffled folds, as in ``double_ml``, scatter neighbours over training and
 scoring rows. What that does depends on how much the errors of neighbouring periods share.
@@ -190,8 +194,8 @@ predictable, the scores are uncorrelated and the correction only adds noise. In 
 interval is somewhat too narrow. In the design ``interaction``, with the true nuisance functions, it
 covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,000 periods.
 
-If the scores are strongly autocorrelated, the interval is far too narrow. First ask whether a lag is
-missing from the history: autocorrelation in both residuals means that the past still explains
+If the scores have strong positive autocorrelation, the interval is far too narrow. First ask whether a
+lag is missing from the history: autocorrelation in both residuals means that the past still explains
 something. ``hac_prewhiten=True`` is for the autocorrelation that remains. It takes a first-order
 autoregression out of the scores before it computes the variance, and puts its effect back at the end
 (Andrews and Monahan 1992). In the next table the noise of treatment and outcome is autoregressive, and
@@ -257,7 +261,8 @@ of the default interval from 63% to 90%, and two-sided folds raise it to 95%.
 -----------------------------
 
 For the effect of :math:`T_t` on :math:`Y_{t+h}`, use the later outcome with the same history. Leave a
-gap of :math:`h` periods, so that no training outcome falls into the scored block. As a precaution
+gap of :math:`h` periods, so that no training outcome falls into the scored block. With two-sided folds
+make it :math:`h` plus the longest lag in the history: the rows after a block hold its outcomes as lags. As a precaution
 let the bandwidth reach :math:`h`: the outcomes overlap, so the errors are correlated over
 :math:`h` periods, although the scores need not be.
 
