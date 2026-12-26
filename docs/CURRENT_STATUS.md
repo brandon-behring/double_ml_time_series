@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in

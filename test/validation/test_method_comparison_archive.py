@@ -171,7 +171,7 @@ def quoted_from_the_review() -> list[str]:
     five, ten = (
         100 * (rmse[f"neighbours_out_k{folds}"] / rmse["two_sided_gap2"] - 1) for folds in (5, 10)
     )
-    assert five.min() > 0
+    assert five.min() > 0 and ten.min() > -12
     fits = review.loc["refute_f4"].xs("fitted", level="variant")
     wider = (100 * (fits["width_prewhite"] / fits["width_nw"] - 1)).unstack("n")
     no_need = ["rho_u=0.0,rho_e=0.0", "rho_u=0.95,rho_e=0.0"]
@@ -190,7 +190,9 @@ def quoted_from_the_review() -> list[str]:
         full.loc["two_sided_gap2"],
     )
     return [
-        f"the bias exceeded that of forward folds by at most {more.max():.3f} in 24 settings. In "
+        "and rounded up, meets it with four folds or more: it leaves out the neighbouring blocks,",
+        "with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by "
+        f"at most {more.max():.3f} in 24 settings. In "
         "half of them the treatment responds to the last outcome. With five folds, the default, a "
         "gap of one block instead of two dates raised the RMSE in all 24, by up to "
         f"{five.max():.0f}%. Ten folds with such a gap stayed within {ten.max():.0f}% of five "

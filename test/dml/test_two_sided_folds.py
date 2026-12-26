@@ -4,6 +4,8 @@ The defaults do not change; the golden snapshots hold them. These tests hold the
 rows train the learners of a scored block, and how the standard error is computed.
 """
 
+import math
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -107,6 +109,25 @@ def test_an_unsigned_integer_is_the_same_gap(series, strategy):
         windows = RollingWindowDML(120, 120, gap=kind(5), **folds).fit(*series_of(series))
         estimates.append([lagged.theta, apart.theta, *windows.get_effects()[1]])
     assert estimates[0] == estimates[1]
+
+
+@pytest.mark.parametrize("n", [120, 121, 123, 499])
+def test_a_gap_of_a_block_rounded_up_leaves_out_the_neighbours_from_four_folds_on(n):
+    """Chapter 5 gives this gap and this number of folds. Rounded down, a row or two would train."""
+
+    def training_rows(n_folds):
+        gap = math.ceil(n / n_folds)
+        model = TemporalPLRDML(n_lags=0, n_splits=n_folds, gap=gap, cv_strategy="two_sided")
+        return [train for train, _ in model._create_cv(n).split(np.zeros((n, 1)))]
+
+    for n_folds in (2, 3):
+        with pytest.raises(ValueError, match="emptied the train set"):
+            training_rows(n_folds)
+    for n_folds in range(4, 11):
+        blocks = np.array_split(np.arange(n), n_folds)
+        for i, rows in enumerate(training_rows(n_folds)):
+            near = np.concatenate(blocks[max(i - 1, 0) : i + 2])
+            assert len(rows) and not np.isin(near, rows).any()
 
 
 def test_too_wide_a_gap_leaves_nothing_to_train_on(series):
