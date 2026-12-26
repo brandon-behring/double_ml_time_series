@@ -2073,7 +2073,7 @@ function that takes the design from `CONFIG` and recomputes the values before an
 that differs from the block by more than 0.00001 is a deviation (item 3), reported with its
 cause.
 
-### Amendment 1 (24 and 25 December 2026): the driver
+### Amendment 1 (24 to 26 December 2026): the driver
 
 **Additions and one changed value; no deviation.** Nothing that section 1 calls frozen has changed.
 The changed value is the memory guard of section 8, which section 1 does not call frozen: 16 GiB, the
@@ -2095,7 +2095,7 @@ refuses a block with another hash. It adds one key, `driver`:
 | `driver.fixed_b_cubic` | 1.9600, 2.9694, 0.4160, -0.5324 | the coefficients of the recalled cubic, from `fixed_b_critical_value` of the archived `checks.py` |
 | `driver.per_fold_pooled_bandwidth` | weights `1 - j/(m + 1)` with the pooled `m`; the lags end with the fold | what the pooled bandwidth does in a fold with fewer rows |
 | `driver.coverage_interval` | Clopper-Pearson, from the attempted fits | the "exact binomial 95% interval" |
-| `driver.failure_touches` | every at-risk rule on the same arm | which rules a failed control or replicate "touches"; see "Support" below |
+| `driver.failure_touches` | a control: every rule; a replicate: every rule on the same layout, whatever `K`, and every rule of D2 | which rules a failed control or replicate "touches"; see "What a failure touches" below |
 | `driver.replications_per_task` | 10 in A, 100 in B, 2 in F | the grouping of tasks |
 | `driver.memory_max_gib` | 16 | the changed value named above |
 
@@ -2115,21 +2115,40 @@ refuses a block with another hash. It adds one key, `driver`:
 - **Counts of failures.** The failed intervals of a cell include those of its failed fits. The coverage
   "over the successful fits" divides by the number of successful fits, so that an interval that
   failed in a successful fit counts there as one that does not cover.
-- **Support** (section 6.1). The text does not say when a failed control or replicate "touches" an
-  at-risk rule. Here it touches every at-risk rule on the same arm, whatever the learner, the design
-  and the size. The folds, the twin and the estimate of an arm come from the same lines for every
-  learner, and the local learners contain the ridge. Seven arms have such rules (F20, P20, R20, T20,
-  Tb20, N20 and IS), so that 105 of the 255 controls and 29 of the 38 replicates can touch one. A
-  replicate that fails together with its original is read as the original's kind says, as section 6.1
-  has it, and does not count as a failed replicate. The four replicates of P4 compare the two cells
-  in one rule and have no original: a failure there is one that stands alone. The driver takes no
-  failure as explained. It prints the support on that basis, the failures that touch it, and what the
-  support would be if they were explained. An explanation is then given in words.
-- **One run, one source.** A run begins in an empty folder. Its record holds the commit, the hashes
-  of the driver and of this file, the configuration, the versions and the threads. Every command
-  refuses a folder without a record, or with one that names another driver or environment.
+- **What a failure touches** (section 6.1). A failed control or replicate "stops the interpretation of
+  what it touches", and the text does not define the word.
+  - *A failed control touches every rule.* Its prediction holds for any folds (Appendix A, step 5), so
+    its failure does not point to the folds of its arm. It points to chance, to the draw of its design,
+    or to the lines that every cell uses for the twin, the residuals and the slope. The driver cannot
+    tell which.
+  - *A failed replicate touches every rule on the same fold layout, whatever the number of folds, and
+    every rule that reads D2.* It compares D2 with its original on one layout, so its failure points to
+    chance, to that layout or to the draw of D2. For a pair of section 7, each of its two layouts counts.
+  - A replicate that fails together with its original is read as the original's kind says, as section 6.1
+    has it, and does not count as a failed replicate. The four replicates of P4 compare the two cells
+    in one rule and have no original: a failure there is one that stands alone.
+  - So each of the 255 controls and each of the 38 replicates can leave the support undecided. The
+    chance that one of the controls fails although its prediction holds is at most 0.02, under the
+    condition that P1 names.
+  - P6a, P7 and the `ridge` rules of section 7, which section 6.1 reads as a whole, are stopped in the
+    same way: such a prediction holds only if none of its cells is touched, and fails only if an
+    untouched cell is shown material. Otherwise it is not decided.
+  - The driver takes no failure as explained. It prints every reading on that basis, names the
+    unexplained failures, and prints what the reading would be if they were explained. For the
+    predictions read as a whole, this second reading is the one that section 6.1 defines. An explanation
+    is then given in words.
+  - Until 26 December this entry let a failure touch only the at-risk rules on its own arm. 150 controls
+    and nine replicates could then fail without any effect on the support. Nothing had been drawn with the
+    master seed when it was changed.
+- **One run, one source.** The first `run` needs an empty folder. It writes a record with the commit, the
+  hashes of the driver and of this file, the configuration, the versions and the threads. From then on
+  `run`, `check` and `evaluate` refuse the folder if the record is missing, or if it names another
+  driver, text, configuration, version or thread setting. **A change to the driver or to this file
+  therefore ends a run**, and a later amendment must not get into the export in use. The driver takes the
+  commit from the caller's word, so the export is compared with that commit, file by file, before the run.
 - **The one-worker check** (section 8) stores the rows that it computes again. The evaluation compares
-  them with the stored rows once more, and gives no report if they are missing or differ.
+  them with the stored rows once more. If they are missing or differ, it stops before it writes
+  anything; the report of an earlier evaluation would then still lie in the folder.
 - **Outputs** (section 9). `draws.csv.gz` is forecast at 178 MB, more than GitHub takes in one file. It
   is not committed: `provenance.json` holds its SHA-256, and the file is attached to the release
   1.2.0. Two files are added to those of section 9: `pairs.csv`, the 324 pairs of section 7, and
@@ -2146,11 +2165,13 @@ together 390 MiB, which the pilot prints and does not store. The forecast for th
 core-hours, 1.8 hours on 15 workers, and half a core-hour for the one-worker check.
 
 **The review of the driver** (item 5 above). A reviewer who had not written the driver wrote one
-replication of the study from the text of sections 1 and 4 to 7 before opening the driver. The two were
-compared on 3,852 rows with every design, size, learner and arm, 123,162 numbers in all: the largest
-difference is 1.8e-15. The fold layouts, the table of section 5.5, the predicted values and the 625
-rules on made-up tables agree as well. The driver of `2f50146` and this amendment had to be repaired in
-four places before the run, none of which concerns a number of a replication:
+replication of the study before opening the driver, from sections 1, 4 to 7 and 11, the block, and
+temporalcv 2.2.0's code of the forward folds and of the variance. The two were compared on 3,852 rows
+with every design, size, learner and arm, 123,162 numbers in all: the largest difference is 1.8e-15. Both
+use scikit-learn's forest class, so that for the forest the comparison checks the parameters and the
+training rows and not the trees. The fold layouts, the table of section 5.5, the predicted values and
+the 625 rules on made-up tables agree as well. The driver of `2f50146` and this amendment had to be
+repaired in four places before the run, none of which concerns a number of a replication:
 
 1. It left the support open whenever a control or a replicate failed. Section 6.1 reads a replicate that
    fails with its original as the original, and a failed forecast says nothing about support.
@@ -2160,14 +2181,26 @@ four places before the run, none of which concerns a number of a replication:
    successful fits by the intervals found.
 
 The reviewer also made 34 faulty copies of the driver that no test noticed. One of them is no fault,
-since NumPy's `LinAlgError` is a `ValueError`. The tests were extended and now notice all 113 faults of
-a joint list: 52 of the first list, 28 of the reviewer's, and 33 in the lines that the repairs changed.
+since NumPy's `LinAlgError` is a `ValueError`. The tests were extended until they noticed all 113 faults
+of a joint list.
+
+On 25 December the same reviewer looked at the repaired driver, `4c78f0a`, once more. No number of a
+replication had changed: 2,964 rows of the pilot seed are byte for byte the same as before. The commands
+ran to the end at full size on made-up rows. Two points had to be settled before the run: what a failure
+touches, and this amendment, which held a false time and sentences that said too much. Of 40 further
+faults two change nothing and 16 went unnoticed by the tests; the driver is right in all 16 places.
+
+On 26 December the meaning of "touches" was changed to the one above, and the tests were extended once
+more. They notice every fault of a joint list of 182, of which 41 lie in the lines changed that day. The
+four readings were also computed a second time, without the driver's code for them and from the
+reviewer's own list of the rules: on 2,800 tables of random outcomes the two agree in every case.
 
 **Every execution of the driver before the run of the master seed.** Times are local (UTC-5). "Main"
 is the locked environment of the branch, with temporalcv 2.5.0; "freeze" is the one above. The tests
 use the pilot seed with the replications 0, 1 and 7, hand-built inputs or made-up rows. The commit hook
 and CI run the test file again at each commit, and nothing but pass or fail is read there. No execution
-drew with the master seed, and none read a mean over replications.
+drew with the master seed, and none read a mean over replications. What runs between this text and the
+master seed, a rehearsal on made-up rows among it, is listed with the results.
 
 | Time | Code | Environment | What ran | What was read |
 |---|---|---|---|---|
@@ -2183,8 +2216,17 @@ drew with the master seed, and none read a mean over replications.
 | 21:17, 21:45 | `2f50146` | freeze | the reviewer: `run` and `check` on B with two replications, with seed 9000 in the place of the master seed | messages, equality of files |
 | 21:24 to 21:40 | `2f50146` | freeze | the reviewer, seed 9000, replication 0 at 200 to 1,000 rows (D0 of A, D2 and D1(0) of B) | bandwidths, failure messages and counts, whether another package is refused |
 | 21:00 to 21:47 | `2f50146` | freeze | the reviewer: rules, readings, report and commands on made-up tables and rows, without a draw | outcomes and messages for made-up numbers |
-| 23:00; 25 Dec, 08:27 to 10:10 | not committed | main, freeze | the test file after the repairs, or tests of it | pass or fail. What failed was the test of this amendment's table, which was not written yet, and wrong expectations in the tests. In the end all passed in both environments |
+| 23:00; 25 Dec, 08:27 to 10:00 | not committed | main, freeze | the test file after the repairs, or tests of it | pass or fail. What failed was the test of this amendment's table, which was not written yet, and wrong expectations in the tests. In the end all passed in both environments |
 | 25 Dec, 08:29, 08:30, 09:37 | not committed | freeze | the test file on the joint list of faulty copies, three times | which test notices the fault. The first run was void, because this amendment did not list the new keys yet; the second left three faults unnoticed, for which tests were sharpened |
+| 25 Dec, 10:04 to 10:35 | `4c78f0a` | freeze | the reviewer: the test file on the driver, on the joint list and on 40 more faulty copies | pass or fail, which test notices the fault |
+| 10:05 | `2f50146`, `4c78f0a` | freeze | the reviewer, seed 9000, all cells: A (replications 0, 1), B (0, 1, 50, 9999), F (0) | whether the stored files are equal |
+| 10:10 to 10:14 | `4c78f0a` | freeze | the reviewer: `run`, `check` and `evaluate` with seed 9000 in the place of the master seed, with 10, 100 and 2 replications a cell in A, B and F | messages, times, the result of the one-worker check, whether the files are equal to those of `2f50146`. The tables and the report were deleted unread |
+| 10:07 to 10:41 | `4c78f0a` | freeze | the reviewer: the commands, the rules, the readings and the report on made-up rows and tables, at full size once, and with damaged, missing or changed files | messages, times, equality of files, outcomes for made-up numbers |
+| 10:32, 10:38 | `4c78f0a` | freeze | the reviewer: the import, and the record in two trees | parameters of the learners, whether the records are equal |
+| 10:39, 10:40 | `4c78f0a` | freeze | the reviewer: `fit_arm` on six samples of the reviewer's own, not of the study's streams, on the right and on wrong folds | single estimates |
+| 26 Dec, 09:47 to 10:20 | not committed | main, freeze | the test file, five times | pass or fail. In the first run, before the driver was changed, the 15 tests of the new reading failed as they should; in the end all passed in both environments |
+| 09:50, 10:20 | not committed | freeze | the test file on the joint list of 182 faulty copies, twice | which test notices the fault: 179 at first, all after three tests were sharpened |
+| 10:19, 10:20 | not committed | freeze | the readings on 2,800 tables of random outcomes, twice | whether they agree with the second computation. The first comparison was void, because my script looked for one prediction under a wrong name |
 
 ## Appendix A. The first-order boundary derivation (ours)
 

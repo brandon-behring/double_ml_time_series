@@ -12,6 +12,8 @@ import math
 import re
 import subprocess
 import sys
+import time
+from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
 
@@ -471,9 +473,10 @@ def test_another_environment_is_refused(monkeypatch):
         study.refuse_another_environment()
     monkeypatch.setitem(CONFIG, "auto_bandwidth_by_scored_rows", {})
     installed = {name: version(name) for name in study.DRIVER["libraries"]}
-    monkeypatch.setitem(study.DRIVER, "libraries", installed | {"numpy": "0.1"})
-    with pytest.raises(SystemExit, match="are not the libraries of uv.lock of ca29bead"):
-        study.refuse_another_environment()
+    for name in installed:
+        monkeypatch.setitem(study.DRIVER, "libraries", installed | {name: "0.1"})
+        with pytest.raises(SystemExit, match="are not the libraries of uv.lock of ca29bead"):
+            study.refuse_another_environment()
     monkeypatch.setitem(study.DRIVER, "libraries", installed)
     study.refuse_another_environment()
     monkeypatch.setattr(study, "largest_departure_from_the_block", lambda: 0.00002)
@@ -615,9 +618,10 @@ def test_one_and_two_workers_store_the_same_bytes_and_a_stopped_run_continues(tm
     parts[2].write_bytes(b"")  # as a power failure can leave it
     parts[3].unlink()
     parts[4].write_text("".join(parts[4].read_text().splitlines(keepends=True)[:-1]))
+    parts[5].write_text(parts[5].read_text() + parts[5].read_text().splitlines(keepends=True)[-1])
     assert study.compute("B", SEED, 2, tmp_path / "two", 2).read_bytes() == one.read_bytes()
     now = {part.name: part.stat().st_mtime_ns for part in (tmp_path / "two/parts").iterdir()}
-    assert {name for name in times if now[name] != times[name]} == {p.name for p in parts[2:5]}
+    assert {name for name in times if now[name] != times[name]} == {p.name for p in parts[2:6]}
 
     cell = {"design": "D1_rho95", "n": 500, "arm": "T20", "replication": 1}
     (row,) = stored[np.logical_and.reduce([stored[k] == v for k, v in cell.items()])].to_dict(
@@ -639,6 +643,33 @@ def test_a_part_gets_its_name_when_it_is_complete(monkeypatch, tmp_path):
     with pytest.raises(KeyboardInterrupt):
         study.store_task((task, tmp_path))
     assert not (tmp_path / f"{task.name}.csv").exists()
+
+
+@pytest.mark.tier1
+def test_a_record_is_replaced_in_one_step(monkeypatch, tmp_path):
+    """A crash while the new record is written leaves the old one."""
+
+    def stopped(path, text):
+        with path.open("w") as half:
+            half.write(text[:3])
+        raise KeyboardInterrupt
+
+    study.write_record(tmp_path, {"runs": {}})
+    monkeypatch.setattr(Path, "write_text", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        study.write_record(tmp_path, {"runs": {"A": {}}})
+    assert json.loads((tmp_path / "provenance.json").read_text()) == {"runs": {}}
+
+
+@pytest.mark.tier1
+def test_the_memory_of_the_scope_is_its_limit_and_its_peak(monkeypatch):
+    scope = "/sys/fs/cgroup/user.slice/run-1.scope/memory"
+    files = {"/proc/self/cgroup": "0::/user.slice/run-1.scope\n"}
+    files |= {f"{scope}.max": f"{16 * 2**30}\n", f"{scope}.peak": f"{390 * 2**20 + 1}\n"}
+    monkeypatch.setattr(Path, "read_text", lambda path: files[str(path)])
+    assert study.memory_of_the_scope() == {"memory_max": "16384 MiB", "memory_peak": "390 MiB"}
+    files[f"{scope}.max"] = "max\n"  # a group without a limit
+    assert study.memory_of_the_scope() == {"memory_max": "unknown", "memory_peak": "390 MiB"}
 
 
 @pytest.mark.tier1
@@ -714,9 +745,10 @@ def change_a_number(folder, name, column, value):
 def test_the_commands_from_the_run_to_the_report(rehearsal):
     for name in STUDIES:
         study.run(name, rehearsal, 1, COMMIT)
-    with pytest.raises(SystemExit, match="no one-worker check of A, B, F: the run is not reported"):
-        study.evaluate(rehearsal)
-    for name in STUDIES:
+    for i, name in enumerate(STUDIES):
+        unchecked = ", ".join(STUDIES[i:])
+        with pytest.raises(SystemExit, match=f"no one-worker check of {unchecked}: the run is not"):
+            study.evaluate(rehearsal)
         study.check(name, rehearsal)
     checked = study.read_draws(rehearsal / "check_B.csv")
     assert checked.replication.unique().tolist() == [0, 50, 100]
@@ -770,24 +802,65 @@ def test_a_run_has_one_commit_one_script_and_one_environment(rehearsal):
         study.check("F", rehearsal)
     with pytest.raises(SystemExit, match="full hash"):
         study.run("B", rehearsal, 1, "a" * 7)
-    with pytest.raises(SystemExit, match=f"holds a run of {COMMIT}"):
-        study.run("B", rehearsal, 1, "b" * 40)
 
+    # Another commit is refused before anything is computed, also if no study was completed
     record = json.loads((rehearsal / "provenance.json").read_text())
-    other = {**record, "source": {**record["source"], "script_sha256": "0" * 64}}
-    (rehearsal / "provenance.json").write_text(json.dumps(other))
+    (rehearsal / "parts/B_D2_500_00100.csv").unlink()
+    for runs in (record["runs"], {}):
+        (rehearsal / "provenance.json").write_text(json.dumps({**record, "runs": runs}))
+        with pytest.raises(SystemExit, match=f"holds a run of {COMMIT}"):
+            study.run("B", rehearsal, 1, "b" * 40)
+    assert not (rehearsal / "parts/B_D2_500_00100.csv").exists()
+
+    source = record["source"]
     commands = (
         lambda: study.run("B", rehearsal, 1, COMMIT),
         lambda: study.check("B", rehearsal),
         lambda: study.evaluate(rehearsal),
     )
-    for command in commands:
-        with pytest.raises(SystemExit, match="belongs to another script or environment"):
-            command()
+    for other in (
+        {"script_sha256": "0" * 64},
+        {"protocol_sha256": "0" * 64},
+        {"config": {**source["config"], "target": 2}},
+        {"versions": {**source["versions"], "scipy": "0.1"}},
+        {"threads": {**source["threads"], "DML_N_JOBS": "2"}},
+    ):
+        changed = {**record, "source": {**source, **other}}
+        (rehearsal / "provenance.json").write_text(json.dumps(changed))
+        for command in commands:
+            with pytest.raises(SystemExit, match="belongs to another script or environment"):
+                command()
     (rehearsal / "provenance.json").unlink()  # the parts are there, and nothing says whose they are
     for command in commands:
         with pytest.raises(SystemExit, match="a run begins in an empty folder"):
             command()
+
+
+@pytest.mark.tier1
+def test_the_record_begins_in_utc(rehearsal, monkeypatch):
+    try:
+        with monkeypatch.context() as elsewhere:
+            elsewhere.setenv("TZ", "JST-9")
+            time.tzset()
+            study.run("B", rehearsal, 1, COMMIT)
+    finally:
+        time.tzset()
+    started = json.loads((rehearsal / "provenance.json").read_text())["started"]
+    assert abs(datetime.now(UTC) - datetime.fromisoformat(started)) < timedelta(minutes=30)
+
+
+@pytest.mark.tier1
+def test_run_and_check_print_tasks_and_memory_and_no_result(rehearsal, capsys):
+    study.run("B", rehearsal, 1, COMMIT)
+    first, *progress, last = capsys.readouterr().out.splitlines()
+    assert first == "study B: 16 of 16 tasks to compute"
+    assert len(progress) == 16
+    for line in progress:
+        assert re.fullmatch(r"study B: \d+ of 16 tasks, \d+\.\d min", line)
+    memory = ", ".join(rf"'memory_{name}': '(\d+ MiB|unknown)'" for name in ("max", "peak"))
+    assert re.fullmatch(rf"study B: \{{'workers': 1, {memory}\}}", last)
+    study.check("B", rehearsal)
+    assert capsys.readouterr().out == "study B: {'rows': 144, 'largest_difference': 0.0}\n"
 
 
 @pytest.mark.tier1
@@ -812,18 +885,25 @@ def test_a_run_that_differs_from_its_check_is_not_reported(rehearsal):
     for name in STUDIES:
         study.run(name, rehearsal, 1, COMMIT)
         study.check(name, rehearsal)
-    first = study.read_draws(rehearsal / "draws_B.csv.gz").theta_twin[0]
+    files = {path.name for path in rehearsal.iterdir()}
+    for name in STUDIES:
+        first = study.read_draws(rehearsal / f"draws_{name}.csv.gz").theta_twin[0]
+        change_a_number(rehearsal, name, "theta_twin", first + 1e-11)
+        with pytest.raises(SystemExit, match=f"study {name}: one worker gives another number"):
+            study.evaluate(rehearsal)
+        with pytest.raises(SystemExit, match=f"study {name}: one worker gives another number"):
+            study.check(name, rehearsal)
+        change_a_number(rehearsal, name, "theta_twin", first)
+        change_a_number(rehearsal, name, "failure_twin", "ValueError: no")
+        with pytest.raises(SystemExit, match="one worker gives other rows: failure_twin differs"):
+            study.evaluate(rehearsal)
+        change_a_number(rehearsal, name, "failure_twin", "")
+        change_a_number(rehearsal, name, "theta_twin", first + 9e-13)  # within the tolerance
+    assert {path.name for path in rehearsal.iterdir()} == files
     study.evaluate(rehearsal)
-    change_a_number(rehearsal, "B", "theta_twin", first + 9e-13)
-    study.evaluate(rehearsal)  # within the tolerance
-    change_a_number(rehearsal, "B", "theta_twin", first + 1e-11)
-    for command in (lambda: study.evaluate(rehearsal), lambda: study.check("B", rehearsal)):
-        with pytest.raises(SystemExit, match="study B: one worker gives another number"):
-            command()
-    change_a_number(rehearsal, "B", "theta_twin", first)
-    change_a_number(rehearsal, "B", "failure_twin", "ValueError: no")
-    with pytest.raises(SystemExit, match="one worker gives other rows: failure_twin differs"):
-        study.evaluate(rehearsal)
+    checks = json.loads((rehearsal / "provenance.json").read_text())["one_worker_check"]
+    for name in STUDIES:
+        assert checks[name]["largest_difference"] == pytest.approx(9e-13, rel=1e-3, abs=0)
 
 
 # --------------------------------------------------------------------------------------------
@@ -1176,9 +1256,9 @@ def test_the_reading_of_support(by_hand, bad):
         return read["support"], read["support_if_explained"]
 
     original, copy = (("P2a", design, 500, "tknn5", "R20") for design in ("D1_rho80", "D2"))
-    forecast, its_copy = (("P6a", design, 1000, "ridge", "R20") for design in ("D1_rho80", "D2"))
-    control, other_arm = (("P1", "D4", 1000, "ridge", arm) for arm in ("R20", "R5"))
-    elsewhere = ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL)
+    forecast, its_copy = (("P6a", design, 1000, "ridge", "R5") for design in ("D1_rho80", "D2"))
+    comparison = ("P4", "D2 against D1_rho80", 200, "tknn5", "R20")
+    control = ("P1", "D4", 1000, "ridge", "T5")
     assert support() == ("supported", "supported")
     # The derivation fails, alone or together with its copy
     assert support((*original, FAIL)) == ("not supported", "not supported")
@@ -1186,16 +1266,82 @@ def test_the_reading_of_support(by_hand, bad):
     # A forecast that fails, alone or with its copy, says nothing about the derivation
     assert support((*forecast, bad)) == ("supported", "supported")
     assert support((*forecast, bad), (*its_copy, bad)) == ("supported", "supported")
-    # A copy that fails alone, a comparison of the two or a control leaves the rules of its arm open
-    comparison = ("P4", "D2 against D1_rho80", 200, "tknn5", "R20")
-    for alone in (copy, its_copy, comparison, control):
-        assert support((*alone, bad)) == ("not decided", "supported")
-        assert support((*alone, bad), (*original, UNREADABLE))[1] == "not decided"
-        assert support((*alone, bad), elsewhere) == ("not supported", "not supported")
-    for guard in (comparison, control):
-        assert support((*guard, bad), (*original, FAIL)) == ("not decided", "not supported")
-    # No at-risk rule reads the arm R5
-    assert support((*other_arm, bad)) == ("supported", "supported")
+    # A failed control, a copy that failed alone and a comparison of the two leave it open
+    for guard in (control, copy, its_copy, comparison):
+        assert support((*guard, bad)) == ("not decided", "supported")
+        assert support((*guard, bad), ("P5", "D1_rho00", 200, "tknn5", "N20", UNREADABLE)) == (
+            "not decided",
+            "not decided",
+        )
+
+
+@pytest.mark.tier1
+@pytest.mark.parametrize("bad", [FAIL, UNREADABLE])
+def test_a_control_touches_every_rule_and_a_replicate_its_layout_and_its_design(by_hand, bad):
+    """An at-risk rule fails beside a guard: "not decided" if the guard touches it."""
+    _, _, rules = by_hand
+    same_layout = ("P2a", "D1_rho80", 500, "tknn5", "R20", FAIL)
+    same_design = ("P2a", "D2", 500, "tknn5", "F20", FAIL)
+    same_design_in_p4 = ("P4", "D2 against D1_rho80", 500, "tknn5", "P20", FAIL)
+    neither = ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL)
+    of_a_control = dict.fromkeys(
+        (same_layout, same_design, same_design_in_p4, neither), "not decided"
+    )
+    of_a_replicate = of_a_control | {neither: "not supported"}
+    for guard, expected in (
+        (("P1", "D4", 1000, "ridge", "T5"), of_a_control),
+        (("P6a", "D2", 1000, "ridge", "R5"), of_a_replicate),  # another number of folds
+        (("P4", "D2 against D1_rho80", 200, "tknn5", "R20"), of_a_replicate),
+    ):
+        for rule, support in expected.items():
+            read = read_after(rules, (*guard, bad), rule)
+            assert (read["support"], read["support_if_explained"]) == (support, "not supported")
+    # The block's two-sided folds are not its folds with a buffer
+    read = read_after(
+        rules,
+        ("P8", "D2", 500, "tknn5", "Tb20", bad),
+        ("P2a", "D1_rho80", 500, "tknn5", "T20", FAIL),
+    )
+    assert read["support"] == "not supported"
+
+
+@pytest.mark.tier1
+def test_every_control_and_every_replicate_can_stop_the_support(by_hand):
+    """The amendment names these numbers."""
+    _, _, rules = by_hand
+    guards = rules[rules.kind.isin((study.CONTROL, study.REPLICATE))]
+    assert guards.kind.value_counts().to_dict() == {study.CONTROL: 255, study.REPLICATE: 38}
+    for guard in guards.index:
+        read = study.reading(rules.assign(outcome=rules.outcome.where(rules.index != guard, FAIL)))
+        assert (read["support"], read["support_if_explained"]) == ("not decided", "supported")
+        assert len(read["unexplained_failures"]) == 1
+
+
+@pytest.mark.tier1
+@pytest.mark.parametrize(
+    "other",
+    [
+        ("P2b", "D1_rho80", 200, "tknn5", "IS"),
+        ("P2b", "D1_rho80", 500, "tknn20", "IS"),
+        ("P2b", "D1_rho95", 500, "tknn5", "IS"),
+        ("P6b", "D1_rho80", 500, "ridge", "IS"),
+    ],
+)
+def test_a_replicate_is_explained_by_its_own_original_only(by_hand, other):
+    """Another size, learner or design of the same prediction explains nothing."""
+    _, _, rules = by_hand
+    copy = ("P2b", "D2", 500, "tknn5", "IS", FAIL)
+    read = read_after(rules, copy, (*other, FAIL))
+    assert read["unexplained_failures"] == ["P2b (D2, 500 rows, tknn5, IS)"]
+
+
+@pytest.mark.tier1
+def test_a_replicate_is_not_explained_by_another_arm_or_prediction(by_hand):
+    _, _, rules = by_hand
+    copy = ("P2a", "D2", 500, "tknn5", "R20", FAIL)
+    for other in (("P2a", "T20"), ("P8", "R20")):
+        read = read_after(rules, copy, (other[0], "D1_rho80", 500, "tknn5", other[1], FAIL))
+        assert read["unexplained_failures"] == ["P2a (D2, 500 rows, tknn5, R20)"]
 
 
 @pytest.mark.tier1
@@ -1204,34 +1350,63 @@ def test_the_reading_names_what_decided_it(by_hand):
     read = study.reading(rules)
     assert read["supporting_rules"] == CONFIG["reading"]["supported_rules"] == 106
     assert read["supporting_rules_passed"] == 106
-    assert {part["reading"] for part in read["as_a_whole"].values()} == {"holds"}
+    assert read["unexplained_failures"] == []
     read = read_after(
         rules,
         ("P3", "D1_rho95", 500, "tknn5", "F20", FAIL),
         ("P5", "D1_rho00", 200, "tknn5", "N20", UNREADABLE),
         ("P1", "D0", 1000, "ridge", "T20", FAIL),
-        ("P1", "D0", 1000, "ridge", "T5", FAIL),
+        ("P1", "D0", 1000, "ridge", "T5", UNREADABLE),
+        ("P2a", "D1_rho80", 200, "tknn5", "T20", FAIL),
+        ("P2a", "D2", 200, "tknn5", "T20", FAIL),
         ("H, counterexample", "D1_rho80", 1000, "tknn5", "T20 - N20", FAIL),
     )
-    assert read["supporting_rules_passed"] == 104
-    assert read["supporting_rules_failed"] == ["P3 (D1_rho95, 500 rows, tknn5, F20)"]
+    assert read["supporting_rules_passed"] == 103
+    assert read["supporting_rules_failed"] == [
+        "P2a (D1_rho80, 200 rows, tknn5, T20)",
+        "P3 (D1_rho95, 500 rows, tknn5, F20)",
+    ]
     assert read["supporting_rules_unreadable"] == ["P5 (D1_rho00, 200 rows, tknn5, N20)"]
-    assert read["unexplained_failures_that_touch_them"] == ["P1 (D0, 1000 rows, ridge, T20)"]
-    forest = ("P7", "D1_rho95", 500, "forest", "T10")
-    whole = read_after(rules, (*forest, UNDETERMINED))["as_a_whole"]
-    assert (whole["P7"]["reading"], whole["P6a"]["reading"]) == ("not decided", "holds")
-    whole = read_after(rules, (*forest, FAIL))["as_a_whole"]
-    assert (whole["P7"]["reading"], whole["P7"][FAIL]) == ("fails", 1)
+    assert read["unexplained_failures"] == [
+        "P1 (D0, 1000 rows, ridge, T5)",
+        "P1 (D0, 1000 rows, ridge, T20)",
+    ]
 
 
 @pytest.mark.tier1
-def test_how_many_controls_and_replicates_touch_the_at_risk_rules(by_hand):
-    """The amendment names these numbers."""
+@pytest.mark.parametrize("bad", [FAIL, UNREADABLE])
+def test_the_predictions_read_as_a_whole(by_hand, bad):
+    """Section 6.1, and what a failed control or replicate stops there as well."""
     _, _, rules = by_hand
-    at_risk = rules[rules.prediction.isin(study.SUPPORTING) & (rules.kind == study.AT_RISK)]
-    assert sorted(at_risk.arm.unique()) == ["F20", "IS", "N20", "P20", "R20", "T20", "Tb20"]
-    touching = rules[rules.arm.isin(at_risk.arm)].kind.value_counts()
-    assert (touching[study.CONTROL], touching[study.REPLICATE]) == (105, 29)
+
+    def whole(*changes):
+        parts = read_after(rules, *changes)["as_a_whole"]
+        return [(part["reading"], part["reading_if_explained"]) for part in parts.values()]
+
+    holds, stopped = ("holds", "holds"), ("not decided", "holds")
+    assert whole() == [holds] * 3
+    forest = ("P7", "D1_rho95", 500, "forest", "T10")
+    assert whole((*forest, UNDETERMINED)) == [holds, ("not decided", "not decided"), holds]
+    assert whole((*forest, UNREADABLE)) == [holds, ("not decided", "not decided"), holds]
+    assert whole((*forest, FAIL)) == [holds, ("fails", "fails"), holds]
+    # A control touches every cell, also one that is shown material
+    control = ("P1", "D0", 1000, "ridge", "F5", bad)
+    assert whole(control) == [stopped] * 3
+    assert whole(control, (*forest, FAIL)) == [stopped, ("not decided", "fails"), stopped]
+    # A replicate touches cells of all three, but not every one of them
+    for arm, reading in (("T20", "not decided"), ("Tb20", "fails")):
+        replicate = ("P8", "D2", 500, "tknn5", arm, bad)
+        assert whole(replicate) == [stopped] * 3
+        assert whole(replicate, (*forest, FAIL)) == [stopped, (reading, "fails"), stopped]
+
+
+@pytest.mark.tier1
+def test_a_pair_is_touched_through_either_of_its_layouts(by_hand):
+    _, _, rules = by_hand
+    pair = ("H, ridge", "D0", 1000, "ridge", "T10 - N10", FAIL)
+    for arm, reading in (("T20", "not decided"), ("N20", "not decided"), ("Tb20", "fails")):
+        read = read_after(rules, ("P8", "D2", 500, "tknn5", arm, FAIL), pair)
+        assert read["as_a_whole"]["H, ridge"]["reading"] == reading
 
 
 @pytest.mark.tier1
@@ -1272,9 +1447,8 @@ def test_what_the_report_prints_of_a_cell_and_of_a_rule(by_hand):
         summary.loc[chosen, name] = value
     summary.loc[chosen, "nominal_inside_default"] = False
     other = (summary[study.CELL] == ["A", "D0", 1000, "ridge", "T20"]).all(axis=1)
-    summary.loc[other, "failed_twin"] = (
-        2  # a failure of the twin alone, which counts for no interval
-    )
+    # Failures of the twin and of an interval, which leave the number of successful fits as it is
+    summary.loc[other, ["failed_twin", "failed_default"]] = 2, 1
     leaking = (summary[study.CELL] == ["A", "D1_rho00", 1000, "ridge", "F5"]).all(axis=1)
     summary.loc[leaking, ["leak", "mcse_leak"]] = 0.0048, 0.0001
     unreadable = (summary[study.CELL] == ["B", "D1_rho95", 500, "tknn5", "Tb20"]).all(axis=1)
@@ -1308,6 +1482,15 @@ def test_what_the_report_prints_of_a_cell_and_of_a_rule(by_hand):
     assert "922 to 973 | fail |" in others and "| unreadable |" in others
     assert "- Failed at-risk rules: none." in support
     assert "- Unreadable at-risk rules: P5 (D1_rho95, 500 rows, tknn5, Tb20)." in support
-    assert "touch at-risk rules: P1 (D5, 1000 rows, tknn20, T20)." in support
+    assert (
+        "- Unexplained failures of controls and replicates: P1 (D5, 1000 rows, tknn20, T20)."
+        in (support)
+    )
     assert "the derivation would be not decided." in support
     assert "the derivation is **not decided**" in text.split("\n\n")[1]
+    whole = section("Immateriality read as a whole")
+    assert (
+        "| Prediction | Pass | Fail | Undetermined | Unreadable | Reading | If explained |" in whole
+    )
+    assert "| P6a | 63 | 0 | 1 | 0 | not decided | not decided |" in whole
+    assert "| P7 | 18 | 0 | 0 | 0 | not decided | holds |" in whole

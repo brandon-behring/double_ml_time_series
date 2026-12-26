@@ -90,7 +90,10 @@ DRIVER = {
     "fixed_b_cubic": [1.9600, 2.9694, 0.4160, -0.5324],
     "per_fold_pooled_bandwidth": "weights 1 - j/(m + 1) with the pooled m; lags end with the fold",
     "coverage_interval": "Clopper-Pearson, from the attempted fits",
-    "failure_touches": "every at-risk rule on the same arm",
+    "failure_touches": {
+        "control_of_the_driver": "every rule",
+        "replicate_in_law": "every rule on the same layout, whatever K, and every rule of D2",
+    },
     "replications_per_task": {"A": 10, "B": 100, "F": 2},
     "memory_max_gib": 16,
 }
@@ -1111,6 +1114,35 @@ def unexplained(rules: pd.DataFrame) -> pd.DataFrame:
     return failed[np.array(alone, dtype=bool)]
 
 
+def layouts(arm: str) -> set[str]:
+    """The layout of an arm without its number of folds, or the two layouts of a pair."""
+    return {name.rstrip("0123456789") for name in arm.split(" - ")}
+
+
+def touched(rules: pd.DataFrame, failures: pd.DataFrame) -> np.ndarray:
+    """Which rules the unexplained failures touch, as ``DRIVER["failure_touches"]`` defines it.
+
+    The prediction of a control holds for any folds (Appendix A, step 5), so its failure does not
+    point to the folds of its arm but to what more cells use. A replicate compares D2 with its
+    original on one layout, so its failure points to that layout or to the draw of D2.
+    """
+    if (failures.kind == CONTROL).any():
+        return np.ones(len(rules), dtype=bool)
+    stopped = set().union(*map(layouts, failures.arm))
+    either = [
+        design.startswith(MIRROR) or not stopped.isdisjoint(layouts(arm))
+        for design, arm in zip(rules.design, rules.arm, strict=True)
+    ]
+    return np.array(either, dtype=bool) & bool(stopped)
+
+
+def verdict(rules: pd.DataFrame, stopped: np.ndarray, holds: str, fails: str) -> str:
+    """What a set of rules says while the ``stopped`` ones may not be interpreted."""
+    if ((rules.outcome == FAIL) & ~stopped).any():
+        return fails
+    return holds if (rules.outcome == PASS).all() and not stopped.any() else "not decided"
+
+
 def names_of(rules: pd.DataFrame) -> list[str]:
     """Rules by their prediction and their cell."""
     return [
@@ -1122,38 +1154,34 @@ def names_of(rules: pd.DataFrame) -> list[str]:
 def reading(rules: pd.DataFrame) -> dict:
     """Support, and immateriality read as a whole, as section 6.1 defines them.
 
-    A failed control or replicate touches the at-risk rules on the same arm, whose folds, twin and
-    estimate come from the same lines of this file. None is taken as explained here: what explains
-    it is for the words beside the report, and ``support_if_explained`` is the support after that.
+    An unexplained failure of a control or a replicate stops the reading of what it touches. None
+    is taken as explained here: what explains it is for the words beside the report, and the
+    readings ``if_explained`` are the ones after that.
     """
-    tally = {outcome: int((rules.outcome == outcome).sum()) for outcome in OUTCOMES}
+    failures = unexplained(rules)
     supporting = rules[rules.prediction.isin(SUPPORTING) & (rules.kind == AT_RISK)]
-    open_failures = unexplained(rules)
 
-    def support(touched: np.ndarray) -> str:
-        if ((supporting.outcome == FAIL) & ~touched).any():
-            return "not supported"
-        whole = (supporting.outcome == PASS).all() and not touched.any()
-        return "supported" if whole else "not decided"
+    def now_and_if_explained(part: pd.DataFrame, holds: str, fails: str) -> tuple[str, str]:
+        now = verdict(part, touched(part, failures), holds, fails)
+        return now, verdict(part, np.zeros(len(part), dtype=bool), holds, fails)
 
+    support, support_if_explained = now_and_if_explained(supporting, "supported", "not supported")
     whole = {}
     for prediction in AS_A_WHOLE:
-        outcomes = rules.outcome[rules.prediction == prediction]
-        counts = {outcome: int((outcomes == outcome).sum()) for outcome in OUTCOMES}
-        verdict = "holds" if counts[PASS] == len(outcomes) else "not decided"
-        whole[prediction] = counts | {"reading": "fails" if counts[FAIL] else verdict}
+        part = rules[rules.prediction == prediction]
+        now, if_explained = now_and_if_explained(part, "holds", "fails")
+        whole[prediction] = {name: int((part.outcome == name).sum()) for name in OUTCOMES}
+        whole[prediction] |= {"reading": now, "reading_if_explained": if_explained}
     return {
         "rules": len(rules),
-        "outcomes": tally,
+        "outcomes": {outcome: int((rules.outcome == outcome).sum()) for outcome in OUTCOMES},
         "supporting_rules": len(supporting),
         "supporting_rules_passed": int((supporting.outcome == PASS).sum()),
         "supporting_rules_failed": names_of(supporting[supporting.outcome == FAIL]),
         "supporting_rules_unreadable": names_of(supporting[supporting.outcome == UNREADABLE]),
-        "unexplained_failures_that_touch_them": names_of(
-            open_failures[open_failures.arm.isin(supporting.arm)]
-        ),
-        "support": support(supporting.arm.isin(open_failures.arm).to_numpy()),
-        "support_if_explained": support(np.zeros(len(supporting), dtype=bool)),
+        "unexplained_failures": names_of(failures),
+        "support": support,
+        "support_if_explained": support_if_explained,
         "as_a_whole": whole,
     }
 
@@ -1237,8 +1265,9 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
         "",
         "## Support of the derivation",
         "",
-        "A failed control of the driver, or a replicate in law that failed without its original, "
-        "touches the at-risk rules on the same arm. It leaves them undecided until it is "
+        "A failed control of the driver touches every rule. A replicate in law that failed "
+        "without its original touches every rule on the same layout, whatever the number of "
+        "folds, and every rule of D2. What is touched stays undecided until the failure is "
         "explained, and nothing is explained here. If every such failure were explained, the "
         f"derivation would be {read['support_if_explained']}.",
         "",
@@ -1247,10 +1276,7 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
             for title, key in (
                 ("Failed at-risk rules", "supporting_rules_failed"),
                 ("Unreadable at-risk rules", "supporting_rules_unreadable"),
-                (
-                    "Failed controls and replicates that touch at-risk rules",
-                    "unexplained_failures_that_touch_them",
-                ),
+                ("Unexplained failures of controls and replicates", "unexplained_failures"),
             )
         ),
         "",
@@ -1265,10 +1291,12 @@ def report(summary: pd.DataFrame, pairs: pd.DataFrame, rules: pd.DataFrame) -> s
     lines += [
         "## Immateriality read as a whole",
         "",
-        "A pass is a cell that is shown immaterial, a fail one that is shown material.",
+        "A pass is a cell that is shown immaterial, a fail one that is shown material. What an "
+        "unexplained failure touches stays undecided here too, and the last column is the reading "
+        "if every such failure were explained.",
         "",
     ]
-    header = ["Prediction", *map(str.capitalize, OUTCOMES), "Reading"]
+    header = ["Prediction", *map(str.capitalize, OUTCOMES), "Reading", "If explained"]
     whole = read["as_a_whole"].items()
     lines += markdown(header, [[name, *map(str, counts.values())] for name, counts in whole])
     guards = failed.kind.isin((CONTROL, REPLICATE))
