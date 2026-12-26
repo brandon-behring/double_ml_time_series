@@ -136,7 +136,7 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `d135585` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `4d432a5` (step 2 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
