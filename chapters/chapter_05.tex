@@ -69,8 +69,7 @@ things:
 \end{enumerate}
 
 If the effect differs between dates, the slope averages it over the scored dates, with more weight
-where the controls leave more variation in the treatment. The first block of dates is never scored,
-and is not part of that average.
+where the controls leave more variation in the treatment. With the default folds the first block of dates is never scored, and is not part of that average.
 
 Two other questions need other tools. What today's treatment does to a \textbf{later} outcome is an
 impulse response, for which Section~\ref{sec:ch05_comparison} uses the same residuals. What treatments in \textbf{several}
@@ -133,7 +132,7 @@ Random folds      score {1,4,6,8,10}  train on {2,3,5,7,9}
 Forward folds     score {6,7,8,9,10}  train on {1,2,3,4,5}
 Two-sided, gap 1  score {4,5,6}       train on {1,2,8,9,10}
 \end{verbatim}
-With random folds, every scored date has neighbours among the training rows. Forward folds train on earlier dates only, and never score the dates 1 to 5. The two-sided fold trains on both sides, without the dates 3 and 7. \texttt{TemporalPLRDML} uses forward folds. \Cref{sec:ch05_comparison} sets the three schemes side by side.
+With random folds, every scored date has neighbours among the training rows. Forward folds train on earlier dates only, and never score the dates 1 to 5. The two-sided fold trains on both sides, without the dates 3 and 7. \texttt{TemporalPLRDML} uses forward folds unless it is told otherwise. \Cref{sec:ch05_comparison} sets the three schemes side by side.
 \end{example}
 
 \Cref{fig:ch05_folds} shows all five folds of each scheme.
@@ -189,12 +188,31 @@ with purging:
 \end{enumerate}
 \end{definition}
 
+The fourth scheme trains on both sides of the scored block:
+
+\begin{definition}[Two-Sided Folds with a Gap]
+\label{def:two_sided_cv}
+Cut the dates $1, \ldots, n$ into $K$ blocks of consecutive dates. For the block from $a$ to $b$ and a gap of $g$ dates:
+\begin{align}
+\text{Train} &= \{1, \ldots, a - g - 1\} \cup \{b + g + 1, \ldots, n\} \\
+\text{Test} &= \{a, \ldots, b\}
+\end{align}
+Every date is scored once.
+\end{definition}
+
 \begin{remark}
-De Prado's original formulation is a \emph{two-sided} purged K-fold, which trains on both sides of each
-test fold with an embargo after it. The companion's \texttt{purged\_cv} is the forward-only walk above. That
-keeps the order of the information, at the price of the early rows; the estimate of an effect does not always
-need it, as \cref{sec:ch05_folds} explains.
+De Prado's original formulation of purging is two-sided, too. It leaves out the training rows whose labels overlap with the test fold, and some more after it (the embargo). In \texttt{TemporalPLRDML}, \texttt{cv\_strategy="purged\_cv"} is the forward-only walk of \cref{def:purged_cv}, and
+\texttt{cv\_strategy="two\_sided"} is the scheme of \cref{def:two_sided_cv}.
 \end{remark}
+
+\textbf{Two-sided folds ask for two things,} and neither can be read off the estimate:
+
+\begin{enumerate}
+\item \textbf{Relations that stay the same.} What the controls say about the treatment and the outcome has to hold before and after the block alike.
+\item \textbf{Dependence that dies out with distance.} The neighbours of a scored date may share its noise, but most of the training dates must not. The gap leaves out the nearest ones. Make it no shorter than the longest lag among the controls: the row after the block holds the last treatments of the block. \texttt{TemporalPLRDML} leaves out \texttt{gap} or \texttt{n\_lags} dates on each side, whichever is more. It does not know about lags that you put into \(X\).
+\end{enumerate}
+
+In return no date is lost, and each is predicted from most of the series. \Cref{sec:ch05_which_folds} measures what that is worth.
 
 \subsection{Python Implementation}
 
@@ -267,6 +285,10 @@ $\Omega=\gamma_0$. \textcite{lewisSyrgkanis2021} give this result for one series
 folds without a gap with a HAC variance. That combination is covered when the scores are martingale differences, where the HAC
 terms do no harm in large samples. When the scores are autocorrelated, no theorem known to us covers it exactly, and its justification is the
 simulation in \cref{sec:monte_carlo_validation}.
+
+With \texttt{cv\_strategy="two\_sided"} the theorem above is the nearest one. Its third condition asks for a distance between training and scored rows that grows with the series. A gap as long as a block, the number of dates divided by \texttt{n\_splits} and rounded up, meets it with four folds or more: it leaves out the neighbouring blocks, as in the theorem's own example. With a gap of a few dates no theorem known to us covers these folds exactly, and the evidence is again a simulation. In the repository's mathematical review, with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by at most 0.003 in 24 settings. In half of them the treatment responds to the last outcome. With five folds, the default, a gap of one block instead of two dates raised the RMSE in all 24, by up to 124\%. Ten folds with such a gap stayed within 12\% of five folds with a gap of two dates.
+
+The interval gains with two-sided folds in some settings and loses in others. In 10 of the 24 it covered more often than with forward folds, by up to 22 points. In 13 it covered less often, by up to 6 points, most of all where the controls lack a lag. With the trees that the package offers by name it covered less often in all seven settings, by up to 17 points: the estimates spread less, and their bias stays or grows. These folds repair neither a learner that cannot represent the relation nor a history that is incomplete.
 \end{remark}
 
 The lag-zero standard error uses only $\gamma_0$. A positive sum of lagged score autocovariances raises the long-run variance above $\gamma_0$. A negative sum lowers it. When the sum is zero, the lag-zero variance suffices for this part of inference. Autocorrelation in $Y_t$ or $\varepsilon_t$ alone does not determine the sign or size of the adjustment.
@@ -395,6 +417,57 @@ $\Omega/n$ produces silent $\sqrt{n}$-scale errors in downstream standard
 errors; an earlier revision of this companion's estimator divided by $n$
 twice at exactly this seam.
 \end{remark}
+
+\subsection{Prewhitening}
+\label{sec:ch05_prewhitening}
+Every weight below 1 shrinks a covariance. If the autocorrelation of the scores is strong and positive, much of the variance lies in these covariances, and the standard error comes out too small. \textbf{Prewhitening} \parencite{andrews1992improved} first removes most of the autocorrelation, and puts its effect back at the end:
+
+\begin{enumerate}
+\item Regress each score on the one before it: \(\psi_t = \phi\,\psi_{t-1} + u_t\).
+\item Estimate the long-run variance \(\Omega_u\) of the remainders \(u_t\) with the kernel. They are nearly uncorrelated, so the weights have little left to shrink.
+\item Convert back: \(\hat\Omega = \hat\Omega_u / (1-\hat\phi)^2\).
+\end{enumerate}
+
+With the scores of the last listing, whose mean has a true standard error of 0.089:
+
+\begin{minted}[fontsize=\small]{python}
+white = newey_west_se(scores, prewhiten=True)
+print(f"prewhitened: SE of the mean {white.se:.4f}")
+# prewhitened: SE of the mean 0.0866
+\end{minted}
+
+Its interval covers the mean in 945 of the 1,000 series, and the one with bandwidth 7 in 918. In \texttt{TemporalPLRDML} this is the argument \texttt{hac\_prewhiten=True}. The default is without it.
+
+\Cref{tab:ch05_interval} compares the two intervals of \texttt{TemporalPLRDML} in designs like the second one of \cref{sec:monte_carlo_validation}: the noise of treatment and outcome is autoregressive, and only the current covariates are controls. The learners are ridge regressions, and the folds are forward.
+
+% begin table: ch05_interval
+\begin{table}[htbp]
+\centering
+\caption{Coverage of the 95\% interval by the autocorrelation of the noise in treatment and outcome, 2,000 series for each cell}
+\label{tab:ch05_interval}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Autocorrelation & \shortstack[r]{100 dates\\default} & \shortstack[r]{100 dates\\prewhitened} & \shortstack[r]{200 dates\\default} & \shortstack[r]{200 dates\\prewhitened} & \shortstack[r]{500 dates\\default} & \shortstack[r]{500 dates\\prewhitened} \\
+\midrule
+0 & 92\% & 92\% & 92\% & 92\% & 94\% & 94\% \\
+0.5 & 89\% & 90\% & 90\% & 92\% & 92\% & 94\% \\
+0.8 & 78\% & 85\% & 82\% & 89\% & 87\% & 92\% \\
+0.95 & 56\% & 73\% & 58\% & 76\% & 64\% & 85\% \\
+0.95, treatment only & 88\% & 87\% & 90\% & 90\% & 91\% & 91\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+% end table: ch05_interval
+
+\begin{enumerate}
+\item \textbf{It costs little where it is not needed.} If the noise of the treatment or that of the outcome has no autocorrelation, the scores have none. The mean widths of the two intervals then differ by less than half a percent, and prewhitening lowers the coverage by at most 0.3 points.
+\item \textbf{It helps where the scores are autocorrelated.} With a coefficient of 0.8 in both noises and 500 dates the coverage rises from 87\% to 92\%, and the interval is 16\% wider. With 200 and 100 dates it is 22\% and 25\% wider.
+\item \textbf{It does not rescue very persistent scores.} With 0.95 the interval is wider by two thirds, and still covers in only 73\% to 85\%.
+\end{enumerate}
+
+\textbf{First ask whether a lag is missing.} Autocorrelation in both residuals means that the past explains something that the controls do not hold. Two more sets of 1,000 series come from the design with 500 dates and a coefficient of 0.95. With the current covariates as controls the default interval covers in 63\%, and the RMSE is 0.24. With the last outcome, treatment and covariates beside them it covers in 90\%, and the RMSE is 0.06. With two-sided folds as well, it covers in 95\%. Prewhitening is for the autocorrelation that remains.
 
 % ============================================================================
 \section{The TemporalPLRDML Framework}\label{sec:temporal_plr_dml}
@@ -753,10 +826,9 @@ Partially linear & 94\% & 96\% & 95\% & 94\% & --- & 92\% & --- \\
 \item \textbf{A hidden confounder defeats every method}, as it does with independent rows.
 \end{enumerate}
 
-\subsection{Which Folds?}
+\subsection{Which Folds?}\label{sec:ch05_which_folds}
 
-\Cref{sec:ch05_folds} described three ways to fold a series. Here they are with the same learners on the same series. \texttt{TemporalPLRDML} uses forward folds. The two-sided folds are a computation of this comparison and not an option of the class: blocks
-of dates, trained on both sides, without the date next to the block.
+\Cref{sec:ch05_folds} described three ways to fold a series. Here they are with the same learners on the same series. \texttt{TemporalPLRDML} uses forward folds unless it is given \texttt{cv\_strategy="two\_sided"}. The two-sided folds leave out the date next to the block on each side.
 
 % begin table: ch05_folds
 \begin{table}[htbp]
@@ -844,7 +916,7 @@ What does today's treatment do to the outcome \(h\) periods later? A \textbf{loc
 DML fits in without a new theory. Take \(Y_{t+h}\) as the outcome, learn both nuisance functions of the history at \(t\), and regress residual on residual. Two settings change with the horizon:
 
 \begin{itemize}
-\item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates.
+\item \textbf{The gap} between training and scored dates is at least \(h\). Otherwise a training outcome lies among the scored dates. With two-sided folds add the longest lag among the controls: the rows after the block hold its outcomes as lags.
 \item \textbf{The bandwidth} is at least \(h\), as a precaution. The outcomes \(Y_{t+h}\) of nearby dates share shocks, so the errors of the projection are correlated over \(h\) periods. The scores need not be: they multiply the error by what the history leaves unexplained in the treatment. \textcite{montielolea2021local} prove this for linear vector autoregressions. A projection on the lags of all variables, with one lag to spare, needs no correction for serial correlation, if past and future shocks do not help to predict a shock.
 \end{itemize}
 
@@ -896,7 +968,7 @@ DML, ridge + boosting & 0.10 (64\%) & 0.16 (76\%) & 0.19 (92\%) & 0.18 (94\%) \\
 \end{enumerate}
 
 \textbf{A part of DML's error comes from the folds.} The local projection learns from all dates. With forward folds the first block of dates trains and is never scored, and the next
-blocks are predicted from few dates. \Cref{tab:ch05_horizons} repeats 100 of the series with the two-sided folds of \Cref{sec:ch05_folds}, with a gap of \(h+1\) dates.
+blocks are predicted from few dates. \Cref{tab:ch05_horizons} repeats 100 of the series with two-sided folds and a gap of \(h+1\) dates. In \texttt{TemporalPLRDML} these are \texttt{cv\_strategy="two\_sided"} and \texttt{gap=h+1}.
 
 % begin table: ch05_horizons
 \begin{table}[htbp]
@@ -949,10 +1021,11 @@ effect rises from 57\% to 78\%. Neither choice reaches the precision of the auto
 \textbf{Parameter} & \textbf{Default} & \textbf{Guidance} \\
 \hline
 \texttt{n\_lags} & 1 & Past treatments that still act on treatment and outcome \\
-\texttt{cv\_strategy} & time\_series\_split & Every choice trains on earlier dates only \\
-\texttt{gap} & 0 & At least \(h\) if the outcome reaches \(h\) periods ahead \\
+\texttt{cv\_strategy} & time\_series\_split & \texttt{two\_sided} loses no early dates; it has two conditions \\
+\texttt{gap} & 0 & Outcome \(h\) periods ahead: \(h\); if two-sided, \(h\) plus the longest lag \\
 \texttt{hac\_bandwidth} & None & Automatic, \(\lfloor n^{1/3}\rfloor\); report others beside it \\
 \texttt{hac\_kernel} & bartlett & Or parzen, quadratic\_spectral \\
+\texttt{hac\_prewhiten} & False & True for strong positive autocorrelation of the scores \\
 \hline
 \end{tabular}
 \end{table}
@@ -964,9 +1037,9 @@ Before reporting results, verify:
 \begin{enumerate}
     \item \textbf{Nuisance model fit}: Compare the held-out \(R^2\) of several learners, for the outcome and for the treatment. A learner that others clearly beat has missed something, and what it missed may confound. A low \(R^2\) of the treatment is no fault by itself: it can mean that little about the treatment is predictable.
 
-    \item \textbf{Score autocorrelation}. Plot the autocorrelation function of the out-of-fold influence scores. Persistence beyond the bandwidth suggests the variance calculation may omit relevant lags.
+    \item \textbf{Score autocorrelation}. Plot the autocorrelation function of the out-of-fold influence scores. Persistence beyond the bandwidth suggests the variance calculation may omit relevant lags. If the autocorrelation is strong, look for a lag that is missing from the controls.
 
-    \item \textbf{Bandwidth sensitivity}: Re-estimate with bandwidth $\pm 50\%$. Large SE changes suggest autocorrelation structure uncertainty.
+    \item \textbf{Bandwidth sensitivity}: Re-estimate with bandwidth $\pm 50\%$. Large SE changes suggest autocorrelation structure uncertainty. Set the prewhitened standard error beside them.
 \end{enumerate}
 
 % ============================================================================
@@ -1059,7 +1132,7 @@ A researcher estimates $\hat{\tau} = 1.5$ using DML and reports two standard err
 This chapter extended DML to time series settings through three key innovations:
 
 \begin{enumerate}
-    \item \textbf{Time Series Cross-Validation}: Folds of whole blocks keep the noise of a scored date out of its own prediction. Forward folds also keep the order of the information, and pay for it with the early rows
+    \item \textbf{Time Series Cross-Validation}: Folds of whole blocks keep the noise of a scored date out of its own prediction. Forward folds also keep the order of the information, and pay for it with the early rows. Two-sided folds lose no row. They need stable relations, and dependence that dies out with distance
 
     \item \textbf{HAC standard errors} estimate the long-run variance from lagged influence-score covariances. Interval coverage also depends on estimator bias, bandwidth, and sample size.
 
@@ -1071,6 +1144,7 @@ This chapter extended DML to time series settings through three key innovations:
     \item What belongs among the controls matters more than the folds: the lagged outcome, whenever the treatment responds to it
     \item Random folds train on the neighbours of nearly every scored date. A standard error for independent rows is wrong if the scores are autocorrelated, whatever the folds
     \item Compare lag-zero and HAC standard errors on the same ordered scores to measure the contribution of lagged covariances
+    \item Strongly autocorrelated scores can mean that a lag is missing from the controls. Adding it did more here than a better standard error
     \item TemporalPLRDML reports lag rows and temporal-CV rows dropped before final residual regression
 \end{itemize}
 

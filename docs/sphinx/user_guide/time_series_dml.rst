@@ -80,8 +80,8 @@ confounder:
 3. Folds
 --------
 
-``TemporalPLRDML`` uses **forward folds**: a block of periods is scored by learners that were
-fitted on the periods before it. ``gap`` leaves out periods between the two. The first block has
+``TemporalPLRDML`` uses **forward folds** by default: a block of periods is scored by learners that
+were fitted on the periods before it. ``gap`` leaves out periods between the two. The first block has
 nothing before it and is never scored; the result reports the number of periods lost.
 
 .. code-block:: python
@@ -102,12 +102,35 @@ nothing before it and is never scored; the result reports the number of periods 
 Forward folds have a price: the first learners see few periods, and all of them predict periods
 later than any they have seen. If the controls move slowly, their values there can lie outside the
 range that the learners know. Forecasting needs that. Estimating an effect does not: it needs learners
-that have not adapted to the noise of the scored periods. Blocks trained on **both sides**, at a
-distance, meet that too if the dependence fades with time. All three values of ``cv_strategy``
-train on the past only. ``compare_time_series`` computes the two-sided estimate as well, so you
-can see how much the folds matter for your data. Shuffled folds, as in ``double_ml``, scatter
-neighbours over training and scoring rows. What that does depends on how much the errors of
-neighbouring periods share.
+that have not adapted to the noise of the scored periods.
+
+**Two-sided folds** can meet that too. Every block is scored by learners that were fitted on the
+periods before **and** after it, less a gap on each side. No period is lost:
+
+.. code-block:: python
+
+   result = fit(d.Y[1:], d.T[1:], history, cv_strategy="two_sided", gap=2)
+   print(f"{result.dropped_initial_rows} without a score")
+   print(f"{result.n_periods} used")
+
+.. code-block:: text
+
+   0 without a score
+   998 used
+
+They ask for two things. The relations must be the same before and after a block. And the dependence
+must fade with distance: the neighbours of a scored period may share its noise, but most of the
+training periods must not. The gap leaves out the nearest ones. It is at least ``n_lags``. If ``X`` holds
+lags as well, make it at least as long as the longest of them. Keep to forward folds if the result has
+to reflect what was known at each period.
+
+They repair neither a learner that cannot represent the relation nor a history that lacks a lag. The
+estimates can then spread less around a wrong value, and the interval can cover less often than with
+forward folds.
+
+``compare_time_series`` computes both, and shuffled folds too, so you can see how much the folds
+matter for your data. Shuffled folds, as in ``double_ml``, scatter neighbours over training and
+scoring rows. What that does depends on how much the errors of neighbouring periods share.
 
 ----
 
@@ -171,13 +194,75 @@ predictable, the scores are uncorrelated and the correction only adds noise. In 
 interval is somewhat too narrow. In the design ``interaction``, with the true nuisance functions, it
 covers in 93% of 400 series of 200 periods, and in 96% of those of 600 and of 2,000 periods.
 
+If the scores have strong positive autocorrelation, the interval is far too narrow. First ask whether a
+lag is missing from the history: autocorrelation in both residuals means that the past still explains
+something. ``hac_prewhiten=True`` is for the autocorrelation that remains. It takes a first-order
+autoregression out of the scores before it computes the variance, and puts its effect back at the end
+(Andrews and Monahan 1992). In the next table the noise of treatment and outcome is autoregressive, and
+only the current covariates are in the history:
+
+.. begin table: ch05_interval
+
+.. list-table:: Coverage of the 95% interval by the autocorrelation of the noise in treatment and outcome, 2,000 series for each cell
+   :header-rows: 1
+
+   * - Autocorrelation
+     - 100 dates: default
+     - 100 dates: prewhitened
+     - 200 dates: default
+     - 200 dates: prewhitened
+     - 500 dates: default
+     - 500 dates: prewhitened
+   * - 0
+     - 92%
+     - 92%
+     - 92%
+     - 92%
+     - 94%
+     - 94%
+   * - 0.5
+     - 89%
+     - 90%
+     - 90%
+     - 92%
+     - 92%
+     - 94%
+   * - 0.8
+     - 78%
+     - 85%
+     - 82%
+     - 89%
+     - 87%
+     - 92%
+   * - 0.95
+     - 56%
+     - 73%
+     - 58%
+     - 76%
+     - 64%
+     - 85%
+   * - 0.95, treatment only
+     - 88%
+     - 87%
+     - 90%
+     - 90%
+     - 91%
+     - 91%
+
+.. end table: ch05_interval
+
+The prewhitened interval helps, and it does not rescue very persistent scores. With a coefficient of
+0.95 and 500 dates, adding the last outcome, treatment and covariates to the history raises the coverage
+of the default interval from 63% to 90%, and two-sided folds raise it to 95%.
+
 ----
 
 6. Effects some periods later
 -----------------------------
 
 For the effect of :math:`T_t` on :math:`Y_{t+h}`, use the later outcome with the same history. Leave a
-gap of :math:`h` periods, so that no training outcome falls into the scored block. As a precaution
+gap of :math:`h` periods, so that no training outcome falls into the scored block. With two-sided folds
+make it :math:`h` plus the longest lag in the history: the rows after a block hold its outcomes as lags. As a precaution
 let the bandwidth reach :math:`h`: the outcomes overlap, so the errors are correlated over
 :math:`h` periods, although the scores need not be.
 
@@ -211,8 +296,8 @@ projections and a vector autoregression.
 
 ``RollingWindowDML`` fits one effect for every window of consecutive periods. It describes how
 stable the effect is. Neighbouring windows share data, so their estimates are correlated. Every
-window learns the nuisance functions from its own rows, in forward folds: the first learner sees
-only a quarter of the window.
+window learns the nuisance functions from its own rows, by default in forward folds: the first learner
+sees only a quarter of the window.
 
 .. code-block:: python
 
@@ -267,6 +352,14 @@ slope of the residuals in each window. ``examples/example_rolling_window_dml.py`
      - +0.06
      - 0.10
      - 84%
+   * - DML by window, boosting, two-sided folds
+     - +0.02
+     - 0.07
+     - 90%
+   * - DML by window, no early stop, two-sided folds
+     - +0.01
+     - 0.07
+     - 89%
    * - DML by window, boosting, random folds
      - +0.02
      - 0.07
@@ -285,8 +378,10 @@ falls from 0.12 to 0.06. Most of the rest is a second cost of forward folds. The
 are never scored, so the estimate belongs to dates that lie on average 37 periods after the center.
 The effect is 0.05 higher there, and no learner removes that.
 
-Random folds are right here because the noise is independent from period to period. With correlated
-noise use two-sided folds.
+With ``cv_strategy="two_sided"`` every period of a window is scored, and predicted from the 200 periods of
+the other two blocks. The bias is then 0.02, and 0.01 without early stopping. Random folds do as well
+here, because the noise is independent from period to period. With correlated noise use two-sided
+folds, with a ``gap`` beside the scored block.
 
 ----
 
@@ -477,8 +572,8 @@ the same period.
 - Plot the controls. If they wander, compare a learner with a linear part against a tree learner.
 - Compare fold schemes and learners with ``compare_time_series``, beside a plain regression on the
   same history. Explain large differences before choosing a row.
-- Report the periods lost to lags and folds, the bandwidth, and the held-out R² of both nuisance
-  functions.
+- Report the periods lost to lags and folds, the kind of folds and their gap, the bandwidth, and the
+  held-out R² of both nuisance functions.
 
 Not implemented
 ---------------
@@ -486,7 +581,7 @@ Not implemented
 - Checks that stop an analysis of nonstationary or cointegrated series. ``TemporalPLRDML`` warns
   about a poor held-out fit and about a treatment that the history almost determines. It does not
   test for either property, and it always returns an estimate.
-- Forward or two-sided folds in ``double_ml``; two-sided folds in ``TemporalPLRDML``.
+- Forward or two-sided folds in ``double_ml``.
 - Effects of a period that differ between units, in ``DynamicGEstimationDML``.
 - Estimators of effect functions, such as causal forests.
 

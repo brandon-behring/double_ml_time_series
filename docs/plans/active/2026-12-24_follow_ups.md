@@ -149,5 +149,6 @@ two-sided folds as the default.
 
 | Step | State |
 |---:|---|
-| 1 | this pull request |
-| 2 to 7 | open |
+| 1 | merged (#128) |
+| 2 | this pull request |
+| 3 to 7 | open |

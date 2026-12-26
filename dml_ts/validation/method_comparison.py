@@ -676,7 +676,8 @@ def compare_time_series(
     - DML, forward folds: ``TemporalPLRDML`` on the history. Its first block of rows is never
       scored, so it uses fewer rows.
     - DML, two-sided folds: contiguous blocks, trained on both sides at a distance of ``n_lags``
-      rows. This arm is a computation of this module and not an option of ``TemporalPLRDML``.
+      rows. On this history, which holds the lags already, ``TemporalPLRDML`` gives the same
+      estimate with its own ``n_lags=0``, ``cv_strategy="two_sided"`` and this ``n_lags`` as gap.
 
     All standard errors but those of the shuffled rows are Newey-West with the automatic
     bandwidth, the integer part of ``n ** (1/3)``.
@@ -761,7 +762,8 @@ def compare_time_series(
         return Estimate(result.theta, result.se), predictions
 
     def two_sided(learner: Learner) -> tuple[Estimate, tuple[Array, ...]]:
-        folds = PurgedKFold(n_splits=n_folds, purge_gap=n_lags, embargo_pct=0.0).split(history)
+        gap = int(n_lags)  # the splitter negates it, and an unsigned integer would wrap around
+        folds = PurgedKFold(n_splits=n_folds, purge_gap=gap, embargo_pct=0.0).split(history)
         models = learner.regressor, learner.for_treatment(binary)
         Y_hat, T_hat = cross_fit_predictions(history, Y, T, folds, *models)
         return _slope(Y - Y_hat, T - T_hat, T, hac=True), (Y_hat, T_hat)

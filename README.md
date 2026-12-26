@@ -79,9 +79,10 @@ print(f"95% CI: [{result.ci_lower:.3f}, {result.ci_upper:.3f}]")
 
 ### Temporal PLR DML
 
-`TemporalPLRDML` is for one ordered series. It adds lagged treatments to the controls, trains on
-the past only, and uses standard errors that allow for autocorrelation. Earlier outcomes belong
-into `X` if the treatment reacts to them.
+`TemporalPLRDML` is for one ordered series. It adds lagged treatments to the controls, and uses
+standard errors that allow for autocorrelation. It trains on the past only, or with
+`cv_strategy="two_sided"` on both sides of the scored periods. Earlier outcomes belong into `X` if the
+treatment reacts to them.
 
 ```python
 import numpy as np

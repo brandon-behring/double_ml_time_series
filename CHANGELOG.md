@@ -17,6 +17,18 @@ are the compatibility contract).
   treatment, propensities outside `[trim, 1 - trim]` (for the treated: above `1 - trim`) are set to
   the bound and counted in a warning and in the result. Estimate and standard error equal
   DoubleML's `DoubleMLIRM` on the same folds to 1e-9.
+- `cv_strategy="two_sided"` in `TemporalPLRDML`: every block of rows is scored by learners that were
+  trained on the rows before and after it, less `max(gap, n_lags)` rows on each side. Every row after
+  the first `n_lags` is scored. It is meant for relations that are stable over time and dependence that dies out
+  with distance; Chapter 5 states both conditions. `RollingWindowDML` takes `cv_strategy` and `gap` too.
+  Forward folds stay the default. With the same history and gap the estimate equals that of the
+  two-sided rows of `compare_time_series`, with which the benchmark was run. In Chapter 6's rolling
+  windows the bias of boosting falls from 0.12 to 0.02. (#53)
+- `hac_prewhiten=True` in `TemporalPLRDML`: the standard error of Andrews and Monahan (1992), as
+  `temporalcv` computes it, for scores that are strongly autocorrelated. With a coefficient of 0.8 in both
+  residuals and 500 rows its interval covers in 92% of the archived series, and the default one in 87%.
+  It does not rescue very persistent scores. The default interval is unchanged, and the result says which
+  one it holds (`hac_prewhitened`). (part of #54)
 - `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
   `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
 - `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
@@ -164,6 +176,9 @@ are the compatibility contract).
 
 ### Changed
 
+- `TemporalPLRDML` and `RollingWindowDML` refuse an unknown `cv_strategy`, and a `gap` that is not a
+  non-negative integer, when they are created. A rolling estimator would otherwise skip every window, with
+  a warning.
 - CI runs the examples four at a time.
 - **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
   the controls, which is biased when the confounding is not linear in them: with 40 units, 15
