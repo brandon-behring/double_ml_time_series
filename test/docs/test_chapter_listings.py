@@ -74,7 +74,7 @@ STUDY = "repeats a study for minutes; tables.py checks its table against the sto
             ),
             marks=pytest.mark.tier3,
         ),
-        pytest.param(Chapter("chapter05", 5, {1, 2, 3, 5}), marks=pytest.mark.tier3),
+        pytest.param(Chapter("chapter05", 6, {1, 2, 3, 4, 6}), marks=pytest.mark.tier3),
         pytest.param(Chapter("chapter06", 7, {1, 2, 4, 5, 6, 7}), marks=pytest.mark.tier2),
         pytest.param(
             Chapter("chapter07", 13, {8, 10, 11, 12, 13}, dict.fromkeys(range(3, 8), FRED)),

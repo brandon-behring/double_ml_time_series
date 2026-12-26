@@ -18,6 +18,7 @@ pytestmark = pytest.mark.tier1
 ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "docs/audits/2026-12-23_method_comparison"
 PROTOCOL = ROOT / "docs/plans/active/2026-12-23_method_comparison_protocol.md"
+REVIEW = ROOT / "docs/audits/2026-11-22_mathematical_review"
 WEB = ROOT / "web/src/content/chapters"
 
 
@@ -143,6 +144,78 @@ def prose(chapter: int) -> dict[str, str]:
         )
         pages[page.name] = " ".join(re.sub(r"\\\(|\\\)|\\(?=%)|[$`*]", "", text).split())
     return pages
+
+
+def quoted_from_the_review() -> list[str]:
+    """Chapter 5's sentences on two-sided folds and on the interval, from the study of 22 November."""
+    review = pd.read_csv(REVIEW / "summary.csv")
+    review = review.set_index(["study", "design", "n", "variant"]).sort_index()
+
+    def two_sided_less_forward(study: str, column: str) -> pd.Series:
+        by_folds = review.loc[study, column].abs().unstack("variant")
+        return by_folds["two_sided_gap2"] - by_folds["forward_gap0"]
+
+    more = two_sided_less_forward("refute_f3", "bias")
+    assert len(more) == 24
+    assert sum("feedback" in design for design, _ in more.index) == 12
+    points = 100 * two_sided_less_forward("refute_f3", "coverage_nw")
+    lacks_a_lag = {"C_feedback_confounded", "E3_incomplete_rho95"}
+    assert set(points.nsmallest(6).index.get_level_values("design")) == lacks_a_lag
+    trees = 100 * two_sided_less_forward("refute_f3_trees", "coverage_nw")
+    assert len(trees) == 7 and trees.max() < 0
+    assert two_sided_less_forward("refute_f3_trees", "sd").max() < 0
+    assert two_sided_less_forward("refute_f3_trees", "bias").min() > -0.0015
+
+    schemes = review.loc["refute_f3"]
+    rmse = schemes["rmse"].unstack("variant")
+    five, ten = (
+        100 * (rmse[f"neighbours_out_k{folds}"] / rmse["two_sided_gap2"] - 1) for folds in (5, 10)
+    )
+    assert five.min() > 0 and ten.min() > -12
+    fits = review.loc["refute_f4"].xs("fitted", level="variant")
+    wider = (100 * (fits["width_prewhite"] / fits["width_nw"] - 1)).unstack("n")
+    no_need = ["rho_u=0.0,rho_e=0.0", "rho_u=0.95,rho_e=0.0"]
+    assert wider.loc[no_need].abs().max(axis=None) < 0.5
+    lost = 100 * (fits["coverage_nw"] - fits["coverage_prewhite"]).loc[no_need]
+    assert lost.min() >= 0
+    strong, extreme = (wider.loc[f"rho_u={r},rho_e={r}"] for r in (0.8, 0.95))
+    assert 60 < extreme.min() < 100 * 2 / 3 < extreme.max() < 75
+    long = fits.loc[("rho_u=0.8,rho_e=0.8", 500)]
+    rescued = fits.loc["rho_u=0.95,rho_e=0.95", "coverage_prewhite"]
+
+    current, full = (schemes.loc[(f"E{d}_rho95", 500)] for d in ("3_incomplete", "_complete"))
+    before, after, both = (
+        current.loc["forward_gap0"],
+        full.loc["forward_gap0"],
+        full.loc["two_sided_gap2"],
+    )
+    return [
+        "and rounded up, meets it with four folds or more: it leaves out the neighbouring blocks,",
+        "with ridge regressions and a gap of two dates, the bias exceeded that of forward folds by "
+        f"at most {more.max():.3f} in 24 settings. In "
+        "half of them the treatment responds to the last outcome. With five folds, the default, a "
+        "gap of one block instead of two dates raised the RMSE in all 24, by up to "
+        f"{five.max():.0f}%. Ten folds with such a gap stayed within {ten.max():.0f}% of five "
+        "folds with a gap of two dates.",
+        f"In {(points > 0).sum()} of the 24 it covered more often than with forward folds, by up to "
+        f"{points.max():.0f} points. In {(points < 0).sum()} it covered less often, by up to "
+        f"{-points.min():.0f} points, most of all where the controls lack a lag.",
+        f"it covered less often in all seven settings, by up to {-trees.min():.0f} points: the "
+        "estimates spread less, and their bias stays or grows.",
+        "The mean widths of the two intervals then differ by less than half a percent, and "
+        f"prewhitening lowers the coverage by at most {lost.max():.1f} points.",
+        "With a coefficient of 0.8 in both noises and 500 dates the coverage rises from "
+        f"{long['coverage_nw']:.0%} to {long['coverage_prewhite']:.0%}, and the interval is "
+        f"{strong[500]:.0f}% wider. With 200 and 100 dates it is {strong[200]:.0f}% and "
+        f"{strong[100]:.0f}% wider.",
+        "With 0.95 the interval is wider by two thirds, and still covers in only "
+        f"{rescued.min():.0%} to {rescued.max():.0%}.",
+        "With the current covariates as controls the default interval covers in "
+        f"{before['coverage_nw']:.0%}, and the RMSE is {before['rmse']:.2f}. With the last outcome, "
+        f"treatment and covariates beside them it covers in {after['coverage_nw']:.0%}, and the "
+        f"RMSE is {after['rmse']:.2f}. With two-sided folds as well, it covers in "
+        f"{both['coverage_nw']:.0%}.",
+    ]
 
 
 def quoted_in_the_chapters() -> dict[int, list[str]]:
@@ -338,6 +411,10 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
         5: [
             f"covers the mean in {share(hac.loc['bandwidth 0'])}, and those with bandwidth 7 and "
             f"20 in {share(hac.loc['bandwidth 7'])} and {share(hac.loc['bandwidth 20'])}",
+            f"Its interval covers the mean in {hac.loc['prewhitened', 'covered']:.0f} of the "
+            f"{hac.loc['prewhitened', 'draws']:,.0f} series, and the one with bandwidth 7 in "
+            f"{hac.loc['bandwidth 7', 'covered']:.0f}.",
+            *quoted_from_the_review(),
             f"without the last controls it is off by {drops['without the last controls']:.2f}.",
             f"at most {behind['DML, two-sided folds, lasso'][1]} behind the local projection, and "
             f"with forward folds it was {behind['DML local projection, lasso'][0]} to "
@@ -370,6 +447,8 @@ def quoted_in_the_chapters() -> dict[int, list[str]]:
             f"high, and with random folds {windows['DML, random folds']:.2f}.",
             f"Without early stopping they learn more of the jump, and the bias falls from "
             f"{windows['DML, boosting']:.2f} to {windows['DML, no early stop']:.2f}",
+            f"Without a gap their bias is {windows['DML, boosting, two-sided']:.2f} here, and "
+            f"{windows['DML, no early stop, two-sided']:.2f} without early stopping.",
         ],
         7: [
             f"the mean error is {firm.loc['DML, firm', 'bias']:.2f} without the macro controls and "
@@ -407,6 +486,22 @@ def test_the_prose_quotes_its_studies(chapter):
     for name, text in prose(chapter).items():
         absent = [q for q in quoted_in_the_chapters()[chapter] if q not in text]
         assert absent == [], name
+
+
+def test_the_guide_on_time_series_quotes_the_same_numbers():
+    text = " ".join((ROOT / "docs/sphinx/user_guide/time_series_dml.rst").read_text().split())
+    schemes = pd.read_csv(REVIEW / "summary.csv").set_index(["study", "design", "n", "variant"])
+    cover = schemes.loc["refute_f3", "coverage_nw"].sort_index()
+    before = cover["E3_incomplete_rho95", 500, "forward_gap0"]
+    after, both = cover["E_complete_rho95", 500][["forward_gap0", "two_sided_gap2"]]
+    windows = pd.read_csv(STUDY / "rolling.csv").groupby("method")["bias"].mean()
+    for sentence in (
+        f"raises the coverage of the default interval from {before:.0%} to {after:.0%}, and "
+        f"two-sided folds raise it to {both:.0%}.",
+        f"The bias is then {windows['DML, boosting, two-sided']:.2f}, and "
+        f"{windows['DML, no early stop, two-sided']:.2f} without early stopping.",
+    ):
+        assert sentence in text
 
 
 def test_chapter_8_quotes_its_study_of_ordinary_regressions():

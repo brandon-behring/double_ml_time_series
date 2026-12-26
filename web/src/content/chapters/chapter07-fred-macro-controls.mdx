@@ -9,7 +9,7 @@ description: "Integrating FRED macroeconomic controls into time-series DML: the 
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_07.tex
-source_sha256: 3aaf2408abf550e974b3b4fe1c9709ddcb76ff1538cc6a83d22f4aaa38d04236
+source_sha256: bc258bd82364d67a9aafa6a9a5c28bf9a9e729635b985d447ac8a572d1e675bd
 provenance:
   ai_tools:
     - Claude Code
@@ -573,7 +573,7 @@ The controls are the real inflation, output growth and unemployment. The treatme
 
 1. **If the controls act linearly, a regression is enough.** It is unbiased, and its interval covers as often as it should.
 2. **If they act jointly, every regression fails,** also with spline terms or with squares and products. Boosted trees find the jump and reduce the error from 0.36 to 0.03 or 0.05.
-3. **Forward folds are the worst choice here, with every learner.** Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. `TemporalPLRDML` uses forward folds. On a short and slow series, set its answer beside that of a regression and beside the two-sided folds that `compare_time_series` computes.
+3. **Forward folds are the worst choice here, with every learner.** Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. `TemporalPLRDML` uses forward folds unless it is told otherwise. On a short and slow series, set the answer with `cv_strategy="two_sided"` beside it, and that of a regression beside both.
 4. **Shuffled folds do well because the planted noise is independent.** With autocorrelated noise they would train on a part of the noise that they are to predict. In the design of the benchmark whose errors are sums over four periods this costs little: with a lasso the RMSE is 0.04 both with shuffled and with two-sided folds. The standard error for independent rows costs more. Its interval covers in 90%, and the Newey-West interval of the two-sided folds in 94%.
 
 ### An open question

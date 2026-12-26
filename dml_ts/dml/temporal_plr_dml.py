@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, get_args
 
 import numpy as np
 from numpy.typing import NDArray
@@ -52,6 +52,7 @@ from scipy import stats
 from sklearn.base import BaseEstimator, clone
 from temporalcv import (
     BlockedTimeSeriesCV,
+    PurgedKFold,
     PurgedWalkForward,
     TimeSeriesCrossValidator,
     ci_ordered,
@@ -89,7 +90,7 @@ from .double_ml import _influence_function_se
 
 # Type aliases
 ArrayLike = np.ndarray | list[float]
-CVStrategy = Literal["time_series_split", "blocked_cv", "purged_cv"]
+CVStrategy = Literal["time_series_split", "blocked_cv", "purged_cv", "two_sided"]
 KernelType = Literal["bartlett", "parzen", "quadratic_spectral"]
 
 
@@ -114,8 +115,10 @@ class TemporalPLRDMLResult(ResultBase):
         T_residual: Treatment residuals (T̃ = T - ℓ̂(X))
         influence_scores: Influence function values for each observation
         dropped_initial_rows: Rows excluded because temporal CV cannot produce
-            out-of-fold predictions without training on future observations
+            out-of-fold predictions without training on future observations. None with
+            two-sided folds
         lagged_rows_dropped: Rows excluded by lag-feature construction
+        hac_prewhitened: Whether the scores were prewhitened for the standard error
 
     Examples:
         >>> import numpy as np
@@ -150,6 +153,7 @@ class TemporalPLRDMLResult(ResultBase):
     influence_scores: NDArray[np.float64]
     dropped_initial_rows: int = 0
     lagged_rows_dropped: int = 0
+    hac_prewhitened: bool = False
 
     def _validate(self) -> None:
         """B3 numeric hard-fails at the result boundary."""
@@ -168,6 +172,7 @@ class TemporalPLRDMLResult(ResultBase):
 
     def summary(self) -> str:
         """Return formatted summary of TemporalPLRDML results."""
+        whitened = ", after prewhitening" if self.hac_prewhitened else ""
         return f"""
 Temporal PLR DML Results
 ========================
@@ -188,7 +193,7 @@ Nuisance Model Diagnostics:
   Treatment R² (CV):     {self.treatment_r2_cv:.3f}
 
 HAC Inference:
-  Bandwidth:             {self.hac_bandwidth}
+  Bandwidth:             {self.hac_bandwidth}{whitened}
   CV Strategy:           {self.cv_strategy}
 
 Interpretation:
@@ -242,14 +247,14 @@ def _cross_fit_nuisance_time_series(
     X: NDArray[np.float64],
     Y: NDArray[np.float64],
     T: NDArray[np.float64],
-    cv: TimeSeriesCrossValidator | BlockedTimeSeriesCV | PurgedWalkForward,
+    cv: TimeSeriesCrossValidator | BlockedTimeSeriesCV | PurgedWalkForward | PurgedKFold,
     outcome_model: BaseEstimator,
     treatment_model: BaseEstimator,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Generate cross-fitted predictions for nuisance models using time series CV.
 
-    Each fold trains its nuisance models on earlier observations and predicts
-    the outcomes and treatments for its held-out rows.
+    Each fold trains its nuisance models on earlier observations (with ``PurgedKFold``
+    also on later ones) and predicts the outcomes and treatments for its held-out rows.
 
     Args:
         X: Covariates (n, p)
@@ -298,6 +303,15 @@ def _resolve_learner(name: str, spec: ModelType | BaseEstimator, random_state: i
     )
 
 
+def _check_folds(cv_strategy: str, gap: int) -> None:
+    """Refuse a fold scheme that does not exist, e.g. "forward", before any row is read."""
+    strategies = get_args(CVStrategy)
+    if cv_strategy not in strategies:
+        raise ValueError(f"cv_strategy must be one of {strategies}, got {cv_strategy!r}")
+    if isinstance(gap, bool) or not isinstance(gap, (int, np.integer)) or gap < 0:
+        raise ValueError(f"gap must be a non-negative integer, got {gap!r}")
+
+
 class TemporalPLRDML:
     """Temporal partially linear DML for scalar treatment effects.
 
@@ -305,7 +319,7 @@ class TemporalPLRDML:
     - Lagged treatment controls
     - Time-indexed confounders
     - Autocorrelation in residuals (HAC standard errors)
-    - Temporal cross-validation (respects time ordering)
+    - Cross-fitting by blocks of consecutive rows (``cv_strategy`` says which rows train)
 
     The algorithm:
     1. Create lagged controls
@@ -322,12 +336,27 @@ class TemporalPLRDML:
             settings, or a scikit-learn estimator, which is cloned for every fold and
             keeps its own seed. A classifier contributes its predicted mean.
         model_t: Learner of the treatment nuisance, likewise
-        cv_strategy: Cross-validation strategy for time series
+        cv_strategy: Which rows train the learners that score a block of rows.
+            "time_series_split" (an expanding window), "blocked_cv" and "purged_cv" train on
+            earlier rows only, so the first rows are never scored. "two_sided" trains on the
+            rows before and after the block, and scores every row. It is meant for relations
+            that are stable over time and for dependence that dies out with distance. Keep to
+            earlier rows if the result has to reflect what was known at each date, or if the
+            argument for the interval is that the scores are martingale differences
         n_splits: Number of CV splits
-        gap: Gap between train and test sets (to prevent leakage)
+        gap: Rows left out between the training rows and the scored block. "blocked_cv" leaves
+            out whole blocks instead: one, or ``gap // 10`` if that is more. "two_sided"
+            leaves rows out on both sides, and at least ``n_lags`` of them, because the
+            rows just after the block hold its treatments among their controls. If X holds
+            lags itself, use a gap no shorter than the longest of them. If the outcome lies
+            ``h`` periods ahead, use ``h``, and with "two_sided" ``h`` plus the longest lag
         hac_bandwidth: Bandwidth for HAC covariance (None = automatic; 0 = no lags)
         hac_kernel: Kernel for HAC estimation
         random_state: Random seed for reproducibility
+        hac_prewhiten: Fit a first-order autoregression to the scores, estimate the
+            long-run variance of its errors, and scale it back (Andrews and Monahan 1992).
+            With persistent scores the interval is wider and covers more often, though still
+            less often than its nominal level
 
     Examples:
         >>> import numpy as np
@@ -342,6 +371,10 @@ class TemporalPLRDML:
         >>> result = model.fit(Y, T, X, time_index=time)
         >>> bool(abs(result.theta - 2.0) < 0.3)  # Should be close to 2.0
         True
+        >>> model = TemporalPLRDML(n_lags=3, model_y="ridge", model_t="ridge", n_splits=3,
+        ...                        cv_strategy="two_sided", hac_prewhiten=True)
+        >>> model.fit(Y, T, X).n_periods, result.n_periods  # rows that are scored
+        (297, 222)
     """
 
     def __init__(
@@ -355,6 +388,7 @@ class TemporalPLRDML:
         hac_bandwidth: int | None = None,
         hac_kernel: KernelType = "bartlett",
         random_state: int | None = None,
+        hac_prewhiten: bool = False,
     ):
         """Initialize TemporalPLRDML.
 
@@ -362,16 +396,18 @@ class TemporalPLRDML:
             n_lags: Number of past treatments to append to X
             model_y: Learner of the outcome nuisance, by name or as an estimator
             model_t: Learner of the treatment nuisance, by name or as an estimator
-            cv_strategy: Time series CV strategy
+            cv_strategy: Which rows train the learners of a scored block
             n_splits: Number of cross-validation splits
-            gap: Gap between train and test (prevents leakage)
+            gap: Rows left out next to the scored block, as described above
             hac_bandwidth: HAC bandwidth (None = automatic floor(n^(1/3))
                 selection; 0 = no lags, i.e. heteroskedasticity-only SEs)
             hac_kernel: Kernel function for HAC estimation
             random_state: Random seed
+            hac_prewhiten: Whether to prewhiten the scores for the standard error
 
         Raises:
-            ValueError: If hac_bandwidth is not None or a non-negative int.
+            ValueError: If hac_bandwidth is not None or a non-negative int, if n_lags or
+                gap is not a non-negative int, or if cv_strategy is unknown.
         """
         if hac_bandwidth is not None and (
             isinstance(hac_bandwidth, bool)
@@ -383,15 +419,17 @@ class TemporalPLRDML:
             )
         if isinstance(n_lags, bool) or not isinstance(n_lags, (int, np.integer)) or n_lags < 0:
             raise ValueError(f"n_lags must be a non-negative integer, got {n_lags!r}")
-        self.n_lags = n_lags
+        _check_folds(cv_strategy, gap)
+        self.n_lags = int(n_lags)  # as Python integers: a splitter negates the gap
         self.model_y = model_y
         self.model_t = model_t
         self.cv_strategy = cv_strategy
         self.n_splits = n_splits
-        self.gap = gap
+        self.gap = int(gap)
         self.hac_bandwidth = hac_bandwidth
         self.hac_kernel = hac_kernel
         self.random_state = random_state
+        self.hac_prewhiten = hac_prewhiten
 
         # Fitted state
         self._outcome_model: BaseEstimator | None = None
@@ -406,7 +444,7 @@ class TemporalPLRDML:
 
     def _create_cv(
         self, n_samples: int
-    ) -> TimeSeriesCrossValidator | BlockedTimeSeriesCV | PurgedWalkForward:
+    ) -> TimeSeriesCrossValidator | BlockedTimeSeriesCV | PurgedWalkForward | PurgedKFold:
         """Create the appropriate cross-validator based on strategy."""
         if self.cv_strategy == "time_series_split":
             return TimeSeriesCrossValidator(
@@ -422,11 +460,10 @@ class TemporalPLRDML:
                 gap_blocks=max(1, self.gap // 10) if self.gap > 0 else 1,
             )
         elif self.cv_strategy == "purged_cv":
-            # Forward-only purged walk (temporalcv). The retired
-            # PurgedGroupTimeSeriesCV trained on observations AFTER each test
-            # fold — temporal leakage — so this strategy now purges `gap`
-            # observations before each test window and never trains on the
-            # future. gap maps directly to the absolute purge_gap.
+            # Forward-only purged walk (temporalcv): it leaves out `gap` observations
+            # before each test window and never trains on later ones. Folds that train
+            # on both sides are the strategy "two_sided". gap maps directly to the
+            # absolute purge_gap.
             return PurgedWalkForward(
                 n_splits=self.n_splits,
                 purge_gap=self.gap,
@@ -434,6 +471,12 @@ class TemporalPLRDML:
                 # this, PurgedWalkForward's default 1%-of-test embargo would
                 # add undisclosed extra separation.
                 embargo_pct=0.0,
+            )
+        elif self.cv_strategy == "two_sided":
+            return PurgedKFold(
+                n_splits=self.n_splits,
+                purge_gap=max(self.gap, self.n_lags),
+                embargo_pct=0.0,  # the same distance before and after the block
             )
         else:
             raise ValueError(f"Unknown CV strategy: {self.cv_strategy}")
@@ -612,6 +655,7 @@ class TemporalPLRDML:
             influence_scores,
             bandwidth=self.hac_bandwidth if self.hac_bandwidth is not None else "auto",
             kernel=self.hac_kernel,
+            prewhiten=self.hac_prewhiten,
         )
         hac_se = float(hac_res.se)
         bandwidth_used = int(hac_res.bandwidth)
@@ -651,6 +695,7 @@ class TemporalPLRDML:
             influence_scores=influence_scores,
             dropped_initial_rows=dropped_initial_rows,
             lagged_rows_dropped=n_dropped,
+            hac_prewhitened=self.hac_prewhiten,
         )
 
         self._result = result
@@ -749,9 +794,10 @@ class RollingWindowDML:
     `start + window_size // 2`, the later middle row for an even-sized window.
     Returns local effects and HAC standard errors at those row positions.
 
-    The folds of a window go forward, so its first block only trains and is never scored. If the
-    effect moves, the estimate therefore belongs to later dates than the center: with three folds
-    by an eighth of a window, on average.
+    By default the folds of a window go forward, so its first block only trains and is never scored.
+    If the effect moves, the estimate therefore belongs to later dates than the center: with three
+    folds by an eighth of a window, on average. With ``cv_strategy="two_sided"`` every row of a
+    window is scored, by learners trained on both sides of its block.
 
     Args:
         window_size: Size of rolling window
@@ -762,6 +808,11 @@ class RollingWindowDML:
         n_folds: Number of CV folds within each window
         hac_bandwidth: HAC bandwidth (None = auto)
         random_state: Random seed
+        cv_strategy: Which rows of the window train the learners of a scored block, as in
+            ``TemporalPLRDML``
+        gap: Rows left out next to a scored block, as in ``TemporalPLRDML``. No lags are added
+            here, so with "two_sided" the gap is what you ask for: make it no shorter than the
+            longest lag that X holds
 
     Examples:
         >>> import numpy as np
@@ -788,11 +839,14 @@ class RollingWindowDML:
         n_folds: int = 3,
         hac_bandwidth: int | None = None,
         random_state: int | None = None,
+        cv_strategy: CVStrategy = "time_series_split",
+        gap: int = 0,
     ):
         """Initialize RollingWindowDML."""
         for name, value in (("window_size", window_size), ("step_size", step_size)):
             if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < 1:
                 raise ValueError(f"{name} must be a positive integer, got {value!r}")
+        _check_folds(cv_strategy, gap)
         self.window_size = window_size
         self.step_size = step_size
         self.model_y = model_y
@@ -800,6 +854,8 @@ class RollingWindowDML:
         self.n_folds = n_folds
         self.hac_bandwidth = hac_bandwidth
         self.random_state = random_state
+        self.cv_strategy: CVStrategy = cv_strategy
+        self.gap = int(gap)
 
         self._theta_series: NDArray[np.float64] | None = None
         self._se_series: NDArray[np.float64] | None = None
@@ -876,8 +932,9 @@ class RollingWindowDML:
                     n_lags=0,  # No lags for rolling window
                     model_y=self.model_y,
                     model_t=self.model_t,
-                    cv_strategy="time_series_split",
+                    cv_strategy=self.cv_strategy,
                     n_splits=min(self.n_folds, len(Y_window) // 10),
+                    gap=self.gap,
                     hac_bandwidth=self.hac_bandwidth,
                     random_state=self.random_state,
                 )

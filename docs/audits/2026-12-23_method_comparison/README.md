@@ -89,8 +89,10 @@ and in the guide [`comparing_methods.rst`](../../sphinx/user_guide/comparing_met
   linear one). The partially linear score pays less: its RMSE rises from 0.065 to 0.080 in the linear design
   and from 0.099 to 0.124 with weak overlap, where its coverage falls from 93 to 82 of 100.
 - **What forward folds cost in impulse responses and in rolling windows** (`horizons.csv`, `rolling.csv`).
-  The frozen study gives DML forward folds for later outcomes, and `RollingWindowDML` has no others. With
-  two-sided folds, or with random folds where the noise is independent, the same learners do better. In a
+  The frozen study gives DML forward folds for later outcomes, and `RollingWindowDML` uses them unless it is
+  told otherwise. With two-sided folds, or with random folds where the noise is independent, the same learners
+  do better. The two-sided rows of `rolling.csv` came on 24 December, with the option `cv_strategy="two_sided"`
+  of the package; the other rows did not change. In a
   rolling window forward folds cost two things. The first scored block is learned from 75 rows, on which
   boosting as set here stops too soon; without early stopping the bias falls from 0.12 to 0.06. And the
   first block is never scored, so the estimate belongs to dates after the center, where the effect is 0.05
