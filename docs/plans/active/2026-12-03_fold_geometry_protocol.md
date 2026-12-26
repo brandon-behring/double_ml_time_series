@@ -2092,9 +2092,10 @@ configuration, and I ran it on an archive of made-up rows without thinking of th
 - *What was read:* for each design the test compared the rows of A first and stopped at the first column
   that differs from the made-up rows. It printed the name of that column, for example "`theta_twin` is
   missing in other rows". No estimate, standard error, leak or coverage was printed or stored. The draft
-  (SHA-256 `828485225510c16c...`), its command (`a5d203cae6881e56...`) and its whole output
+  (SHA-256 `828485225510c16c...`), its command (`a5d203cae6881e56...`) and all that it displayed
   (`dd740165fafb3411...`) were recovered from the session's transcript and will be archived with the
-  results.
+  results. The command displayed the last 25 lines of each environment; the same draft with the pilot seed
+  shows that the lines before them hold no estimate either.
 - *The seed stays.* It has been frozen since 3 December, with the rules, the thresholds and the predicted
   values (section 1). Another seed would be a change to something frozen, and one more free choice.
 - *The word.* Item 3 calls a change to something frozen a deviation, and nothing frozen has changed. The
@@ -2103,10 +2104,11 @@ configuration, and I ran it on an archive of made-up rows without thinking of th
   625 rules, among them 46 of the 106 at-risk rules of the support and no control of the driver. The
   results name each outcome that changes. Such a change only shows that the rule was at its edge, and it
   decides nothing.
-- *What was settled after the draw:* the paragraph "What explains a failure" below, the three sentences
-  that begin with "The layout is", "An original that fails" and "The positive controls", the words "Chance
-  is not an explanation" in the report, this entry, and corrections of times and counts. No rule, no
-  threshold and no line that computes a number was changed.
+- *What was settled after the draw:* the entry "What explains a failure" below; in the entry "What a failure
+  touches" the sentences that begin with "The layout is", "An original that fails", "The positive controls"
+  and "The replicates have no such bound", and the difference in law among the causes of a failed
+  replicate; the words "Chance is not an explanation" in the report; this entry; and corrections of times
+  and counts. No rule, no threshold and no line that computes a number was changed.
 
 **The driver** is `scripts/validate_fold_geometry.py`, with the tests in
 `test/validation/test_fold_geometry.py`. It reads the Configuration block from this file and
@@ -2161,7 +2163,8 @@ refuses a block with another hash. It adds one key, `driver`:
     replicate passed.
   - So each of the 255 controls and each of the 38 replicates can leave the support undecided. The
     chance that one of the controls fails although its prediction holds is at most 0.02, under the
-    condition that P1 names.
+    condition that P1 names. The replicates have no such bound: where the truth lies at the edge of a rule,
+    a replicate fails alone with probability 1/4.
   - P6a, P7 and the `ridge` rules of section 7, which section 6.1 reads as a whole, are stopped in the
     same way: such a prediction holds only if none of its cells is touched, and fails only if an
     untouched cell is shown material. Otherwise it is not decided.
@@ -2178,15 +2181,18 @@ refuses a block with another hash. It adds one key, `driver`:
 - **What explains a failure** of a control or a replicate. Section 6.1 stops a reading "until it is
   explained". An explanation names the cause and shows it by a computation. Chance is not one, as section
   6.1 has it for the at-risk rules. Two causes can be shown:
-  - *A defect* of the driver or of the environment. The run is then repaired and repeated as an amendment,
-    and no reading of the first run counts.
-  - *A cause that this file named before the run:* for a control the term of the ridge penalty (Appendix A,
-    step 5), for a replicate of a local learner or of the forest the difference in law (section 6.1). The
-    failed cell is computed again on the same draws without that cause: with a penalty close to zero, or
-    with the training rows of D2 in the reversed order, in which ties and random draws fall as in the
-    original. If the rule then passes, the reading "if explained" counts for that failure; with several
+  - *A defect:* the driver or the environment does something other than this file says. The run is then
+    repaired and repeated with the same seed, as an amendment, and no reading of the first run counts.
+  - *The difference in law* (section 6.1), in the 11 replicates that have one: the forest, `tknn20` without
+    a split, and `tknn5` at 500 rows on T20, Tb20 and N20. The cell of D2 is computed again on the same
+    draws, each turned back into the order of D1(0.8), so that ties and random draws fall as in the
+    original. This is done for every such failure, whichever reading it favours. The cause is shown if the
+    rule then no longer fails, and if the change of its statistic, paired over the replications, exceeds
+    four of its standard errors. The reading "if explained" then counts for that failure; with several
     failures the reading is computed again with those that remain.
-  - Otherwise the reading stays "not decided".
+  - Otherwise the reading as it stands counts. The ridge penalty explains no failed control: in the designs
+    of P1 its term has mean zero, because it changes its sign with `X2`, while the weights and the
+    treatment do not change.
 - **One run, one source.** The first `run` needs an empty folder. It writes a record with the commit, the
   hashes of the driver and of this file, the configuration, the versions and the threads. From then on
   `run`, `check` and `evaluate` refuse the folder if the record is missing, or if it names another
@@ -2248,7 +2254,9 @@ the pilot seed are byte for byte the same as at `4c78f0a`; and a run on made-up 
 commands. The run had to wait for this text: for the deviation, for what explains a failure, for the three
 sentences named there, for three wrong numbers and for the missing executions. Of 25 further faults the tests
 had missed nine, and the driver was right in all nine places. The tests now notice every fault of a joint
-list of 202, in which a fault that two of us wrote counts once.
+list of 202, in which a fault that two of us wrote counts once. The reviewer then checked the repairs in
+`8ae39f2`. My first version of what explains a failure could have let a chance failure count as explained;
+the entry above is the reviewer's, and my own computation finds the same 11 replicates.
 
 **Every execution of the driver before the run of the master seed.** Times are local (UTC-5). "Main"
 is the locked environment of the branch, with temporalcv 2.5.0; "freeze" is the one above. The tests
@@ -2294,6 +2302,11 @@ commit hook, CI, a rehearsal on made-up rows, and the comparison of the export w
 | 11:02 to 11:12 | `c5c23fd` | freeze | the second reviewer: the commands on made-up rows at full size; runs that were killed and resumed, with parts cut short; folders and environments that must be refused; the rules without the 16 samples | messages, times, memory, whether files are equal, counts for made-up numbers |
 | 11:02 to 11:06 | `adbadc6` | freeze | `run`, `check` and `evaluate` at full size on made-up rows | messages, times, whether the files are equal to those of the trial merge |
 | 11:16 to 11:22 | not committed | main, freeze | the new tests, the test file three times, and the test file on the joint list of 202 faulty copies | pass or fail, which test notices the fault. Two of the new tests failed before the text and the driver were changed, as they should |
+| 11:49 to 11:55, 12:00 to 12:01 | `8ae39f2` | freeze | the second reviewer: single fits on samples of the reviewer's own, not of the study's streams: D1(0.8), its reversal and the reversal turned back (up to 300 samples a cell); the designs of P1 at 1,000 rows (24 samples each), with and without outcome noise, penalty 1 and 1e-8. One start at 11:52 was void, because a helper failed on import | largest differences of single estimates; ratios of standard deviations |
+| 11:55 to 11:56 | `8ae39f2` | freeze | the second reviewer, seed 9000: the cells and replications of 10:50 once more; the test file | whether the stored files are equal; pass or fail |
+| 11:56 to 11:57 | `8ae39f2` | freeze | the second reviewer: the recovered draft with seed 9000 in the place of the master seed (A at 200 rows: 0, 50, ..., 400; B at 500 rows: 50 to 200; F, arm F5: 100 to 200), on made-up rows | names of columns, pass or fail |
+| 11:58 | `8ae39f2` | freeze | the second reviewer: the test file on 25 faulty copies; the report for two made-up outcomes | which test notices the fault; text |
+| 12:03, 12:04 | `8ae39f2` | freeze | single fits on samples of my own, D1(0.8) and the same samples reversed, for the cells of the 38 replicates (8 samples a cell, 2 for the forest) | largest differences of single estimates |
 
 ## Appendix A. The first-order boundary derivation (ours)
 
