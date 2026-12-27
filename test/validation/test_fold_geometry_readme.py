@@ -5,6 +5,7 @@ ones compute parts of ``after_the_results.csv`` again. These tests were written 
 those in ``test_fold_geometry_archive.py`` before it.
 """
 
+import functools
 import importlib.util
 import itertools
 import json
@@ -180,14 +181,25 @@ def test_the_leaks_without_a_split_and_the_sharpness_of_the_controls(stated, rul
     )
 
 
+@functools.cache
+def leak_weights(rho, n):
+    """What each pair of rows of D1(rho) adds to the leak, before the division by the training rows.
+
+    It is the covariance of the pair times the numerator of the weight in the protocol's
+    Appendix A, step 7. Kept for each pair of ``rho`` and ``n``: every arm of a design uses the
+    same matrix.
+    """
+    lag = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
+    covariance = np.where(lag > 0, (1 - rho) * rho ** np.maximum(lag - 1.0, 0), 0)
+    return (1 + 2 * 0.8**lag) * covariance
+
+
 def leak_of_ridge(rho, n, arm, training_rows):
     """The leak in D1(rho), up to a factor, with the weights of the protocol's Appendix A, step 7.
 
     ``training_rows`` counts the rows of a fold. None takes all rows of the series.
     """
-    lag = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
-    covariance = np.where(lag > 0, (1 - rho) * rho ** np.maximum(lag - 1.0, 0), 0)
-    leak = (1 + 2 * 0.8**lag) * covariance
+    leak = leak_weights(rho, n)
     return sum(
         leak[np.ix_(test, train)].sum() / (training_rows(train) if training_rows else n)
         for train, test in study.folds(arm, n)
