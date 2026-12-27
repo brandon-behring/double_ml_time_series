@@ -180,28 +180,47 @@ two-sided folds as the default.
 
 ## 7. The owner's answers of 2026-12-27
 
-The owner answered five questions, one at a time, each among written options. Where this section differs
-from sections 1 to 5, this section holds.
+The owner answered five questions, one at a time, each by choosing among written options. Afterwards the
+owner approved a plan that carries the answers out. Where this section differs from what stands above it,
+this section holds.
 
 | Question | Answer |
 |---|---|
-| In which order the work goes on | The learner change of step 4 comes first, on its own branch. With it come two measurements of what each candidate repair of #54 and of #81 achieves with the new learner. The owner decides those two repairs with the tables |
-| Whether the evidence may decide the default fold layout | Yes. The measurement covers forward and two-sided folds. A change of the default still needs a study with a rule fixed in advance, and the owner's word after it |
-| How #50 is repaired | The recursion on the state at each treatment's own date is built before the release. It comes after the repair of #54 and uses the interval which that repair selects. Today's computation gets a name that says what it is first |
-| Whether the book's numbers change once or twice | Once. The learner change stays a draft pull request until the repair of #54 is ready. Listings, stored studies and prose are measured one time, and the branch is reviewed in stages |
-| Two waiting items | The rehearsal output of the fold study, which was kept outside the repository, is deleted. #131 is merged after an update, its checks and a review |
+| In which order the work goes on | The learner change of step 4 comes first. With it comes a measurement of what each candidate repair of #54 achieves with the new learner. The owner decides the repairs afterwards, with those numbers |
+| Whether the evidence may decide the default fold layout | Yes. The measurement for #54 treats the layout as one of the choices. A change of the default still needs a study with a rule fixed in advance, and the owner's word after it |
+| How #50 is repaired | Before the release, in two parts. Today's computation moves to a name that says what it is. After that, `mode="series"` becomes the recursion on the state at each treatment's own date, with tests and with a study under a rule fixed in advance. The recursion comes after the repair of #54 and uses the interval which that repair selects |
+| Whether the book's numbers change once or twice | Once. The learner change stays a draft pull request until the repair of #54 is ready. Listings, stored studies and prose are measured and reviewed once. `main` gets the learner change later, and that one pull request is large and is reviewed in stages |
+| Two waiting items | Both are allowed. The rehearsal output of the fold study, kept outside the repository, may be deleted. Pull request #131, on the guidance for coding agents, may be merged after it is brought up to date with `main`, its checks pass and an independent review has nothing open |
+
+**Carried out on 2026-12-27.** The rehearsal output was deleted (about 2.9 GB), except twelve small logs of
+checks. The table of all draws of the fold study (`draws.csv.gz`, step 7) was not part of it and stays outside
+the repository until the release.
+
+**The plan approved after the answers** adds three things.
+
+- A second measurement, for #81: what each candidate response achieves when few rows carry the treatment's
+  variation. The candidates are a notice, an estimate without an interval below a threshold, and an interval
+  from scores adjusted for leverage. A refusal to fit is not among them, because by the project's rule a
+  diagnostic may warn and should not block estimation. The owner can overturn that choice.
+- Both measurements are exploratory. They fix no default and no printed number. Where the default interval,
+  the default controls or the default fold layout of `TemporalPLRDML` is to change, a study with a rule fixed
+  in advance and new seeds follows. The default learner is not meant here: the owner decided it on 2026-12-24.
+- The two questions that are still open are asked again, one at a time, each with the table of its
+  measurement.
 
 **Still open for the owner.** What counts as the repair of #54 for a reader who keeps the defaults, and what
-the fit does when few rows carry the treatment's variation (#81). Both questions are asked again with the
-tables of the two measurements.
-
-**The two measurements are exploratory.** They fix no default and no printed number. Where a default is to
-change, a study with a rule fixed in advance and new seeds follows.
+the fit does when few rows carry the treatment's variation (#81).
 
 **What this changes above.**
 
-- Section 1: forward folds stay the default until such a study and the owner's word.
-- Section 2: the repair of #54 follows step 4 in the same pull request, as section 10.2 of the
-  [roadmap review](2026-12-25_roadmap_review.md) proposed.
-- Section 5: a new default interval and two-sided folds as the default are now candidates of the repair of
+- The first paragraph, "One pull request a step", gets one exception: the learner change of step 4 and the
+  repair of #54 share one pull request, as section 10.2 of the [roadmap review](2026-12-25_roadmap_review.md)
+  proposed.
+- Section 1, "forward stays the default": forward folds are the default. Another layout can replace them only
+  after a study with a rule fixed in advance and the owner's word.
+- Section 3, step 4: the listings are not measured again in step 4 alone. Listings, stored studies and prose
+  are measured once, when the repair of #54 is ready.
+- Section 4: the work also stops for the owner's two open answers, and for the owner's word on a change of the
+  default fold layout.
+- Section 5: a new default interval and two-sided folds as the default are now candidates for the repair of
   #54. The cosine interval stays out, because the locked temporalcv does not have it.

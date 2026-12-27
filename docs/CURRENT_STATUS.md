@@ -135,7 +135,8 @@ missing, and several printed results had never been produced. The
   that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
 - The benchmark changed no default. The owner chose on 2026-12-24 what follows from it, and the
   [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) carries it out one pull request at a
-  time. Until a step is merged, the limits stand as they are written here.
+  time, except that the learners (#51) and the repair of #54 share one (the owner's answer of
+  2026-12-27, section 7 of that plan). Until a step is merged, the limits stand as they are written here.
 
 ## Baseline
 
@@ -181,6 +182,8 @@ an excerpt, or it repeats a study that takes minutes.
 The owner's goal, stated on 2026-12-25: a finished book for working data scientists. It is done when
 release 1.2.0 is out and the landing of November is closed. The
 [roadmap review](plans/active/2026-12-25_roadmap_review.md), section 10, has the decisions and the order.
+Section 7 of the [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) has the owner's answers of
+2026-12-27.
 
 | Stage | Content | Gate |
 |---|---|---|
@@ -188,7 +191,7 @@ release 1.2.0 is out and the landing of November is closed. The
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
 | **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. What remains, by the owner's decision of 2026-12-25: the two dated reviews of 2026-11-22 land unchanged, and what was written for the `PanelDML` of the November working copy is archived with a public note | after release 1.2.0 |
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
-| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): done are two-sided folds (#53) and the prewhitened interval (part of #54) as options and the fold study (#116); next are the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
+| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): done are two-sided folds (#53) and the prewhitened interval (part of #54) as options and the fold study (#116); next are the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step, except that the learners (#51) and the repair of #54 share one; merged when all checks pass and an independent reviewer has nothing open |
 | Close | A final conservation check against the snapshot; old branches, the retired working copy and the mirror backups removed, except the branch that holds the archived files | the owner |
 | Methodology | #56; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #90, #95, #108, #124, #129, #132. The row Research has #52, #55, #110, #133 and #134 | after the close; by what printed numbers depend on |
 | Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, by the owner's decision, intervals come first, then effects over several periods and examples with real data. Their issues are #110, #133 and #134 (and #81, if 1.2.0 only refuses or warns), and #52 and #55. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
