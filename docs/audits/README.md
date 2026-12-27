@@ -7,7 +7,7 @@ This directory holds current evidence-based audits for the repository.
 - [2026-12-26 Fold geometry for one series](2026-12-26_fold_geometry/README.md)
   — when the way the folds are cut biases an estimate, and how often seven intervals cover on
   seventeen fold layouts: 625 rules, frozen before the script that judges them was written. None
-  failed, and 21 are undetermined, 18 of them on the forest. Training rows leak from either side
+  failed, and 21 are undetermined, 18 of them on the forest. Training rows can leak from either side
   of a scored row; for ridge on two controls the leak was small at 1,000 rows, and a buffer gained
   nothing. One deviation from the protocol: a trial of a test drew 16 samples with the master seed
   before the run.

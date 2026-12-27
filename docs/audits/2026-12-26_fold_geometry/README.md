@@ -14,8 +14,9 @@ short:
   matter.** With the scored block kept out of the training, a leak above 0.05 standard deviations of the
   estimate was shown only where two things came together: a treatment whose disturbance is related to the
   outcome's errors at nearby dates, and a learner that gives weight to rows because they are near in time.
-  Forward folds then leak too. The outcome and the treatment had the same learner throughout. With two
-  different ones a persistent treatment can be enough.
+  Forward folds then leak too. The outcome and the treatment had the same learner throughout. A persistent
+  treatment alone can be enough where the two models weight the neighbouring rows differently: with two
+  different learners, and with one forest that also sees the date.
 - **The leak of a ridge regression on two current controls was small.** At 1,000 rows it was shown to be below
   0.05 standard deviations of the estimate in 61 of 64 cells, among them all those with training rows on both
   sides. The other three are the forward folds of the design with the longest memory. At 200 rows the study does
@@ -26,8 +27,9 @@ short:
 - **No layout repaired an interval that is too short for persistent scores.** Where both disturbances have an
   autocorrelation of 0.95, the interval that the package uses by default covered the effect in 656 to 702 of
   1,000 series of 1,000 rows, on each of the five layouts that a rule reads.
-- **The forest is not decided.** Its 500 replications were too few for its rule. Of the layouts with ten folds the
-  forward one had the smallest bias, and the difference is not a leak.
+- **The forest is not decided.** Its 500 replications were too few for its rule. Of the five layouts with ten folds
+  the forward one had the smallest bias. The difference is not a leak, and progressive folds, which train on earlier
+  rows only as well, had as much bias as two-sided ones.
 - **This is not a study of `TemporalPLRDML` as shipped.** Its defaults are the forest and one lag of the treatment
   among the controls. No learner here sees a lag.
 
@@ -100,7 +102,7 @@ In D1(0.8) with 500 rows, 20 folds and `tknn5` (10,000 replications, MCSE 0.0005
 
 - **Size (P3, 20 rules).** The measured leak is 0.89 to 1.28 times the predicted one.
 - **Forward folds (P2a, 28 rules).** The leak is negative in all 28 cells, those with forward folds included.
-  Forward folds leak less than two-sided folds of the same number in all eight cells of the study with 10,000
+  With this learner 20 forward folds leak less than 20 two-sided folds in all eight cells of the study with 10,000
   replications (description), because a forward block has earlier neighbours only.
 - **Direction (P4, 8 rules).** A series read backwards leaks as the original does. The largest difference is
   0.0016.
@@ -126,11 +128,16 @@ In D1(0.8) with 500 rows, 20 folds and `tknn5` (10,000 replications, MCSE 0.0005
 - **Leak in shorter series (description).** In the designs with a relation the leak of a cross-fitted layout is shown
   to be below 0.05 SD in 53 of 64 cells at 500 rows and in 19 of 64 at 200 rows. Four estimates are above 0.05
   SD, all at 200 rows with 20 folds, and the largest is 0.06 SD. The largest forecasts were 0.04 and 0.08 SD.
+- **Forward against two-sided folds (description).** Where there is a relation, ridge leaks more on forward folds than
+  on two-sided folds of the same number in 29 of 36 comparisons. The first blocks are predicted from few rows, and the
+  weight of each row is about one over their number. With the expected weights of the protocol (Appendix A, step 7)
+  the leak of forward folds is 1.39 to 1.83 times that of two-sided ones. If every block were predicted from all rows,
+  it would be 0.55 to 0.76 times, because a forward block has earlier neighbours only.
 - **Bias (description).** The absolute bias with two-sided folds exceeds that of forward folds of the same
   number by at most 0.0023, in 81 comparisons. In D1(0) with 200 rows and five folds it is smaller: +0.0056
   against +0.0140. The twins have +0.0056 and +0.0128, so this difference is not a leak.
 - **Error (description).** The root mean squared error relative to five forward folds, over the 27 combinations
-  of design and size, for eight cross-fitted layouts and for no split. The other eight are in `tables.txt`.
+  of design and size, for eight cross-fitted layouts and for no split. The other seven are in `tables.txt`.
 
 | Layout, folds | Lowest | Median | Highest | Below 1 |
 |---|---:|---:|---:|---:|
@@ -148,8 +155,9 @@ Five forward folds score about 83% of the rows. If only the number of scored row
 give a ratio of about 0.91.
 
 Ridge without a split has the smallest error of all seventeen layouts in 21 of the 27 combinations, although it
-leaks most. Its error is 0.86 to 1.00 times that of the best cross-fitted layout, with a median of 1.00. This is a
-result about two linear controls and no argument for leaving out the split: `tknn5` without one leaks by -0.17.
+leaks most in 11 of the 12 cells with a relation. Its error is 0.86 to 1.00 times that of the best cross-fitted
+layout, with a median of 1.00. This is a result about two linear controls and no argument for leaving out the split:
+`tknn5` without one leaks by -0.17.
 
 ### A buffer, and the hypothesis about it
 
@@ -225,12 +233,13 @@ both roles.
 
 1. **That a row lies later is no reason to leave it out of the training.** By the derivation a row leaks as much from
    the one side as from the other, and the local learner showed it. Forward folds do not protect against this leak.
-   They have less of it than two-sided folds of the same number, because a block has neighbours on one side only.
+   With the local learner 20 of them leaked less than 20 two-sided ones, and with ridge forward folds mostly leaked
+   more.
 2. **The learner decides whether the leak matters.** Ridge fits one line to all training rows, and its leak was small:
    shown to be below 0.05 SD nearly everywhere at 1,000 rows, and about that size with 200 rows and 20 folds. Where the
    treatment is related to nearby errors of the outcome, a learner that follows the residuals of its neighbours in time
-   leaks on every layout without a buffer. A buffer that is shorter than the memory leaves most of the leak. Such a
-   learner is biased even without the leak.
+   leaks on every layout without a buffer. A buffer of 8 rows removed most of the leak where the memory was 5 rows, and
+   less than a third of it where the memory was 20. Such a learner is biased even without the leak.
 3. **For ridge two-sided folds without a gap had the smaller error in these designs** in 78 of 81 comparisons with
    forward folds of the same number. The other three are D3(0.95) with 200 rows, where the error of forward folds
    was smaller by at most 2%. Whoever wants forward folds gains with more than five: 20 forward folds had a smaller
@@ -239,15 +248,16 @@ both roles.
    fewer than 850 of 1,000 series on five layouts, and did. As description: none of the seven intervals reached
    900 in D3(0.95) on any cross-fitted layout, and with 200 rows the default one covered less often on five two-sided
    folds than on five forward folds.
-5. **For the package's forest forward folds had the smaller bias,** by 0.006 to 0.011 at 500 rows and ten folds. Its
-   smaller squared error on two-sided folds is not shown. Both are description.
+5. **For the package's forest ten forward folds had a smaller bias than ten two-sided ones,** by 0.006 to 0.011 at
+   500 rows. That is no reason to train on earlier rows only: progressive folds do so too, and had as much bias as
+   two-sided ones. The smaller squared error on two-sided folds is not shown. All of this is description.
 
-**The book.** The study supports three statements of Chapter 5 on new designs: that training on later dates is not in
-itself a mistake, that for serial correlation alone a gap has no systematic benefit, and, for ridge regressions, that
-the bias of two-sided folds hardly exceeds that of forward folds. The chapter says by at most 0.003, with a gap of two
-dates. Here it is at most 0.0023, without a gap.
+**The book.** The study supports three statements of Chapter 5 on new designs, with one learner in both roles: that
+training on later dates is not in itself a mistake, that for serial correlation alone a gap has no systematic benefit,
+and, for ridge regressions, that the bias of two-sided folds hardly exceeds that of forward folds. The chapter says by
+at most 0.003, with a gap of two dates. Here it is at most 0.0023, without a gap.
 
-Two passages need more exact words. They get them with step 4 of the
+Three passages need more exact words. They get them with step 4 of the
 [plan](../../plans/active/2026-12-24_follow_ups.md), which changes the chapter anyway:
 
 - **The summary** says that folds of whole blocks keep the noise of a scored date out of its own prediction. They keep
@@ -255,8 +265,13 @@ Two passages need more exact words. They get them with step 4 of the
   carry a part of it into the prediction. In D1 that is the leak.
 - **Section 5.2** says that where neighbouring errors are correlated, a learner trained on the next date has seen
   something of the scored one. That alone did not bias the slope here: the outcome's errors are persistent in D3 and
-  D5, and no leak was detected there. It takes a relation between the two disturbances, or two different learners and a
-  persistent treatment.
+  D5, and no leak was detected there. It takes a relation between the two disturbances, or a persistent treatment and
+  two nuisance models that weight the neighbouring rows differently. Two different learners do that, and one forest in
+  both roles can.
+- **A remark in the same section** says that for serial correlation alone a gap had no systematic benefit. That holds
+  where both nuisance models weight the neighbouring rows alike. With `tknn5` for the outcome and ridge for the
+  treatment, leaving out the neighbouring blocks took the leak in D3(0.8) from -0.18 to 0.00, and in D3(0.95) from
+  -0.55 to -0.12 (a check after the results).
 
 The chapter also has a table of the default and the prewhitened interval, from designs with white controls. Here
 the controls are persistent. With five forward folds the two intervals cover:
@@ -275,7 +290,8 @@ further series of the same design the two cover in 80% and 88%.
   treatment among the controls. No design has a lagged control, and the forest ran in one small study.
 - **Nothing about controls that include lags** of the outcome or of the treatment. The folds can matter more there. In
   the mathematical review of 22 November two-sided folds with a gap of two dates raised the coverage of ridge by 5 to 22
-  points where complete lags met an autocorrelation of 0.95, and by at most 3 points elsewhere.
+  points where complete lags met an autocorrelation of 0.95. Elsewhere the change was between -6 and +3 points, and
+  downward in 13 of 18 cells.
 - **Nothing about relations that change over time.** Every design is stationary, and stable relations are the first
   condition that Chapter 5 sets for two-sided folds.
 - **Nothing about confounding, relations that are not linear, or controls that persist more.** In the review of
@@ -285,13 +301,16 @@ further series of the same design the two cover in 80% and 88%.
   a gap in that case, and the study does not test it.
 - **Nothing about a learner that it did not run**, and nothing about the forest outside D1(0.8), D1(0.95) and D2. No
   learner was tuned.
-- **Nothing about two different learners for the outcome and the treatment,** which `TemporalPLRDML` accepts. With one
-  learner the treatment's part of the outcome cancels from the residuals. With two it does not, and then the
-  persistence of the treatment is enough for a leak. In a check after the results, with 500 rows, 20 two-sided folds,
-  `tknn5` for the outcome and ridge for the treatment, the leak was -0.18 in D3(0.8) and -0.55 in D3(0.95), although the
-  two disturbances are unrelated there. With forward folds it was -0.10 and -0.37. In D5, whose treatment is white, none
-  was detected. Nor was one with the package's forest and ridge in D3(0.95) with ten folds, where 4 MCSE are 0.18 to
-  0.24 SD.
+- **Nothing about nuisance models that weight the training rows differently.** One linear smoother in both roles gives
+  them the same weights, and then the treatment's part of the outcome cancels from the residuals. With other weights it
+  does not, and the persistence of the treatment is enough for a leak. The checks after the results, with 500 rows:
+  - *Two different learners,* which `TemporalPLRDML` accepts. With `tknn5` for the outcome, ridge for the treatment and 20
+    two-sided folds the leak was -0.18 in D3(0.8) and -0.55 in D3(0.95), although the two disturbances are unrelated
+    there. With forward folds it was -0.10 and -0.37. In D5, whose treatment is white, none was detected. Nor was one
+    with the package's forest and ridge in D3(0.95) with ten folds, where 4 MCSE are 0.18 to 0.24 SD.
+  - *One forest in both roles.* Its weights depend on the outcome that it learns. The treatment's disturbance was AR(1)
+    at 0.95, and the outcome's error white and unrelated. With the date as a third control it leaked by +0.03, or
+    0.4 SD, on ten two-sided folds. No leak was detected without the date, on ten forward folds, or with `tknn5`.
 - **Nothing about many controls.** In a check after the results, ridge in D1(0.8) with 200 rows and 20 two-sided folds
   leaked by 0.05 SD with two controls, 0.09 with ten and 0.14 with twenty. With 20 forward folds it was 0.06, 0.08 and
   0.06, where 4 MCSE are 0.03 to 0.07.
@@ -342,7 +361,7 @@ The amendment lists every execution of the driver up to its last change. These f
 
 | File | Content |
 |---|---|
-| `report.md` | every rule and every cell, written by the script; failures first |
+| `report.md` | every rule and every cell, written by the script; failures first. P8 reads the twin's estimate, and `SD` is that estimate's SD in its rows |
 | `summary.csv` | one row a cell: biases, leak, standard errors and coverages |
 | `pairs.csv` | one row a pair of a two-sided layout and the same folds with a buffer |
 | `predictions.csv` | one row a rule: what it read, its bound, its outcome. P8 reads the twin's estimate, and `sd` is that estimate's SD in its rows |
@@ -350,7 +369,7 @@ The amendment lists every execution of the driver up to its last change. These f
 | `draws_every_50th.csv.gz` | the rows of every 50th replication, which were also computed with one worker |
 | `tables_for_readme.py`, `tables.txt` | the outcomes by prediction and nine short tables; the script was fixed before the run |
 | `without_the_16_samples.py`, `without_the_16_samples.txt` | every rule once more without the samples of the deviation; the script was fixed before the run |
-| `after_the_results.py`, `after_the_results.csv` | the checks with further samples (two learners, more controls, two cells again), and differences of two layouts in the study's own draws |
+| `after_the_results.py`, `after_the_results.csv` | the checks with further samples (two learners, one forest in both roles, more controls, two cells again), and differences of two layouts in the study's own draws |
 | `deviation/` | the test that drew before the run, its command, and what it displayed |
 
 `draws.csv.gz` holds all 1,866,000 rows (163 MB). It is too large for the repository and will be attached to

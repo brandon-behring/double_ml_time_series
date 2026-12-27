@@ -6,6 +6,7 @@ those in ``test_fold_geometry_archive.py`` before it.
 """
 
 import importlib.util
+import itertools
 import json
 from pathlib import Path
 
@@ -134,7 +135,9 @@ def test_the_leak_of_the_local_learner(stated, cells, rules):
     )
     assert (rules.loc["P2a"].statistic < 0).all()
     stated(f"The leak is negative in all {len(rules.loc['P2a'])} cells")
-    assert (local.leak.xs("F20", level="arm") > local.leak.xs("T20", level="arm")).all()
+    forward, two_sided = (local.leak.xs(arm, level="arm") for arm in ("F20", "T20"))
+    assert len(forward) == 8 and (two_sided < forward).all() and (forward < 0).all()
+    stated("20 forward folds leak less than 20 two-sided folds in all eight cells")
 
     both = rules.loc[["P3", "P5"]].set_index(["design", "n", "arm"])[["statistic", "predicted"]]
     left = {
@@ -146,6 +149,11 @@ def test_the_leak_of_the_local_learner(stated, cells, rules):
         f"a buffer of 8 rows leaves {left['D1_rho80', 'statistic']:.0%} of the leak in D1(0.8) and "
         f"{left['D1_rho95', 'statistic']:.0%} in D1(0.95), where "
         f"{left['D1_rho80', 'predicted']:.0%} and {left['D1_rho95', 'predicted']:.0%} were predicted"
+    )
+    assert left["D1_rho80", "statistic"] < 0.5 and 1 - left["D1_rho95", "statistic"] < 1 / 3
+    stated(
+        "A buffer of 8 rows removed most of the leak where the memory was 5 rows, and less than a "
+        "third of it where the memory was 20"
     )
 
 
@@ -170,6 +178,20 @@ def test_the_leaks_without_a_split_and_the_sharpness_of_the_controls(stated, rul
         f"In the {len(controls)} rules of P1 4 MCSE are {span(sharpness[is_ridge], '.2f')} SD for "
         f"ridge and {span(sharpness[~is_ridge], '.2f')} SD for the local learners"
     )
+
+
+def leak_of_ridge(rho, n, arm, training_rows):
+    """The leak in D1(rho), up to a factor, with the weights of the protocol's Appendix A, step 7.
+
+    ``training_rows`` counts the rows of a fold. None takes all rows of the series.
+    """
+    lag = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
+    covariance = np.where(lag > 0, (1 - rho) * rho ** np.maximum(lag - 1.0, 0), 0)
+    leak = (1 + 2 * 0.8**lag) * covariance
+    return sum(
+        leak[np.ix_(test, train)].sum() / (training_rows(train) if training_rows else n)
+        for train, test in study.folds(arm, n)
+    ) / study.scored_rows(arm, n)
 
 
 @pytest.mark.tier1
@@ -206,6 +228,18 @@ def test_the_leak_and_the_bias_of_ridge(stated, ridge, rules):
     assert "500 rows the same forecast is 0.042 SD and at 200 rows 0.08 SD" in protocol
     stated("about twice its forecast of 0.022 SD", "The largest forecasts were 0.04 and 0.08 SD")
 
+    leak = split.leak.abs().unstack("arm")
+    more = pd.concat([leak[f"F{k}"] > leak[f"T{k}"] for k in (5, 10, 20)])
+    stated(f"folds of the same number in {more.sum()} of {len(more)} comparisons. The first blocks")
+    for times, count in (("is {} times that of two-sided ones", len), ("be {} times", None)):
+        ratio = [
+            leak_of_ridge(rho, n, f"F{k}", count) / leak_of_ridge(rho, n, f"T{k}", count)
+            for rho in (0.0, 0.8, 0.95)
+            for n in study.SIZES
+            for k in (5, 10, 20)
+        ]
+        stated(times.format(span(ratio, ".2f")))
+
     excess = [
         ridge.bias.xs(f"T{k}", level="arm").abs() - ridge.bias.xs(f"F{k}", level="arm").abs()
         for k in (5, 10, 20)
@@ -228,7 +262,10 @@ def test_the_errors_of_ridge(stated, ridge):
     error = ridge.rmse.unstack("arm")
     names = {"F": "Forward", "T": "Two-sided", "N": "Neighbours left out"}
     names |= {"R": "Reverse", "P": "Progressive"}
-    for arm in ("F10", "F20", "T5", "T10", "T20", "N10", "R5", "P5", "IS"):
+    shown = ("F10", "F20", "T5", "T10", "T20", "N10", "R5", "P5", "IS")
+    assert len(error.columns.difference(["F5", *shown])) == 7
+    stated("for eight cross-fitted layouts and for no split. The other seven are in `tables.txt`")
+    for arm in shown:
         ratio = error[arm] / error.F5
         numbers = [f"{x:.2f}" for x in (ratio.min(), ratio.median(), ratio.max())]
         below = str((ratio < 1).sum())
@@ -241,6 +278,8 @@ def test_the_errors_of_ridge(stated, ridge):
         f"Its error is {span(beside, '.2f')} times that of the best cross-fitted layout, with a "
         f"median of {beside.median():.2f}",
     )
+    most = ridge.leak.loc[WITH_A_RELATION].abs().unstack("arm").idxmax(axis=1)
+    stated(f"leaks most in {(most == 'IS').sum()} of the {len(most)} cells with a relation")
     assert len(error) == 27 and (error.F20 < error.F5).all()
     ratio = pd.concat({k: error[f"T{k}"] / error[f"F{k}"] for k in (5, 10, 20)})
     larger = ratio[ratio > 1]
@@ -319,8 +358,12 @@ def test_the_forest(stated, cells, rules, further):
     stated(
         f"two-sided folds is {span(1 - rmse.T10 / rmse.F10, '.0%')} below",
         f"in squared error are {span((error['mean'] / error.mcse).abs(), '.1f')} MCSE",
-        f"by {span(bias.T10.abs() - bias.F10.abs(), '.3f')} at 500 rows and ten folds",
+        "ten forward folds had a smaller bias than ten two-sided ones,** by "
+        f"{span(bias.T10.abs() - bias.F10.abs(), '.3f')} at 500 rows",
     )
+    beside = (bias.P10 - bias.T10).abs()
+    assert (beside < 0.2 * bias.T10.abs()).all() and (bias.P10.abs() > bias.F10.abs()).all()
+    stated("had as much bias as two-sided ones", "had as much bias as two-sided ones. The smaller")
     assert np.allclose(paired.loc["estimate", "mean"], bias.T10 - bias.F10)
 
 
@@ -368,6 +411,7 @@ def test_the_intervals(stated, ridge, rules, further):
         row = [span(values[design, n], ".0f") for design in designs for n in study.SIZES]
         stated(f"| `{name}` | {' | '.join(row)} |")
     assert covered.loc["D3_rho95"].max().max() < 900
+    stated("none of the seven intervals reached 900 in D3(0.95) on any cross-fitted layout")
     other = covered.drop(index=list(designs), level="design").stack().groupby("n")
     small, middle, large = (span(values, ".0f") for _, values in other)
     stated(f"in {small} series at 200 rows, {middle} at 500 and {large} at 1,000")
@@ -410,7 +454,9 @@ def test_the_comparison_with_chapter_5(stated, ridge, further):
     )
     stated(
         f"by {span(gain[persistent], '.0f')} points where complete lags met an autocorrelation of "
-        f"0.95, and by at most {gain[~persistent].max():.0f} points elsewhere"
+        f"0.95. Elsewhere the change was between {gain[~persistent].min():.0f} and "
+        f"{gain[~persistent].max():+.0f} points, and downward in {(gain[~persistent] < 0).sum()} of "
+        f"{(~persistent).sum()} cells"
     )
     review = in_one_line(REVIEW / "README.md")
     assert "| | x AR 0.98: bias | Default coverage |" in review
@@ -431,15 +477,28 @@ def test_the_checks_after_the_results(stated, further):
     same = leak.index.get_level_values(2) == leak.index.get_level_values(3)
     assert not detected[same].any() and not detected.loc["D5"].any()
     local = leak["mean"].xs(("tknn5", "ridge"), level=(2, 3))
-    of_layout = {arm: [local[d, arm] for d in ("D3_rho80", "D3_rho95")] for arm in ("T20", "F20")}
+    of_layout = {
+        arm: [local[design, arm] for design in ("D3_rho80", "D3_rho95")]
+        for arm in ("T20", "F20", "N20")
+    }
+    assert not detected["D3_rho80", "N20", "tknn5", "ridge"]
     stated(
         "the leak was {:.2f} in D3(0.8) and {:.2f} in D3(0.95)".format(*of_layout["T20"]),
         "With forward folds it was {:.2f} and {:.2f}".format(*of_layout["F20"]),
+        "took the leak in D3(0.8) from {:.2f} to {:.2f}, and in D3(0.95) from {:.2f} to {:.2f}".format(
+            *itertools.chain(*zip(of_layout["T20"], of_layout["N20"], strict=True))
+        ),
     )
     forest = leak[leak.index.isin(["F10", "T10"], level="layout")]
     mixed = forest[forest.index.get_level_values(2) != forest.index.get_level_values(3)]
     assert len(mixed) == 4 and not detected[mixed.index].any()
     stated(f"where 4 MCSE are {span(mixed.band, '.2f')} SD")
+
+    one = further.loc["one learner"].set_index(["outcome_learner", "layout", "controls"])
+    found = one["mean"].abs() > study.MULTIPLE * one.mcse
+    assert list(one.index[found]) == [("forest", "T10", 3)] and len(one) == 6
+    dated = one.loc["forest", "T10", 3]
+    stated(f"it leaked by {dated['mean']:+.2f}, or {dated.in_sd:.1f} SD, on ten two-sided folds")
 
     ridge = further.loc["more controls"].set_index(["layout", "controls"])
     assert (ridge["mean"] < 0).all()
@@ -482,17 +541,17 @@ def after():
     return module
 
 
-FOREST = 3  # the place of the check whose learners include the forest, half a minute
+FOREST = (3, 4)  # the places of the checks with a forest, half a minute each
 CHECKS = [
-    pytest.param(check, marks=pytest.mark.tier3 if check == FOREST else pytest.mark.tier2)
-    for check in range(7)
+    pytest.param(check, marks=pytest.mark.tier3 if check in FOREST else pytest.mark.tier2)
+    for check in range(9)
 ]
 
 
 @pytest.mark.parametrize("check", CHECKS)
 def test_the_first_series_of_each_check_are_computed_again(after, check):
     assert len(after.CHECKS) == len(CHECKS)
-    assert ("forest" in after.CHECKS[check][1][-1]) == (check == FOREST)
+    assert ("forest" in str(after.CHECKS[check])) == (check in FOREST)
     found = [after.one((check, series)) for series in range(after.FIRST)]
     again = {key: np.mean([series[key][0] for series in found]) for key in found[0]}
     stored = read("after_the_results").set_index(after.KEYS)["first"]

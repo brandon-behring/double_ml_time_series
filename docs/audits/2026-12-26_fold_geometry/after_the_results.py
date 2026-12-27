@@ -3,19 +3,24 @@
 Usage, from the repository root:
 python docs/audits/2026-12-26_fold_geometry/after_the_results.py <draws.csv.gz> <target.csv> [workers]
 
-1. "two learners": the leak when outcome and treatment have different learners. The derivation assumes one.
-   With two the treatment's part of the outcome does not cancel, and its own persistence is enough for a leak.
-2. "more controls": the leak of ridge with more than the two controls of the designs.
-3. "further series": how often two intervals cover in cells where the study's 1,000 series stood out.
-4. "paired": differences of two layouts in the study's own draws, with their Monte Carlo errors.
+1. "two learners": the leak when outcome and treatment have different learners. The derivation assumes the same
+   weights on the training rows in both roles. With others the treatment's part of the outcome does not cancel,
+   and its own persistence is enough for a leak.
+2. "one learner": the same with a forest in both roles. Its weights depend on the outcome that it learns.
+   ``tknn5`` in both roles stands beside it. Its weights are the same, so it must not leak.
+3. "more controls": the leak of ridge with more than the two controls of the designs.
+4. "further series": how often two intervals cover in cells where the study's 1,000 series stood out.
+5. "paired": differences of two layouts in the study's own draws, with their Monte Carlo errors.
 
-The first three have a seed of their own and use the driver's draws, folds, learners and intervals. The column
+The first four have a seed of their own and use the driver's draws, folds, learners and intervals. The column
 ``first`` is the mean over the first five series, which a test computes again.
 """
 
 import itertools
 import math
 import sys
+from collections.abc import Callable
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -50,23 +55,41 @@ def two_learners(design: str, n: int, layouts: tuple, names: tuple, series: int)
     return found
 
 
-def more_controls(design: str, n: int, layouts: tuple, series: int) -> dict:
-    """Ridge on 2 to 20 controls. As in the designs the first moves the treatment, the second the outcome."""
-    code = study.CONFIG["streams"]["design"][design]
-    controls, own, other = (
+def sample(key: list, n: int, controls: int, disturbances: Callable) -> study.Draw:
+    """As the study's samples: the first control moves the treatment, the second the outcome, others nothing."""
+    X, own, other = (
         np.random.Generator(np.random.PCG64(child)).standard_normal((study.BURN_IN + n, columns))
-        for child, columns in zip(
-            np.random.SeedSequence([SEED, code, n, series]).spawn(3), (max(CONTROLS), 2, 2), strict=True
-        )
+        for child, columns in zip(np.random.SeedSequence(key).spawn(3), (controls, 2, 2), strict=True)
     )
-    X, columns = study.ar1(controls, study.CONFIG["controls"]["ar_coefficient"]), []
-    for v, e in (study.disturbances(design, shocks) for shocks in (own, other)):
+    X, columns = study.ar1(X, study.CONFIG["controls"]["ar_coefficient"]), []
+    for v, e in (disturbances(shocks) for shocks in (own, other)):
         T = X[:, 0] + v
         columns += [(study.TARGET * T + X[:, 1] + e)[study.BURN_IN :], T[study.BURN_IN :]]
+    return study.Draw(X[study.BURN_IN :], *columns)
+
+
+def one_learner(name: str, runs: tuple, series: int) -> dict:
+    """One learner in both roles, for an AR(1) treatment at 0.95 and an unrelated white error of the outcome.
+
+    A run is a layout and a number of controls: the two of the designs, or these and the date.
+    """
+    n, found = 500, {}
+    data = sample([SEED, 95, n, series], n, 2, lambda z: (study.ar1(z[:, 0], 0.95), z[:, 1]))
+    dated = data._replace(X=np.column_stack((data.X, np.arange(n))))
+    for layout, controls in runs:
+        row = study.fit_arm(name, layout, dated if controls == 3 else data, False)
+        key = ("one learner", "treatment AR(0.95)", n, layout, name, name, controls, "leak")
+        found[key] = row["theta_hat"] - row["theta_twin"], row["theta_hat"]
+    return found
+
+
+def more_controls(design: str, n: int, layouts: tuple, series: int) -> dict:
+    """Ridge on 2 to 20 controls."""
+    key = [SEED, study.CONFIG["streams"]["design"][design], n, series]
+    data = sample(key, n, max(CONTROLS), partial(study.disturbances, design))
     found = {}
     for layout, number in itertools.product(layouts, CONTROLS):
-        data = study.Draw(X[study.BURN_IN :, :number], *columns)
-        row = study.fit_arm("ridge", layout, data, False)
+        row = study.fit_arm("ridge", layout, data._replace(X=data.X[:, :number]), False)
         key = ("more controls", design, n, layout, "ridge", "ridge", number, "leak")
         found[key] = row["theta_hat"] - row["theta_twin"], row["theta_hat"]
     return found
@@ -94,6 +117,8 @@ CHECKS = [  # the function, its arguments, the number of series
     (two_learners, ("D3_rho95", 500, ("F20", "T20", "N20"), ("ridge", "tknn5")), 1_000),
     (two_learners, ("D5", 500, ("F20", "T20", "N20"), ("ridge", "tknn5")), 1_000),
     (two_learners, ("D3_rho95", 500, ("F10", "T10"), ("ridge", "forest")), 300),
+    (one_learner, ("forest", (("T10", 2), ("T10", 3), ("F10", 3))), 300),
+    (one_learner, ("tknn5", (("T10", 2), ("T10", 3), ("F10", 3))), 300),
     (more_controls, ("D1_rho80", 200, ("F20", "T20")), 6_000),
     (further_series, ("D3_rho80", 200, ("F5",)), 10_000),
     (further_series, ("D3_rho95", 200, ("T5", "F5")), 10_000),
@@ -121,6 +146,8 @@ def predicted(check, design, n, layout, outcome, treatment, *_) -> float:
     """To first order, the leak of ``tknn5`` for the outcome beside ridge for an AR(1) treatment.
 
     The outcome's residual keeps -1/5 of the treatment's disturbance at each of the five nearest training rows.
+    This is the leading term only. It leaves out ridge's own weights inside ``tknn5`` and what they do to the
+    variance of the treatment's residual. In D3(0.95) the measured leak is 0.7 to 0.9 times as large.
     """
     if (check, outcome, treatment) != ("two learners", "tknn5", "ridge") or design == "D5":
         return math.nan

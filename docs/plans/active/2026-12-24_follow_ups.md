@@ -55,8 +55,8 @@ after a scored date bias an estimate as rows before it do, so training on both s
 condition that the book states. With ridge the two-sided option had the smaller error in 78 of 81 comparisons with
 forward folds. Three results are less favourable to it:
 
-- Where there was a leak, two-sided folds had more of it than forward folds of the same number, because a block has
-  neighbours on both sides.
+- With the local learner, which is a control, 20 two-sided folds had more of the leak than 20 forward ones, because a
+  block has neighbours on both sides. With ridge forward folds had more of it in 29 of 36 comparisons.
 - With the package's forest their bias was larger by about 0.01. It was as large on folds that train on earlier rows
   only and score the second half of the series.
 - In series of 200 rows whose disturbances both have an autocorrelation of 0.95 the default interval covered less
@@ -64,8 +64,9 @@ forward folds. Three results are less favourable to it:
 
 Two things are left for later steps:
 
-- Step 4 changes Chapter 5 anyway and makes two passages exact: what whole blocks keep out of a prediction (its
-  summary), and when neighbouring rows bias the slope (Section 5.2). The audit says how, under "The book".
+- Step 4 changes Chapter 5 anyway and makes three passages exact: what whole blocks keep out of a prediction (its
+  summary), when neighbouring rows bias the slope, and when a gap helps against serial correlation (both in Section
+  5.2). The audit says how, under "The book".
 - Step 7 attaches the table of all draws to the release.
 
 **Step 4.**
