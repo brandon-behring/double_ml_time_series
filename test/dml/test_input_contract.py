@@ -54,6 +54,7 @@ from dml_ts.dml import (
     fwl_vs_ols_comparison,
     robinson_estimator,
 )
+from dml_ts.dml._learners import get_nuisance_model
 from dml_ts.dml._utils import read_controls_as_floats, refuse_non_numeric_controls, take_rows
 
 pytestmark = pytest.mark.tier2
@@ -223,6 +224,10 @@ NOT_IN_THE_MATRIX = {
     "PanelDMLResult": "a result type",
     "PanelNuisanceNotValidatedWarning": "a warning category",
     "DynamicGEstimationResult": "a result type",
+    "RidgeThenBoosting": (
+        "a learner, fitted by the estimators of the matrix; the forms of controls that it takes "
+        "are checked in test_learners.py"
+    ),
 }
 
 
@@ -774,13 +779,13 @@ NUMBERS: dict[str, Callable[[], Any]] = {
 @HANDS_THE_CONTROLS_ON
 @pytest.mark.parametrize("kind", NUMBERS, ids=str)
 def test_numeric_controls_reach_a_learner_of_the_package_as_they_were_given(fit, kind):
-    """The named ridge is ``Ridge(alpha=1.0)``; the supplied one is never checked.
+    """The named ridge is the ridge of the table; the same learner, supplied, is never checked.
 
     So the two fits differ only by the check, and must agree to the last bit: a check that
     handed on what it converted would fit ``float32`` controls in ``float64``.
     """
     own = fit(Y0, T0, NUMBERS[kind](), model="ridge")
-    supplied = fit(Y0, T0, NUMBERS[kind](), model=Ridge(alpha=1.0))
+    supplied = fit(Y0, T0, NUMBERS[kind](), model=get_nuisance_model("ridge"))
     assert (own.theta, own.se) == (supplied.theta, supplied.se)
 
 

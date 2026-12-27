@@ -46,17 +46,17 @@ and structural parameters. The Econometrics Journal, 21(1), C1-C68.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, cast
+from typing import cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from sklearn.base import BaseEstimator, clone
 from temporalcv import finite_se
 
+from ._learners import ModelType, get_nuisance_model
 from ._results import ResultBase
 from ._utils import (
     as_validated_arrays,
-    get_nuisance_model,
     predict_conditional_mean,
     refuse_non_numeric_controls,
     theta_via_fwl,
@@ -123,9 +123,7 @@ def robinson_estimator(
     Y: ArrayLike,
     T: ArrayLike,
     X: NDArray[np.float64],
-    model: BaseEstimator
-    | Literal["ridge", "lasso", "random_forest", "gradient_boosting"]
-    | None = None,
+    model: BaseEstimator | ModelType | None = None,
 ) -> RobinsonResult:
     """Robinson (1988) semiparametric estimator.
 
@@ -143,11 +141,14 @@ def robinson_estimator(
         DataFrame keeps its column names and dtypes, a sparse matrix stays sparse, and
         rows are selected by position. With one of the package's own learners (a string
         value of ``model``, or the default) every column must hold numbers; a learner
-        you supply receives the controls whatever they hold.
+        you supply receives the controls whatever they hold. The learners of the names
+        "ridge_boosting", "ridge" and "lasso" read a sparse matrix as a dense array.
     model : sklearn estimator or str, optional
         A regressor with ``predict`` or a classifier with ``predict_proba`` for
         numeric outcome and treatment classes. Supported string values are
-        "ridge", "lasso", "random_forest" and "gradient_boosting".
+        "ridge_boosting", "ridge", "lasso", "linear", "random_forest" and
+        "gradient_boosting" (``dml_ts.dml._learners`` says what each name stands for).
+        A name fits both nuisances by its regressor, also for a treatment coded 0 and 1.
         The default is "random_forest".
 
     Returns
@@ -206,7 +207,7 @@ def robinson_estimator(
         # One of the package's own learners: the controls must be numbers. This only
         # checks; the learner is handed X as it was given.
         refuse_non_numeric_controls("X", X)
-        model_type = cast(Literal["ridge", "lasso", "random_forest", "gradient_boosting"], model)
+        model_type = cast(ModelType, model)
         # random_state=42 preserves the historical hardcoded nuisance seed.
         outcome_model = get_nuisance_model(model_type, random_state=42)
         treatment_model = get_nuisance_model(model_type, random_state=42)

@@ -4,6 +4,32 @@
       "pr": "track-B PR-4",
       "reason": "initial capture after the #7 and #9 fixes (goldens born correct)"
     },
+    "learner_table_1_2_0": {
+      "added_keys": [
+        "double_ml_ridge_of_1_1_4",
+        "panel_ridge_of_1_1_4_basis_within",
+        "panel_ridge_of_1_1_4_cre",
+        "panel_ridge_of_1_1_4_first_difference",
+        "robinson_ridge_of_1_1_4",
+        "rolling_window_ridge_of_1_1_4",
+        "tplr_blocked_ridge_of_1_1_4",
+        "tplr_purged_ridge_of_1_1_4",
+        "tplr_time_series_ridge_of_1_1_4"
+      ],
+      "pr": "feat/ridge-boosting (#51)",
+      "reason": "The name 'ridge' changed its learner: penalty 1 on controls in units of their standard deviation, where 1.1.4 penalized the controls as given. The nine keys fitted by the name are REGENERATED. Nine keys are ADDED that pass Ridge(alpha=1.0), the learner of 1.1.4, as an object: their values are the values that the nine keys held before, copied and not computed again, and the estimators reproduce them at 1e-9. The three forest keys, the two linear keys and fwl_qr are unchanged.",
+      "regenerated_keys": [
+        "double_ml_ridge",
+        "panel_ridge_basis_within",
+        "panel_ridge_cre",
+        "panel_ridge_first_difference",
+        "robinson_ridge",
+        "rolling_window_ridge",
+        "tplr_blocked_ridge",
+        "tplr_purged_ridge",
+        "tplr_time_series_ridge"
+      ]
+    },
     "paneldml_redesign": {
       "added_keys": [
         "panel_ridge_basis_within",
@@ -38,6 +64,16 @@
       "treatment_r2_cv": 0.22624016143348802
     },
     "double_ml_ridge": {
+      "ci_lower": 1.9479815787614982,
+      "ci_upper": 2.1475276053786767,
+      "outcome_r2_cv": 0.3705422099115885,
+      "p_value": 0.0,
+      "se": 0.05090553402796482,
+      "t_stat": 40.22656143721346,
+      "theta": 2.0477545920700875,
+      "treatment_r2_cv": 0.11459349065800295
+    },
+    "double_ml_ridge_of_1_1_4": {
       "ci_lower": 1.9479900478782453,
       "ci_upper": 2.14753870273902,
       "outcome_r2_cv": 0.37053416901295777,
@@ -85,6 +121,36 @@
       "theta": 2.090652483095891
     },
     "panel_ridge_basis_within": {
+      "ci_lower": 2.8632875281744017,
+      "ci_upper": 3.081439358470581,
+      "cv_strategy": "whole_unit",
+      "n_scored": 360,
+      "p_value": 0.0,
+      "se": 0.05565199973492699,
+      "t_stat": 53.40982278228984,
+      "theta": 2.9723634433224912
+    },
+    "panel_ridge_cre": {
+      "ci_lower": 2.8579640763992677,
+      "ci_upper": 3.101492676602191,
+      "cv_strategy": "whole_unit",
+      "n_scored": 360,
+      "p_value": 0.0,
+      "se": 0.06212578448477778,
+      "t_stat": 47.96282898014479,
+      "theta": 2.9797283765007294
+    },
+    "panel_ridge_first_difference": {
+      "ci_lower": 2.8598853552078762,
+      "ci_upper": 3.167088742252997,
+      "cv_strategy": "whole_unit",
+      "n_scored": 330,
+      "p_value": 0.0,
+      "se": 0.07836965104162684,
+      "t_stat": 38.45221981567574,
+      "theta": 3.0134870487304366
+    },
+    "panel_ridge_of_1_1_4_basis_within": {
       "ci_lower": 2.8634822847800327,
       "ci_upper": 3.0814093349643956,
       "cv_strategy": "whole_unit",
@@ -94,7 +160,7 @@
       "t_stat": 53.466393716777446,
       "theta": 2.972445809872214
     },
-    "panel_ridge_cre": {
+    "panel_ridge_of_1_1_4_cre": {
       "ci_lower": 2.8579274013763856,
       "ci_upper": 3.1013968706087365,
       "cv_strategy": "whole_unit",
@@ -104,7 +170,7 @@
       "t_stat": 47.97341113082052,
       "theta": 2.979662135992561
     },
-    "panel_ridge_first_difference": {
+    "panel_ridge_of_1_1_4_first_difference": {
       "ci_lower": 2.859876623249703,
       "ci_upper": 3.1670948356925313,
       "cv_strategy": "whole_unit",
@@ -115,12 +181,47 @@
       "theta": 3.013485729471117
     },
     "robinson_ridge": {
+      "outcome_r2": 0.4959788956131863,
+      "se": 0.0626295719235949,
+      "theta": 2.0486142482555816,
+      "treatment_r2": 0.27949074570846777
+    },
+    "robinson_ridge_of_1_1_4": {
       "outcome_r2": 0.495979637398016,
       "se": 0.06262956368887566,
       "theta": 2.0486132708095477,
       "treatment_r2": 0.27949122734831333
     },
     "rolling_window_ridge": {
+      "centers": [
+        50,
+        80,
+        110,
+        140,
+        170,
+        200,
+        230
+      ],
+      "se_series": [
+        0.07454925448143393,
+        0.06758566997661168,
+        0.07627327654245539,
+        0.08514842080051846,
+        0.06631252168271683,
+        0.07750343710354847,
+        0.08852646736613255
+      ],
+      "theta_series": [
+        1.4782972986970349,
+        1.6268896189944602,
+        1.5327380573234126,
+        1.6108575864005115,
+        1.568021435028621,
+        1.5202392410873822,
+        1.4195961709637264
+      ]
+    },
+    "rolling_window_ridge_of_1_1_4": {
       "centers": [
         50,
         80,
@@ -150,6 +251,20 @@
       ]
     },
     "tplr_blocked_ridge": {
+      "ci_lower": 1.4265372403475218,
+      "ci_upper": 1.6432343192149774,
+      "dropped_initial_rows": 59,
+      "hac_bandwidth": 6,
+      "lagged_rows_dropped": 1,
+      "n_periods": 240,
+      "outcome_r2_cv": 0.5094525018158222,
+      "p_value": 0.0,
+      "se": 0.05528088285721949,
+      "t_stat": 27.76521828975817,
+      "theta": 1.5348857797812496,
+      "treatment_r2_cv": 0.3524178775322798
+    },
+    "tplr_blocked_ridge_of_1_1_4": {
       "ci_lower": 1.4269413800895319,
       "ci_upper": 1.6436604627160125,
       "dropped_initial_rows": 59,
@@ -178,6 +293,20 @@
       "treatment_r2_cv": 0.054763794454195436
     },
     "tplr_purged_ridge": {
+      "ci_lower": 1.4050063721376729,
+      "ci_upper": 1.6361533808453887,
+      "dropped_initial_rows": 49,
+      "hac_bandwidth": 6,
+      "lagged_rows_dropped": 1,
+      "n_periods": 250,
+      "outcome_r2_cv": 0.4803552835294327,
+      "p_value": 0.0,
+      "se": 0.05896715718527843,
+      "t_stat": 25.786894757598294,
+      "theta": 1.5205798764915308,
+      "treatment_r2_cv": 0.3079821223457574
+    },
+    "tplr_purged_ridge_of_1_1_4": {
       "ci_lower": 1.404806027577341,
       "ci_upper": 1.6362116443979375,
       "dropped_initial_rows": 49,
@@ -206,6 +335,20 @@
       "treatment_r2_cv": 0.053380135368448434
     },
     "tplr_time_series_ridge": {
+      "ci_lower": 1.391710496073247,
+      "ci_upper": 1.6289153666574323,
+      "dropped_initial_rows": 54,
+      "hac_bandwidth": 6,
+      "lagged_rows_dropped": 1,
+      "n_periods": 245,
+      "outcome_r2_cv": 0.49122699272908044,
+      "p_value": 0.0,
+      "se": 0.06051255851006123,
+      "t_stat": 24.958669217633968,
+      "theta": 1.5103129313653396,
+      "treatment_r2_cv": 0.325083483518938
+    },
+    "tplr_time_series_ridge_of_1_1_4": {
       "ci_lower": 1.391449270117463,
       "ci_upper": 1.6288474507098012,
       "dropped_initial_rows": 54,

@@ -872,12 +872,13 @@ class TestLearners:
         assert fit.treatment_r2_cv > 0.1
 
     def test_the_seed_reaches_a_learner_given_by_name(self):
-        from dml_ts.dml.temporal_plr_dml import _resolve_learner
+        """The resolver that PanelDML shares with the other estimators (test_learners.py)."""
+        from dml_ts.dml._learners import resolve_learner
 
-        assert _resolve_learner("model_y", "random_forest", 7).random_state == 7
-        assert _resolve_learner("model_t", "gradient_boosting", 8).random_state == 8
+        assert resolve_learner("model_y", "random_forest", 7).random_state == 7
+        assert resolve_learner("model_t", "gradient_boosting", 8).random_state == 8
         own = RandomForestRegressor(random_state=3)
-        resolved = _resolve_learner("model_y", own, 7)
+        resolved = resolve_learner("model_y", own, 7)
         assert resolved is not own and resolved.random_state == 3
 
     @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
@@ -1071,7 +1072,12 @@ class TestTheSupportedScope:
         assert np.isfinite(result.theta)
 
     def test_the_names_that_are_refused_are_the_package_tree_learners(self):
-        assert REFUSED_BY_NAME_UNLESS_SUPPORTED == ("random_forest", "gradient_boosting")
+        """The two of the study, and the default of the other estimators, which fits trees too."""
+        assert REFUSED_BY_NAME_UNLESS_SUPPORTED == (
+            "random_forest",
+            "gradient_boosting",
+            "ridge_boosting",
+        )
         assert SUPPORTED_NUISANCE == "basis_within"
         for name in ("ridge", "lasso"):
             PanelDML(nuisance="cre", model_y=name, model_t=name)

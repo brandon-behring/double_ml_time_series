@@ -18,7 +18,6 @@ their own machinery.
 
 import decimal
 import numbers
-import os
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal, overload
 
@@ -27,58 +26,9 @@ import pandas as pd
 from numpy.typing import NDArray
 from scipy import sparse
 from sklearn.base import BaseEstimator, clone, is_classifier
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import Lasso, Ridge
 
-# Configurable parallelism: default uses all cores; tests set DML_N_JOBS=1.
-_DEFAULT_N_JOBS = int(os.environ.get("DML_N_JOBS", "-1"))
-
-ModelType = Literal["ridge", "lasso", "random_forest", "gradient_boosting"]
-
-
-def get_nuisance_model(
-    model_type: ModelType,
-    random_state: int | None = None,
-) -> BaseEstimator:
-    """Get a nuisance model for E[Y|X] or E[T|X] estimation.
-
-    Args:
-        model_type: Type of model to use.
-        random_state: Random seed for the stochastic learners. ``double_ml``
-            and ``robinson`` pass 42 (their historical hardcoded pin);
-            ``TemporalPLRDML`` passes its configured seed.
-
-    Returns:
-        Unfitted sklearn estimator with fit() and predict() methods.
-
-    Raises:
-        ValueError: If model_type is not recognized.
-    """
-    if model_type == "ridge":
-        return Ridge(alpha=1.0)
-    elif model_type == "lasso":
-        return Lasso(alpha=0.1, max_iter=2000)
-    elif model_type == "random_forest":
-        return RandomForestRegressor(
-            n_estimators=100,
-            max_depth=5,
-            min_samples_leaf=10,
-            random_state=random_state,
-            n_jobs=_DEFAULT_N_JOBS,
-        )
-    elif model_type == "gradient_boosting":
-        return GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=random_state,
-        )
-    else:
-        raise ValueError(
-            f"Unknown model type: {model_type}. "
-            "Choose from: 'ridge', 'lasso', 'random_forest', 'gradient_boosting'"
-        )
-
+# The learners moved to ``_learners``. Scripts of the archived studies import these names from here.
+from ._learners import ModelType, get_nuisance_model  # noqa: F401
 
 _EPS = float(np.finfo(float).eps)
 

@@ -50,8 +50,10 @@ Econometrica, 56(4), 931-954.
 
 from __future__ import annotations
 
+import warnings
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, cast
+from typing import cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -60,12 +62,17 @@ from sklearn.base import BaseEstimator, clone
 from sklearn.model_selection import KFold
 from temporalcv import ci_ordered, coverage_in_unit, finite_se
 
+from ._learners import (
+    ModelType,
+    fold_too_small_for_boosting,
+    get_nuisance_model,
+    get_propensity_model,
+)
 from ._results import ResultBase
 from ._utils import (
     as_validated_arrays,
     compute_r2,
     cross_fit_predictions,
-    get_nuisance_model,
     refuse_non_numeric_controls,
     theta_via_fwl,
 )
@@ -213,14 +220,38 @@ def _influence_function_se(
     return se, psi
 
 
+def _boosted_classifier_where_it_fits(
+    T: NDArray[np.float64], splits: Sequence[tuple[NDArray[np.int64], NDArray[np.int64]]]
+) -> BaseEstimator | None:
+    """The classifier of ``"ridge_boosting"`` for a treatment coded 0 and 1, else None.
+
+    None also where a training fold is too small for the classifier; a warning then says that
+    the regressor predicts the treatment.
+    """
+    if not np.array_equal(np.unique(T), [0.0, 1.0]):
+        return None
+    too_small = fold_too_small_for_boosting(T, [train for train, _ in splits])
+    if too_small is None:
+        # The seed of the nuisance learners, as for the regressor.
+        return get_propensity_model("ridge_boosting", random_state=42)
+    warnings.warn(
+        f"The treatment is coded 0 and 1, and {too_small}. The boosted classifier of "
+        "'ridge_boosting' holds out a tenth of the training rows of each arm, which takes two "
+        "rows of each arm and eleven rows in all. The regressor of 'ridge_boosting' predicts "
+        "the treatment instead, as it does for a treatment with other values. To choose the "
+        "learner yourself, pass treatment_model.",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+    return None
+
+
 def double_ml(
     Y: ArrayLike,
     T: ArrayLike,
     X: NDArray[np.float64],
     n_folds: int = 5,
-    model: BaseEstimator
-    | Literal["ridge", "lasso", "random_forest", "gradient_boosting"]
-    | None = None,
+    model: BaseEstimator | ModelType | None = None,
     outcome_model: BaseEstimator | None = None,
     treatment_model: BaseEstimator | None = None,
     alpha: float = 0.05,
@@ -249,13 +280,21 @@ def double_ml(
         rows are selected by position. When one of the package's own learners fits a
         nuisance (``model`` is a string or the default, and ``outcome_model`` and
         ``treatment_model`` are not both given) every column must hold numbers. To pass
-        other controls, supply the learner for both nuisances.
+        other controls, supply the learner for both nuisances. The learners of the names
+        "ridge_boosting", "ridge" and "lasso" read a sparse matrix as a dense array, which
+        takes the memory of all its entries; a learner that you supply receives it sparse.
     n_folds : int
         Number of cross-fitting folds. Default: 5.
     model : sklearn estimator or str, optional
         Model for both nuisance functions. Overridden by specific models.
-        Options: "ridge", "lasso", "random_forest", "gradient_boosting"
-        Default: "random_forest"
+        Options: "ridge_boosting", "ridge", "lasso", "linear", "random_forest",
+        "gradient_boosting" (``dml_ts.dml._learners`` says what each name stands for).
+        Default: "ridge_boosting", ridge regression followed by boosted trees. With this
+        learner a treatment coded 0 and 1 is predicted by boosted classification trees. They
+        hold out a tenth of the training rows of each arm; where a training fold has fewer
+        than two rows of an arm, or fewer than eleven rows, the regressor predicts the
+        treatment instead and a ``RuntimeWarning`` says so. Every other name, and an
+        estimator object, fits both nuisances by regression.
     outcome_model : sklearn estimator, optional
         Model for E[Y|X]. Overrides `model` for outcome.
     treatment_model : sklearn estimator, optional
@@ -314,7 +353,9 @@ def double_ml(
 
     # Set up models
     if model is None:
-        model = "random_forest"
+        model = "ridge_boosting"
+    kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
+    splits = list(kf.split(X))
 
     if isinstance(model, str):
         if outcome_model is None or treatment_model is None:
@@ -322,10 +363,11 @@ def double_ml(
             # controls must be numbers. This only checks; the learners are handed X as
             # it was given.
             refuse_non_numeric_controls("X", X)
-        model_type = cast(Literal["ridge", "lasso", "random_forest", "gradient_boosting"], model)
         # random_state=42 preserves this estimator's historical hardcoded
         # nuisance seed (independent of the fold-shuffling random_state).
-        base_model = get_nuisance_model(model_type, random_state=42)
+        base_model = get_nuisance_model(cast(ModelType, model), random_state=42)
+        if treatment_model is None and model == "ridge_boosting":
+            treatment_model = _boosted_classifier_where_it_fits(T, splits)
     else:
         base_model = model
 
@@ -335,8 +377,7 @@ def double_ml(
         treatment_model = clone(base_model)
 
     # Step 1-2: Cross-fit nuisance models
-    kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
-    Y_hat, T_hat = cross_fit_predictions(X, Y, T, kf.split(X), outcome_model, treatment_model)
+    Y_hat, T_hat = cross_fit_predictions(X, Y, T, splits, outcome_model, treatment_model)
 
     # Compute cross-validated R²
     outcome_r2_cv = compute_r2(Y, Y_hat)

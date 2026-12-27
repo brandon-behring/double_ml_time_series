@@ -36,7 +36,6 @@ Lewis & Syrgkanis): a stationary distributed-lag g-estimation
 
 from __future__ import annotations
 
-import os
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -46,8 +45,6 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats
 from sklearn.base import BaseEstimator, clone, is_classifier
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.model_selection import KFold
 from sklearn.multioutput import MultiOutputClassifier, MultiOutputRegressor
 from temporalcv import (
@@ -59,6 +56,7 @@ from temporalcv import (
     psd,
 )
 
+from ._learners import resolve_learner
 from ._results import ResultBase
 from ._utils import (
     as_validated_arrays,
@@ -73,8 +71,6 @@ from ._utils import (
 ArrayLike: TypeAlias = np.ndarray | list[float]
 ModelSpec: TypeAlias = str | BaseEstimator
 Mode = Literal["panel", "series"]
-
-_DEFAULT_N_JOBS = int(os.environ.get("DML_N_JOBS", "-1"))
 
 # Series lags whose residuals have a direction below sqrt(eps) of their largest one are
 # linearly dependent to working precision. The normal equations square the condition
@@ -201,29 +197,17 @@ class DynamicGEstimationResult(ResultBase):
         return "\n".join(lines)
 
 
-def _resolve_model(spec: ModelSpec, random_state: int | None) -> BaseEstimator:
-    """Resolve a model spec (string alias or estimator) into a regressor.
+def _resolve_model(argument: str, spec: ModelSpec, random_state: int | None) -> BaseEstimator:
+    """The unfitted regressor that ``model_y`` or ``model_t`` asks for.
 
-    Conditional means ``E[Y|H]`` and ``E[T|H]`` are both estimated by
-    regression (valid for continuous and binary treatment alike, where the
-    treatment mean is the propensity).
+    A name is looked up in the table of ``_learners``; ``"ols"`` is read as ``"linear"``. The
+    conditional means ``E[Y|H]`` and ``E[T|H]`` are both estimated by regression, also for a
+    binary treatment, whose mean is the propensity.
     """
-    if isinstance(spec, BaseEstimator):
-        return clone(spec)
-    if spec == "random_forest":
-        return RandomForestRegressor(
-            n_estimators=100, random_state=random_state, n_jobs=_DEFAULT_N_JOBS
-        )
-    if spec == "gradient_boosting":
-        return GradientBoostingRegressor(random_state=random_state)
-    if spec in ("linear", "ols"):
-        return LinearRegression()
-    if spec == "ridge":
-        return Ridge(alpha=1.0)
-    raise ValueError(
-        f"Unknown model spec {spec!r}. Use an sklearn estimator or one of "
-        "'random_forest', 'gradient_boosting', 'linear', 'ridge'."
+    learner: BaseEstimator = resolve_learner(
+        argument, "linear" if isinstance(spec, str) and spec == "ols" else spec, random_state
     )
+    return learner
 
 
 def _crossfit_residualize(
@@ -396,9 +380,10 @@ class DynamicGEstimationDML:
         n_periods: Horizon ``m`` for the series mode (number of distributed
             lags). For the panel mode ``m`` is inferred from ``groups`` and this
             may be left ``None``.
-        model_y: Outcome nuisance ``E[Y|H]`` -- sklearn estimator or alias
-            (``"random_forest"`` default, ``"linear"``, ``"ridge"``,
-            ``"gradient_boosting"``).
+        model_y: Outcome nuisance ``E[Y|H]``: a scikit-learn estimator, or one of the
+            names ``"ridge_boosting"`` (the default), ``"ridge"``, ``"lasso"``,
+            ``"linear"``, ``"random_forest"`` and ``"gradient_boosting"``, which stand for
+            the regressors of ``dml_ts.dml._learners``. ``"ols"`` is read as ``"linear"``.
         model_t: Treatment nuisance ``E[T|H]`` (same options). With the native
             backend, classifiers must provide probabilities for numeric classes.
         n_folds: Cross-fitting folds (panel KFold over units / series temporal CV).
@@ -432,8 +417,8 @@ class DynamicGEstimationDML:
     def __init__(
         self,
         n_periods: int | None = None,
-        model_y: ModelSpec = "random_forest",
-        model_t: ModelSpec = "random_forest",
+        model_y: ModelSpec = "ridge_boosting",
+        model_t: ModelSpec = "ridge_boosting",
         n_folds: int = 5,
         gap: int = 0,
         random_state: int | None = None,
@@ -576,8 +561,8 @@ class DynamicGEstimationDML:
         n, m, p = Xp.shape
         Y_final = Yp[:, -1]
 
-        model_y = _resolve_model(self.model_y, self.random_state)
-        model_t = _resolve_model(self.model_t, self.random_state)
+        model_y = _resolve_model("model_y", self.model_y, self.random_state)
+        model_t = _resolve_model("model_t", self.model_t, self.random_state)
 
         splitter = KFold(min(self.n_folds, n), shuffle=True, random_state=self.random_state)
         splits = list(splitter.split(Xp))
@@ -619,10 +604,10 @@ class DynamicGEstimationDML:
         Xv = X[m - 1 :]
         splits = list(TimeSeriesCrossValidator(n_splits=self.n_folds, gap=self.gap).split(Xv))
         Ytil = _crossfit_residualize(
-            Xv, Yv[:, None], _resolve_model(self.model_y, self.random_state), splits
+            Xv, Yv[:, None], _resolve_model("model_y", self.model_y, self.random_state), splits
         ).ravel()
         Ttil = _crossfit_residualize(
-            Xv, Tlag, _resolve_model(self.model_t, self.random_state), splits
+            Xv, Tlag, _resolve_model("model_t", self.model_t, self.random_state), splits
         )
         keep = np.zeros(len(Yv), dtype=bool)
         for _, test in splits:
