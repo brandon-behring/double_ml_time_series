@@ -498,7 +498,10 @@ def test_the_checks_after_the_results(stated, further):
     found = one["mean"].abs() > study.MULTIPLE * one.mcse
     assert list(one.index[found]) == [("forest", "T10", 3)] and len(one) == 6
     dated = one.loc["forest", "T10", 3]
-    stated(f"it leaked by {dated['mean']:+.2f}, or {dated.in_sd:.1f} SD, on ten two-sided folds")
+    stated(
+        f"it leaked by {dated['mean']:+.2f}, or {dated.in_sd:.1f} SD, on ten two-sided folds",
+        f"or with `tknn5`, where 4 MCSE are {span(one.band[~found], '.2f')} SD",
+    )
 
     ridge = further.loc["more controls"].set_index(["layout", "controls"])
     assert (ridge["mean"] < 0).all()

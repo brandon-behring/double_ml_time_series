@@ -5,15 +5,16 @@ python docs/audits/2026-12-26_fold_geometry/after_the_results.py <draws.csv.gz> 
 
 1. "two learners": the leak when outcome and treatment have different learners. The derivation assumes the same
    weights on the training rows in both roles. With others the treatment's part of the outcome does not cancel,
-   and its own persistence is enough for a leak.
+   and its own persistence can be enough for a leak.
 2. "one learner": the same with a forest in both roles. Its weights depend on the outcome that it learns.
    ``tknn5`` in both roles stands beside it. Its weights are the same, so it must not leak.
 3. "more controls": the leak of ridge with more than the two controls of the designs.
 4. "further series": how often two intervals cover in cells where the study's 1,000 series stood out.
 5. "paired": differences of two layouts in the study's own draws, with their Monte Carlo errors.
 
-The first four have a seed of their own and use the driver's draws, folds, learners and intervals. The column
-``first`` is the mean over the first five series, which a test computes again.
+The first four have a seed of their own and use the driver's folds, learners and intervals. Two of them use its
+draws as well; "one learner" and "more controls" draw with ``sample``. The column ``first`` is the mean over the
+first five series, which a test computes again.
 """
 
 import itertools

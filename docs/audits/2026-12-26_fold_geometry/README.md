@@ -129,10 +129,10 @@ In D1(0.8) with 500 rows, 20 folds and `tknn5` (10,000 replications, MCSE 0.0005
   to be below 0.05 SD in 53 of 64 cells at 500 rows and in 19 of 64 at 200 rows. Four estimates are above 0.05
   SD, all at 200 rows with 20 folds, and the largest is 0.06 SD. The largest forecasts were 0.04 and 0.08 SD.
 - **Forward against two-sided folds (description).** Where there is a relation, ridge leaks more on forward folds than
-  on two-sided folds of the same number in 29 of 36 comparisons. The first blocks are predicted from few rows, and the
-  weight of each row is about one over their number. With the expected weights of the protocol (Appendix A, step 7)
-  the leak of forward folds is 1.39 to 1.83 times that of two-sided ones. If every block were predicted from all rows,
-  it would be 0.55 to 0.76 times, because a forward block has earlier neighbours only.
+  on two-sided folds of the same number in 29 of 36 comparisons. The first blocks are predicted from few rows, and a
+  row weighs on average one over their number. With the expected weights of the protocol (Appendix A, step 7) the leak
+  of forward folds is 1.39 to 1.83 times that of two-sided ones. If the weight of a row did not depend on the number of
+  training rows, it would be 0.55 to 0.76 times, because a forward block has earlier neighbours only.
 - **Bias (description).** The absolute bias with two-sided folds exceeds that of forward folds of the same
   number by at most 0.0023, in 81 comparisons. In D1(0) with 200 rows and five folds it is smaller: +0.0056
   against +0.0140. The twins have +0.0056 and +0.0128, so this difference is not a leak.
@@ -301,16 +301,18 @@ further series of the same design the two cover in 80% and 88%.
   a gap in that case, and the study does not test it.
 - **Nothing about a learner that it did not run**, and nothing about the forest outside D1(0.8), D1(0.95) and D2. No
   learner was tuned.
-- **Nothing about nuisance models that weight the training rows differently.** One linear smoother in both roles gives
-  them the same weights, and then the treatment's part of the outcome cancels from the residuals. With other weights it
-  does not, and the persistence of the treatment is enough for a leak. The checks after the results, with 500 rows:
+- **Nothing about nuisance models that weight the training rows differently,** apart from the undecided rules on the
+  forest. One linear smoother in both roles gives the rows the same weights, and then the treatment's part of the outcome
+  cancels from the residuals. With other weights it does not, and the persistence of the treatment can be enough for a
+  leak. The checks after the results, with 500 rows:
   - *Two different learners,* which `TemporalPLRDML` accepts. With `tknn5` for the outcome, ridge for the treatment and 20
     two-sided folds the leak was -0.18 in D3(0.8) and -0.55 in D3(0.95), although the two disturbances are unrelated
     there. With forward folds it was -0.10 and -0.37. In D5, whose treatment is white, none was detected. Nor was one
     with the package's forest and ridge in D3(0.95) with ten folds, where 4 MCSE are 0.18 to 0.24 SD.
   - *One forest in both roles.* Its weights depend on the outcome that it learns. The treatment's disturbance was AR(1)
     at 0.95, and the outcome's error white and unrelated. With the date as a third control it leaked by +0.03, or
-    0.4 SD, on ten two-sided folds. No leak was detected without the date, on ten forward folds, or with `tknn5`.
+    0.4 SD, on ten two-sided folds. No leak was detected without the date, on ten forward folds, or with `tknn5`, where
+    4 MCSE are 0.17 to 0.31 SD.
 - **Nothing about many controls.** In a check after the results, ridge in D1(0.8) with 200 rows and 20 two-sided folds
   leaked by 0.05 SD with two controls, 0.09 with ten and 0.14 with twenty. With 20 forward folds it was 0.06, 0.08 and
   0.06, where 4 MCSE are 0.03 to 0.07.
