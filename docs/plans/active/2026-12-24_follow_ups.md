@@ -8,6 +8,9 @@ carries the decisions out. One pull request a step.
 interval of one series) and of #81. Section 5 had left these out of the round. Section 10 of the
 [roadmap review](2026-12-25_roadmap_review.md) proposes the order and names what is still open.
 
+**Amended on 2026-12-27 by the owner:** five answers on the way from step 4 to the release. Section 7 has
+them.
+
 ## 1. The owner's decisions
 
 | Question | Decision |
@@ -174,3 +177,31 @@ two-sided folds as the default.
 | 2 | merged (#130) |
 | 3 | done (#138) |
 | 4 to 7 | open |
+
+## 7. The owner's answers of 2026-12-27
+
+The owner answered five questions, one at a time, each among written options. Where this section differs
+from sections 1 to 5, this section holds.
+
+| Question | Answer |
+|---|---|
+| In which order the work goes on | The learner change of step 4 comes first, on its own branch. With it come two measurements of what each candidate repair of #54 and of #81 achieves with the new learner. The owner decides those two repairs with the tables |
+| Whether the evidence may decide the default fold layout | Yes. The measurement covers forward and two-sided folds. A change of the default still needs a study with a rule fixed in advance, and the owner's word after it |
+| How #50 is repaired | The recursion on the state at each treatment's own date is built before the release. It comes after the repair of #54 and uses the interval which that repair selects. Today's computation gets a name that says what it is first |
+| Whether the book's numbers change once or twice | Once. The learner change stays a draft pull request until the repair of #54 is ready. Listings, stored studies and prose are measured one time, and the branch is reviewed in stages |
+| Two waiting items | The rehearsal output of the fold study, which was kept outside the repository, is deleted. #131 is merged after an update, its checks and a review |
+
+**Still open for the owner.** What counts as the repair of #54 for a reader who keeps the defaults, and what
+the fit does when few rows carry the treatment's variation (#81). Both questions are asked again with the
+tables of the two measurements.
+
+**The two measurements are exploratory.** They fix no default and no printed number. Where a default is to
+change, a study with a rule fixed in advance and new seeds follows.
+
+**What this changes above.**
+
+- Section 1: forward folds stay the default until such a study and the owner's word.
+- Section 2: the repair of #54 follows step 4 in the same pull request, as section 10.2 of the
+  [roadmap review](2026-12-25_roadmap_review.md) proposed.
+- Section 5: a new default interval and two-sided folds as the default are now candidates of the repair of
+  #54. The cosine interval stays out, because the locked temporalcv does not have it.

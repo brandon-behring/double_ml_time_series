@@ -534,19 +534,26 @@ turnout script and its test read, so it stays with them.
 
 ### 10.4 Still open for the owner
 
+On 2026-12-27 the owner answered two of these points. Section 7 of the
+[follow-ups plan](2026-12-24_follow_ups.md) has all answers of that day.
+
 - **How #50 is repaired.** The issue names three ways: build the recursion, only describe the mode as
-  what it is, or remove the mode. Proposed: the first.
+  what it is, or remove the mode. Proposed: the first. **Answered on 2026-12-27: the first,** before the
+  release and after the repair of #54.
 - **What counts as the repair of #54 for a reader who keeps the defaults.** The gain in the table needs
   lags that the default does not add. Either lags and better folds become the default; or only the
   interval changes; or the fit gives a notice when the scores stay autocorrelated. The prewhitened
   interval, which the locked temporalcv has, covers 92.3% at AR 0.8 and 85.0% at AR 0.95 (500 rows, the
   issue's table). The two other intervals of that table wait for temporalcv's next release, and at AR 0.95
   with 500 rows they do no better. Proposed: lags and better folds, if the study supports them, with the
-  notice for what remains.
+  notice for what remains. **Still open on 2026-12-27:** the owner decides with a measurement of the
+  candidates.
 - **What counts as the repair of #81.** Either a refusal or a warning, by a rule that is measured on the
   five designs of the issue; or an interval that covers, for which the release would wait. Proposed: the
-  first, and the interval as the first research question after the close.
+  first, and the interval as the first research question after the close. **Still open on 2026-12-27:**
+  the owner decides with a measurement of the candidates.
 - **Whether two-sided folds become the default**, if the study prefers them. By the decision of
-  2026-12-24 forward folds are the default.
+  2026-12-24 forward folds are the default. **Answered on 2026-12-27:** the evidence may decide. A change
+  of the default needs a study with a rule fixed in advance, and the owner's word after it.
 - **The five files** that the answer would archive and this review would land.
 - **#44, the label of #62, and the mirror's three new backup branches**, as in section 7.
