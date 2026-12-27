@@ -183,9 +183,11 @@ def test_the_leaks_without_a_split_and_the_sharpness_of_the_controls(stated, rul
 
 @functools.cache
 def leak_weights(rho, n):
-    """The weights of the protocol's Appendix A, step 7, for every pair of rows of D1(rho).
+    """What each pair of rows of D1(rho) adds to the leak, before the division by the training rows.
 
-    Kept for each pair of ``rho`` and ``n``: every arm of a design uses the same matrix.
+    It is the covariance of the pair times the numerator of the weight in the protocol's
+    Appendix A, step 7. Kept for each pair of ``rho`` and ``n``: every arm of a design uses the
+    same matrix.
     """
     lag = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
     covariance = np.where(lag > 0, (1 - rho) * rho ** np.maximum(lag - 1.0, 0), 0)
