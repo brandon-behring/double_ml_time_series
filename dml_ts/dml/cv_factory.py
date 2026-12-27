@@ -5,11 +5,12 @@ implementations were ported there verbatim with bit-exact golden parity,
 then retired here). This factory survives as the dml_ts-style string
 dispatch used by the book and the estimators.
 
-The ``"purged"`` strategy now returns the forward-only
-:class:`temporalcv.PurgedWalkForward`. The retired
-``PurgedGroupTimeSeriesCV`` was a bidirectional purged K-fold that trained
-on observations AFTER each test fold — temporal leakage under this repo's
-no-lookahead standard — and was deliberately not ported upstream.
+The ``"purged"`` strategy returns the forward-only
+:class:`temporalcv.PurgedWalkForward`. The retired ``PurgedGroupTimeSeriesCV``
+also trained on observations after each test fold, which its name did not say.
+Training on both sides has a condition of its own (Chapter 5 of the book), so it
+has a name of its own: ``cv_strategy="two_sided"`` of ``TemporalPLRDML``, built on
+:class:`temporalcv.PurgedKFold`.
 """
 
 from typing import Any

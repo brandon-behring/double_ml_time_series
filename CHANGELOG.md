@@ -17,6 +17,18 @@ are the compatibility contract).
   treatment, propensities outside `[trim, 1 - trim]` (for the treated: above `1 - trim`) are set to
   the bound and counted in a warning and in the result. Estimate and standard error equal
   DoubleML's `DoubleMLIRM` on the same folds to 1e-9.
+- `cv_strategy="two_sided"` in `TemporalPLRDML`: every block of rows is scored by learners that were
+  trained on the rows before and after it, less `max(gap, n_lags)` rows on each side. Every row after
+  the first `n_lags` is scored. It is meant for relations that are stable over time and dependence that dies out
+  with distance; Chapter 5 states both conditions. `RollingWindowDML` takes `cv_strategy` and `gap` too.
+  Forward folds stay the default. With the same history and gap the estimate equals that of the
+  two-sided rows of `compare_time_series`, with which the benchmark was run. In Chapter 6's rolling
+  windows the bias of boosting falls from 0.12 to 0.02. (#53)
+- `hac_prewhiten=True` in `TemporalPLRDML`: the standard error of Andrews and Monahan (1992), as
+  `temporalcv` computes it, for scores that are strongly autocorrelated. With a coefficient of 0.8 in both
+  residuals and 500 rows its interval covers in 92% of the archived series, and the default one in 87%.
+  It does not rescue very persistent scores. The default interval is unchanged, and the result says which
+  one it holds (`hac_prewhitened`). (part of #54)
 - `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
   `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
 - `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
@@ -49,6 +61,14 @@ are the compatibility contract).
   with products of the controls as further columns. Where a regression has the right terms, the
   regression is as good or better. Nothing repairs a hidden confounder. A repetition of the first
   tenth is byte-identical.
+- **A study of fold layouts for one series** (`docs/audits/2026-12-26_fold_geometry/`,
+  `scripts/validate_fold_geometry.py`) under a protocol frozen before the script was written: nine
+  designs, seventeen layouts, seven intervals and 625 rules. None failed, and 21 are undetermined, 18 of
+  them on the forest. Training rows next to a scored block bias the estimate from either side, if the
+  treatment is related to nearby errors of the outcome and the learner follows its neighbours in time.
+  For ridge on two controls the leak was shown to be below 0.05 standard deviations of the estimate in 61
+  of 64 cells of 1,000 rows, and a gap gained nothing. No layout repaired the default interval for
+  persistent scores. No default changes. (#116)
 - Both editions of the book set DML beside other methods in all ten chapters, with measured
   tables that `tables.py` of the benchmark writes and a test compares with the stored results. New
   there: the interactive model and its AIPW score, an instrument for a hidden confounder, 401(k)
@@ -164,6 +184,9 @@ are the compatibility contract).
 
 ### Changed
 
+- `TemporalPLRDML` and `RollingWindowDML` refuse an unknown `cv_strategy`, and a `gap` that is not a
+  non-negative integer, when they are created. A rolling estimator would otherwise skip every window, with
+  a warning.
 - CI runs the examples four at a time.
 - **Breaking: `PanelDML` is redesigned** (#84, #77). It estimated the effect after demeaning
   the controls, which is biased when the confounding is not linear in them: with 40 units, 15

@@ -5,13 +5,16 @@ only return an average of it. ``RollingWindowDML`` and an ordinary regression ar
 to the same windows of 300 periods. The confounder is a jump where two controls are both above zero.
 The regression cannot remove it in any window: it follows the rise, at a distance.
 
-How the folds of a window are cut matters as much. ``RollingWindowDML`` uses forward folds. The first
-75 rows of a window only train, and the next 75 are predicted from them alone. Of so few rows a tenth,
-eight rows, decides when boosting stops, and it stops too soon. Without early stopping the trees learn
-more of the jump. And because the first rows are never scored, the estimate belongs to dates after the
-center of the window, where the effect is higher. No learner repairs that. With random folds, as
-``double_ml`` cuts them, every row is scored, and predicted from 240 others. The same trees then leave
-little of the bias. Random folds are right here because the noise is independent from period to period.
+How the folds of a window are cut matters as much. ``RollingWindowDML`` uses forward folds unless it is
+told otherwise. The first 75 rows of a window only train, and the next 75 are predicted from them alone.
+Of so few rows a tenth, eight rows, decides when boosting stops, and it stops too soon. Without early
+stopping the trees learn more of the jump. And because the first rows are never scored, the estimate
+belongs to dates after the center of the window, where the effect is higher. No learner repairs that.
+
+With ``cv_strategy="two_sided"`` every row of a window is scored, and predicted from the 200 rows of the
+other two blocks. With the random folds of ``double_ml`` it is predicted from 240 others. The same trees
+then leave little of the bias. Random folds are right here only because the noise is independent from
+period to period; two-sided folds, with a gap, also stand noise that is correlated over a few periods.
 
 If the controls act in the same way throughout, the nuisance functions can also be learned once from
 all periods, with time as one more control. Only the slope of the residuals is then estimated by
@@ -46,10 +49,15 @@ def windows(Y, T, X, effect):
     boosting = default_learners()["boosting"].regressor
     learners = {"ridge": "ridge", "boosting": boosting}
     learners["no early stop"] = clone(boosting).set_params(early_stopping=False)  # all 100 trees
+    runs = {name: (learner, {}) for name, learner in learners.items()}
+    for name in ("boosting", "no early stop"):
+        runs[f"{name}, two-sided"] = learners[name], {"cv_strategy": "two_sided"}
     columns = {}
-    for name, learner in learners.items():
+    for name, (learner, folds) in runs.items():
         name = f"DML, {name}"
-        model = RollingWindowDML(WINDOW, STEP, model_y=learner, model_t=learner, random_state=0)
+        model = RollingWindowDML(
+            WINDOW, STEP, model_y=learner, model_t=learner, random_state=0, **folds
+        )
         centers, estimates, errors = model.fit(Y, T, X).get_effects()
         columns[name], columns[f"{name}: se"] = estimates, errors
     rows = [slice(center - WINDOW // 2, center + WINDOW // 2) for center in centers]

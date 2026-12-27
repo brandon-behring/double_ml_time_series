@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 This file is the canonical project-status source: one baseline and one roadmap. Historical
 reports and roadmaps are in `docs/archive/`, older plans in `docs/plans/archive/`. The current audits are listed in
@@ -14,7 +14,7 @@ deployable production software and not a stable public package.
 
 ## Where the work stands
 
-The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I, what does not depend on the panel estimator, is landed: its last pull requests, #82 and #89, merged on 2026-11-28. Part II, the panel estimator, ended with #100, merged on 2026-11-30: the redesigned `PanelDML`, its study under a frozen protocol, an independent challenge, and the owner's decision of 2026-11-29 on what is supported. #100 also opened Part III: Chapters 6 and 8 are recomputed with the new estimator. The paired stress study followed (#109), run under a protocol frozen before it and amended twice after its reviews. Beside them, the manuscript errata of #65 (#98, #106), FRED under pandas 3 (#99), the web scaffold (#101) and three pins of the input boundary (#102) are merged. What remains of Part III is held, recorded file by file in the plan.
+The November 2026 work was held in one uncommitted working copy and is being landed in reviewed pull requests ([plan](plans/active/2026-11-24_backlog_landing.md)). Part I, what does not depend on the panel estimator, is landed: its last pull requests, #82 and #89, merged on 2026-11-28. Part II, the panel estimator, ended with #100, merged on 2026-11-30: the redesigned `PanelDML`, its study under a frozen protocol, an independent challenge, and the owner's decision of 2026-11-29 on what is supported. #100 also opened Part III: Chapters 6 and 8 are recomputed with the new estimator. The paired stress study followed (#109), run under a protocol frozen before it and amended twice after its reviews. Beside them, the manuscript errata of #65 (#98, #106), FRED under pandas 3 (#99), the web scaffold (#101) and three pins of the input boundary (#102) are merged. What remains of Part III is held, recorded file by file in the plan. On 2026-12-25 the owner decided what of it lands and what is archived ([roadmap review](plans/active/2026-12-25_roadmap_review.md), section 10.3).
 
 ### On `main`
 
@@ -54,7 +54,16 @@ missing, and several printed results had never been produced. The
 | Comparisons | `dml_ts.validation.method_comparison`: one function each for independent rows, one series, impulse responses, a panel, and treatments in several periods. It sets DML and the classical methods on the same rows |
 | Benchmark | 28 cells of 400 datasets under a protocol frozen before the run and amended once before any draw was read. DML wins where its learner finds how the controls act and a regression has no term for it. Trees find a jump where two controls are both high. Boosting as set here misses three other shapes of an interaction, and finds two of them with more patience or with products of the controls. Where a regression has the right terms, the regression is as good or better. Nothing repairs a hidden confounder. All 23 predictions held, seven of them narrowly, and a pilot had shown the outcome of twelve in whole or in part. `docs/audits/2026-12-23_method_comparison/` |
 | Book | Both editions set DML beside other methods in all ten chapters. Tables are written from the stored results by a script, and a test compares them. Seven figures are new. Chapter 2 has the interactive model and an instrument, Chapter 3 the 401(k) data and the National Supported Work experiment. #57, #59, #85, #97 and #105 are resolved |
-| Examples and tests | Ten examples that compare methods. Of the 95 listings of the chapters 66 run in tests that compare their output with the page, and so do those of the README and the guides |
+| Examples and tests | Ten examples that compare methods. Of the 96 listings of the chapters 67 run in tests that compare their output with the page, and so do those of the README and the guides |
+
+### With the follow-ups of the method comparison (since 2026-12-24)
+
+| Subject | State |
+|---|---|
+| Subtitle and documentation site (#128) | "Theory, Code, and Measured Comparisons"; the Sphinx documentation is online |
+| Folds of the time-series estimators (#53) | `cv_strategy="two_sided"` in `TemporalPLRDML` and `RollingWindowDML` trains on both sides of a scored block and scores every row. Forward folds stay the default. Chapter 5 states the two conditions: stable relations, and dependence that dies out with distance |
+| Interval of `TemporalPLRDML` (part of #54) | `hac_prewhiten=True` prewhitens the scores (Andrews and Monahan 1992). The default interval is unchanged; the cosine interval of the mathematical review is not in the package |
+| Fold study (#116) | Nine designs, seventeen fold layouts and seven intervals under a protocol frozen before the driver was written. None of its 625 rules failed; 21 are undetermined, 18 of them on the forest, whose 500 replications were too few. Training rows next to a scored block bias the estimate from either side, if the treatment is related to nearby errors of the outcome and the learner follows its neighbours in time. For ridge on two controls the leak was shown to be below 0.05 standard deviations of the estimate in 61 of 64 cells of 1,000 rows; shorter series are not settled. A gap gained nothing for ridge. No layout repaired the default interval for persistent scores. No design has lags among the controls, and the outcome and the treatment always have the same learner. The study changes no default (`docs/audits/2026-12-26_fold_geometry/`) |
 
 ### Open, and what follows from it
 
@@ -87,13 +96,15 @@ missing, and several printed results had never been produced. The
   - nothing says so when a fit runs: `cre` and `first_difference` warn on every fit, and
     `basis_within` never does (#107).
 - **Held for Part III**, recorded file by file in the plan: the audit files that call the
-  redesigned estimator or report its numbers, the end-to-end review of 2026-11-22 and the
-  second audit it reviews, five test files that need a held file, and one test of the
-  minimum-wage case that expects a zero date-HAC standard error to be returned rather than
-  refused. #100 lands the held publication test and recomputed versions of the held Chapter 6
-  and 8 draws. Several landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19
-  folder, a held report of the November working copy; `docs/audits/2026-11-29_chapters_6_8/`
-  supersedes it for Chapters 6 and 8.
+  `PanelDML` of the November working copy or report its numbers, the end-to-end review of
+  2026-11-22 and the second audit it reviews, five test files that need a held file, and one
+  test of the minimum-wage case that expects a zero date-HAC standard error to be returned
+  rather than refused. That `PanelDML` never landed, because #100 brought another design: what
+  was written for it is archived, and the two reviews land after release 1.2.0. #100 lands the
+  held publication test and recomputed versions of the held Chapter 6 and 8 draws. Several
+  landed audit reports link `09-panel-retail-insurance.md` of the 2026-11-19 folder, a held
+  report of the November working copy; `docs/audits/2026-11-29_chapters_6_8/` supersedes it for
+  Chapters 6 and 8.
 - **Held for their licence:** the rows of the Survey of Professional Forecasters and two
   receipts that embed them ([`DATA_SOURCES.md`](audits/DATA_SOURCES.md)).
 
@@ -104,7 +115,8 @@ missing, and several printed results had never been produced. The
   of equal size with an unstable sort. The issued forecast stands; the two tests that replay
   it are held (#86).
 - The default interval of `TemporalPLRDML` is far too short when few scored rows carry the
-  treatment's variation (#81), and under persistent scores (#54).
+  treatment's variation (#81), and under persistent scores (#54). For the second case there is the option
+  `hac_prewhiten=True`, which helps and does not rescue very persistent scores.
 - The default learners are biased under persistent covariates (#51); with the lasso learner the
   estimate depends on the treatment's units. The validation gates cannot detect these failures
   (#56).
@@ -112,66 +124,75 @@ missing, and several printed results had never been produced. The
   state (#50).
 - `FREDLoader`: in a daily frame, a series with no weekend rows repeats Friday's year-over-year
   change on some Mondays, and an unknown `series_set` means `"basic"` without a word (the two cases
-  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending series stands up to six days late and a quarter
-  months before its publication (#104). The 401(k) default control list includes
-  post-treatment wealth (#63).
+  of #62 that #99 did not repair); a lower-frequency value stands at FRED's date, so a week-ending
+  series stands up to six days late and a quarter months before its publication (#104). The 401(k)
+  default control list includes post-treatment wealth (#63).
 - `fwl_residualize` reports an R² of NaN for data scaled to 1e-170 or 1e155, where the right
   value is about 0.51: the sums of squares underflow or overflow (#90). `double_ml` and
   `robinson_estimator` refuse at those scales. `fwl_vs_ols_comparison` reports a match for a
   wrong OLS slope at extreme treatment scales (#95).
-- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106). Its
-  checks that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
-- The benchmark measures two-sided folds (#53), other learners (#51) and the coverage of the default
-  interval (#54). It changed no default. The owner chose on 2026-12-24 what follows from it, and the
+- Open findings on the manuscript: #49 and #103. #65 is repaired (#98, #106) and closed. Its checks
+  that need no Julia pass on `main` after #127, and the eight Julia blocks of Appendix A parse.
+- The benchmark changed no default. The owner chose on 2026-12-24 what follows from it, and the
   [plan of the follow-ups](plans/active/2026-12-24_follow_ups.md) carries it out one pull request at a
   time. Until a step is merged, the limits stand as they are written here.
 
 ## Baseline
 
-Gate on `3ae83d0` (a commit of #127; the commits after it are listed in that pull request, and the
-merge added nothing), in the locked environment (`uv sync --locked --all-extras`, Python 3.13), with one
-thread per process. The test suite was split over nine to eleven processes, by file for tiers 1
-and 2 and by test function for tiers 3 and 4:
+Gate on `d105ac0` (step 3 of the follow-ups; the commit after it changes this section only), in the
+locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
+test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
+3 and 4:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (179 files) |
+| `ruff check`, `ruff format --check` | pass (183 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,138 collected |
-| Tier 1 | 789 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,916 passed, 6 skipped; coverage 88.80% (gate 70%) |
-| Tier 3 + Tier 4 | 209 passed, 26 skipped |
+| Test collection | 3,317 collected |
+| Tier 1 | 914 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 3,091 passed, 6 skipped; coverage 88.83% (gate 70%) |
+| Tier 3 + Tier 4 | 209 passed, 26 skipped; the four tests of the fold study passed |
 | Examples | 18 of 18 run |
-| Doctests | 75 passed, 12 skipped; with the extra `dev` only, 74 and 13 |
+| Doctests | 75 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
-| Book (`make`) | 261 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
+| Book (`make`) | 264 pages, no fatal TeX errors; overfull and underfull boxes are reported, not blocking |
 | Web (`npm run validate`, `npm run build`) | 10 chapters, no errors; the build succeeded |
 | Drift guard | every ported chapter's recorded hash matches its `.tex` (the guard compares hashes, not content) |
 | Tables of the method comparison (`tables.py --check`) | every printed table equals the stored results |
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-Tiers 3 and 4, the examples, the doctests and the last two rows were run on `b060757` or `5a72656`,
-the two commits before it. What changed after them is text, one test file of tier 1, and the scripts
-and results of two small studies. The six slow tests that read a chapter were repeated on `5a72656`.
+Step 3 changed no file of the package, the examples, the book, the website or the documentation pages.
+So these results stand from step 2: the tests of tiers 3 and 4 on `13fa3b1`, the examples, the doctests
+and the paired stress study on `a8f652f`, the book and the website on `5261c01`. Since the first of
+these commits one line of the package has changed, which converts an argument of `compare_time_series`
+to a Python integer, and since the second none.
+
+The fold study adds four tests to tier 3, and they were run on `56a403f`. Two of them need the table of
+all its draws (163 MB), which will be attached to release 1.2.0. Without it they are skipped.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
-29 of the 95 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
+29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
 reason: it needs a key for FRED, data that the repository does not hold, or the reader's own data, it is
 an excerpt, or it repeats a study that takes minutes.
 
 ## Roadmap
 
+The owner's goal, stated on 2026-12-25: a finished book for working data scientists. It is done when
+release 1.2.0 is out and the landing of November is closed. The
+[roadmap review](plans/active/2026-12-25_roadmap_review.md), section 10, has the decisions and the order.
+
 | Stage | Content | Gate |
 |---|---|---|
 | **Part II** | Done in #100: `PanelDML` rebuilt with the nuisance treatment a required argument, the study under its frozen protocol, the challenge; the owner's decision of 2026-11-29 on what is supported | merged on 2026-11-30 (`d6d41c4`) |
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
-| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. Next: the held audits and tests; the end-to-end review | as planned |
+| **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. What remains, by the owner's decision of 2026-12-25: the two dated reviews of 2026-11-22 land unchanged, and what was written for the `PanelDML` of the November working copy is archived with a public note | after release 1.2.0 |
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
-| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
-| Close | A final conservation check against the snapshot; the mirror backups and the retired working copy removed | the owner |
-| Methodology | #50; then #81 and #54, #56, #52, #55; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86 | P1 first, then by what printed numbers depend on |
-| Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; book content expansion from a new baseline | after the methodology stage |
+| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): done are two-sided folds (#53) and the prewhitened interval (part of #54) as options and the fold study (#116); next are the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
+| Close | A final conservation check against the snapshot; old branches, the retired working copy and the mirror backups removed, except the branch that holds the archived files | the owner |
+| Methodology | #56; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #90, #95, #108, #124, #129, #132. The row Research has #52, #55, #110, #133 and #134 | after the close; by what printed numbers depend on |
+| Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, by the owner's decision, intervals come first, then effects over several periods and examples with real data. Their issues are #110, #133 and #134 (and #81, if 1.2.0 only refuses or warns), and #52 and #55. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |
+| Deferred | EconML heterogeneity examples as tested features; blocking stationarity, cointegration and overlap diagnostics, opt-in and built on temporalcv; heterogeneous `theta_t(X)`; other book content from a new baseline | after the methodology stage |
 
 ## History
 

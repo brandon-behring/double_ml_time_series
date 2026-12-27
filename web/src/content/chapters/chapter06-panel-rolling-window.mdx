@@ -9,7 +9,7 @@ description: "DML for panel data: the within (fixed-effects) transformation, Pan
 # unknown keys at `astro build`; Astro strips these top-level extras instead. They are
 # enforced by scripts/check_tex_mdx_drift.py (pre-commit + CI).
 source_file: chapters/chapter_06.tex
-source_sha256: b2c0f4d26e72cd7395ffb4c9c95225801b3c0e6d282a5229ca0dfb95b094483f
+source_sha256: 61aaec314dcd8584015135a4065682d9620a1a0ec9e0f1942343b2395f0b04da
 provenance:
   ai_tools:
     - Claude Code
@@ -452,7 +452,7 @@ for center, forward in zip(centers, theta):
 
 A plain regression in the same windows follows the rise at a distance of about 0.3, because it cannot remove what the pair of controls does. The boosted trees of `RollingWindowDML` come closer, but all seven estimates are too high.
 
-**The folds are the reason, in two ways.** `RollingWindowDML` cuts each window into four blocks and trains on earlier rows only. The first scored block is predicted from 75 rows. A tenth of them, eight rows, decides when the trees as set here stop, and they stop too soon. Without early stopping they learn more of the jump, and the bias falls from 0.12 to 0.06 (the table below). Most of the rest comes from the second way: the first block is never scored. The scored rows lie on average 37 periods after the center of the window, where the effect is 0.05 higher, and no learner repairs that. With the random folds of `double_ml` every row is scored, and predicted from 240 others. The same trees then leave little of the bias. Random folds are right here, because the noise is independent from period to period.
+**The folds are the reason, in two ways.** By default `RollingWindowDML` cuts each window into four blocks and trains on earlier rows only. The first scored block is predicted from 75 rows. A tenth of them, eight rows, decides when the trees as set here stop, and they stop too soon. Without early stopping they learn more of the jump, and the bias falls from 0.12 to 0.06 (the table below). Most of the rest comes from the second way: the first block is never scored. The scored rows lie on average 37 periods after the center of the window, where the effect is 0.05 higher, and no learner repairs that. With the random folds of `double_ml` every row is scored, and predicted from 240 others. The same trees then leave little of the bias. Random folds are right here, because the noise is independent from period to period. Where it is not, use `cv_strategy="two_sided"`, with a `gap` beside the scored block. These folds score every row as well, and predict it from the 200 rows of the other two blocks, less the gap. Without a gap their bias is 0.02 here, and 0.01 without early stopping.
 
 ### Learning once, estimating by window
 
@@ -486,6 +486,8 @@ The table repeats all of this on 100 series. The regression over all periods ret
 | DML by window, ridge, forward folds | +0.37 | 0.38 | 0% |
 | DML by window, boosting, forward folds | +0.12 | 0.14 | 61% |
 | DML by window, no early stop, forward folds | +0.06 | 0.10 | 84% |
+| DML by window, boosting, two-sided folds | +0.02 | 0.07 | 90% |
+| DML by window, no early stop, two-sided folds | +0.01 | 0.07 | 89% |
 | DML by window, boosting, random folds | +0.02 | 0.07 | 91% |
 | DML learned once, boosting, slope by window | 0.00 | 0.06 | 95% |
 

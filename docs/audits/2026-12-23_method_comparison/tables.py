@@ -18,6 +18,7 @@ import pandas as pd
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[2]
+REVIEW = HERE.parent / "2026-11-22_mathematical_review"
 WEB = "web/src/content/chapters"
 GUIDES = "docs/sphinx/user_guide"
 CHAPTER_2 = ["chapters/chapter_02.tex", f"{WEB}/chapter02-neyman-orthogonality-dml.mdx"]
@@ -277,6 +278,34 @@ def ch05_designs_coverage() -> Table:
     rows = by_design("time_series", SERIES, SERIES_METHODS, _coverage)
     caption = "Coverage of the 95% HAC interval, one series, 400 series for each design"
     return Table(caption, ["Method", *SERIES.values()], rows)
+
+
+def ch05_interval() -> Table:
+    """The default interval beside the prewhitened one, as the review of 22 November measured them."""
+    data = pd.read_csv(REVIEW / "summary.csv")
+    data = data[(data["study"] == "refute_f4") & (data["variant"] == "fitted")]
+    cells = data.set_index(["design", "n"])
+    noises = {"0": "0", "0.5": "0.5", "0.8": "0.8", "0.95": "0.95", "0.95, treatment only": "0"}
+    rows = []
+    for name, of_outcome in noises.items():
+        of_treatment = float(name.split(",")[0])
+        design = f"rho_u={of_treatment},rho_e={float(of_outcome)}"
+        rows.append(
+            [
+                name,
+                *(
+                    share(cells.loc[(design, n), f"coverage_{kind}"])
+                    for n in (100, 200, 500)
+                    for kind in ("nw", "prewhite")
+                ),
+            ]
+        )
+    head = [f"{n} dates: {kind}" for n in (100, 200, 500) for kind in ("default", "prewhitened")]
+    caption = (
+        "Coverage of the 95% interval by the autocorrelation of the noise in treatment and outcome, "
+        f"{int(data['replications'].iloc[0]):,} series for each cell"
+    )
+    return Table(caption, ["Autocorrelation", *head], rows)
 
 
 def ch05_folds() -> Table:
@@ -810,6 +839,8 @@ def ch06_rolling() -> Table:
         "DML, ridge": "DML by window, ridge, forward folds",
         "DML, boosting": "DML by window, boosting, forward folds",
         "DML, no early stop": "DML by window, no early stop, forward folds",
+        "DML, boosting, two-sided": "DML by window, boosting, two-sided folds",
+        "DML, no early stop, two-sided": "DML by window, no early stop, two-sided folds",
         "DML, random folds": "DML by window, boosting, random folds",
         "DML, learned once": "DML learned once, boosting, slope by window",
     }
@@ -1074,6 +1105,7 @@ TABLES: dict[str, tuple[Callable[[], Table], list[str]]] = {
     "ch03_nsw": (ch03_nsw, CHAPTER_3),
     "ch04_retail": (ch04_retail, CHAPTER_4),
     "ch04_gasoline": (ch04_gasoline, CHAPTER_4),
+    "ch05_interval": (ch05_interval, [*CHAPTER_5, f"{GUIDES}/time_series_dml.rst"]),
     "ch05_folds": (ch05_folds, CHAPTER_5),
     "ch05_slow": (ch05_slow, CHAPTER_5),
     "ch05_designs": (ch05_designs, CHAPTER_5),

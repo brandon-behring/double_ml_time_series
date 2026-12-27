@@ -4,6 +4,13 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-12-26 Fold geometry for one series](2026-12-26_fold_geometry/README.md)
+  — when the way the folds are cut biases an estimate, and how often seven intervals cover on
+  seventeen fold layouts: 625 rules, frozen before the script that judges them was written. None
+  failed, and 21 are undetermined, 18 of them on the forest. Training rows can leak from either side
+  of a scored row; for ridge on two controls the leak was small at 1,000 rows, and a buffer gained
+  nothing. One deviation from the protocol: a trial of a test drew 16 samples with the master seed
+  before the run.
 - [2026-12-23 Double machine learning beside other methods](2026-12-23_method_comparison/README.md)
   — 28 cells of 400 simulated datasets under a protocol frozen before the run: independent rows,
   one series, impulse responses, a panel and treatments in several periods, each with
@@ -50,7 +57,8 @@ The [public-data comparison](2026-11-19_time_series_dml/README.md#four-further-t
 Not every file these folders refer to is in the repository, and the reports describe the
 November working copy, not `main`. Fifteen files of these folders that call the redesigned
 `PanelDML` or report numbers of the November working copy are held, recorded file by file in
-the [plan](../plans/active/2026-11-24_backlog_landing.md); one of them,
+the [plan](../plans/active/2026-11-24_backlog_landing.md). Which of them land and which are archived is
+in the [roadmap review](../plans/active/2026-12-25_roadmap_review.md), section 10.3. One of them,
 `insurance-rolling.csv`, is superseded by the rolling outputs of
 [the Chapters 6 and 8 audit](2026-11-29_chapters_6_8/README.md), which also supersedes the
 reports' claims about those chapters. Three files that reproduce a provider's rows

@@ -80,13 +80,12 @@ autodoc_mock_imports = [
 autosummary_generate = True
 
 # -- Intersphinx (cross-reference external projects) --------------------------
+# Only projects that a page links to: the build fails while one of these sites is down.
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
-    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
     "pandas": ("https://pandas.pydata.org/docs/", None),
     "sklearn": ("https://scikit-learn.org/stable/", None),
-    "statsmodels": ("https://www.statsmodels.org/stable/", None),
     "matplotlib": ("https://matplotlib.org/stable/", None),
 }
 

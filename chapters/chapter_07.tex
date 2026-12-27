@@ -598,8 +598,7 @@ Stack & $+0.03$ & 88\% & $+0.26$ & 18\% \\
 \item \textbf{If they act jointly, every regression fails,} also with spline terms or with squares and products. Boosted trees find the jump and
   reduce the error from 0.36 to 0.03 or 0.05.
 \item \textbf{Forward folds are the worst choice here, with every learner.} Inflation and unemployment wander so slowly that the past does not contain the values that the future brings. A
-  model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. \texttt{TemporalPLRDML}
-  uses forward folds. On a short and slow series, set its answer beside that of a regression and beside the two-sided folds that \texttt{compare\_time\_series} computes.
+  model trained on the 1960s has to extrapolate to the 1970s. The first blocks also hold few rows. \texttt{TemporalPLRDML} uses forward folds unless it is told otherwise. On a short and slow series, set the answer with \texttt{cv\_strategy="two\_sided"} beside it, and that of a regression beside both.
 \item \textbf{Shuffled folds do well because the planted noise is independent.} With autocorrelated noise they would train on a part of the noise that they are to predict. In the design of the benchmark whose errors are sums over four periods this costs little: with a lasso the RMSE is 0.04 both with shuffled and with two-sided folds. The standard error for independent rows costs more. Its interval covers in 90\%, and the Newey-West interval of the two-sided folds in 94\%.
 \end{enumerate}
 

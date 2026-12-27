@@ -1184,6 +1184,7 @@ def one_quoted(job: tuple[str, int]) -> list[dict[str, object]]:
         for bandwidth in (0, 7, 20):
             se = newey_west_se(scores, bandwidth=bandwidth).se
             add(f"bandwidth {bandwidth}", scores.mean(), se, 0.0)
+        add("prewhitened", scores.mean(), newey_west_se(scores, prewhiten=True).se, 0.0)
         return rows
     if place == "Chapter 5, double selection":
         data = TIME_SERIES["moving sums"](600, np.random.default_rng([5, 5, seed]))
