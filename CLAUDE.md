@@ -63,8 +63,8 @@ Examples:
 for f in examples/*.py; do venv/bin/python "$f"; done
 ```
 
-Docs (the install reads `uv.lock`, as CI does, and names all extras: `uv sync` removes the packages
-of an extra it is not given):
+Docs. The install reads `uv.lock`, as CI does. It includes all extras, because `uv sync` removes the
+packages of an extra it is not given:
 
 ```bash
 VIRTUAL_ENV=$PWD/venv uv sync --locked --active --all-extras
@@ -99,7 +99,7 @@ section "Baseline", with the commit they were measured on. Re-measure with the c
 The tree is the layout: `ls dml_ts/ dml_ts/dml/` shows it. What the tree does not show:
 
 - `dml_ts/dml/inference.py`: turns an estimate and its HAC standard error into a test and an
-  interval. The HAC primitives are in `temporalcv`; the estimators import them from there.
+  interval. It computes no HAC quantity: `newey_west_se` and `optimal_bandwidth` are in `temporalcv`.
 - `dml_ts/dml/temporal_plr_dml.py` also holds `RollingWindowDML` and `PanelDML`.
 - `dml_ts/validation/`: DGPs and validation helpers; stationarity diagnostics were retired to
   `temporalcv`.
