@@ -139,19 +139,19 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `5261c01` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `d105ac0` (step 3 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (180 files) |
+| `ruff check`, `ruff format --check` | pass (183 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,170 collected |
-| Tier 1 | 790 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,948 passed, 6 skipped; coverage 88.83% (gate 70%) |
-| Tier 3 + Tier 4 | 209 passed, 26 skipped |
+| Test collection | 3,317 collected |
+| Tier 1 | 914 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 3,091 passed, 6 skipped; coverage 88.83% (gate 70%) |
+| Tier 3 + Tier 4 | 209 passed, 26 skipped; the four tests of the fold study passed |
 | Examples | 18 of 18 run |
 | Doctests | 75 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
@@ -162,9 +162,14 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-The tests of tiers 3 and 4 were run on `13fa3b1`, and the examples, the doctests and the paired stress
-study on `a8f652f`. Since the first of these commits one line of the package has changed, which converts
-an argument of `compare_time_series` to a Python integer, and since the second none.
+Step 3 changed no file of the package, the examples, the book, the website or the documentation pages.
+So these results stand from step 2: the tests of tiers 3 and 4 on `13fa3b1`, the examples, the doctests
+and the paired stress study on `a8f652f`, the book and the website on `5261c01`. Since the first of
+these commits one line of the package has changed, which converts an argument of `compare_time_series`
+to a Python integer, and since the second none.
+
+The fold study adds four tests to tier 3, and they were run on `56a403f`. Two of them need the table of
+all its draws (163 MB), which will be attached to release 1.2.0. Without it they are skipped.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
 29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
