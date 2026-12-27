@@ -477,7 +477,10 @@ hold both reports that it calls missing.
 4. A study for #54 with the learner of step 4, under a protocol frozen before it. It compares the
    controls (#52), the folds (two-sided, or a larger first training block, #129) and the intervals. The
    protocol needs the owner's answer to two points of section 10.4 first: what counts as the repair of
-   #54, and whether two-sided folds may become the default.
+   #54, and whether two-sided folds may become the default. **On 2026-12-27 the owner chose another
+   order for this item:** first an exploratory measurement of the candidates, with forward and two-sided
+   folds as the two layouts, then the owner's answer, and a study under a frozen protocol where a default
+   is to change (section 7 of the [follow-ups plan](2026-12-24_follow_ups.md)).
 5. The change for #54 and the listings of the book, in one pull request with step 4. That is an exception
    to the plan's rule of one pull request a step. Tests hold the listings to their printed output, so a
    page with the numbers of both changes fails on a branch that has only one of them.
@@ -534,19 +537,30 @@ turnout script and its test read, so it stays with them.
 
 ### 10.4 Still open for the owner
 
+On 2026-12-27 the owner answered two of these points. Section 7 of the
+[follow-ups plan](2026-12-24_follow_ups.md) has all answers of that day.
+
 - **How #50 is repaired.** The issue names three ways: build the recursion, only describe the mode as
-  what it is, or remove the mode. Proposed: the first.
+  what it is, or remove the mode. Proposed: the first. **Answered on 2026-12-27: the first,** before the
+  release and after the repair of #54, with tests and a study under a rule fixed in advance. Before
+  the recursion is built, today's computation gets a name that says what it is.
 - **What counts as the repair of #54 for a reader who keeps the defaults.** The gain in the table needs
   lags that the default does not add. Either lags and better folds become the default; or only the
   interval changes; or the fit gives a notice when the scores stay autocorrelated. The prewhitened
   interval, which the locked temporalcv has, covers 92.3% at AR 0.8 and 85.0% at AR 0.95 (500 rows, the
   issue's table). The two other intervals of that table wait for temporalcv's next release, and at AR 0.95
   with 500 rows they do no better. Proposed: lags and better folds, if the study supports them, with the
-  notice for what remains.
+  notice for what remains. **Still open on 2026-12-27:** the owner decides with a measurement of the
+  candidates.
 - **What counts as the repair of #81.** Either a refusal or a warning, by a rule that is measured on the
   five designs of the issue; or an interval that covers, for which the release would wait. Proposed: the
-  first, and the interval as the first research question after the close.
+  first, and the interval as the first research question after the close. **Still open on 2026-12-27:**
+  the owner decides with a measurement. Its candidates differ from the ones above in two places: an
+  estimate without an interval below a threshold is added, and a refusal to fit is left out, by a
+  choice of the plan approved that day which the owner can overturn. The other two are a notice and
+  an interval from scores adjusted for leverage.
 - **Whether two-sided folds become the default**, if the study prefers them. By the decision of
-  2026-12-24 forward folds are the default.
+  2026-12-24 forward folds are the default. **Answered on 2026-12-27:** the evidence may decide. A change
+  of the default needs a study with a rule fixed in advance, and the owner's word after it.
 - **The five files** that the answer would archive and this review would land.
-- **#44, the label of #62, and the mirror's three new backup branches**, as in section 7.
+- **#44, the label of #62, and the mirror's three new backup branches**, as in section 7 of this review.
