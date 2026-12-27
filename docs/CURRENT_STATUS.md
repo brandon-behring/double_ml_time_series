@@ -63,6 +63,7 @@ missing, and several printed results had never been produced. The
 | Subtitle and documentation site (#128) | "Theory, Code, and Measured Comparisons"; the Sphinx documentation is online |
 | Folds of the time-series estimators (#53) | `cv_strategy="two_sided"` in `TemporalPLRDML` and `RollingWindowDML` trains on both sides of a scored block and scores every row. Forward folds stay the default. Chapter 5 states the two conditions: stable relations, and dependence that dies out with distance |
 | Interval of `TemporalPLRDML` (part of #54) | `hac_prewhiten=True` prewhitens the scores (Andrews and Monahan 1992). The default interval is unchanged; the cosine interval of the mathematical review is not in the package |
+| Fold study (#116) | Nine designs, seventeen fold layouts and seven intervals under a protocol frozen before the driver was written. None of its 625 rules failed; 21 are undetermined, 18 of them on the forest, whose 500 replications were too few. Training rows next to a scored block bias the estimate from either side, if the treatment is related to nearby errors of the outcome and the learner follows its neighbours in time. For ridge on two controls the leak was shown to be below 0.05 standard deviations of the estimate in 61 of 64 cells of 1,000 rows; shorter series are not settled. A gap gained nothing for ridge. No layout repaired the default interval for persistent scores. No design has lags among the controls, and the outcome and the treatment always have the same learner. The study changes no default (`docs/audits/2026-12-26_fold_geometry/`) |
 
 ### Open, and what follows from it
 
@@ -138,19 +139,19 @@ missing, and several printed results had never been produced. The
 
 ## Baseline
 
-Gate on `5261c01` (step 2 of the follow-ups; the commit after it changes this section only), in the
+Gate on `d105ac0` (step 3 of the follow-ups; the commit after it changes this section only), in the
 locked environment (`uv sync --locked --all-extras`, Python 3.13), with one thread per process. The
 test suite was split over several processes, by file for tiers 1 and 2 and by test function for tiers
 3 and 4:
 
 | Gate | Result |
 | --- | --- |
-| `ruff check`, `ruff format --check` | pass (180 files) |
+| `ruff check`, `ruff format --check` | pass (183 files) |
 | `mypy dml_ts/` | no issues in 50 source files |
-| Test collection | 3,170 collected |
-| Tier 1 | 790 passed, 2 skipped |
-| Tier 1 + Tier 2, coverage | 2,948 passed, 6 skipped; coverage 88.83% (gate 70%) |
-| Tier 3 + Tier 4 | 209 passed, 26 skipped |
+| Test collection | 3,317 collected |
+| Tier 1 | 914 passed, 2 skipped |
+| Tier 1 + Tier 2, coverage | 3,091 passed, 6 skipped; coverage 88.83% (gate 70%) |
+| Tier 3 + Tier 4 | 209 passed, 26 skipped; the four tests of the fold study passed |
 | Examples | 18 of 18 run |
 | Doctests | 75 passed, 12 skipped |
 | Sphinx `-W` | build succeeded |
@@ -161,9 +162,14 @@ test suite was split over several processes, by file for tiers 1 and 2 and by te
 | Chapters 6 and 8 (`docs/audits/2026-11-29_chapters_6_8/checks.py`) | 122 checks agree |
 | Paired stress study (the weekly step's command) | recomputes the archived draws and summary byte for byte; its checks and the comparison with the archive pass |
 
-The tests of tiers 3 and 4 were run on `13fa3b1`, and the examples, the doctests and the paired stress
-study on `a8f652f`. Since the first of these commits one line of the package has changed, which converts
-an argument of `compare_time_series` to a Python integer, and since the second none.
+Step 3 changed no file of the package, the examples, the book, the website or the documentation pages.
+So these results stand from step 2: the tests of tiers 3 and 4 on `13fa3b1`, the examples, the doctests
+and the paired stress study on `a8f652f`, the book and the website on `5261c01`. Since the first of
+these commits one line of the package has changed, which converts an argument of `compare_time_series`
+to a Python integer, and since the second none.
+
+The fold study adds four tests to tier 3, and they were run on `56a403f`. Two of them need the table of
+all its draws (163 MB), which will be attached to release 1.2.0. Without it they are skipped.
 
 Not run: the test cases that replay external archives (6 in tiers 1 and 2, 26 in tiers 3 and 4), and
 29 of the 96 listings of the chapters. For each of these `test/docs/test_chapter_listings.py` names the
@@ -182,7 +188,7 @@ release 1.2.0 is out and the landing of November is closed. The
 | Alongside Part II | Done: #65's errata (#98, #106), the web scaffold (#101), FRED under pandas 3 (#99). #57, #59, #85, #97 and #105 with the method comparison. Next: #49, #103; the comments of `main.tex` | one pull request each |
 | **Part III** | Begun in #100 (Chapters 6 and 8 recomputed) and continued with the paired stress study (#109), run under a protocol frozen before it and amended twice after its reviews. What remains, by the owner's decision of 2026-12-25: the two dated reviews of 2026-11-22 land unchanged, and what was written for the `PanelDML` of the November working copy is archived with a public note | after release 1.2.0 |
 | Method comparison | Done in #127: benchmark, comparisons in every chapter, interactive model | merged on 2026-12-24 (`0a4a947`) |
-| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): two-sided folds (#53) and the prewhitened interval (#54) as options, the fold study (#116), the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
+| Its follow-ups | [Plan of 2026-12-24](plans/active/2026-12-24_follow_ups.md): done are two-sided folds (#53) and the prewhitened interval (part of #54) as options and the fold study (#116); next are the learners (#51), the slope of `PanelDML` (#126) and its notice (#107), release 1.2.0. By the owner's decision of 2026-12-25 the release also waits for the repair of #50, #54 and #81 | one pull request a step; merged when all checks pass and an independent reviewer has nothing open |
 | Close | A final conservation check against the snapshot; old branches, the retired working copy and the mirror backups removed, except the branch that holds the archived files | the owner |
 | Methodology | #56; then #61, #63, #44, #41, #42, #58, #66, #21, #70, #71, #86. Not yet placed in this order: #62, #104, #90, #95, #108, #124, #129, #132. The row Research has #52, #55, #110, #133 and #134 | after the close; by what printed numbers depend on |
 | Research | [Review of 2026-12-25](plans/active/2026-12-25_roadmap_review.md), section 5: candidates by subject, most with a size, none begun. The cross-check of `PanelDML` against DoubleML (#135) runs beside the release. After the close, by the owner's decision, intervals come first, then effects over several periods and examples with real data. Their issues are #110, #133 and #134 (and #81, if 1.2.0 only refuses or warns), and #52 and #55. Also tracked: Clarke and Polselli's table (#115), the literature still to read (#114), one registry of works (#117) | the owner chooses; a study runs under a protocol frozen before it |

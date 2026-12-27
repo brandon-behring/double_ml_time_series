@@ -50,6 +50,25 @@ interval of one series) and of #81. Section 5 had left these out of the round. S
 driver and test, dated amendment, a pilot that reads only times, memory and failures, an independent
 review of the driver, then the run.
 
+**Its result** is in the [audit of 2026-12-26](../../audits/2026-12-26_fold_geometry/README.md). No rule failed. Rows
+after a scored date bias an estimate as rows before it do, so training on both sides is no mistake under the
+condition that the book states. With ridge the two-sided option had the smaller error in 78 of 81 comparisons with
+forward folds. Three results are less favourable to it:
+
+- With the local learner, which is a control, 20 two-sided folds had more of the leak than 20 forward ones, because a
+  block has neighbours on both sides. With ridge forward folds had more of it in 29 of 36 comparisons.
+- With the package's forest their bias was larger by about 0.01. It was as large on folds that train on earlier rows
+  only and score the second half of the series.
+- In series of 200 rows whose disturbances both have an autocorrelation of 0.95 the default interval covered less
+  often on them, by 4 points.
+
+Two things are left for later steps:
+
+- Step 4 changes Chapter 5 anyway and makes three passages exact: what whole blocks keep out of a prediction (its
+  summary), when neighbouring rows bias the slope, and when a gap helps against serial correlation (both in Section
+  5.2). The audit says how, under "The book".
+- Step 7 attaches the table of all draws to the release.
+
 **Step 4.**
 
 - `RidgeThenBoosting` moves from `dml_ts/validation/method_comparison.py` into `dml_ts/dml`, named
@@ -131,7 +150,9 @@ candidate rules (columns against rows, columns against units, units alone) and t
 one. If none meets it, the result states the facts and no warning is added.
 
 **Step 7.** Four version sites and `uv.lock`, the changelog, the full gate, tag and release page. Nothing
-goes to PyPI.
+goes to PyPI. The release page gets `draws.csv.gz` of the fold study (163 MB; SHA-256 in the `provenance.json`
+of its audit), which is kept outside the repository until then. With that file in the audit's folder the
+tier 3 test of the archive runs.
 
 ## 4. When the work stops for the owner's word
 
@@ -150,5 +171,6 @@ two-sided folds as the default.
 | Step | State |
 |---:|---|
 | 1 | merged (#128) |
-| 2 | this pull request |
-| 3 to 7 | open |
+| 2 | merged (#130) |
+| 3 | done (#138) |
+| 4 to 7 | open |

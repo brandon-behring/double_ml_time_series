@@ -61,6 +61,14 @@ are the compatibility contract).
   with products of the controls as further columns. Where a regression has the right terms, the
   regression is as good or better. Nothing repairs a hidden confounder. A repetition of the first
   tenth is byte-identical.
+- **A study of fold layouts for one series** (`docs/audits/2026-12-26_fold_geometry/`,
+  `scripts/validate_fold_geometry.py`) under a protocol frozen before the script was written: nine
+  designs, seventeen layouts, seven intervals and 625 rules. None failed, and 21 are undetermined, 18 of
+  them on the forest. Training rows next to a scored block bias the estimate from either side, if the
+  treatment is related to nearby errors of the outcome and the learner follows its neighbours in time.
+  For ridge on two controls the leak was shown to be below 0.05 standard deviations of the estimate in 61
+  of 64 cells of 1,000 rows, and a gap gained nothing. No layout repaired the default interval for
+  persistent scores. No default changes. (#116)
 - Both editions of the book set DML beside other methods in all ten chapters, with measured
   tables that `tables.py` of the benchmark writes and a test compares with the stored results. New
   there: the interactive model and its AIPW score, an instrument for a hidden confounder, 401(k)
