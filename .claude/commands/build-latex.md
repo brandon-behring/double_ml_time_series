@@ -6,7 +6,7 @@ Compile the LaTeX book with zero-error verification.
 
 1. Run make to compile:
 ```bash
-cd /home/brandon_behring/Claude/double_ml_time_series && make
+make
 ```
 
 2. Check for errors in main.log:
