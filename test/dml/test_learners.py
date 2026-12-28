@@ -887,6 +887,67 @@ def test_double_ml_interactive_refuses_the_lasso_where_an_arm_trains_on_four_row
         double_ml_interactive(Y, T, X, n_folds=2, model="lasso", **own)
 
 
+NO_SUCH_NEED = (
+    " model='ridge' has no such need, nor have learners passed as outcome_model and "
+    "propensity_model."
+)
+
+
+@pytest.mark.parametrize(
+    ("treated", "model", "folds_that_fit"),
+    [
+        (tuple(range(0, 16, 2)), "lasso", 5),  # 8 treated rows: five folds train on 6 or 7
+        (tuple(range(0, 10, 2)), "lasso", None),  # 5 treated rows: no fold trains on all five
+        ((7, 30, 44), "ridge_boosting", 3),  # 3 treated rows: three folds train on 2
+        ((7, 30), "ridge_boosting", None),  # 2 treated rows: no fold trains on both
+    ],
+    ids=["lasso, 8 treated", "lasso, 5 treated", "default, 3 treated", "default, 2 treated"],
+)
+def test_the_refusal_of_double_ml_interactive_says_whether_more_folds_would_help(
+    treated: tuple[int, ...], model: str, folds_that_fit: int | None
+) -> None:
+    """A fold trains on all rows of an arm but those it scores. More folds help where the arm
+    has more rows than the learner needs, and the message says so only there."""
+    Y, T, X = few_treated_rows(*treated)
+    with pytest.raises(ValueError) as refusal:
+        double_ml_interactive(Y, T, X, n_folds=2, model=model)
+    message = str(refusal.value)
+    assert message.endswith(NO_SUCH_NEED)
+    assert ("More folds leave more rows to train on." in message) is (folds_that_fit is not None)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if folds_that_fit is not None:
+            fit = double_ml_interactive(Y, T, X, n_folds=folds_that_fit, model=model)
+            assert np.isfinite(fit.theta)
+        else:
+            for folds in range(2, len(treated) + 1):
+                with pytest.raises(ValueError):
+                    double_ml_interactive(Y, T, X, n_folds=folds, model=model)
+
+
+def test_the_refusal_for_too_few_rows_in_all_says_that_more_folds_help() -> None:
+    """Two folds of 20 rows train on ten, five folds on 16: enough for the classifier to be
+    fitted, though not for a tree of it to split."""
+    Y, T, X = binary_treatment(n=20)
+    with pytest.raises(ValueError, match="trains on 10 rows") as refusal:
+        double_ml_interactive(Y, T, X, n_folds=2)
+    assert "More folds leave more rows to train on." + NO_SUCH_NEED in str(refusal.value)
+    with pytest.warns(RuntimeWarning, match="trains on 16 rows.*one propensity"):
+        assert np.isfinite(double_ml_interactive(Y, T, X, n_folds=5).theta)
+
+
+@pytest.mark.parametrize("name", [name for name in NAMES if name != "ridge_boosting"])
+def test_only_the_boosted_classifier_is_said_to_give_one_propensity(name: str) -> None:
+    """Five folds of 50 rows train on 40. The other classifiers of the table can split or fit
+    there, and nothing is said about them."""
+    Y, T, X = binary_treatment(n=50)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit = double_ml_interactive(Y, T, X, model=name)
+    assert not [w for w in caught if "one propensity" in str(w.message)]
+    assert len(np.unique(fit.propensity)) > 5
+
+
 def test_double_ml_interactive_fits_the_lasso_where_each_arm_trains_on_five_rows() -> None:
     Y, T, X = few_treated_rows(*range(0, 20, 2))
     assert np.isfinite(double_ml_interactive(Y, T, X, n_folds=2, model="lasso").theta)

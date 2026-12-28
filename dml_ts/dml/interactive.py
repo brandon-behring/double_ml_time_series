@@ -244,12 +244,10 @@ def _check_the_training_folds(
             "rows in all."
         )
     if too_small is not None:
-        # A training fold never holds all rows of an arm, whatever the number of folds.
-        more_folds = (
-            " More folds leave more rows to train on."
-            if smaller_arm > least or "trains on" in too_small
-            else ""
-        )
+        # A training fold never holds all rows of an arm, whatever the number of folds. Where
+        # a fold is short of rows in all, both arms had enough in it, so the smaller arm has
+        # more rows than the least: the one condition covers both reasons.
+        more_folds = " More folds leave more rows to train on." if smaller_arm > least else ""
         raise ValueError(f"With {n_folds} folds, {too_small}. {needs}{more_folds}{instead}")
     if model == "ridge_boosting" and fits_the_classifier:
         cannot_split = fold_too_small_for_boosting(
