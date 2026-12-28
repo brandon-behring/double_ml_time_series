@@ -97,6 +97,21 @@ Two things are left for later steps:
   configuration field. They are measured again, except Experiment 3.3, whose subject is the forest: its
   listing will name it. README, guides and examples use the name `"ridge"` too.
 
+**Step 4, record of 2026-12-27: the paired stress study under Amendment 3 of its protocol.**
+
+- The script passes `Ridge(alpha=1.0)` as an object in its three scenarios that fitted by the name
+  `"ridge"`, and the protocol records this as Amendment 3 (`a952696`). The script after it has SHA-256
+  `09a9cbf93678a76ba24265af20cb3c5dc696aae1f1bd7914f0c78969e2af7f7d`, the protocol
+  `b5d0349bd7ae670a560d075fe522ae13903fb4818d1fe58c815d43f32fa92e57`.
+- **The fourth run**, from a `git archive` export of `a952696`, with 12 workers (4 seconds) and with one
+  (28 seconds), started at 01:30:20 UTC of 2026-12-28 with 88 GiB available: the three files of the two
+  runs are byte-identical. The draws and the summary are again the first run's bytes (SHA-256
+  `706e46d1c95d41e4b51ae5539b061cf0bcb161cfa195df57f9990de82299ac6f` and
+  `29fc6d085cfaeeaa61de37be6324156ff22ef82075b05ecf66b656bd1c106312`), and `--check-controls` passed.
+- The provenance file differs from the third run's in four things: the learner's name in the three
+  scenarios, the script's hash, the source commit, and the version of `temporalcv` (2.2.0 then, 2.5.0
+  now). The third run's provenance file is kept in commit `3a9288a`.
+
 **Step 5** (`dml_ts/dml/_panel.py`). The new estimate is the slope θ at which the held-out residual of
 the outcome model for `Y - θT` is uncorrelated with the treatment residual. Both models keep their
 own penalties. The standard error divides the score by the derivative of this equation. With today's
