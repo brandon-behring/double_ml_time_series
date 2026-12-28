@@ -46,17 +46,22 @@ def first_datasets():
     return draws[draws["replication"] == 0].fillna({"at": -1})
 
 
+@pytest.mark.parametrize("learner", ["boosting", "ridge + boosting"])
 @pytest.mark.parametrize(
     "family", ["cross_section", "time_series", "impulse_responses", "panel", "dynamic_treatments"]
 )
 def test_the_first_dataset_of_every_design_gives_the_archived_rows(
-    run, first_datasets, family, monkeypatch
+    run, first_datasets, family, learner, monkeypatch
 ):
-    """With boosting as the only learner. The others differ from it in the model alone."""
+    """With one learner at a time. The lasso and the forest differ from boosting in the model
+    alone. ``ridge + boosting`` is replayed too, because its class is now the package's default
+    learner, whose trees stop at a tolerance of zero where the archive was run with
+    scikit-learn's 1e-7: no archived row of a first dataset moves by more than the tolerance
+    below."""
     monkeypatch.setattr(
         run.comparison,
         "default_learners",
-        lambda seed: {"boosting": default_learners(seed)["boosting"]},
+        lambda seed: {learner: default_learners(seed)[learner]},
     )
     cells = [c for c in run.CONFIG["cells"] if c[0] == family and c[3] == run.CONFIG["folds"]]
     for cell in cells:

@@ -63,6 +63,7 @@ from sklearn.model_selection import KFold
 from temporalcv import ci_ordered, coverage_in_unit, finite_se
 
 from ._learners import (
+    LEAST_ROWS_FOR_A_TREE_TO_SPLIT,
     ModelType,
     fold_too_small_for_boosting,
     get_nuisance_model,
@@ -225,20 +226,24 @@ def _boosted_classifier_where_it_fits(
 ) -> BaseEstimator | None:
     """The classifier of ``"ridge_boosting"`` for a treatment coded 0 and 1, else None.
 
-    None also where a training fold is too small for the classifier; a warning then says that
-    the regressor predicts the treatment.
+    None also where a training fold is too small for a tree of the classifier to split; a
+    warning then says that the regressor predicts the treatment.
     """
     if not np.array_equal(np.unique(T), [0.0, 1.0]):
         return None
-    too_small = fold_too_small_for_boosting(T, [train for train, _ in splits])
+    too_small = fold_too_small_for_boosting(
+        T, [train for train, _ in splits], least_rows=LEAST_ROWS_FOR_A_TREE_TO_SPLIT
+    )
     if too_small is None:
         # The seed of the nuisance learners, as for the regressor.
         return get_propensity_model("ridge_boosting", random_state=42)
     warnings.warn(
         f"The treatment is coded 0 and 1, and {too_small}. The boosted classifier of "
-        "'ridge_boosting' holds out a tenth of the training rows of each arm, which takes two "
-        "rows of each arm and eleven rows in all. The regressor of 'ridge_boosting' predicts "
-        "the treatment instead, as it does for a treatment with other values. To choose the "
+        "'ridge_boosting' holds out a tenth of its training rows, within each arm, and puts at "
+        "least 20 rows in a leaf. It cannot be fitted on fewer than two rows of an arm, and on "
+        f"fewer than {LEAST_ROWS_FOR_A_TREE_TO_SPLIT} training rows no tree splits, so that "
+        "every row would get one probability. The regressor of 'ridge_boosting' predicts the "
+        "treatment instead, as it does for a treatment with other values. To choose the "
         "learner yourself, pass treatment_model.",
         RuntimeWarning,
         stacklevel=3,
@@ -291,10 +296,12 @@ def double_ml(
         "gradient_boosting" (``dml_ts.dml._learners`` says what each name stands for).
         Default: "ridge_boosting", ridge regression followed by boosted trees. With this
         learner a treatment coded 0 and 1 is predicted by boosted classification trees. They
-        hold out a tenth of the training rows of each arm; where a training fold has fewer
-        than two rows of an arm, or fewer than eleven rows, the regressor predicts the
-        treatment instead and a ``RuntimeWarning`` says so. Every other name, and an
-        estimator object, fits both nuisances by regression.
+        hold out a tenth of the training rows of each arm and put at least 20 rows in a leaf;
+        where a training fold has fewer than two rows of an arm, or fewer than 45 rows, so
+        that no tree could split, the regressor predicts the treatment instead and a
+        ``RuntimeWarning`` says so. A treatment with two other values (0 and 1,000; 1 and 2)
+        is read as continuous. Every other name, and an estimator object, fits both nuisances
+        by regression.
     outcome_model : sklearn estimator, optional
         Model for E[Y|X]. Overrides `model` for outcome.
     treatment_model : sklearn estimator, optional

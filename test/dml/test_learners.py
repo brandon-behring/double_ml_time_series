@@ -11,20 +11,25 @@ One table gives every estimator its learners. These tests state what the table p
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 from numpy.typing import NDArray
 from scipy import sparse
 from sklearn.base import is_classifier, is_regressor
 from sklearn.ensemble import (
+    GradientBoostingClassifier,
+    GradientBoostingRegressor,
     HistGradientBoostingClassifier,
     HistGradientBoostingRegressor,
+    RandomForestClassifier,
     RandomForestRegressor,
 )
-from sklearn.linear_model import LassoCV, Ridge, RidgeCV
+from sklearn.linear_model import LassoCV, LinearRegression, LogisticRegression, Ridge, RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -46,9 +51,10 @@ NAMES = ("ridge_boosting", "ridge", "lasso", "linear", "random_forest", "gradien
 LINEAR_NAMES = ("ridge", "lasso", "linear")
 # The same computation gives the same number. The margin is for threads that add in another order.
 SAME = 1e-12
-# Largest relative change of a slope under a change of units. Measured on 20 datasets for each of
-# six changes and two estimators: at most 5.4e-10 for the default, whose trees keep their
-# gradients in single precision.
+# Largest relative change of a slope under a change of units. Measured on cross_section(seed=0)
+# to cross_section(seed=19), for a factor of 1,000 either way on a control, the outcome and the
+# treatment: at most 6.2e-10 for the default (TemporalPLRDML; 4.7e-10 in double_ml), whose trees
+# keep their gradients in single precision, and 4.4e-16 for "ridge" and "lasso".
 UNIT_TOLERANCE = 1e-7
 
 
@@ -201,6 +207,27 @@ def test_lasso_chooses_its_penalty_by_five_fold_cross_validation() -> None:
     np.testing.assert_allclose(fitted.predict(X), expected, rtol=1e-10)
 
 
+def test_the_classifiers_of_the_table() -> None:
+    """What the head of ``_learners.py`` says of each classifier."""
+    default = learners.get_propensity_model("ridge_boosting", 0)[-1]
+    assert type(default) is HistGradientBoostingClassifier
+    as_numbers = {"categorical_features": None}
+    assert default.get_params() == boosted_classifier(0).get_params() | as_numbers
+    ridge = learners.get_propensity_model("ridge", 0)
+    assert type(ridge[0]) is learners.DenseStandardScaler
+    assert (type(ridge[-1]), ridge[-1].penalty, ridge[-1].C) == (LogisticRegression, "l2", 1.0)
+    lasso = learners.get_propensity_model("lasso", 0)[-1]
+    assert (lasso.estimator.penalty, lasso.scoring, lasso.cv) == ("l1", "neg_log_loss", 5)
+    linear = learners.get_propensity_model("linear", 0)[-1]
+    assert (type(linear), linear.C) == (LogisticRegression, np.inf)
+    forest = learners.get_propensity_model("random_forest", 0)
+    assert type(forest) is RandomForestClassifier
+    assert (forest.n_estimators, forest.max_depth, forest.min_samples_leaf) == (100, 5, 10)
+    boosting = learners.get_propensity_model("gradient_boosting", 0)
+    assert type(boosting) is GradientBoostingClassifier
+    assert (boosting.n_estimators, boosting.max_depth, boosting.learning_rate) == (100, 3, 0.1)
+
+
 def test_a_named_learner_gets_the_seed_and_an_object_keeps_its_own() -> None:
     assert learners.resolve_learner("model_y", "random_forest", 7).random_state == 7
     assert learners.resolve_learner("model_t", "gradient_boosting", 8).random_state == 8
@@ -289,6 +316,50 @@ def test_panel_dml_fits_the_learner_of_the_table(name: str) -> None:
     assert fit_panel(**both(name)) == pytest.approx(fit_panel(**from_table), rel=SAME)
 
 
+@pytest.mark.parametrize(
+    "fit",
+    [
+        "fit_double_ml",
+        "fit_robinson",
+        "fit_interactive",
+        "fit_temporal",
+        "fit_rolling",
+        "fit_dynamic",
+        "fit_panel",
+    ],
+)
+def test_every_estimator_refuses_an_unknown_name_with_the_names_that_exist(fit: str) -> None:
+    one_argument = fit in ("fit_double_ml", "fit_robinson", "fit_interactive")
+    learner = {"model": "forest"} if one_argument else both("forest")
+    with pytest.raises(ValueError, match="Unknown model type: 'forest'. Choose from: 'ridge_b"):
+        globals()[fit](**learner)
+
+
+@pytest.mark.parametrize("argument", ["model_y", "model_t"])
+@pytest.mark.parametrize(
+    "spec, message",
+    [
+        ("forest", "Unknown model type: 'forest'"),
+        ("ridge_boosting ", "Unknown model type: 'ridge_boosting '"),
+        (3, "must be one of .* or a scikit-learn estimator, got int"),
+    ],
+)
+def test_rolling_window_dml_refuses_what_is_no_learner_and_fits_no_window(
+    spec: Any, message: str, argument: str
+) -> None:
+    """Each window would refuse it, and a window that refuses is skipped: no estimate was left."""
+    Y, T, X = cross_section()
+    model = RollingWindowDML(window_size=120, step_size=60, **{argument: spec})
+    with pytest.raises(ValueError, match=message):
+        model.fit(Y, T, X)
+
+
+def test_double_ml_interactive_says_how_to_pass_a_learner_of_ones_own() -> None:
+    Y, T, X = binary_treatment()
+    with pytest.raises(ValueError, match="Unknown model type: Ridge.*outcome_model and propens"):
+        double_ml_interactive(Y, T, X, model=Ridge())
+
+
 def test_dynamic_g_estimation_still_reads_ols_as_linear() -> None:
     np.testing.assert_allclose(fit_dynamic(**both("ols")), fit_dynamic(**both("linear")), rtol=SAME)
 
@@ -346,6 +417,44 @@ def test_double_ml_interactive_gives_the_same_effect_in_other_units(
     assert abs(with_outcome / (factor * base) - 1) < UNIT_TOLERANCE
 
 
+@pytest.mark.parametrize("low, high", [(0.0, 1000.0), (1.0, 2.0)], ids=["0, 1000", "1, 2"])
+def test_double_ml_reads_two_values_that_are_not_0_and_1_as_a_continuous_treatment(
+    low: float, high: float
+) -> None:
+    """Where the units of the treatment do matter: only the values 0 and 1 get the classifier.
+
+    The same treatment recorded as 0 and 1,000, or as 1 and 2, is predicted by the regressor.
+    Its slope is not the slope of the 0/1 coding in the new units: on these rows the two differ
+    by 5.1%.
+    """
+    Y, T, X = binary_treatment()
+    recoded = low + (high - low) * T
+    regressor = learners.RidgeThenBoosting(random_state=42)
+    slope = fit_double_ml((Y, recoded, X))
+    assert slope == pytest.approx(fit_double_ml((Y, recoded, X), model=regressor), rel=SAME)
+    in_these_units = fit_double_ml((Y, T, X)) / (high - low)
+    assert abs(slope / in_these_units - 1) > 0.01
+
+
+@pytest.mark.parametrize("factor", [1e6, 1e-6])
+def test_the_logistic_regression_of_linear_does_not_depend_on_the_units_of_a_control(
+    factor: float,
+) -> None:
+    """Without a penalty the best fit is the same in any units, but a solver must reach it.
+
+    On a control in units a million times smaller the solver of scikit-learn stops early and
+    says nothing: fitted on the controls as given, the effect below moved by 4.7%, and by 0.6%
+    for units a million times larger. The table therefore divides each control by its standard
+    deviation for this classifier.
+    """
+    Y, T, X = binary_treatment()
+    control = X.copy()
+    control[:, 0] *= factor
+    base = double_ml_interactive(Y, T, X, n_folds=3, model="linear").theta
+    in_other_units = double_ml_interactive(Y, T, control, n_folds=3, model="linear").theta
+    assert abs(in_other_units / base - 1) < UNIT_TOLERANCE
+
+
 @pytest.mark.filterwarnings("ignore::dml_ts.dml.PanelNuisanceNotValidatedWarning")
 @pytest.mark.parametrize("factor", [1000.0, 0.001])
 @pytest.mark.parametrize("name", ["ridge", "lasso"])
@@ -394,13 +503,15 @@ class StoppedByAnAbsoluteGain(learners.RidgeThenBoosting):
         return self
 
 
-def test_the_default_differs_from_the_boosting_of_scikit_learn_only_in_how_the_trees_stop() -> None:
-    """The class above repeats the default. With a tolerance of zero it is the default."""
+def test_the_default_differs_from_the_boosting_of_scikit_learn_in_how_the_trees_stop() -> None:
+    """The class above repeats the default. With a tolerance of zero it is the default, on
+    controls without a column of pandas' category dtype."""
     Y, _, X = cross_section()
     ours = learners.RidgeThenBoosting(random_state=3).fit(X, Y)
     theirs = StoppedByAnAbsoluteGain(random_state=3).fit(X, Y)
     np.testing.assert_allclose(ours.linear_.predict(X), theirs.linear_.predict(X), rtol=SAME)
-    assert ours.trees_.get_params() == theirs.trees_.get_params() | {"tol": 0.0}
+    changed = {"tol": 0.0, "categorical_features": None}
+    assert ours.trees_.get_params() == theirs.trees_.get_params() | changed
 
 
 def test_stopped_by_an_absolute_gain_the_slope_depends_on_the_units_of_the_outcome() -> None:
@@ -408,7 +519,7 @@ def test_stopped_by_an_absolute_gain_the_slope_depends_on_the_units_of_the_outco
 
     An outcome a thousand times smaller has a loss a million times smaller, so no gain reaches
     1e-7 and the trees stop at once. Measured here: the slope of ``double_ml`` moves by 0.7%
-    and that of ``TemporalPLRDML`` by 1.9%.
+    and that of ``TemporalPLRDML`` by 1.3%.
     """
     by_absolute_gain = StoppedByAnAbsoluteGain(random_state=42)
     cross_section_fit = relative_changes(lambda d: fit_double_ml(d, model=by_absolute_gain), 0.001)
@@ -443,6 +554,33 @@ def test_a_sparse_matrix_of_controls_gives_the_dense_effect_of_a_binary_treatmen
     assert double_ml_interactive(Y, T, sparse.csr_matrix(X), n_folds=3, model=name).theta == dense
 
 
+def sparse_and_ordinary_frame(X: Array) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The controls as a frame of sparse columns and as a frame of ordinary ones."""
+    names = ["a", "b", "c"]
+    held_sparsely = pd.DataFrame.sparse.from_spmatrix(sparse.csr_matrix(X), columns=names)
+    return held_sparsely, pd.DataFrame(X, columns=names)
+
+
+@pytest.mark.parametrize("name", ["ridge_boosting", "ridge", "lasso"])
+def test_a_frame_of_sparse_columns_gives_the_slope_of_a_frame_of_ordinary_columns(
+    name: str,
+) -> None:
+    """``pd.get_dummies(..., sparse=True)`` makes such a frame, and scikit-learn reads it as a
+    sparse matrix, which cannot be centred."""
+    Y, T, X = cross_section()
+    held_sparsely, ordinary = sparse_and_ordinary_frame(X)
+    assert fit_double_ml((Y, T, held_sparsely), model=name) == fit_double_ml(
+        (Y, T, ordinary), model=name
+    )
+    assert robinson_estimator(Y, T, held_sparsely, model=name).theta == (
+        robinson_estimator(Y, T, ordinary, model=name).theta
+    )
+    Y, T, X = binary_treatment()
+    held_sparsely, ordinary = sparse_and_ordinary_frame(X)
+    effect = double_ml_interactive(Y, T, ordinary, n_folds=3, model=name).theta
+    assert double_ml_interactive(Y, T, held_sparsely, n_folds=3, model=name).theta == effect
+
+
 def test_double_ml_predicts_a_binary_treatment_from_sparse_controls_as_from_dense_ones() -> None:
     Y, T, X = binary_treatment()
     assert fit_double_ml((Y, T, sparse.csr_matrix(X))) == fit_double_ml((Y, T, X))
@@ -468,6 +606,73 @@ def test_the_other_names_are_handed_a_sparse_matrix_and_fit_it(name: str, agreem
     np.testing.assert_allclose(held_sparsely, dense, rtol=agreement)
 
 
+HANDED_A_SPARSE_MATRIX = {
+    "linear": (LinearRegression, LogisticRegression),
+    "random_forest": (RandomForestRegressor, RandomForestClassifier),
+    "gradient_boosting": (GradientBoostingRegressor, GradientBoostingClassifier),
+}
+
+
+@pytest.mark.parametrize("name", HANDED_A_SPARSE_MATRIX)
+def test_the_learner_of_scikit_learn_is_handed_the_sparse_matrix_itself(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The test above also passes when the package makes the matrix dense first. This one
+    looks at what the ``fit`` of scikit-learn's learner is given."""
+    was_sparse: list[bool] = []
+    for learner in HANDED_A_SPARSE_MATRIX[name]:
+
+        def fit(self: Any, X: Any, *rest: Any, _fit: Any = learner.fit, **named: Any) -> Any:
+            was_sparse.append(sparse.issparse(X))
+            return _fit(self, X, *rest, **named)
+
+        monkeypatch.setattr(learner, "fit", fit)
+    Y, T, X = cross_section()
+    fit_double_ml((Y, T, sparse.csr_matrix(X)), model=name)
+    assert len(was_sparse) == 6 and all(was_sparse)  # two nuisances in three folds
+    robinson_estimator(Y, T, sparse.csr_matrix(X), model=name)
+    assert len(was_sparse) > 6 and all(was_sparse)
+    del was_sparse[:]
+    Y, T, X = binary_treatment()
+    double_ml_interactive(Y, T, sparse.csr_matrix(X), n_folds=3, model=name)
+    assert len(was_sparse) == 9 and all(was_sparse)  # two arms and the propensity in three folds
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_a_category_column_of_numbers_is_read_as_numbers(name: str) -> None:
+    """The boosted trees of scikit-learn read a column of pandas' category dtype as categories.
+    The ridge regression in front of them reads its numbers, as every other learner of the
+    table does, so the default is told to read numbers too."""
+    Y, T, X = cross_section()
+    numbers = pd.DataFrame(X, columns=["a", "b", "c"]).assign(a=np.round(2 * X[:, 0]))
+    categories = numbers.assign(a=pd.Categorical(numbers["a"]))
+    assert fit_double_ml((Y, T, categories), model=name) == fit_double_ml(
+        (Y, T, numbers), model=name
+    )
+    Y, T, X = binary_treatment()
+    numbers = pd.DataFrame(X, columns=["a", "b", "c"]).assign(a=np.round(2 * X[:, 0]))
+    categories = numbers.assign(a=pd.Categorical(numbers["a"]))
+    effect = double_ml_interactive(Y, T, numbers, n_folds=3, model=name).theta
+    assert double_ml_interactive(Y, T, categories, n_folds=3, model=name).theta == effect
+
+
+def test_the_default_refuses_a_missing_value_in_the_controls() -> None:
+    """The forest, the default of 1.1.4, fitted a missing value. The ridge regression of the
+    default does not take one."""
+    Y, T, X = cross_section()
+    X[3, 0] = np.nan
+    for fit in (fit_double_ml, fit_temporal):
+        with pytest.raises(ValueError, match="Input X contains NaN"):
+            fit((Y, T, X))
+    assert np.isfinite(fit_double_ml((Y, T, X), model="random_forest"))
+    assert np.isfinite(fit_temporal((Y, T, X), **both("random_forest")))
+    Y, T, X = binary_treatment()
+    X[3, 0] = np.nan
+    with pytest.raises(ValueError, match="Input X contains NaN"):
+        double_ml_interactive(Y, T, X, n_folds=3)
+    assert np.isfinite(double_ml_interactive(Y, T, X, n_folds=3, model="random_forest").theta)
+
+
 # ------------------------------------------------------- the learner when none is named
 
 
@@ -480,6 +685,9 @@ def test_the_other_names_are_handed_a_sparse_matrix_and_fit_it(name: str, agreem
         (fit_dynamic, both("ridge_boosting")),
         # The method comparison that chose the default does not cover this estimator.
         (fit_robinson, {"model": "random_forest"}),
+        # In the rolling study of Chapter 6 the forest has the smaller error (the README of
+        # docs/audits/2026-12-27_default_candidates).
+        (fit_rolling, both("random_forest")),
     ],
     ids=[
         "double_ml",
@@ -487,6 +695,7 @@ def test_the_other_names_are_handed_a_sparse_matrix_and_fit_it(name: str, agreem
         "TemporalPLRDML",
         "DynamicGEstimationDML",
         "robinson",
+        "RollingWindowDML",
     ],
 )
 def test_the_learner_of_an_estimator_that_is_given_none(
@@ -566,6 +775,121 @@ def test_double_ml_predicts_a_rare_treatment_by_the_regressor_and_says_so() -> N
         estimate = fit_double_ml(data)
     regressor = learners.RidgeThenBoosting(random_state=42)
     assert estimate == pytest.approx(fit_double_ml(data, model=regressor), rel=SAME)
+
+
+def test_what_the_boosted_learners_need_of_a_training_fold() -> None:
+    """Two rows of each arm and eleven rows in all to be fitted, 45 rows for a tree to split."""
+    too_small = learners.fold_too_small_for_boosting
+    T = np.array([1.0, 1.0] + [0.0] * 43)
+    assert too_small(T, [np.arange(11)]) is None
+    assert too_small(T, [np.arange(1, 12)]) == "the training rows of fold 1 hold 1 row with T = 1"
+    assert too_small(1 - T, [np.arange(1, 12)]) == (
+        "the training rows of fold 1 hold 1 row with T = 0"
+    )
+    assert too_small(T, [np.arange(11), np.arange(10)]) == "fold 2 trains on 10 rows"
+    assert too_small(T, [np.arange(10)], classifier=False) is None
+    to_split = learners.LEAST_ROWS_FOR_A_TREE_TO_SPLIT
+    assert to_split == 45
+    assert too_small(T, [np.arange(44)], least_rows=to_split) == "fold 1 trains on 44 rows"
+    assert too_small(T, [np.arange(45)], least_rows=to_split) is None
+
+
+def test_the_boosted_classifier_splits_no_tree_on_fewer_than_45_rows() -> None:
+    """Why ``double_ml`` draws its line at 45 training rows.
+
+    The classifier holds out a tenth of its training rows and puts at least 20 rows in a leaf,
+    so a tree splits only if 40 rows are left. Below that every row gets one probability, here
+    even though the control separates the two arms.
+    """
+    to_split = learners.LEAST_ROWS_FOR_A_TREE_TO_SPLIT
+    for rows, splits in ((to_split - 1, False), (to_split, True)):
+        X = np.linspace(-1.0, 1.0, rows)[:, None]
+        T = (X[:, 0] > np.median(X[:, 0])).astype(float)
+        classifier = learners.get_propensity_model("ridge_boosting", 0).fit(X, T)
+        probabilities = np.unique(classifier.predict_proba(X)[:, 1].round(12))
+        assert (len(probabilities) > 1) == splits
+
+
+@pytest.mark.parametrize(
+    "rows, least_training_rows", [(66, 44), (67, 44), (68, 45)], ids=["66", "67", "68"]
+)
+def test_double_ml_gives_a_binary_treatment_to_the_classifier_from_45_training_rows(
+    rows: int, least_training_rows: int
+) -> None:
+    """Three folds of 66 rows train on 44 rows each, of 67 rows on 44, 45 and 45, and of 68
+    rows on 45, 45 and 46. One fold that is too small sends the treatment to the regressor."""
+    data = binary_treatment(n=rows)
+    regressor = learners.RidgeThenBoosting(random_state=42)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        estimate = fit_double_ml(data)
+    said = [str(warning.message) for warning in caught if "regressor" in str(warning.message)]
+    if least_training_rows < learners.LEAST_ROWS_FOR_A_TREE_TO_SPLIT:
+        assert len(said) == 1 and "fold 1 trains on 44 rows" in said[0]
+        assert "no tree splits" in said[0]
+        assert estimate == pytest.approx(fit_double_ml(data, model=regressor), rel=SAME)
+    else:
+        assert not said
+        written_out = {"outcome_model": regressor, "treatment_model": boosted_classifier(42)}
+        assert estimate == pytest.approx(fit_double_ml(data, **written_out), rel=SAME)
+
+
+def test_the_warning_of_double_ml_names_the_line_that_called_it() -> None:
+    data = few_treated_rows(7)
+    with pytest.warns(RuntimeWarning, match="regressor") as caught:
+        double_ml(*data, n_folds=3)
+    (warning,) = [w for w in caught if "regressor" in str(w.message)]
+    assert warning.filename == __file__
+
+
+@pytest.mark.parametrize("rows, warns", [(50, True), (100, False)], ids=["50", "100"])
+def test_double_ml_interactive_says_when_the_boosted_classifier_cannot_split(
+    rows: int, warns: bool
+) -> None:
+    """Five folds of 50 rows train on 40 rows. No tree of the classifier splits there, so the
+    rows of a fold all get one propensity."""
+    Y, T, X = binary_treatment(n=rows)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit = double_ml_interactive(Y, T, X)
+    said = [w for w in caught if "one propensity" in str(w.message)]
+    assert len(said) == (1 if warns else 0)
+    if warns:
+        message = str(said[0].message)
+        assert "trains on 40 rows" in message and "model='ridge'" in message
+        assert said[0].category is RuntimeWarning and said[0].filename == __file__
+        assert len(np.unique(fit.propensity)) <= 5
+    else:
+        assert len(np.unique(fit.propensity)) > 5
+
+
+def test_double_ml_interactive_counts_the_rows_only_where_it_fits_the_classifier() -> None:
+    """Two folds of 20 rows train on ten: too few for the boosted classifier, and enough for
+    the regressors of the two arms when the propensity has a learner of its own."""
+    Y, T, X = binary_treatment(n=20)
+    with pytest.raises(ValueError, match="trains on 10 rows.*'ridge_boosting'"):
+        double_ml_interactive(Y, T, X, n_folds=2)
+    own = LogisticRegression()
+    assert np.isfinite(double_ml_interactive(Y, T, X, n_folds=2, propensity_model=own).theta)
+
+
+@pytest.mark.parametrize(
+    "own", [{}, {"outcome_model": Ridge()}, {"propensity_model": LogisticRegression()}]
+)
+def test_double_ml_interactive_refuses_the_lasso_where_an_arm_trains_on_four_rows(
+    own: dict[str, Any],
+) -> None:
+    """Eight treated rows in two folds. The lasso chooses its penalties by five-fold
+    cross-validation: within an arm for the outcome, with rows of both arms in every part for
+    the propensity. Either takes five rows of each arm."""
+    Y, T, X = few_treated_rows(*range(0, 16, 2))
+    with pytest.raises(ValueError, match=r"4 rows with T = 1.*model='lasso'.*five rows"):
+        double_ml_interactive(Y, T, X, n_folds=2, model="lasso", **own)
+
+
+def test_double_ml_interactive_fits_the_lasso_where_each_arm_trains_on_five_rows() -> None:
+    Y, T, X = few_treated_rows(*range(0, 20, 2))
+    assert np.isfinite(double_ml_interactive(Y, T, X, n_folds=2, model="lasso").theta)
 
 
 def test_double_ml_interactive_refuses_the_default_where_an_arm_trains_on_one_row() -> None:

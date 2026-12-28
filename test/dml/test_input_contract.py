@@ -38,7 +38,7 @@ import pytest
 import scipy.sparse as sparse
 from numpy.testing import assert_allclose
 from sklearn.compose import ColumnTransformer
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.pipeline import make_pipeline
 
 import dml_ts.dml as dml_package
@@ -641,7 +641,15 @@ def _double_ml_with(Y, T, X, **learners):
 HANDS_THE_CONTROLS_ON = pytest.mark.parametrize(
     "fit", [_robinson_with, _double_ml_with], ids=["robinson_estimator", "double_ml"]
 )
-OWN_LEARNERS = (None, "ridge", "lasso", "random_forest", "gradient_boosting")
+OWN_LEARNERS = (
+    None,
+    "ridge_boosting",
+    "ridge",
+    "lasso",
+    "linear",
+    "random_forest",
+    "gradient_boosting",
+)
 ADVICE = r".* A learner you supply receives them as given"
 
 # Frames keep ``x0`` and ``x1``, so a learner that selects those two by name can still fit.
@@ -787,6 +795,37 @@ def test_numeric_controls_reach_a_learner_of_the_package_as_they_were_given(fit,
     own = fit(Y0, T0, NUMBERS[kind](), model="ridge")
     supplied = fit(Y0, T0, NUMBERS[kind](), model=get_nuisance_model("ridge"))
     assert (own.theta, own.se) == (supplied.theta, supplied.se)
+
+
+def _form(controls: Any) -> tuple[Any, ...]:
+    """What a learner can tell of the form of its controls: container, sparseness, dtypes."""
+    if sparse.issparse(controls):
+        return ("sparse matrix", controls.dtype)
+    if isinstance(controls, pd.DataFrame):
+        return ("frame", *controls.dtypes)
+    return (type(controls), controls.dtype)
+
+
+@HANDS_THE_CONTROLS_ON
+@pytest.mark.parametrize("kind", NUMBERS, ids=str)
+def test_the_learner_of_a_name_is_handed_the_controls_in_the_form_they_were_given(
+    fit, kind, monkeypatch
+):
+    """``"linear"`` is scikit-learn's least squares: look at what its ``fit`` receives.
+
+    The test above compares two fits. It cannot tell for a sparse matrix, which the named
+    ridge reads as a dense array on both sides.
+    """
+    received = []
+    least_squares = LinearRegression.fit
+
+    def fit_and_note(self, X, y, *rest, **named):
+        received.append(_form(X))
+        return least_squares(self, X, y, *rest, **named)
+
+    monkeypatch.setattr(LinearRegression, "fit", fit_and_note)
+    fit(Y0, T0, NUMBERS[kind](), model="linear")
+    assert received and set(received) == {_form(NUMBERS[kind]())}
 
 
 @HANDS_THE_CONTROLS_ON

@@ -899,6 +899,10 @@ class RollingWindowDML:
                 "no valid rolling-window centers. Reduce window_size or use a "
                 "longer series."
             )
+        # What is no learner is refused here. Each window would refuse it too, and a window
+        # that refuses is skipped: the fit would return without an estimate.
+        resolve_learner("model_y", self.model_y, self.random_state)
+        resolve_learner("model_t", self.model_t, self.random_state)
 
         theta_list: list[float] = []
         se_list: list[float] = []

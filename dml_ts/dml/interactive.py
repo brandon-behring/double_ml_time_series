@@ -51,8 +51,10 @@ from sklearn.model_selection import StratifiedKFold
 from temporalcv import ci_ordered, coverage_in_unit, finite_se
 
 from ._learners import (
+    LEAST_ROWS_FOR_A_TREE_TO_SPLIT,
     ModelType,
     fold_too_small_for_boosting,
+    fold_too_small_for_lasso,
     get_nuisance_model,
     get_propensity_model,
 )
@@ -211,6 +213,61 @@ def cross_fit_interactive(
     return treated_hat, control_hat, propensity
 
 
+def _check_the_training_folds(
+    model: str,
+    T: NDArray[np.float64],
+    training_folds: list[NDArray[np.int64]],
+    fits_the_classifier: bool,
+    smaller_arm: int,
+) -> None:
+    """Refuse a named learner that a training fold is too small for, and warn where the
+    boosted classifier could be fitted but no tree of it could split."""
+    if model not in ("ridge_boosting", "lasso"):
+        return
+    n_folds = len(training_folds)
+    instead = (
+        " model='ridge' has no such need, nor have learners passed as outcome_model and "
+        "propensity_model."
+    )
+    if model == "lasso":
+        too_small, least = fold_too_small_for_lasso(T, training_folds), 5
+        needs = (
+            "model='lasso' chooses its penalties by five-fold cross-validation within the "
+            "training rows, which takes five rows of each arm."
+        )
+    else:
+        too_small = fold_too_small_for_boosting(T, training_folds, fits_the_classifier)
+        least = 2
+        needs = (
+            "The learners of model='ridge_boosting' hold out a tenth of their training rows "
+            "within each arm, which takes two rows of each arm, and for the classifier eleven "
+            "rows in all."
+        )
+    if too_small is not None:
+        # A training fold never holds all rows of an arm, whatever the number of folds.
+        more_folds = (
+            " More folds leave more rows to train on."
+            if smaller_arm > least or "trains on" in too_small
+            else ""
+        )
+        raise ValueError(f"With {n_folds} folds, {too_small}. {needs}{more_folds}{instead}")
+    if model == "ridge_boosting" and fits_the_classifier:
+        cannot_split = fold_too_small_for_boosting(
+            T, training_folds, least_rows=LEAST_ROWS_FOR_A_TREE_TO_SPLIT
+        )
+        if cannot_split is not None:
+            warnings.warn(
+                f"With {n_folds} folds, {cannot_split}. The boosted classifier of "
+                "model='ridge_boosting' holds out a tenth of its training rows and puts at "
+                f"least 20 rows in a leaf: on fewer than {LEAST_ROWS_FOR_A_TREE_TO_SPLIT} "
+                "training rows no tree splits, and the rows of such a fold all get one "
+                "propensity. The estimate is then only as good as the outcome models. "
+                "model='ridge' fits a logistic regression on any number of rows.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+
+
 def double_ml_interactive(
     Y: ArrayLike,
     T: ArrayLike,
@@ -246,6 +303,10 @@ def double_ml_interactive(
         each name stands for). The default pairs ridge regression followed by boosted trees
         with boosted classification trees. Both hold out a tenth of their training rows, so
         every fold must train on two rows of each arm, and the classifier on eleven rows.
+        On fewer than 45 training rows no tree of the classifier splits: the rows of such a
+        fold all get one propensity, and a ``RuntimeWarning`` says so. ``"lasso"`` chooses its
+        penalties by five-fold cross-validation, so every fold must train on five rows of each
+        arm.
     outcome_model : sklearn estimator, optional
         Learner of E[Y | T = t, X], fitted in each arm.
     propensity_model : sklearn estimator, optional
@@ -270,8 +331,8 @@ def double_ml_interactive(
     ------
     ValueError
         If T holds a value other than 0 and 1, or an arm has fewer rows than there are folds;
-        if a fold trains on too few rows for the learners of ``"ridge_boosting"``; for
-        ``trim`` outside (0, 0.5), ``alpha`` outside (0, 1) or an unknown ``target`` or
+        if a fold trains on too few rows for the learners of ``"ridge_boosting"`` or of
+        ``"lasso"``; for ``trim`` outside (0, 0.5), ``alpha`` outside (0, 1) or an unknown ``target`` or
         ``model``; and for the inputs that ``double_ml`` refuses.
 
     Notes
@@ -319,20 +380,16 @@ def double_ml_interactive(
     if outcome_model is None or propensity_model is None:
         refuse_non_numeric_controls("X", X)
         # The learners keep the seed that double_ml gives them; random_state moves the folds.
-        named_outcome = get_nuisance_model(model, random_state=42)
+        try:
+            named_outcome = get_nuisance_model(model, random_state=42)
+        except ValueError as unknown:
+            raise ValueError(
+                f"{unknown}; or pass learners of your own as outcome_model and propensity_model"
+            ) from None
         named_propensity = get_propensity_model(model, random_state=42)
-        if model == "ridge_boosting":
-            too_small = fold_too_small_for_boosting(
-                T, [train for train, _ in splits], classifier=propensity_model is None
-            )
-            if too_small is not None:
-                raise ValueError(
-                    f"With {n_folds} folds, {too_small}. The learners of model='ridge_boosting' "
-                    "hold out a tenth of their training rows within each arm, which takes two "
-                    "rows of each arm, and for the classifier eleven rows in all. More folds "
-                    "leave more rows of each arm to train on. Another model, or learners "
-                    "passed as outcome_model and propensity_model, do not have this need."
-                )
+        _check_the_training_folds(
+            model, T, [train for train, _ in splits], propensity_model is None, smaller_arm
+        )
         outcome_model = named_outcome if outcome_model is None else outcome_model
         propensity_model = named_propensity if propensity_model is None else propensity_model
 
