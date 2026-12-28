@@ -1,0 +1,48 @@
+{
+  "study": "RollingWindowDML by default: ridge_boosting against random_forest",
+  "driver_sha256": "f502846f60789b89995d5354893e990e2123cd2e0be8bf57540d035c48176894",
+  "commit": "1be2af48bd005a9eb87ce2afad14e94e30b7023b",
+  "uncommitted_changes": "",
+  "versions": {
+    "numpy": "2.4.6",
+    "scikit-learn": "1.6.1",
+    "dml_ts": "1.1.4"
+  },
+  "seed": [
+    6,
+    "series"
+  ],
+  "fits_of_a_window": 4200,
+  "workers": 16,
+  "threads": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "DML_N_JOBS": "1"
+  },
+  "wall_seconds": 147.8,
+  "seconds_a_window": {
+    "chapter_boosting": 0.2107,
+    "random_forest": 1.0645,
+    "ridge_boosting": 0.26
+  },
+  "rule": {
+    "forward": {
+      "mse_ridge_boosting": 0.03234524871697382,
+      "mse_random_forest": 0.01828112555338587,
+      "difference": 0.014064123163587954,
+      "mcse_of_difference": 0.0007302519026530418,
+      "series_where_ridge_boosting_is_smaller": 1,
+      "series": 100
+    },
+    "two-sided": {
+      "mse_ridge_boosting": 0.0076510128753104565,
+      "mse_random_forest": 0.005189992264519645,
+      "difference": 0.0024610206107908116,
+      "mcse_of_difference": 0.0002919922518934878,
+      "series_where_ridge_boosting_is_smaller": 16,
+      "series": 100
+    },
+    "default_changes": false
+  }
+}

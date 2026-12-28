@@ -112,6 +112,34 @@ Two things are left for later steps:
   scenarios, the script's hash, the source commit, and the version of `temporalcv` (2.2.0 then, 2.5.0
   now). The third run's provenance file is kept in commit `3a9288a`.
 
+**Step 4, record of 2026-12-28: the rolling study and the measured case of two penalties**
+(`docs/audits/2026-12-27_learner_defaults`).
+
+- **`RollingWindowDML` keeps `"random_forest"`.** The rule above was written into the driver before the
+  first fit of either learner: the 100 series and seven windows of the chapter's study, each learner by its
+  name with the estimator's three forward folds, and the RMSE of Chapter 6's table over the 700 windows as
+  the error that decides. The new learner's RMSE is 0.180 and the forest's 0.135; the difference of the
+  mean squared errors is 19 times its paired Monte Carlo error, and the new learner has the smaller error
+  in 1 of the 100 series. With two-sided folds, outside the rule, the order is the same (0.087 against
+  0.072). A reference arm with the boosted trees of the chapter's study repeats the 21 stored rows of that
+  study to their four digits. Why the new learner loses in this design was not measured.
+- **The measured case for the docstrings.** 200 rows, 150 controls that all matter a little, the effects
+  −1, 0 and 1, 48 datasets, `double_ml` with five folds. With one map for both models (`"ridge"`,
+  `"linear"`, a ridge with the penalty 100 for both) the estimate rises by exactly 1 when the effect does.
+  With penalties chosen apart the factor is 0.92 for the default and 0.89 for the lasso. The larger bias
+  in this design is another one, which one penalty for both does not remove: what the penalties leave of
+  the confounding (+0.26, +0.38, and +0.25 with the penalty 100 for both). `"ridge"` and `"linear"` leave
+  little of it and are no remedy either: their estimates scatter about twice as widely, their standard
+  error is 0.39 and 0.35 of that spread, and their 95% intervals cover in 56% and 50% of the datasets.
+- Both studies were placed in a folder of their own and not in that of the two measurements for #54 and
+  #81, whose page is generated and whose text is pinned by a hash.
+- **Archived scripts without a replay.** Every call of an estimator in the scripts of `docs/audits` and of
+  `scripts/` was read. Fourteen scripts name `"ridge"` or `"lasso"`, or no learner, and no test that runs
+  here replays their fits. They were left as written and were not run again; `docs/audits/README.md` lists
+  them, with the learners of 1.1.4 that their reports describe. The other choice, to pass those learners
+  as objects in each of the fourteen, would have changed archived code that cannot be run here, since most
+  of it needs data that are not in the repository.
+
 **Step 5** (`dml_ts/dml/_panel.py`). The new estimate is the slope θ at which the held-out residual of
 the outcome model for `Y - θT` is uncorrelated with the treatment residual. Both models keep their
 own penalties. The standard error divides the score by the derivative of this equation. With today's

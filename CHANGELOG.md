@@ -201,6 +201,17 @@ are the compatibility contract).
     does, where they read categories. A test replays the first dataset of every design of the method
     comparison with it, and the archived rows are reproduced. `robinson_estimator` and
     `RollingWindowDML` keep the forest.
+  - Why `RollingWindowDML` keeps the forest: by the owner's rule of 2026-12-24 its default changes
+    only if, in the study of rolling windows behind Chapter 6, the error of the new learner is not
+    the larger one. It is the larger one: over 700 windows of 100 series an RMSE of 0.180 against
+    0.135 for the forest, and the smaller error in 1 of the 100 series
+    (`docs/audits/2026-12-27_learner_defaults`, where the rule was fixed before the first fit).
+  - A limit of `"ridge_boosting"` and `"lasso"`, which their description now names with a measured
+    case: they choose the penalty of the outcome model and that of the treatment model apart, and
+    with many controls for few rows that multiplies the estimated effect by a factor below 1 (#126).
+    On 48 datasets of 200 rows and 150 controls the factor is 0.92 for the default and 0.89 for the
+    lasso; with one penalty for both models it is exactly 1. `"ridge"` and `"linear"` are no remedy
+    in that design: their 95% intervals cover in 56% and 50% of the datasets (same folder).
   - Why the default changes: a tree predicts a constant beyond the values it was trained on, and a
     persistent control wanders into such values. On the design of #51 (a control with autocorrelation
     0.98, 500 rows, no lag, five forward folds, a slope of 2) the estimates of the forest are too high
@@ -242,6 +253,11 @@ are the compatibility contract).
   - An unknown name is refused with one message in every estimator, `Unknown model type: ...`, which
     lists the names. `RollingWindowDML` refuses it when it is fitted, where it skipped every window
     with a warning and returned no estimate.
+  - Archived studies. Two scripts whose study a test replays now pass the learners of 1.1.4 as
+    objects: `scripts/validate_falsification.py` (the paired stress study, Amendment 3 of its
+    protocol) and the driver of the mathematical review. Fourteen other scripts under `docs/audits`
+    and `scripts` that name `"ridge"` or `"lasso"`, or no learner, were left as written and were not
+    run again. `docs/audits/README.md` lists them.
   - Golden values: the nine pins that are fitted by the name `"ridge"` are regenerated. Nine pins are
     added that pass `Ridge(alpha=1.0)` as an object; they hold the values of 1.1.4, which the
     estimators still reproduce to 1e-9.

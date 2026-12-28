@@ -2242,3 +2242,34 @@ def test_the_page_keeps_its_sections_and_names_its_limits(page: str) -> None:
     assert forests == [("treatment_lag", "time_series_split", "time_series_split", 0, FOREST)]
     assert [interval.CELLS[cell][1] for cell in ("white", "ar80")] == [(500,), (500,)]
     assert len(few_rows.PERSISTENT_DESIGNS) == 4 and isinstance(few_rows.PERSISTENCE, float)
+
+
+def test_the_index_of_audits_says_what_this_page_says(blocks: dict[str, str]) -> None:
+    """The entry of this archive in ``docs/audits/README.md`` quotes figures that are computed here."""
+    index = (ARCHIVE.parent / "README.md").read_text()
+    values = tables.all_values()
+    findings = " ".join(blocks["interval_findings"].split())
+    kept = re.search(
+        r"every default kept\.\*\* The default interval covers (\S+ to \S+) in", findings
+    )
+    best = re.search(r"two-sided folds\.\*\* The default interval covers (\S+ to \S+),", findings)
+    reach = {
+        name: len(re.findall(r'"[^"]+"', values[name]))
+        for name in ("reach_everywhere", "reach_without_warning", "reach_persistent")
+    }
+
+    assert f"({ARCHIVE.name}/README.md)" in index
+    assert kept and best and reach["reach_everywhere"] == reach["reach_persistent"] == 0
+    assert said(
+        index,
+        f"covers in {kept[1]} of {values['series_a']} series when every default is kept. With "
+        f"one lag of the outcome and of the controls and two-sided folds it covers in {best[1]}.",
+    )
+    assert said(
+        index,
+        f"none of {values['intervals_b']} intervals reaches {values['criterion']}% in each of "
+        f"the {values['designs_white']} designs with white errors, "
+        f"{reach['reach_without_warning']} reach it in each of the {values['quiet_designs']} "
+        f"designs in which the estimator gives no warning, and none reaches it in each of the "
+        f"{values['designs_persistent']} designs with persistent errors",
+    )

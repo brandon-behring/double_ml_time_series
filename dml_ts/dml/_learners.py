@@ -40,6 +40,18 @@ Time. ``"ridge_boosting"`` and ``"lasso"`` choose a penalty, and the first a num
 rows that they hold out of their training rows: one row at a time for the ridge penalty, a tenth
 drawn at random for the trees, five blocks in turn for the lasso penalty. In a series those rows
 have neighbours in time among the rows that train.
+
+Two penalties (#126). ``"ridge_boosting"`` and ``"lasso"`` choose the penalty of the outcome
+model and that of the treatment model apart, each by its own cross-validation. The two models
+are then different maps of their targets, and where there are many controls for few rows the
+estimate is the effect times a factor below 1, plus what the penalties leave of the confounding.
+Measured on 48 datasets of 200 rows and 150 controls that all matter a little
+(``docs/audits/2026-12-27_learner_defaults``): the factor is 0.92 for the default and 0.89 for
+the lasso, and at the effect 0 they leave a bias of 0.26 and 0.38. One penalty for both models
+makes the factor exactly 1 and does not remove the rest: the penalty 100 for both leaves 0.25.
+``"ridge"`` and ``"linear"``, which leave 0.05 and 0.03, are no remedy there: their estimates
+scatter about twice as widely, and their 95% intervals cover in 56% and 50% of the datasets.
+To give both models one penalty, pass the two learners yourself.
 """
 
 from __future__ import annotations
@@ -147,6 +159,12 @@ class RidgeThenBoosting(RegressorMixin, BaseEstimator):
     how many of them are used, up to 100: the fit stops after ten trees without gain. That can
     be too soon for an interaction of controls that say nothing one by one
     (``examples/example_compare_interactions.py``).
+
+    The ridge chooses its penalty for the target that it is given. As the outcome model and the
+    treatment model of an estimator, two fits of this class therefore have two penalties, and
+    with many controls for few rows the estimated effect is multiplied by a factor below 1: by
+    0.92 with 150 controls for 200 rows (``docs/audits/2026-12-27_learner_defaults``; "Two
+    penalties" in the description of this module says what else that study found).
 
     Parameters
     ----------

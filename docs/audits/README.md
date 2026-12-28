@@ -4,6 +4,22 @@ This directory holds current evidence-based audits for the repository.
 
 ## Current audits
 
+- [2026-12-27 The learner defaults of 1.2.0: two studies](2026-12-27_learner_defaults/README.md)
+  — why `RollingWindowDML` keeps the forest when four other estimators get `"ridge_boosting"`:
+  under a rule fixed before the first fit, on the 100 series of Chapter 6's study of rolling
+  windows, the new learner has the larger error (an RMSE of 0.180 against 0.135 over 700 windows).
+  And a measured case of a limit of `"ridge_boosting"` and `"lasso"`: with 150 controls for 200
+  rows the two penalties that they choose apart multiply the effect by 0.92 and 0.89. The two
+  names without that limit are no remedy there: their intervals cover in 56% and 50% of the 48
+  datasets.
+- [2026-12-27 Candidates for two repairs: the too-short interval (#54) and few treated rows (#81)](2026-12-27_default_candidates/README.md)
+  — two exploratory measurements with the default learner of 1.2.0, which fix no default and no
+  printed number. With errors at an autocorrelation of 0.95 the default interval of
+  `TemporalPLRDML` covers in 68.1% to 83.4% of 1,000 series when every default is kept. With one
+  lag of the outcome and of the controls and two-sided folds it covers in 88.5% to 92.5%. Where
+  few rows carry the treatment, none of 15 intervals reaches 90% in each of the 14 designs with
+  white errors, 5 reach it in each of the 12 designs in which the estimator gives no warning, and
+  none reaches it in each of the 4 designs with persistent errors.
 - [2026-12-26 Fold geometry for one series](2026-12-26_fold_geometry/README.md)
   — when the way the folds are cut biases an estimate, and how often seven intervals cover on
   seventeen fold layouts: 625 rules, frozen before the script that judges them was written. None
@@ -66,6 +82,45 @@ without a licence that grants redistribution are held and are listed, with the l
 attributions of the files that are here, in [`DATA_SOURCES.md`](DATA_SOURCES.md). That note
 also names four files that are here by the owner's decision although their sources state no
 licence that grants redistribution.
+
+## Scripts written for the learners of 1.1.4
+
+Release 1.2.0 changes what the names `"ridge"` and `"lasso"` stand for, and which learner
+`double_ml`, `double_ml_interactive`, `TemporalPLRDML` and `DynamicGEstimationDML` fit when none
+is named (the changelog, "the learners behind the names"). The reports of the folders above state
+the numbers of the learners of 1.1.4: `Ridge(alpha=1.0)` for `"ridge"`,
+`Lasso(alpha=0.1, max_iter=2000)` for `"lasso"`, and the learner that is still named
+`"random_forest"` where `double_ml` or `TemporalPLRDML` is called without a learner.
+
+Two scripts whose study a test replays now pass the learners of 1.1.4 as objects:
+`scripts/validate_falsification.py` (the paired stress study, Amendment 3 of its protocol) and
+`2026-11-22_mathematical_review/checks.py`.
+
+Fourteen scripts were left as they were written, and were not run again. Each names `"ridge"` or
+`"lasso"`, or calls an estimator without a learner, and no test that runs here replays its fits:
+either there is no such test, or the test needs data that are not in the repository. With
+release 1.2.0 these scripts fit other learners than their reports describe.
+
+- `2026-11-19_time_series_dml/`: `chapter5_check.py` (`"ridge"`, and `TemporalPLRDML` without a
+  learner), `classical/impulse.py`, `external/questions/energy.py`,
+  `external/sequential/italy.py`, `external/taxes_water/replay.py`, `pilots/bike.py`,
+  `pilots/california.py` and `pilots/iflex_temporal.py`
+- `2026-11-21_public_data_extensions/checks/bike_temporal_plr.py`
+- `2026-11-28_errata_65/`: `checks.py` (`double_ml` without a learner) and
+  `experiment_3_3_diagnosis.py` (`"ridge"`, and `double_ml` without a learner)
+- `2026-11-28_paneldml_study/`: `few_treated_units.py` (`"ridge"` in `PanelDML`) and
+  `supplementary_checks.py` (`"ridge"` and `"lasso"` in `PanelDML`)
+- `scripts/mc_insurance_pricing.py` (`"ridge"` in `RollingWindowDML`)
+
+The list was made from every call of an estimator in the scripts of these folders and of
+`scripts/`. A script that runs the code of a listed script, or the listings of a chapter as
+printed, follows what it runs: `2026-11-29_chapters_6_8/break_test_without_break.py` runs the
+draws of `scripts/mc_insurance_pricing.py`, and several scripts of `2026-11-28_errata_65` and
+`2026-11-29_chapters_6_8` run listings.
+
+The studies behind the tables of the book (`2026-12-23_method_comparison/chapter_studies.py`) and
+the listings of the chapters name `"ridge"` too. They wait for the stage in which the numbers of
+the book are measured again, which the [plan](../plans/active/2026-12-24_follow_ups.md) records.
 
 ## Empirical and simulation checks
 
