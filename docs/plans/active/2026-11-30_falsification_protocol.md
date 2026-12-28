@@ -1,6 +1,6 @@
 # The paired stress study: its protocol (frozen)
 
-Date: 2026-11-30. Status: **frozen, with two amendments (section 7).** Its SHA-256 as frozen is recorded in
+Date: 2026-11-30. Status: **frozen, with three amendments (section 7).** Its SHA-256 as frozen is recorded in
 `docs/plans/active/2026-11-24_backlog_landing.md` (Addendum 10), in the commit that holds it and
 the script, which is pushed before any replication of section 5's archived run. A change after
 that is an amendment, dated, with its reason, appended to section 7; the results of every run
@@ -140,8 +140,9 @@ of those rows from the draws.
 
 ## Configuration
 
-As amended (section 7): `max_failed_share` joined the checks. The block as frozen is this file
-in commit `7173b36`.
+As amended (section 7): `max_failed_share` joined the checks (Amendment 1), and three scenarios
+name their learner as the object they fit (Amendment 3). The block as frozen is this file in
+commit `7173b36`.
 
 ```json
 {
@@ -156,7 +157,7 @@ in commit `7173b36`.
     "estimator": "TemporalPLRDML",
     "n_lags": 0,
     "n_splits": 3,
-    "learner": "ridge",
+    "learner": "Ridge(alpha=1.0) for both nuisances",
     "random_state": 42,
     "methods": {
       "lag0": "newey_west_se with bandwidth 0",
@@ -167,7 +168,7 @@ in commit `7173b36`.
     "n": 360,
     "estimator": "double_ml",
     "n_folds": 3,
-    "learner": "ridge",
+    "learner": "Ridge(alpha=1.0) for both nuisances",
     "random_state": 42,
     "methods": {
       "balanced": 0.5,
@@ -204,7 +205,7 @@ in commit `7173b36`.
     "n": 360,
     "estimator": "double_ml",
     "n_folds": 3,
-    "learner": "ridge",
+    "learner": "Ridge(alpha=1.0) for both nuisances",
     "random_state": 42,
     "methods": {
       "observed_only": "controls x",
@@ -316,3 +317,33 @@ script; the others are in the report and the plan record.
 Because the provenance file pins the script's hash, the study is run a third time, from an
 export of the commit that holds this amendment. The first and the second run's files are kept
 (commits `9cf24c0` and `960d248`). What the third run gave is recorded in Addendum 10.
+
+### Amendment 3, 2026-12-27: the name `ridge` builds another learner from release 1.2.0 on
+
+Release 1.2.0 gives the package one table of learner names (#51). Under it the name `"ridge"`
+builds a ridge on standardized controls. Until release 1.1.4 it built `Ridge(alpha=1.0)` on the
+controls as given, and `serial`, `overlap` and `hidden_confounder` fitted by that name. The
+unchanged script would therefore give other draws under 1.2.0. By the owner's decision of
+2026-12-24 the study names the learner it was run with, and its draws stay the same bytes.
+Sections 1 to 6 stand as frozen; where sections 3 and 4 say `ridge`, they mean the learner named
+here.
+
+**The script, changed** (SHA-256 of the amended script:
+`09a9cbf93678a76ba24265af20cb3c5dc696aae1f1bd7914f0c78969e2af7f7d`).
+
+1. The three scenarios pass `Ridge(alpha=1.0)` as an object, a new one for each nuisance model
+   of each fit, where they passed the name `"ridge"`. It is the learner that the name built when
+   the three earlier runs were made. No draw, fold, seed or check changes.
+2. The configuration names the learner of the three scenarios as
+   `Ridge(alpha=1.0) for both nuisances`, as it already named the panel's learner. The block
+   above is replaced by the amended one.
+3. The module docstring says what item 1 says.
+
+**The re-run.** Because the provenance file pins the script's hash, the study is run a fourth
+time as section 5 prescribes, from an export of the commit that holds this amendment. It is a
+run made after the results were seen. The data-generating code is untouched and each fit gets
+the learner it got before, so the draws and the summary are expected to be the first run's
+bytes (SHA-256 of the draws `706e46d1c95d41e4b51ae5539b061cf0bcb161cfa195df57f9990de82299ac6f`,
+of the summary `29fc6d085cfaeeaa61de37be6324156ff22ef82075b05ecf66b656bd1c106312`). The third
+run's provenance file is kept in commit `3a9288a`. What the fourth run gave is recorded in
+`docs/plans/active/2026-12-24_follow_ups.md`, under step 4.

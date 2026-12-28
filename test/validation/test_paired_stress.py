@@ -18,7 +18,7 @@ import sklearn
 import temporalcv
 from scipy.stats import beta
 from scipy.stats import t as t_dist
-from sklearn.linear_model import RidgeCV
+from sklearn.linear_model import Ridge, RidgeCV
 
 import dml_ts
 from scripts import validate_falsification as study
@@ -154,12 +154,20 @@ def test_each_estimator_receives_the_protocols_draws_and_arguments(monkeypatch, 
     assert [(row[1], row[2]) for row in rows] == [
         (scenario, method) for scenario, methods in METHODS.items() for method in methods
     ]
+    ridges = []
+
+    def without_ridge(kwargs, names):
+        """The other arguments, after noting that each named one is the ridge of 1.1.4."""
+        for name in names:
+            assert type(kwargs[name]) is Ridge, name
+            assert kwargs[name].get_params() == Ridge(alpha=1.0).get_params(), name
+            ridges.append(kwargs[name])
+        return {key: value for key, value in kwargs.items() if key not in names}
+
     (temporal,) = calls["temporal"]
-    assert temporal["kwargs"] == {
+    assert without_ridge(temporal["kwargs"], ("model_y", "model_t")) == {
         "n_lags": 0,
         "n_splits": 3,
-        "model_y": "ridge",
-        "model_t": "ridge",
         "random_state": 42,
     }
     same(temporal["data"], expected["serial"])
@@ -169,8 +177,10 @@ def test_each_estimator_receives_the_protocols_draws_and_arguments(monkeypatch, 
     for call, name in zip(
         calls["plr"], ["balanced", "weak", "observed_only", "include_confounder"], strict=True
     ):
-        assert call["kwargs"] == {"n_folds": 3, "model": "ridge", "random_state": 42}
+        assert without_ridge(call["kwargs"], ("model",)) == {"n_folds": 3, "random_state": 42}
         same(call["data"], expected[name])
+    # One unfitted object for each nuisance model of each fit: two of the series, four of the rows.
+    assert len({id(ridge) for ridge in ridges}) == len(ridges) == 6
     assert [(c["kwargs"]["fixed_effects"], c["kwargs"]["inference"]) for c in calls["panel"]] == [
         ("individual", "unit_cluster"),
         ("twoway", "unit_cluster"),
