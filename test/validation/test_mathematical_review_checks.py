@@ -230,6 +230,37 @@ def test_two_seed_replay_matches_archived_draws(
     )
 
 
+@pytest.mark.parametrize("cell", [("lasso", 1.0), ("lasso", 0.01), ("ridge", 0.01)])
+def test_the_ridge_and_the_lasso_of_1_1_4_replay_the_archived_draws(
+    cell: tuple[str, float], draws: pd.DataFrame, tmp_path: Path
+) -> None:
+    """The cells of ``f5_units`` beyond the first replay too, e.g. the lasso on rescaled controls.
+
+    The archive was drawn with the learners that 1.1.4 built for these names. The driver passes
+    them as objects since the names changed their meaning, and the replay above runs only the
+    first cell of a study, which is the ridge on the controls as given.
+    """
+    learner, scale = cell
+    rows, _ = checks.run_cell("f5_units", cell, 0, 2)
+    checks.write_draws(rows, tmp_path / "replay.gz")
+    actual = pd.read_csv(tmp_path / "replay.gz", compression="gzip")
+    archived = draws[
+        (draws.study == "f5_units")
+        & (draws.design == f"units_times={scale}")
+        & (draws.variant == learner)
+        & (draws.replicate < 2)
+    ]
+
+    assert len(actual) == len(archived) == 2
+    pd.testing.assert_frame_equal(
+        actual.sort_values("replicate", ignore_index=True),
+        archived.sort_values("replicate", ignore_index=True),
+        check_dtype=False,
+        rtol=2e-5,
+        atol=1e-9,
+    )
+
+
 def test_archived_summary_and_hashes_come_from_the_archived_draws(draws: pd.DataFrame) -> None:
     """``summary.csv`` is a function of ``draws.csv.gz``, and ``run.json`` hashes both."""
     record = json.loads((ARCHIVE / "run.json").read_text())
