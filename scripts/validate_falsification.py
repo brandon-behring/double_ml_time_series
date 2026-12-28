@@ -14,6 +14,10 @@ The configuration is ``CONFIG``, which the protocol
 ``docs/plans/active/2026-11-30_falsification_protocol.md`` prints as amended. A run whose seed and
 repetitions are the protocol's is the archived run; any other is marked a pilot in its
 provenance file.
+
+``serial``, ``overlap`` and ``hidden_confounder`` fit ``Ridge(alpha=1.0)`` on the controls as
+given, which is what dml_ts built for the name ``"ridge"`` until release 1.1.4. They pass it as
+an object, because from 1.2.0 on the name builds a ridge on standardized controls.
 """
 
 import argparse
@@ -34,7 +38,7 @@ import scipy
 import sklearn
 import temporalcv
 from scipy.stats import binomtest
-from sklearn.linear_model import RidgeCV
+from sklearn.linear_model import Ridge, RidgeCV
 from temporalcv import newey_west_se
 from threadpoolctl import threadpool_limits
 
@@ -57,7 +61,7 @@ CONFIG = {
         "estimator": "TemporalPLRDML",
         "n_lags": 0,
         "n_splits": 3,
-        "learner": "ridge",
+        "learner": "Ridge(alpha=1.0) for both nuisances",
         "random_state": 42,
         "methods": {"lag0": "newey_west_se with bandwidth 0", "hac": "the fit's own HAC SE"},
     },
@@ -65,7 +69,7 @@ CONFIG = {
         "n": 360,
         "estimator": "double_ml",
         "n_folds": 3,
-        "learner": "ridge",
+        "learner": "Ridge(alpha=1.0) for both nuisances",
         "random_state": 42,
         "methods": {"balanced": 0.5, "weak": [0.05, 0.95]},
     },
@@ -87,7 +91,7 @@ CONFIG = {
         "n": 360,
         "estimator": "double_ml",
         "n_folds": 3,
-        "learner": "ridge",
+        "learner": "Ridge(alpha=1.0) for both nuisances",
         "random_state": 42,
         "methods": {"observed_only": "controls x", "include_confounder": "controls x and u"},
     },
@@ -121,6 +125,11 @@ THREAD_VARIABLES = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"
 
 def panel_learner() -> RidgeCV:
     return RidgeCV(alphas=np.logspace(-3, 3, 13))
+
+
+def ridge_of_1_1_4() -> Ridge:
+    """The learner that dml_ts built for the name ``"ridge"`` until 1.1.4, as a new object."""
+    return Ridge(alpha=1.0)
 
 
 def failure_text(exc: Exception) -> str:
@@ -163,8 +172,8 @@ def run_replication(key):
     temporal = TemporalPLRDML(
         n_lags=serial["n_lags"],
         n_splits=serial["n_splits"],
-        model_y=serial["learner"],
-        model_t=serial["learner"],
+        model_y=ridge_of_1_1_4(),
+        model_t=ridge_of_1_1_4(),
         random_state=serial["random_state"],
     )
     try:
@@ -190,7 +199,7 @@ def run_replication(key):
                 t,
                 x,
                 n_folds=design["n_folds"],
-                model=design["learner"],
+                model=ridge_of_1_1_4(),
                 random_state=design["random_state"],
             )
 

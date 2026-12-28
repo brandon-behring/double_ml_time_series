@@ -49,6 +49,12 @@ class Chapter:
     count: int
     shown: set[int]
     skipped: dict[int, str] = field(default_factory=dict)
+    # Listings that run, and print other numbers than the chapter shows. Release 1.2.0 changes
+    # the learners behind the names (#51), and the chapters keep the numbers of 1.1.4 until the
+    # listings, the stored studies and the prose are measured once, after the repair of #54
+    # (docs/plans/active/2026-12-24_follow_ups.md, step 4). A listing that prints what its
+    # chapter shows again fails here, and is then taken off the list.
+    waits: set[int] = field(default_factory=set)
 
 
 FRED = "asks the FRED service, which needs a key and the network"
@@ -77,7 +83,13 @@ STUDY = "repeats a study for minutes; tables.py checks its table against the sto
         pytest.param(Chapter("chapter05", 6, {1, 2, 3, 4, 6}), marks=pytest.mark.tier3),
         pytest.param(Chapter("chapter06", 7, {1, 2, 4, 5, 6, 7}), marks=pytest.mark.tier2),
         pytest.param(
-            Chapter("chapter07", 13, {8, 10, 11, 12, 13}, dict.fromkeys(range(3, 8), FRED)),
+            Chapter(
+                "chapter07",
+                13,
+                {8, 10, 11, 12, 13},
+                dict.fromkeys(range(3, 8), FRED),
+                waits={8, 12, 13},
+            ),
             marks=pytest.mark.tier2,
         ),
         pytest.param(
@@ -87,6 +99,7 @@ STUDY = "repeats a study for minutes; tables.py checks its table against the sto
                 {2, 3, 4, 5},
                 dict.fromkeys(range(8, 11), OWN_DATA)
                 | {11: "raises: its check fails on purpose", 13: "100 panels, in tier 4 below"},
+                waits={5},
             ),
             marks=pytest.mark.tier3,
         ),
@@ -120,7 +133,10 @@ def test_the_listings_of_a_chapter_run_and_print_what_it_shows(chapter, tmp_path
         if number in chapter.shown:
             assert printed, f"listing {number} prints nothing"
             missing = _missing(printed, shown)
-            assert not missing, f"listing {number} prints lines that the chapter does not show"
+            if number in chapter.waits:
+                assert missing, f"listing {number} prints what the chapter shows: it waits no more"
+            else:
+                assert not missing, f"listing {number} prints lines that the chapter does not show"
 
 
 @pytest.mark.tier2

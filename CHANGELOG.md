@@ -30,7 +30,8 @@ are the compatibility contract).
   It does not rescue very persistent scores. The default interval is unchanged, and the result says which
   one it holds (`hac_prewhitened`). (part of #54)
 - `TemporalPLRDML` and `RollingWindowDML` accept a scikit-learn estimator for `model_y` and
-  `model_t`, as `double_ml` and `PanelDML` do. The names and the defaults are unchanged.
+  `model_t`, as `double_ml` and `PanelDML` do. (The names and the defaults change in this release:
+  see "the learners behind the names" under Changed.)
 - `dml_ts.validation.classical_estimators`: OLS with robust and Newey-West errors, spline and
   product terms, lasso selection with the plug-in penalty (single and double selection),
   inverse-propensity weighting, parametric AIPW, bias-adjusted nearest-neighbour matching, and
@@ -184,6 +185,82 @@ are the compatibility contract).
 
 ### Changed
 
+- **Breaking: the learners behind the names, and the default learner** (#51).
+  - One table, `dml_ts.dml._learners`, says what a name stands for, and every estimator reads it. The
+    names are `"ridge_boosting"`, `"ridge"`, `"lasso"`, `"linear"`, `"random_forest"` and
+    `"gradient_boosting"`. Each stands for a regressor, and for a classifier that predicts a treatment
+    coded 0 and 1 where an estimator asks for one.
+  - `"ridge_boosting"` is new, and it is the default of `double_ml`, `double_ml_interactive`,
+    `TemporalPLRDML` and `DynamicGEstimationDML`, where the forest was. It is the class
+    `RidgeThenBoosting`, exported from `dml_ts.dml`: ridge regression with a cross-validated penalty,
+    then boosted trees on what it leaves. It is the learner `ridge + boosting` of the method
+    comparison and moved here from `dml_ts.validation.method_comparison`, with three changes. Its
+    trees stop when the held-out rows gain nothing at all, where scikit-learn asks for an absolute
+    gain of 1e-7, which depends on the units of the outcome. It reads sparse controls as a dense
+    array. And its trees read a column of pandas' category dtype as numbers, as its ridge regression
+    does, where they read categories. A test replays the first dataset of every design of the method
+    comparison with it, and the archived rows are reproduced. `robinson_estimator` and
+    `RollingWindowDML` keep the forest.
+  - Why `RollingWindowDML` keeps the forest: by the owner's rule of 2026-12-24 its default changes
+    only if, in the study of rolling windows behind Chapter 6, the error of the new learner is not
+    the larger one. It is the larger one: over 700 windows of 100 series an RMSE of 0.180 against
+    0.135 for the forest, and the smaller error in 1 of the 100 series
+    (`docs/audits/2026-12-27_learner_defaults`, where the rule was fixed before the first fit).
+  - A limit of `"ridge_boosting"` and `"lasso"`, which their description now names with a measured
+    case: they choose the penalty of the outcome model and that of the treatment model apart, and
+    with many controls for few rows that multiplies the estimated effect by a factor below 1 (#126).
+    On 48 datasets of 200 rows and 150 controls the factor is 0.92 for the default and 0.89 for the
+    lasso; with one penalty for both models it is exactly 1. `"ridge"` and `"linear"` are no remedy
+    in that design: their 95% intervals cover in 56% and 50% of the datasets (same folder).
+  - Why the default changes: a tree predicts a constant beyond the values it was trained on, and a
+    persistent control wanders into such values. On the design of #51 (a control with autocorrelation
+    0.98, 500 rows, no lag, five forward folds, a slope of 2) the estimates of the forest are too high
+    by 0.71 on the average of three series, and those of the default by 0.03 on the average of six
+    (`test/dml/test_learners.py` asserts more than 0.3 and less than 0.1).
+  - `"ridge"` and `"lasso"` see every control in units of its standard deviation. `"ridge"` keeps the
+    penalty 1. `"lasso"` chooses its penalty by five-fold cross-validation, where it had a penalty of
+    0.1 in the units of its target. Estimates with these two names differ from those of 1.1.4.
+    `Ridge(alpha=1.0)` and `Lasso(alpha=0.1, max_iter=2000)`, passed as objects, are the learners of
+    1.1.4. In `double_ml_interactive` the name `"ridge"` of 1.1.4 also stood for the propensity
+    learner `LogisticRegression(max_iter=1000)`, on the controls as given.
+  - With `"ridge"`, `"lasso"` and `"ridge_boosting"` the estimate does not depend on the units of the
+    controls, the outcome and the treatment: in the tests a factor of 1,000 either way moves it by less
+    than one part in ten million. One case is excepted: `double_ml` with the default gives the
+    classifier to a treatment with the values 0 and 1 only. The same treatment recorded as 0 and
+    1,000, or as 1 and 2, is read as continuous, and its slope is not the slope of the 0/1 coding in
+    the new units (they differ by 5% in a test).
+  - The default does not take a missing value in the controls, which the forest did: `double_ml`,
+    `double_ml_interactive` and `TemporalPLRDML` with the default raise scikit-learn's
+    `Input X contains NaN`. `"random_forest"` still fits such controls.
+  - `"linear"` is a name in every estimator. `DynamicGEstimationDML` still reads `"ols"` as `"linear"`.
+    Its `"random_forest"` is now the forest of the table (100 trees of depth at most 5, at least 10
+    rows in a leaf), where it had a forest without these limits. The logistic regression of
+    `"linear"` has no penalty and gets each control divided by its standard deviation, so that its
+    solver reaches the same fit in any units.
+  - A treatment coded 0 and 1. `double_ml` with the default predicts it by boosted classification
+    trees, as the method comparison did. These trees hold out a tenth of their training rows and put
+    at least 20 rows in a leaf. Where a training fold has fewer than two rows of an arm, or fewer
+    than 45 rows, so that no tree could split, the regressor predicts the treatment and a
+    `RuntimeWarning` says so. In `double_ml_interactive` every name has a classifier (`"lasso"` and
+    `"linear"` are new there). There the default is refused with a `ValueError` where a fold trains
+    on fewer than two rows of an arm or on fewer than eleven rows, and `"lasso"` where a fold trains
+    on fewer than five rows of an arm. Where a fold trains on fewer than 45 rows, the boosted
+    classifier gives all its rows one propensity, and a `RuntimeWarning` says so.
+  - `"ridge_boosting"`, `"ridge"` and `"lasso"` read a sparse matrix of controls, and a pandas frame
+    whose columns are all sparse, as dense numbers, and give the estimate of the same numbers held
+    densely.
+  - `PanelDML` refuses `"ridge_boosting"` by name where it refuses the two tree names.
+  - An unknown name is refused with one message in every estimator, `Unknown model type: ...`, which
+    lists the names. `RollingWindowDML` refuses it when it is fitted, where it skipped every window
+    with a warning and returned no estimate.
+  - Archived studies. Two scripts whose study a test replays now pass the learners of 1.1.4 as
+    objects: `scripts/validate_falsification.py` (the paired stress study, Amendment 3 of its
+    protocol) and the driver of the mathematical review. Fourteen other scripts under `docs/audits`
+    and `scripts` that name `"ridge"` or `"lasso"`, or no learner, were left as written and were not
+    run again. `docs/audits/README.md` lists them.
+  - Golden values: the nine pins that are fitted by the name `"ridge"` are regenerated. Nine pins are
+    added that pass `Ridge(alpha=1.0)` as an object; they hold the values of 1.1.4, which the
+    estimators still reproduce to 1e-9.
 - `TemporalPLRDML` and `RollingWindowDML` refuse an unknown `cv_strategy`, and a `gap` that is not a
   non-negative integer, when they are created. A rolling estimator would otherwise skip every window, with
   a warning.
@@ -199,9 +276,10 @@ are the compatibility contract).
     pipeline): a tree learner, a classifier and a pipeline with any other step are refused.
     The dictionary has 219 columns for nine controls, and the fit degrades as it grows
     (coverage 0.73 with nine controls and 480 rows, 0.47 with twelve, where `"cre"` kept
-    0.97 and 0.90). The package's named `"lasso"` has a fixed penalty in the units of its
-    target and is not invariant to rescaling the outcome and the treatment (a slope of 2
-    came back as 1.47 with both multiplied by 0.1); use `LassoCV`.
+    0.97 and 0.90). Up to 1.1.4 the package's named `"lasso"` had a fixed penalty in the
+    units of its target and was not invariant to rescaling the outcome and the treatment (a
+    slope of 2 came back as 1.47 with both multiplied by 0.1); from this release the name
+    chooses its penalty by cross-validation (see "the learners behind the names").
     `"cre"` (correlated random effects) lets any learner see the controls and their unit
     means and takes within-unit residuals, the treatment-mean correction of Clarke and
     Polselli (2026, Section 5.1.1). `"first_difference"` learns the differenced outcome and
@@ -256,7 +334,8 @@ are the compatibility contract).
     measurements and not a pass. `"cre"` and `"first_difference"` are not validated: every fit
     with them emits a `PanelNuisanceNotValidatedWarning` (exported from `dml_ts.dml`), and the
     names `"random_forest"` and `"gradient_boosting"` raise `ValueError` under them, because the
-    package's forest and boosting failed every gating cell there; an estimator object is taken
+    package's forest and boosting failed every gating cell there; `"ridge_boosting"`, which fits
+    boosted trees too and was not in the study, raises with them; an estimator object is taken
     as it is given.
   - `fit` returns a `PanelDMLResult` (a `TemporalPLRDMLResult` with the nuisance treatment,
     the inference method, the input position and fold of every scored row, and the counts

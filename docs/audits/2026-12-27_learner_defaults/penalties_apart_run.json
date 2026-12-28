@@ -1,0 +1,46 @@
+{
+  "study": "two penalties chosen apart, double_ml, 200 rows and 150 controls",
+  "driver_sha256": "c59ba700a9ad28b32ed3af16492b1ae99727c515b73f5b5302cc094be9a52da6",
+  "commit": "1be2af48bd005a9eb87ce2afad14e94e30b7023b",
+  "uncommitted_changes": "",
+  "versions": {
+    "numpy": "2.4.6",
+    "scikit-learn": "1.6.1",
+    "dml_ts": "1.1.4"
+  },
+  "seed": [
+    20261227,
+    126,
+    "dataset"
+  ],
+  "fits": 1152,
+  "workers": 16,
+  "threads": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "DML_N_JOBS": "1"
+  },
+  "wall_seconds": 84.6,
+  "mean_seconds_of_a_fit": 1.045,
+  "warnings": {
+    "ConvergenceWarning: Objective did not converge": 144
+  },
+  "mean_seconds_of_a_fit_by_arm": {
+    "lasso": 7.99,
+    "ridge_boosting": 0.21,
+    "ridge": 0.02,
+    "linear": 0.03,
+    "ridge_cv_each": 0.06,
+    "ridge_100_both": 0.02,
+    "ridge_10_1000": 0.02,
+    "ridge_1000_10": 0.02
+  },
+  "chosen_ridge_penalties": {
+    "treatment": 177.827941004,
+    "outcome_at_-1": 10000.0,
+    "outcome_at_0": 177.827941004,
+    "outcome_at_1": 56.234132519,
+    "datasets_with_the_largest_penalty_at_-1": 31
+  }
+}

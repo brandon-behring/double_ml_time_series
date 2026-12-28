@@ -1,7 +1,7 @@
 {
   "script": "scripts/validate_falsification.py",
-  "script_sha256": "71780928877d526b61b814315594d9daf2ada8a5e6effd0f70b6fdfd9d20842b",
-  "source_commit": "d8ff96768434ce25580078e802f9cdbb39935132",
+  "script_sha256": "09a9cbf93678a76ba24265af20cb3c5dc696aae1f1bd7914f0c78969e2af7f7d",
+  "source_commit": "a952696fbb9a70ed6133d04b66ef534eb4bd2d7b",
   "pilot": false,
   "master_seed": 20261130,
   "repetitions": 500,
@@ -17,7 +17,7 @@
       "estimator": "TemporalPLRDML",
       "n_lags": 0,
       "n_splits": 3,
-      "learner": "ridge",
+      "learner": "Ridge(alpha=1.0) for both nuisances",
       "random_state": 42,
       "methods": {
         "lag0": "newey_west_se with bandwidth 0",
@@ -28,7 +28,7 @@
       "n": 360,
       "estimator": "double_ml",
       "n_folds": 3,
-      "learner": "ridge",
+      "learner": "Ridge(alpha=1.0) for both nuisances",
       "random_state": 42,
       "methods": {
         "balanced": 0.5,
@@ -65,7 +65,7 @@
       "n": 360,
       "estimator": "double_ml",
       "n_folds": 3,
-      "learner": "ridge",
+      "learner": "Ridge(alpha=1.0) for both nuisances",
       "random_state": 42,
       "methods": {
         "observed_only": "controls x",
@@ -103,7 +103,7 @@
     "pandas": "3.0.3",
     "scipy": "1.17.1",
     "scikit-learn": "1.6.1",
-    "temporalcv": "2.2.0"
+    "temporalcv": "2.5.0"
   },
   "threads": {
     "OPENBLAS_NUM_THREADS": "1",

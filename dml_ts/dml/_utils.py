@@ -1,24 +1,20 @@
 """Shared DML-layer helpers (Track B1b).
 
 Consolidates the near-copies that lived in ``double_ml``, ``robinson``, and
-``temporal_plr_dml``: the nuisance-model factory, cross-validated R², the FWL
-closed form with its no-variation guard, the cross-fit prediction loop, and
-Y/T/X length validation. Intentional differences are parameterized, never
-papered over: per-estimator no-variation messages, per-caller ``random_state``
-(``double_ml``/``robinson`` historically pin the nuisance seed to 42
-independently of their fold seed — preserved at their call sites). One
-DELIBERATE widening: ``double_ml``/``robinson`` now accept ``"lasso"``
-(they previously raised), aligning all consumers on this factory's full
-option set; their public signatures document it.
+``temporal_plr_dml``: cross-validated R², the FWL closed form with its
+no-variation guard, the cross-fit prediction loop, and Y/T/X length validation.
+Intentional differences are parameterized, never papered over: per-estimator
+no-variation messages, per-caller ``random_state`` (``double_ml``/``robinson``
+historically pin the nuisance seed to 42 independently of their fold seed —
+preserved at their call sites).
 
-``fwl.py`` (pure OLS/QR, no nuisance models) and ``dynamic_g_estimation.py``
-(its own deterministic linear/ridge reference factory) deliberately keep
-their own machinery.
+The learners that a name stands for are in ``_learners``: one table, which every
+estimator reads, ``dynamic_g_estimation.py`` included. ``fwl.py`` (pure OLS/QR,
+no nuisance models) keeps its own machinery.
 """
 
 import decimal
 import numbers
-import os
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal, overload
 
@@ -27,58 +23,9 @@ import pandas as pd
 from numpy.typing import NDArray
 from scipy import sparse
 from sklearn.base import BaseEstimator, clone, is_classifier
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import Lasso, Ridge
 
-# Configurable parallelism: default uses all cores; tests set DML_N_JOBS=1.
-_DEFAULT_N_JOBS = int(os.environ.get("DML_N_JOBS", "-1"))
-
-ModelType = Literal["ridge", "lasso", "random_forest", "gradient_boosting"]
-
-
-def get_nuisance_model(
-    model_type: ModelType,
-    random_state: int | None = None,
-) -> BaseEstimator:
-    """Get a nuisance model for E[Y|X] or E[T|X] estimation.
-
-    Args:
-        model_type: Type of model to use.
-        random_state: Random seed for the stochastic learners. ``double_ml``
-            and ``robinson`` pass 42 (their historical hardcoded pin);
-            ``TemporalPLRDML`` passes its configured seed.
-
-    Returns:
-        Unfitted sklearn estimator with fit() and predict() methods.
-
-    Raises:
-        ValueError: If model_type is not recognized.
-    """
-    if model_type == "ridge":
-        return Ridge(alpha=1.0)
-    elif model_type == "lasso":
-        return Lasso(alpha=0.1, max_iter=2000)
-    elif model_type == "random_forest":
-        return RandomForestRegressor(
-            n_estimators=100,
-            max_depth=5,
-            min_samples_leaf=10,
-            random_state=random_state,
-            n_jobs=_DEFAULT_N_JOBS,
-        )
-    elif model_type == "gradient_boosting":
-        return GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=random_state,
-        )
-    else:
-        raise ValueError(
-            f"Unknown model type: {model_type}. "
-            "Choose from: 'ridge', 'lasso', 'random_forest', 'gradient_boosting'"
-        )
-
+# The learners moved to ``_learners``. Scripts of the archived studies import these names from here.
+from ._learners import ModelType, get_nuisance_model  # noqa: F401
 
 _EPS = float(np.finfo(float).eps)
 
@@ -511,10 +458,10 @@ def refuse_non_numeric_controls(name: str, values: object) -> None:
 
     For ``robinson_estimator`` and ``double_ml``, which hand the controls to a nuisance
     model as given. When that model is one of the package's own (a string name, or the
-    default forest), the caller has not said how a column that is not a number is to be
-    encoded, and the learners disagree about it: the forest reads controls that are all
-    datetime or timedelta as integer ticks where ridge raises, and each of them parses
-    text that spells numbers in an object column. Such controls are refused here under
+    default), the caller has not said how a column that is not a number is to be
+    encoded, and the learners disagree about it: the forest and the ridge read controls
+    that are all datetime or timedelta as integer ticks where least squares raises, and
+    they parse text that spells numbers in an object column. Such controls are refused here under
     the refusals of :func:`read_controls_as_floats`: a datetime or timedelta, a complex
     value, text, a masked entry, and more than two dimensions. A learner the caller
     supplies is not checked, because a pipeline may encode such columns.
@@ -654,8 +601,8 @@ def as_validated_arrays(
        masked array with masked entries is refused there too: a learner would read under
        the mask.) Those two estimators then check the controls, without converting them,
        when the model is one of the package's own (:func:`refuse_non_numeric_controls`):
-       it would parse numeric text in an object column, and the default forest would
-       read controls that are all datetime or timedelta as ticks. What a model the
+       it would parse numeric text in an object column, and the forest or the ridge
+       would read controls that are all datetime or timedelta as ticks. What a model the
        caller supplies makes of a column is that model's affair. With
        ``numeric_controls=True`` (``fwl_estimate``,
        ``fwl_vs_ols_comparison``, ``TemporalPLRDML``, ``RollingWindowDML``,

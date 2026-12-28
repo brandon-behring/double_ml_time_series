@@ -27,6 +27,14 @@ PAGES = [
 ]
 
 
+# Listings, by page and position, that run and print other numbers than the page shows. Release
+# 1.2.0 changes the default learner (#51), and the pages keep the numbers of 1.1.4 until the
+# listings and the prose are measured once, after the repair of #54
+# (docs/plans/active/2026-12-24_follow_ups.md, step 4). A listing that prints what its page shows
+# again fails here, and is then taken off the list.
+WAITS = {("docs/sphinx/user_guide/fwl_to_dml.rst", 2)}
+
+
 def listings(page: str) -> list[tuple[str, str | None]]:
     """Every Python listing of a page, in order, with the output shown directly below it."""
     text = (ROOT / page).read_text(encoding="utf-8") + "\n"
@@ -53,17 +61,26 @@ def test_the_listings_of_a_page_run_and_print_what_it_shows(page):
     namespace: dict[str, object] = {"__name__": "__page__"}
     pairs = listings(page)
     assert pairs
-    for listing, shown in pairs:
+    for position, (listing, shown) in enumerate(pairs):
         output = io.StringIO()
         with contextlib.redirect_stdout(output), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             exec(compile(listing, page, "exec"), namespace)  # noqa: S102
         if shown is not None:
             printed = output.getvalue()
+            numbers = [float(x) for x in DECIMAL.findall(printed)]
+            numbers_shown = pytest.approx([float(x) for x in DECIMAL.findall(shown)], abs=0.02)
+            if (page, position) in WAITS:
+                same_words = DECIMAL.sub("#", printed).split() == DECIMAL.sub("#", shown).split()
+                assert not (same_words and numbers == numbers_shown), "it waits no more"
+                continue
             assert DECIMAL.sub("#", printed).split() == DECIMAL.sub("#", shown).split()
-            assert [float(x) for x in DECIMAL.findall(printed)] == pytest.approx(
-                [float(x) for x in DECIMAL.findall(shown)], abs=0.02
-            )
+            assert numbers == numbers_shown
+
+
+def test_the_listings_that_wait_exist():
+    for page, position in WAITS:
+        assert page in PAGES and listings(page)[position][1] is not None
 
 
 def test_every_example_is_in_the_documentation():

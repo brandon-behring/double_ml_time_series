@@ -26,11 +26,13 @@ Rules of the harness:
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
+from sklearn.linear_model import Ridge
 
 # HAC primitives migrated upstream (Track B PR-7); values must stay EXACT
 # vs the goldens captured from dml_ts.dml.hac — that is the parity claim.
@@ -342,7 +344,18 @@ class TestHACGoldens:
 # ---------------------------------------------------------------------------
 
 
-def _entry_double_ml(model: str, seed: int, n: int) -> dict[str, Any]:
+# The name "ridge" changed its meaning in 1.2.0 (#51): penalty 1 on controls in units of their
+# standard deviation, where 1.1.4 penalized the controls as given. Every pin that is fitted by
+# the name has a twin that passes the learner of 1.1.4 as an object. The twins hold the values
+# that the name had in 1.1.4, unchanged: they watch the estimators, and the pins by name watch
+# the learner behind the name as well.
+RIDGES: dict[str, Callable[[], Any]] = {
+    "ridge": lambda: "ridge",
+    "ridge_of_1_1_4": lambda: Ridge(alpha=1.0),
+}
+
+
+def _entry_double_ml(model: Any, seed: int, n: int) -> dict[str, Any]:
     Y, T, X = _iid_plr(seed, n)
     r = double_ml(Y, T, X, n_folds=5, model=model, random_state=0)
     return {
@@ -357,8 +370,21 @@ def _entry_double_ml(model: str, seed: int, n: int) -> dict[str, Any]:
     }
 
 
+def _entry_robinson(model: Any) -> dict[str, Any]:
+    # RobinsonResult has no t_stat/p_value/ci fields today (naive SE only).
+    # If the B1 result refactor adds inference fields, extend this entry and
+    # declare the regenerated key in _provenance.
+    r = robinson_estimator(*_iid_plr(4, 300), model=model)
+    return {
+        "theta": r.theta,
+        "se": r.se,
+        "outcome_r2": r.outcome_r2,
+        "treatment_r2": r.treatment_r2,
+    }
+
+
 def _entry_tplr(
-    cv_strategy: str, model: str, n_lags: int, gap: int, seed: int, n: int
+    cv_strategy: str, model: Any, n_lags: int, gap: int, seed: int, n: int
 ) -> dict[str, Any]:
     Y, T, X = _ts_plr(seed, n)
     est = TemporalPLRDML(
@@ -387,8 +413,27 @@ def _entry_tplr(
     }
 
 
+def _ridge_builders(label: str) -> dict[str, Callable[[], dict[str, Any]]]:
+    """The pins of one ridge of ``RIDGES``. The learner is built anew for every entry."""
+    ridge = RIDGES[label]
+    return {
+        f"double_ml_{label}": lambda: _entry_double_ml(ridge(), seed=1, n=400),
+        f"robinson_{label}": lambda: _entry_robinson(ridge()),
+        f"tplr_time_series_{label}": lambda: _entry_tplr(
+            "time_series_split", ridge(), n_lags=1, gap=2, seed=5, n=300
+        ),
+        f"tplr_blocked_{label}": lambda: _entry_tplr(
+            "blocked_cv", ridge(), n_lags=1, gap=2, seed=5, n=300
+        ),
+        f"tplr_purged_{label}": lambda: _entry_tplr(
+            "purged_cv", ridge(), n_lags=1, gap=5, seed=5, n=300
+        ),
+    }
+
+
 ESTIMATOR_BUILDERS = {
-    "double_ml_ridge": lambda: _entry_double_ml("ridge", seed=1, n=400),
+    **_ridge_builders("ridge"),
+    **_ridge_builders("ridge_of_1_1_4"),
     "double_ml_rf": lambda: _entry_double_ml("random_forest", seed=2, n=300),
     "fwl_qr": lambda: (
         lambda r: {
@@ -400,24 +445,6 @@ ESTIMATOR_BUILDERS = {
             "r2_T": r.r2_T,
         }
     )(fwl_estimate(*_iid_plr(3, 300))),
-    # RobinsonResult has no t_stat/p_value/ci fields today (naive SE only).
-    # If the B1 result refactor adds inference fields, extend this entry and
-    # declare the regenerated key in _provenance.
-    "robinson_ridge": lambda: (
-        lambda r: {
-            "theta": r.theta,
-            "se": r.se,
-            "outcome_r2": r.outcome_r2,
-            "treatment_r2": r.treatment_r2,
-        }
-    )(robinson_estimator(*_iid_plr(4, 300), model="ridge")),
-    "tplr_time_series_ridge": lambda: _entry_tplr(
-        "time_series_split", "ridge", n_lags=1, gap=2, seed=5, n=300
-    ),
-    "tplr_blocked_ridge": lambda: _entry_tplr(
-        "blocked_cv", "ridge", n_lags=1, gap=2, seed=5, n=300
-    ),
-    "tplr_purged_ridge": lambda: _entry_tplr("purged_cv", "ridge", n_lags=1, gap=5, seed=5, n=300),
     "tplr_time_series_rf": lambda: _entry_tplr(
         "time_series_split", "random_forest", n_lags=0, gap=0, seed=6, n=200
     ),
@@ -432,10 +459,12 @@ ESTIMATOR_BUILDERS = {
 # Keys written by the non-parametrized test methods below. The exhaustiveness
 # test keeps snapshots free of stale keys — a renamed config must regenerate.
 LITERAL_ESTIMATOR_KEYS = {
-    "rolling_window_ridge",
-    "panel_ridge_basis_within",
-    "panel_ridge_cre",
-    "panel_ridge_first_difference",
+    *(f"rolling_window_{ridge}" for ridge in RIDGES),
+    *(
+        f"panel_{ridge}_{nuisance}"
+        for ridge in RIDGES
+        for nuisance in ("basis_within", "cre", "first_difference")
+    ),
     "dynamic_g_panel_linear",
     "dynamic_g_series_linear",
 }
@@ -473,10 +502,15 @@ class TestEstimatorGoldens:
     def test_estimator_outputs(self, key: str) -> None:
         _check("estimators", key, ESTIMATOR_BUILDERS[key]())
 
-    def test_rolling_window_ridge(self) -> None:
+    @pytest.mark.parametrize("ridge", sorted(RIDGES))
+    def test_rolling_window_ridge(self, ridge: str) -> None:
         Y, T, X = _ts_plr(7, 300)
         est = RollingWindowDML(
-            window_size=100, step_size=30, model_y="ridge", model_t="ridge", random_state=0
+            window_size=100,
+            step_size=30,
+            model_y=RIDGES[ridge](),
+            model_t=RIDGES[ridge](),
+            random_state=0,
         )
         est.fit(Y, T, X)
         centers, thetas, ses = est.get_effects()
@@ -485,7 +519,7 @@ class TestEstimatorGoldens:
             "theta_series": thetas,
             "se_series": ses,
         }
-        _check("estimators", "rolling_window_ridge", entry)
+        _check("estimators", f"rolling_window_{ridge}", entry)
 
     # One pin per nuisance treatment of the redesigned PanelDML. They replace the pins
     # ``panel_ridge_clusterFalse`` and ``panel_ridge_clusterTrue`` of the estimator that
@@ -494,15 +528,16 @@ class TestEstimatorGoldens:
     # named ridge's numbers so that a change is noticed; nothing recomputes them. The
     # estimator itself is checked against a computation written out, with OLS learners and
     # on another panel, in test/dml/test_panel_dml.py.
+    @pytest.mark.parametrize("ridge", sorted(RIDGES))
     @pytest.mark.parametrize("nuisance", ["basis_within", "cre", "first_difference"])
-    def test_panel_dml_ridge(self, nuisance: str) -> None:
+    def test_panel_dml_ridge(self, nuisance: str, ridge: str) -> None:
         Y, T, X, individual_id, time_id = _panel(8, 30, 12)
         r = PanelDML(
             nuisance=nuisance,
             fixed_effects="individual",
             inference="unit_cluster",
-            model_y="ridge",
-            model_t="ridge",
+            model_y=RIDGES[ridge](),
+            model_t=RIDGES[ridge](),
             n_folds=5,
             random_state=0,
         ).fit(Y, T, X, individual_id, time_id)
@@ -516,7 +551,7 @@ class TestEstimatorGoldens:
             "cv_strategy": r.cv_strategy,
             "n_scored": r.n_periods,
         }
-        _check("estimators", f"panel_ridge_{nuisance}", entry)
+        _check("estimators", f"panel_{ridge}_{nuisance}", entry)
 
     def test_dynamic_g_panel_linear(self) -> None:
         Y, T, X, groups = _dynamic_panel(9, 200, 2)

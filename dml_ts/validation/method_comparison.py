@@ -46,10 +46,9 @@ import pandas as pd
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import nnls
 from scipy.stats import norm
-from sklearn.base import BaseEstimator, RegressorMixin, clone
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.linear_model import LassoCV, LogisticRegression, RidgeCV
-from sklearn.model_selection import GridSearchCV
+from sklearn.base import BaseEstimator, clone
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import LassoCV, RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 from temporalcv import PurgedKFold, newey_west_se
@@ -61,11 +60,11 @@ from dml_ts.dml import (
     double_ml,
     double_ml_interactive,
 )
+from dml_ts.dml._learners import get_nuisance_model, get_propensity_model
 from dml_ts.dml._panel import fixed_effects_transform, group_codes, panel_standard_error
 from dml_ts.dml._utils import (
     as_validated_arrays,
     cross_fit_predictions,
-    get_nuisance_model,
     predict_conditional_mean,
     theta_via_fwl,
 )
@@ -81,36 +80,6 @@ _LARGEST_COLUMN_SHARE = 0.6
 
 
 # --------------------------------------------------------------------------- learners
-
-
-class RidgeThenBoosting(RegressorMixin, BaseEstimator):
-    """Cross-validated ridge regression, then boosted trees on what it leaves.
-
-    Trees predict a constant beyond the range of the training rows and approximate a line by
-    steps. The ridge fit carries the linear part, extrapolation included, and the trees the
-    rest. With a persistent control this matters: the series wanders into values that the
-    training rows do not have.
-
-    Args:
-        random_state: Seed of the boosting.
-    """
-
-    def __init__(self, random_state: int | None = None):
-        self.random_state = random_state
-
-    def fit(self, X: Any, y: ArrayLike) -> RidgeThenBoosting:
-        """Fit the ridge regression, then the trees on its residuals."""
-        y = np.asarray(y, dtype=float)
-        self.linear_ = make_pipeline(StandardScaler(), RidgeCV(_RIDGE_PENALTIES)).fit(X, y)
-        trees = HistGradientBoostingRegressor(
-            max_depth=3, early_stopping=True, random_state=self.random_state
-        )
-        self.trees_ = trees.fit(X, y - self.linear_.predict(X))
-        return self
-
-    def predict(self, X: Any) -> Array:
-        """Sum of the two predictions."""
-        return np.asarray(self.linear_.predict(X) + self.trees_.predict(X), dtype=float)
 
 
 @dataclass(frozen=True)
@@ -133,38 +102,28 @@ def default_learners(random_state: int = 0) -> dict[str, Learner]:
 
     - ``lasso``: penalty chosen by five-fold cross-validation, on standardized controls; for a 0/1
       treatment a logistic lasso, its penalty chosen by the likelihood of the held-out rows.
-    - ``forest``: the default learner of ``double_ml`` and ``TemporalPLRDML``, 100 trees of depth
-      at most 5.
+    - ``forest``: the learner of the name ``"random_forest"``, 100 trees of depth at most 5 with
+      at least 10 rows in a leaf. Up to 1.1.4 it was the default of ``double_ml`` and
+      ``TemporalPLRDML``.
     - ``boosting``: trees of depth at most 3. A tenth of the training rows, drawn at random, decides
       how many trees are used, up to 100: the fit stops after ten trees without gain. That can be
       too soon for an interaction of controls that say nothing one by one
       (``examples/example_compare_interactions.py``).
-    - ``ridge + boosting``: :class:`RidgeThenBoosting`; for a 0/1 treatment the boosted classifier.
+    - ``ridge + boosting``: :class:`dml_ts.dml.RidgeThenBoosting`, the learner of the name
+      ``"ridge_boosting"``; for a 0/1 treatment the boosted classifier.
     """
     boosting = {"max_depth": 3, "early_stopping": True, "random_state": random_state}
-    classifier = HistGradientBoostingClassifier(**boosting)
-    # LogisticRegressionCV would choose the penalty by the share of rows classified correctly,
-    # which says little about probabilities and nothing when few rows are treated. The solver
-    # penalizes the intercept too; the scaling divides that penalty by 100.
-    logistic = LogisticRegression(
-        penalty="l1",
-        solver="liblinear",
-        intercept_scaling=100.0,
-        max_iter=1000,
-        random_state=random_state,  # the solver visits the coefficients in random order
-    )
-    penalties = {"C": np.logspace(-4, 2, 13)}
+    # The table's classifier is a pipeline whose first step reads a sparse matrix as a dense
+    # array. The comparisons hand arrays, and the examples vary the settings of the trees, so
+    # the learners here hold the trees themselves.
+    classifier = get_propensity_model("ridge_boosting", random_state)[-1]
     return {
         "lasso": Learner(
-            make_pipeline(StandardScaler(), LassoCV(cv=5)),
-            make_pipeline(
-                StandardScaler(),
-                GridSearchCV(logistic, penalties, scoring="neg_log_loss", cv=5),
-            ),
+            get_nuisance_model("lasso", random_state), get_propensity_model("lasso", random_state)
         ),
         "forest": Learner(get_nuisance_model("random_forest", random_state)),
         "boosting": Learner(HistGradientBoostingRegressor(**boosting), classifier),
-        "ridge + boosting": Learner(RidgeThenBoosting(random_state), classifier),
+        "ridge + boosting": Learner(get_nuisance_model("ridge_boosting", random_state), classifier),
     }
 
 

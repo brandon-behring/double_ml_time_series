@@ -11,7 +11,8 @@ from sklearn.linear_model import LinearRegression, LogisticRegression, RidgeCV
 from sklearn.model_selection import StratifiedKFold
 
 from dml_ts.dml import double_ml, double_ml_interactive
-from dml_ts.dml.interactive import _named_learners, interactive_estimate
+from dml_ts.dml._learners import get_nuisance_model, get_propensity_model
+from dml_ts.dml.interactive import interactive_estimate
 
 pytestmark = pytest.mark.tier2
 
@@ -58,7 +59,8 @@ def test_one_learner_may_be_given_and_the_other_left_to_the_default():
     Y, T, X, _ = sample(300)
     outcome = RandomForestRegressor(n_estimators=5, random_state=0)
     propensity = RandomForestClassifier(n_estimators=5, min_samples_leaf=20, random_state=0)
-    named_outcome, named_propensity = _named_learners("random_forest", 42)
+    named_outcome = get_nuisance_model("ridge_boosting", 42)
+    named_propensity = get_propensity_model("ridge_boosting", 42)
     for given, both in (
         ({"outcome_model": outcome}, (outcome, named_propensity)),
         ({"propensity_model": propensity}, (named_outcome, propensity)),
@@ -151,7 +153,9 @@ def test_only_the_upper_bound_applies_to_the_treated():
     assert result.n_clipped == np.sum(result.propensity == 0.95)
 
 
-@pytest.mark.parametrize("model", ["ridge", "random_forest", "gradient_boosting"])
+@pytest.mark.parametrize(
+    "model", ["ridge_boosting", "ridge", "lasso", "linear", "random_forest", "gradient_boosting"]
+)
 def test_named_learners_run_and_a_learner_can_be_replaced(model):
     Y, T, X, _ = sample(300)
     with warnings.catch_warnings():
@@ -172,7 +176,7 @@ def test_named_learners_run_and_a_learner_can_be_replaced(model):
         ({"trim": 0.5}, r"trim must be in \(0, 0.5\)"),
         ({"alpha": 0.0}, r"alpha must be in \(0, 1\)"),
         ({"target": "late"}, "Unknown target 'late'"),
-        ({"model": "lasso"}, "Unknown model 'lasso'"),
+        ({"model": "forest"}, "Unknown model type: 'forest'"),
         ({"X": np.full((60, 1), "a")}, "X"),
     ],
 )

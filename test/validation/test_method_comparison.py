@@ -16,6 +16,7 @@ from sklearn.tree import DecisionTreeRegressor
 from dml_ts.dml import (
     DynamicGEstimationDML,
     PanelDML,
+    RidgeThenBoosting,
     TemporalPLRDML,
     double_ml,
     double_ml_interactive,
@@ -23,7 +24,6 @@ from dml_ts.dml import (
 from dml_ts.validation import comparison_designs as designs
 from dml_ts.validation.method_comparison import (
     Learner,
-    RidgeThenBoosting,
     compare_cross_section,
     compare_dynamic_treatments,
     compare_impulse_responses,

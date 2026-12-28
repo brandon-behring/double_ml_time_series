@@ -448,3 +448,15 @@ cmp "$out/draws.csv.gz" "$study/draws.csv.gz"
 cmp "$out/summary.csv" "$study/summary.csv"
 .venv/bin/python -m pytest test/validation/test_mathematical_review_checks.py --no-cov -q
 ```
+
+**The driver was changed on 2026-12-27; the archive was not.** This archive was drawn with
+release 1.1.4, where the name `"ridge"` built `Ridge(alpha=1.0)` and the name `"lasso"` built
+`Lasso(alpha=0.1, max_iter=2000)`, both on the controls as given. From release 1.2.0 on the two
+names build other learners (#51). Seven studies fit one of them: `review_f2_f4`, `review_f3`,
+`refute_f2`, `refute_f3`, `refute_f4`, `f5_default_forest` and `f5_units`. The driver now passes
+the two learners of 1.1.4 as objects (`learner_of_1_1_4`), so that it still gives the stored
+draws. The full run above was not made again. On that day the first replication of each of the
+65 cells of the seven studies was fitted again and equalled the stored row to a relative 1e-6,
+and the test file replays the first two replications of the first cell of every study and of
+three more cells of `f5_units`. `run.json` holds the hashes of the driver and of the package as
+they were when the archive was made.

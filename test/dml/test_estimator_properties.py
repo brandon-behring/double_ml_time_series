@@ -163,7 +163,7 @@ def test_dynamic_series_routes_each_target_and_preserves_the_training_gap(monkey
         ):
             assert_array_equal(actual_train, train)
             assert_array_equal(target, reference)
-    with pytest.raises(ValueError, match="Unknown model spec"):
+    with pytest.raises(ValueError, match="Unknown model type: 'invalid'"):
         DynamicGEstimationDML(n_periods=2, model_y="ridge", model_t="invalid").fit(y, t, x)
 
 

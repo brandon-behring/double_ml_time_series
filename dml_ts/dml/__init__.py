@@ -14,6 +14,7 @@ The progression FWL -> Robinson -> DML is pedagogically essential:
 """
 
 from ._dynamic_econml import econml_available, fit_econml_reference
+from ._learners import RidgeThenBoosting
 from ._panel import PanelNuisanceNotValidatedWarning
 from .cv_factory import create_time_series_cv
 from .double_ml import DMLResult, double_ml
@@ -51,6 +52,7 @@ __all__ = [
     "PanelNuisanceNotValidatedWarning",
     "DynamicGEstimationDML",
     "DynamicGEstimationResult",
+    "RidgeThenBoosting",
     "fit_econml_reference",
     "econml_available",
 ]

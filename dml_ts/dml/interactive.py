@@ -47,24 +47,28 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 from sklearn.base import BaseEstimator, clone
-from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
 from temporalcv import ci_ordered, coverage_in_unit, finite_se
 
+from ._learners import (
+    LEAST_ROWS_FOR_A_TREE_TO_SPLIT,
+    ModelType,
+    fold_too_small_for_boosting,
+    fold_too_small_for_lasso,
+    get_nuisance_model,
+    get_propensity_model,
+)
 from ._results import ResultBase
 from ._utils import (
-    _DEFAULT_N_JOBS,
     as_validated_arrays,
     compute_r2,
-    get_nuisance_model,
     predict_conditional_mean,
     refuse_non_numeric_controls,
     take_rows,
 )
 
 InteractiveTarget = Literal["ate", "att"]
-InteractiveModel = Literal["ridge", "random_forest", "gradient_boosting"]
+InteractiveModel = ModelType
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -209,28 +213,57 @@ def cross_fit_interactive(
     return treated_hat, control_hat, propensity
 
 
-def _named_learners(
-    name: InteractiveModel, random_state: int
-) -> tuple[BaseEstimator, BaseEstimator]:
-    """The outcome regressor and the propensity classifier that a name stands for."""
-    if name == "ridge":
-        propensity = LogisticRegression(max_iter=1000)
-    elif name == "random_forest":
-        propensity = RandomForestClassifier(
-            n_estimators=100,
-            max_depth=5,
-            min_samples_leaf=10,
-            random_state=random_state,
-            n_jobs=_DEFAULT_N_JOBS,
+def _check_the_training_folds(
+    model: str,
+    T: NDArray[np.float64],
+    training_folds: list[NDArray[np.int64]],
+    fits_the_classifier: bool,
+    smaller_arm: int,
+) -> None:
+    """Refuse a named learner that a training fold is too small for, and warn where the
+    boosted classifier could be fitted but no tree of it could split."""
+    if model not in ("ridge_boosting", "lasso"):
+        return
+    n_folds = len(training_folds)
+    instead = (
+        " model='ridge' has no such need, nor have learners passed as outcome_model and "
+        "propensity_model."
+    )
+    if model == "lasso":
+        too_small, least = fold_too_small_for_lasso(T, training_folds), 5
+        needs = (
+            "model='lasso' chooses its penalties by five-fold cross-validation within the "
+            "training rows, which takes five rows of each arm."
         )
-    elif name == "gradient_boosting":
-        propensity = GradientBoostingClassifier(random_state=random_state)
     else:
-        raise ValueError(
-            f"Unknown model {name!r}: choose from {', '.join(get_args(InteractiveModel))}, or "
-            "pass outcome_model and propensity_model."
+        too_small = fold_too_small_for_boosting(T, training_folds, fits_the_classifier)
+        least = 2
+        needs = (
+            "The learners of model='ridge_boosting' hold out a tenth of their training rows "
+            "within each arm, which takes two rows of each arm, and for the classifier eleven "
+            "rows in all."
         )
-    return get_nuisance_model(name, random_state), propensity
+    if too_small is not None:
+        # A training fold never holds all rows of an arm, whatever the number of folds. Where
+        # a fold is short of rows in all, both arms had enough in it, so the smaller arm has
+        # more rows than the least: the one condition covers both reasons.
+        more_folds = " More folds leave more rows to train on." if smaller_arm > least else ""
+        raise ValueError(f"With {n_folds} folds, {too_small}. {needs}{more_folds}{instead}")
+    if model == "ridge_boosting" and fits_the_classifier:
+        cannot_split = fold_too_small_for_boosting(
+            T, training_folds, least_rows=LEAST_ROWS_FOR_A_TREE_TO_SPLIT
+        )
+        if cannot_split is not None:
+            warnings.warn(
+                f"With {n_folds} folds, {cannot_split}. The boosted classifier of "
+                "model='ridge_boosting' holds out a tenth of its training rows and puts at "
+                f"least 20 rows in a leaf: on fewer than {LEAST_ROWS_FOR_A_TREE_TO_SPLIT} "
+                "training rows no tree splits, and the rows of such a fold all get one "
+                "propensity. The estimate is then only as good as the outcome models. "
+                "model='ridge' fits a logistic regression on any number of rows.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
 
 
 def double_ml_interactive(
@@ -238,7 +271,7 @@ def double_ml_interactive(
     T: ArrayLike,
     X: Any,
     n_folds: int = 5,
-    model: InteractiveModel = "random_forest",
+    model: InteractiveModel = "ridge_boosting",
     outcome_model: BaseEstimator | None = None,
     propensity_model: BaseEstimator | None = None,
     target: InteractiveTarget = "ate",
@@ -262,10 +295,16 @@ def double_ml_interactive(
         Controls. Handed to the learners as given, as in ``double_ml``.
     n_folds : int
         Number of folds. They keep the share of treated rows (stratified folds).
-    model : {"random_forest", "ridge", "gradient_boosting"}
+    model : {"ridge_boosting", "ridge", "lasso", "linear", "random_forest", "gradient_boosting"}
         Learners for a nuisance that is not given explicitly: a regressor for the outcome and
-        a classifier of the same kind for the propensity. ``"ridge"`` pairs ridge regression
-        with a logistic regression under the same kind of penalty.
+        a classifier of the same kind for the propensity (``dml_ts.dml._learners`` says what
+        each name stands for). The default pairs ridge regression followed by boosted trees
+        with boosted classification trees. Both hold out a tenth of their training rows, so
+        every fold must train on two rows of each arm, and the classifier on eleven rows.
+        On fewer than 45 training rows no tree of the classifier splits: the rows of such a
+        fold all get one propensity, and a ``RuntimeWarning`` says so. ``"lasso"`` chooses its
+        penalties by five-fold cross-validation, so every fold must train on five rows of each
+        arm.
     outcome_model : sklearn estimator, optional
         Learner of E[Y | T = t, X], fitted in each arm.
     propensity_model : sklearn estimator, optional
@@ -290,7 +329,8 @@ def double_ml_interactive(
     ------
     ValueError
         If T holds a value other than 0 and 1, or an arm has fewer rows than there are folds;
-        for ``trim`` outside (0, 0.5), ``alpha`` outside (0, 1) or an unknown ``target`` or
+        if a fold trains on too few rows for the learners of ``"ridge_boosting"`` or of
+        ``"lasso"``; for ``trim`` outside (0, 0.5), ``alpha`` outside (0, 1) or an unknown ``target`` or
         ``model``; and for the inputs that ``double_ml`` refuses.
 
     Notes
@@ -333,16 +373,26 @@ def double_ml_interactive(
             f"The smaller treatment arm has {smaller_arm} rows, fewer than the {n_folds} folds: "
             "some fold would train without one of the arms."
         )
+    folds = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=random_state)
+    splits = list(folds.split(np.zeros(len(T)), T))
     if outcome_model is None or propensity_model is None:
         refuse_non_numeric_controls("X", X)
         # The learners keep the seed that double_ml gives them; random_state moves the folds.
-        named_outcome, named_propensity = _named_learners(model, random_state=42)
+        try:
+            named_outcome = get_nuisance_model(model, random_state=42)
+        except ValueError as unknown:
+            raise ValueError(
+                f"{unknown}; or pass learners of your own as outcome_model and propensity_model"
+            ) from None
+        named_propensity = get_propensity_model(model, random_state=42)
+        _check_the_training_folds(
+            model, T, [train for train, _ in splits], propensity_model is None, smaller_arm
+        )
         outcome_model = named_outcome if outcome_model is None else outcome_model
         propensity_model = named_propensity if propensity_model is None else propensity_model
 
-    folds = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=random_state)
     treated_hat, control_hat, propensity = cross_fit_interactive(
-        Y, T, X, folds.split(np.zeros(len(T)), T), outcome_model, propensity_model
+        Y, T, X, splits, outcome_model, propensity_model
     )
     low, high = (trim if target == "ate" else 0.0), 1 - trim
     n_clipped = int(np.sum((propensity < low) | (propensity > high)))

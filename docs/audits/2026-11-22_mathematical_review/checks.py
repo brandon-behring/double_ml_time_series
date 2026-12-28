@@ -45,7 +45,7 @@ from numpy.typing import NDArray
 from scipy import stats
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.linear_model import Lasso, LinearRegression, Ridge
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -515,6 +515,30 @@ def own_date_recursion(
 
 
 # -------------------------------------------------------------------- learner candidates
+
+
+def learner_of_1_1_4(name: ModelType, random_state: int | None = None) -> BaseEstimator:
+    """Return the learner that release 1.1.4 built for a name.
+
+    The archive was drawn with 1.1.4, where ``"ridge"`` was ``Ridge(alpha=1.0)`` and ``"lasso"``
+    was ``Lasso(alpha=0.1, max_iter=2000)``, both on the controls as given. From 1.2.0 on,
+    ``"ridge"`` standardizes the controls and ``"lasso"`` chooses its penalty by
+    cross-validation. The studies therefore pass these two learners as objects, and the stored
+    draws stay what a run of this file gives. The forest and the boosted trees are the same
+    under their names in both releases.
+
+    Examples
+    --------
+    >>> learner_of_1_1_4("ridge"), learner_of_1_1_4("lasso")
+    (Ridge(), Lasso(alpha=0.1, max_iter=2000))
+    >>> learner_of_1_1_4("random_forest", 0).max_depth
+    5
+    """
+    if name == "ridge":
+        return Ridge(alpha=1.0)
+    if name == "lasso":
+        return Lasso(alpha=0.1, max_iter=2000)
+    return get_nuisance_model(name, random_state)
 
 
 def scaled_ridge() -> BaseEstimator:
@@ -1071,7 +1095,8 @@ def review_f2_f4(cell: tuple[int, float], reps: range) -> list[Row]:
     for r in reps:
         Y, T, X = review_data(10000 + r, n, rho)
         for variant, W in (("current", X[1:]), ("complete", review_complete(Y, T, X))):
-            fit = TemporalPLRDML(n_lags=0, model_y="ridge", model_t="ridge", n_splits=5).fit(
+            ridge = learner_of_1_1_4("ridge")
+            fit = TemporalPLRDML(n_lags=0, model_y=ridge, model_t=ridge, n_splits=5).fit(
                 Y[1:], T[1:], W
             )
             scores = fit.influence_scores
@@ -1093,14 +1118,14 @@ def review_f3(cell: tuple[int], reps: range) -> list[Row]:
     3
     """
     (n,) = cell
-    ridge = get_nuisance_model("ridge")
+    ridge = learner_of_1_1_4("ridge")
     rows = []
     for r in reps:
         Y, T, X = review_data(50000 + r, n, 0.8)
         W = review_complete(Y, T, X)
         Y, T = Y[1:], T[1:]
         base = {"design": "complete_rho80", "n": n, "replicate": r}
-        fit = TemporalPLRDML(n_lags=0, model_y="ridge", model_t="ridge", n_splits=5).fit(Y, T, W)
+        fit = TemporalPLRDML(n_lags=0, model_y=ridge, model_t=ridge, n_splits=5).fit(Y, T, W)
         rows.append(score_row(base | {"variant": "forward_gap0"}, fit.theta, fit.influence_scores))
         for variant, k, gap in (
             ("two_sided_gap2", 5, 2),
@@ -1123,7 +1148,7 @@ def refute_f3(cell: tuple[str, int], reps: range) -> list[Row]:
     params, kind = F3_DESIGNS[design]
     seed = 1000 * list(F3_DESIGNS).index(design) + n
     data = stress_data(np.random.default_rng(seed), 1000, n, **params)
-    ridge = get_nuisance_model("ridge")
+    ridge = learner_of_1_1_4("ridge")
     size = n - (kind != "current")
     folds = {name: make_splits(s, size, k, gap) for name, s, k, gap, _ in F3_SCHEMES}
     rows = []
@@ -1149,7 +1174,7 @@ def refute_f2(cell: tuple[str, int], reps: range) -> list[Row]:
     params, conditioning = F2_DESIGNS[design]
     seed = 77000 + 10 * list(F2_DESIGNS).index(design) + n
     data = stress_data(np.random.default_rng(seed), 1000, n, **params)
-    ridge = get_nuisance_model("ridge")
+    ridge = learner_of_1_1_4("ridge")
     rows = []
     for kind, lags in conditioning:
         size = n if kind == "current" else n - lags
@@ -1192,7 +1217,7 @@ def refute_f4(cell: tuple[int, int], reps: range) -> list[Row]:
     index, n = cell
     ru, re = F4_PAIRS[index]
     data = stress_data(np.random.default_rng(99000 + 10 * index + n), 2000, n, ru=ru, re=re)
-    ridge = get_nuisance_model("ridge")
+    ridge = learner_of_1_1_4("ridge")
     folds = make_splits("forward", n)
     rows = []
     for r in reps:
@@ -1272,7 +1297,8 @@ def f5_default_forest(cell: tuple[float], reps: range) -> list[Row]:
         rows += default_forest_rows(base, (Y, T, X))
         two = cross_fit_plr(Y, T, X, folds, get_nuisance_model("random_forest", 0))
         rows.append(score_row(base | {"variant": "forest_two_sided"}, two.theta, two.scores))
-        ridge = TemporalPLRDML(n_lags=0, model_y="ridge", model_t="ridge", n_splits=5).fit(Y, T, X)
+        old = learner_of_1_1_4("ridge")
+        ridge = TemporalPLRDML(n_lags=0, model_y=old, model_t=old, n_splits=5).fit(Y, T, X)
         rows.append(score_row(base | {"variant": "ridge"}, ridge.theta, ridge.influence_scores))
     return rows
 
@@ -1318,7 +1344,8 @@ def f5_units(cell: tuple[ModelType, float], reps: range) -> list[Row]:
     rows = []
     for r in reps:
         Y, T, X = covariate_data(900 + r, 500, 0.5)
-        fit = TemporalPLRDML(n_lags=0, model_y=learner, model_t=learner).fit(Y, T, X * scale)
+        old = learner_of_1_1_4(learner)
+        fit = TemporalPLRDML(n_lags=0, model_y=old, model_t=old).fit(Y, T, X * scale)
         base = {"design": f"units_times={scale}", "n": 500, "variant": learner, "replicate": r}
         rows.append(score_row(base, fit.theta, fit.influence_scores))
     return rows

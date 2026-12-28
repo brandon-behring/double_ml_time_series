@@ -16,6 +16,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LogisticRegression, Ridge
 from temporalcv import TimeSeriesCrossValidator, newey_west_se
 
+from dml_ts.dml._learners import get_nuisance_model as _get_nuisance_model
 from dml_ts.dml.temporal_plr_dml import (
     PanelDML,
     PanelDMLResult,
@@ -25,7 +26,6 @@ from dml_ts.dml.temporal_plr_dml import (
     _compute_r2,
     _create_lagged_features,
     _cross_fit_nuisance_time_series,
-    _get_nuisance_model,
 )
 
 # ============================================================================
@@ -314,8 +314,8 @@ class TestTemporalPLRDMLInit:
         """Test default initialization."""
         model = TemporalPLRDML()
         assert model.n_lags == 1
-        assert model.model_y == "random_forest"
-        assert model.model_t == "random_forest"
+        assert model.model_y == "ridge_boosting"
+        assert model.model_t == "ridge_boosting"
         assert model.cv_strategy == "time_series_split"
         assert model.n_splits == 5
         assert not model._is_fitted
@@ -1160,11 +1160,11 @@ class TestLearnerObjects:
     def test_the_object_behind_a_name_gives_the_same_fit(self) -> None:
         Y, T, X = self._series()
         by_name = TemporalPLRDML(model_y="ridge", model_t="ridge").fit(Y, T, X)
-        learner = Ridge(alpha=1.0)
+        learner = _get_nuisance_model("ridge")
         by_object = TemporalPLRDML(model_y=learner, model_t=learner).fit(Y, T, X)
         assert by_object.theta == by_name.theta
         assert by_object.se == by_name.se
-        assert not hasattr(learner, "coef_"), "the learner is cloned, not fitted in place"
+        assert not hasattr(learner[-1], "coef_"), "the learner is cloned, not fitted in place"
 
     def test_the_two_nuisances_may_use_different_learners(self) -> None:
         Y, T, X = self._series()
@@ -1176,8 +1176,9 @@ class TestLearnerObjects:
     def test_rolling_windows_accept_an_object(self) -> None:
         Y, T, X = self._series()
         settings = {"window_size": 120, "step_size": 60}
+        ridge = _get_nuisance_model("ridge")
         by_name = RollingWindowDML(model_y="ridge", model_t="ridge", **settings).fit(Y, T, X)
-        by_object = RollingWindowDML(model_y=Ridge(), model_t=Ridge(), **settings).fit(Y, T, X)
+        by_object = RollingWindowDML(model_y=ridge, model_t=ridge, **settings).fit(Y, T, X)
         np.testing.assert_array_equal(by_name.get_effects(), by_object.get_effects())
 
     def test_anything_else_is_refused_by_its_argument(self) -> None:

@@ -44,12 +44,12 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Any, Literal, cast, get_args
+from typing import Any, Literal, get_args
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import stats
-from sklearn.base import BaseEstimator, clone
+from sklearn.base import BaseEstimator
 from temporalcv import (
     BlockedTimeSeriesCV,
     PurgedKFold,
@@ -61,10 +61,12 @@ from temporalcv import (
     newey_west_se,
 )
 
+from ._learners import ModelType, resolve_learner
 from ._panel import (
     FIXED_EFFECTS,
     NUISANCE_TREATMENTS,
     REFUSED_BY_NAME_UNLESS_SUPPORTED,
+    STUDIED_AND_REFUSED,
     STUDY,
     SUPPORTED_NUISANCE,
     FixedEffects,
@@ -78,14 +80,12 @@ from ._panel import (
 )
 from ._results import ResultBase
 from ._utils import (
-    ModelType,
     as_validated_arrays,
     cross_fit_predictions,
     is_numerically_constant,
     theta_via_fwl,
 )
 from ._utils import compute_r2 as _compute_r2
-from ._utils import get_nuisance_model as _get_nuisance_model
 from .double_ml import _influence_function_se
 
 # Type aliases
@@ -290,19 +290,6 @@ def _cross_fit_nuisance_time_series(
     return cross_fit_predictions(X, Y, T, splits, outcome_model, treatment_model)
 
 
-def _resolve_learner(name: str, spec: ModelType | BaseEstimator, random_state: int | None) -> Any:
-    """Resolve a learner given by name or as an estimator object into an unfitted estimator."""
-    if isinstance(spec, BaseEstimator):
-        return clone(spec)
-    if isinstance(spec, str):
-        # An unknown name is refused there, with the list of names.
-        return _get_nuisance_model(cast(ModelType, spec), random_state)
-    raise ValueError(
-        f"{name} must be one of 'ridge', 'lasso', 'random_forest', 'gradient_boosting' or a "
-        f"scikit-learn estimator, got {type(spec).__name__}"
-    )
-
-
 def _check_folds(cv_strategy: str, gap: int) -> None:
     """Refuse a fold scheme that does not exist, e.g. "forward", before any row is read."""
     strategies = get_args(CVStrategy)
@@ -331,10 +318,14 @@ class TemporalPLRDML:
     Args:
         n_lags: Past treatment values to append to the supplied controls. Supply
             any lagged outcomes or lagged confounders as columns of X.
-        model_y: Learner of the outcome nuisance: one of the names "ridge", "lasso",
-            "random_forest" and "gradient_boosting", which stand for learners with fixed
-            settings, or a scikit-learn estimator, which is cloned for every fold and
-            keeps its own seed. A classifier contributes its predicted mean.
+        model_y: Learner of the outcome nuisance: one of the names "ridge_boosting" (the
+            default: ridge regression, then boosted trees on what it leaves), "ridge",
+            "lasso", "linear", "random_forest" and "gradient_boosting", or a scikit-learn
+            estimator, which is cloned for every fold and keeps its own seed. A name stands
+            for a regressor, also for a treatment coded 0 and 1; ``dml_ts.dml._learners``
+            says what each name stands for, and how "ridge_boosting" and "lasso" choose
+            their penalty within the training rows of a fold. A classifier contributes its
+            predicted mean.
         model_t: Learner of the treatment nuisance, likewise
         cv_strategy: Which rows train the learners that score a block of rows.
             "time_series_split" (an expanding window), "blocked_cv" and "purged_cv" train on
@@ -380,8 +371,8 @@ class TemporalPLRDML:
     def __init__(
         self,
         n_lags: int = 1,
-        model_y: ModelType | BaseEstimator = "random_forest",
-        model_t: ModelType | BaseEstimator = "random_forest",
+        model_y: ModelType | BaseEstimator = "ridge_boosting",
+        model_t: ModelType | BaseEstimator = "ridge_boosting",
         cv_strategy: CVStrategy = "time_series_split",
         n_splits: int = 5,
         gap: int = 0,
@@ -549,8 +540,8 @@ class TemporalPLRDML:
         n_effective = len(Y_eff)
 
         # Set up nuisance models
-        outcome_model = _resolve_learner("model_y", self.model_y, self.random_state)
-        treatment_model = _resolve_learner("model_t", self.model_t, self.random_state)
+        outcome_model = resolve_learner("model_y", self.model_y, self.random_state)
+        treatment_model = resolve_learner("model_t", self.model_t, self.random_state)
 
         # Create time series cross-validator
         cv = self._create_cv(n_effective)
@@ -803,7 +794,7 @@ class RollingWindowDML:
         window_size: Size of rolling window
         step_size: Step between window centers
         model_y: Learner of the outcome nuisance, by name or as a scikit-learn estimator,
-            as in ``TemporalPLRDML``
+            as in ``TemporalPLRDML``. The default here is "random_forest".
         model_t: Learner of the treatment nuisance, likewise
         n_folds: Number of CV folds within each window
         hac_bandwidth: HAC bandwidth (None = auto)
@@ -908,6 +899,10 @@ class RollingWindowDML:
                 "no valid rolling-window centers. Reduce window_size or use a "
                 "longer series."
             )
+        # What is no learner is refused here. Each window would refuse it too, and a window
+        # that refuses is skipped: the fit would return without an estimate.
+        resolve_learner("model_y", self.model_y, self.random_state)
+        resolve_learner("model_t", self.model_t, self.random_state)
 
         theta_list: list[float] = []
         se_list: list[float] = []
@@ -1056,8 +1051,9 @@ class PanelDML:
 
     - ``"basis_within"``: a cubic polynomial dictionary of the controls is built on levels,
       and the fixed-effect transform is applied to ``Y``, ``T`` and the dictionary. The
-      learners must be linear regressors (``"ridge"``, or a scikit-learn one such as
-      ``RidgeCV`` or ``LassoCV``). The transform is exact when ``g`` and ``m`` lie in the
+      learners must be linear regressors (the names ``"ridge"``, ``"lasso"`` and
+      ``"linear"``, or a scikit-learn one such as ``RidgeCV`` or ``LassoCV``). The transform
+      is exact when ``g`` and ``m`` lie in the
       span of the dictionary; the estimate then still depends on the fit. For ``p`` controls
       the dictionary has ``C(p + 3, 3) - 1`` columns, 3 for one control and 219 for nine,
       and with many controls the fit degrades: with nine controls and 480 rows the interval
@@ -1078,12 +1074,15 @@ class PanelDML:
     forest did less well (2.08 and 2.15 in 12 panels). In every case a held-out date without
     a training row is refused, and which dates those are depends on the fold assignment.
 
-    The name ``"lasso"`` stands for a lasso with a fixed penalty of 0.1 in the units of its
-    target, so its fit changes when the outcome and the treatment are rescaled: under
-    ``"basis_within"`` a slope of 2 came back as 1.96, as 1.47 with both multiplied by 0.1,
-    and as 3.07 with both multiplied by 0.01. Use ``LassoCV`` instead.
+    The names ``"ridge"`` and ``"lasso"`` put every column that they are given in units of
+    its standard deviation before the penalty acts, and ``"lasso"`` chooses its penalty by
+    cross-validation. Their slope then does not depend on the units of the outcome, the
+    treatment and the controls (``test/dml/test_learners.py``). Up to 1.1.4 ``"lasso"`` stood
+    for a penalty of 0.1 in the units of its target, and its fit changed when the outcome and
+    the treatment were rescaled: under ``"basis_within"`` a slope of 2 came back as 1.96, as
+    1.47 with both multiplied by 0.1, and as 3.07 with both multiplied by 0.01
     (``docs/audits/2026-11-28_paneldml_study/supplementary_checks.py`` and its output hold
-    these figures.)
+    these figures).
 
     Demeaning the controls before the learners see them, which this class did before, is not
     offered: it is biased when ``g`` or ``m`` is not linear in the controls.
@@ -1126,15 +1125,18 @@ class PanelDML:
       effects had no visible bias in either design, and the smallest error in Chapter 8's. Fit
       it beside this one (``docs/audits/2026-12-23_method_comparison``, studies ``pricing``
       and ``quoted``).
-    - The names ``"ridge"`` and ``"lasso"`` stand for learners with a fixed penalty, which
-      the study did not run.
+    - The names of the package are not the learners of the study. ``"ridge"`` has a fixed
+      penalty, which the study did not run. ``"lasso"`` chooses its penalty by
+      cross-validation as the study's lasso did, on columns in units of their standard
+      deviation and with other settings (``run.py`` of the study builds its learners).
 
     ``"cre"`` and ``"first_difference"`` are not validated, and every fit with them emits a
     ``PanelNuisanceNotValidatedWarning``. With a cross-validated lasso on a cubic
     dictionary they came close and did not make it: with period effects their intervals
     covered in 90.2 to 92.1% of the panels in three of four cells, where 92.5% was asked.
     The package's forest and boosting failed every cell under them, mostly through bias,
-    and are refused by name; an estimator object is taken as it is given.
+    and are refused by name. ``"ridge_boosting"`` fits boosted trees too, was not in the
+    study, and is refused by name with them. An estimator object is taken as it is given.
 
     Args:
         nuisance: ``"basis_within"``, ``"cre"`` or ``"first_difference"``. Required.
@@ -1142,13 +1144,15 @@ class PanelDML:
             effects) or ``"time"`` (period effects only, with ``"basis_within"``).
         inference: ``"unit_cluster"``, or ``"two_way_cluster"`` with
             ``fixed_effects="twoway"``.
-        model_y: Learner of the outcome nuisance: one of the package's names (``"ridge"``,
-            ``"lasso"``, ``"random_forest"``, ``"gradient_boosting"``) or a scikit-learn
-            estimator, which is cloned. Required. A name stands for the package's learner
-            with fixed settings (``Ridge(alpha=1.0)``, ``Lasso(alpha=0.1)``, a forest of 100
-            trees of depth 5, boosting with 100 trees of depth 3), fitted on the inputs as
-            they are. The learners of the study are other objects: cross-validated ridge and
-            lasso, the latter two on a standardized cubic dictionary of their inputs.
+        model_y: Learner of the outcome nuisance: one of the package's names or a
+            scikit-learn estimator, which is cloned. Required. The names are those of
+            ``dml_ts.dml._learners``. ``"ridge"`` (penalty 1), ``"lasso"`` (penalty chosen
+            by cross-validation) and ``"linear"`` (least squares) are linear, the first two
+            on columns in units of their standard deviation. ``"random_forest"``,
+            ``"gradient_boosting"`` and ``"ridge_boosting"`` fit trees. The learners of the
+            study are other objects: ridge and lasso with penalties chosen by
+            cross-validation, and under ``"cre"`` and ``"first_difference"`` on a
+            standardized cubic dictionary of their inputs.
         model_t: Learner of the treatment nuisance, likewise. Required.
         n_folds: Number of whole-unit folds.
         random_state: Seed of the fold shuffle and of a learner given by name. A learner
@@ -1156,9 +1160,9 @@ class PanelDML:
 
     Raises:
         ValueError: For an unknown option, a combination that is not offered, a learner that
-            is not linear under ``"basis_within"``, the name ``"random_forest"`` or
-            ``"gradient_boosting"`` under ``"cre"`` or ``"first_difference"``, or fewer than
-            two folds.
+            is not linear under ``"basis_within"``, the name ``"random_forest"``,
+            ``"gradient_boosting"`` or ``"ridge_boosting"`` under ``"cre"`` or
+            ``"first_difference"``, or fewer than two folds.
 
     Examples:
         >>> import numpy as np
@@ -1213,14 +1217,19 @@ class PanelDML:
         if n_folds < 2:
             raise ValueError("PanelDML requires at least 2 folds")
         for name, spec in (("model_y", model_y), ("model_t", model_t)):
-            learner = _resolve_learner(name, spec, random_state)
+            learner = resolve_learner(name, spec, random_state)
             if nuisance == "basis_within":
                 refuse_nonlinear_learner(name, learner)
             elif isinstance(spec, str) and spec in REFUSED_BY_NAME_UNLESS_SUPPORTED:
+                not_studied = (
+                    ""
+                    if spec in STUDIED_AND_REFUSED
+                    else f"{spec!r} fits boosted trees too and was not in that study. "
+                )
                 raise ValueError(
                     f"{name}={spec!r} is refused with nuisance={nuisance!r}. In the PanelDML "
                     f"study ({STUDY}) the package's forest and boosting failed every gating "
-                    "cell under 'cre' and 'first_difference', mostly through bias. Use "
+                    f"cell under 'cre' and 'first_difference', mostly through bias. {not_studied}Use "
                     f"nuisance={SUPPORTED_NUISANCE!r} with a cross-validated linear learner "
                     "(RidgeCV or LassoCV), which is the supported configuration, or pass a "
                     "scikit-learn estimator object to answer for the learner yourself."
@@ -1320,8 +1329,8 @@ class PanelDML:
             date,
             nuisance=self.nuisance,
             fixed_effects=self.fixed_effects,
-            model_y=_resolve_learner("model_y", self.model_y, self.random_state),
-            model_t=_resolve_learner("model_t", self.model_t, self.random_state),
+            model_y=resolve_learner("model_y", self.model_y, self.random_state),
+            model_t=resolve_learner("model_t", self.model_t, self.random_state),
             n_folds=self.n_folds,
             random_state=self.random_state,
         )
