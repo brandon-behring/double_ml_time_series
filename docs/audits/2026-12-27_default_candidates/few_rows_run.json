@@ -1,6 +1,7 @@
 {
-  "study": "few treated rows (#81), exploratory",
-  "commit": "42ed86ea49aacd58ce6c14615a1dccdc73654cc4",
+  "study": "few treated rows (#81), exploratory, second run",
+  "commit": "703d3342655c1ac5c061c7c32a7f39e921517954",
+  "driver_sha256": "d0e053e6d33444d6bf3377225bb2dd3176e68cbf6c66ebf43c8cf0d481b59c72",
   "uncommitted_changes": "",
   "versions": {
     "python": "3.13.17",
@@ -9,32 +10,61 @@
     "temporalcv": "2.5.0",
     "dml_ts": "1.1.4"
   },
-  "seeds": "0 to 399 in every design, as in the issue's script",
-  "fits": 11200,
+  "seeds": "0 to 799 in every design",
+  "fits": 28800,
   "workers": 16,
   "threads": {
     "OMP_NUM_THREADS": "1",
     "DML_N_JOBS": "1"
   },
-  "wall_seconds": 25.5,
+  "wall_seconds": 64.5,
   "mean_seconds_of_a_fit": {
-    "ridge_1_1_4": 0.0057,
-    "ridge_boosting": 0.0665
+    "ridge_1_1_4": 0.0059,
+    "ridge_boosting": 0.0656
   },
   "warnings": {
-    "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -0.25. Check controls, stationarity, overlap, and nuisance model specification.": 1600
+    "RuntimeWarning: Nuisance model diagnostics are poor: at least one temporal cross-validated R\u00b2 is below -0.25. Check controls, stationarity, overlap, and nuisance model specification.": 4800
   },
   "rank_correlation_of_signal_and_coverage": {
     "ridge_1_1_4": {
-      "count_raw": 0.7833,
-      "count_centred": 0.7833,
-      "rows_off_mode": 0.771
+      "first": {
+        "count_raw": 0.7833,
+        "count_centred": 0.7833,
+        "rows_off_mode": 0.771
+      },
+      "issue": {
+        "count_raw": 1.0,
+        "count_centred": 1.0,
+        "rows_off_mode": 0.5643
+      },
+      "second": {
+        "count_raw": 0.7921,
+        "count_centred": 0.7921,
+        "rows_off_mode": 0.7555
+      }
     },
     "ridge_boosting": {
-      "count_raw": 0.7569,
-      "count_centred": 0.7569,
-      "rows_off_mode": 0.7389
+      "first": {
+        "count_raw": 0.7569,
+        "count_centred": 0.7569,
+        "rows_off_mode": 0.7389
+      },
+      "issue": {
+        "count_raw": 1.0,
+        "count_centred": 1.0,
+        "rows_off_mode": 0.5643
+      },
+      "second": {
+        "count_raw": 0.7758,
+        "count_centred": 0.7758,
+        "rows_off_mode": 0.7315
+      }
     }
   },
-  "issue_figures_reproduced": true
+  "issue_figures_reproduced": true,
+  "sha256": {
+    "few_rows_draws.csv.gz": "34868ad1d0a99c8e5968d21112b5041736743687c300f1a67d7fcde76036a704",
+    "few_rows_summary.csv": "39b24cbc2cc74b2f3cb6cc5bd9fcdeb17b6ea88bb5334c9c306b1866191359d8",
+    "few_rows_thresholds.csv": "9c41f59efcea844dded0ce2e57760a0be536be65d757d96ff4832a7a861805c4"
+  }
 }

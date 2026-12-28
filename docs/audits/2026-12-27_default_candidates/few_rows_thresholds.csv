@@ -1,25 +1,145 @@
-learner,signal,threshold,designs_below,designs_above,lowest_coverage,lowest_design
-ridge_1_1_4,count_raw,5,one_treated_row switch_at_398 three_treated_rows,11,0.5675,late_switch_5
-ridge_1_1_4,count_raw,10,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0.74,late_switch_10
-ridge_1_1_4,count_raw,20,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0.8075,late_switch_20
-ridge_1_1_4,count_raw,30,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0.8425,switch_at_71
-ridge_1_1_4,count_centred,5,one_treated_row switch_at_398 three_treated_rows,11,0.5675,late_switch_5
-ridge_1_1_4,count_centred,10,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0.74,late_switch_10
-ridge_1_1_4,count_centred,20,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0.8075,late_switch_20
-ridge_1_1_4,count_centred,30,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0.8425,switch_at_71
-ridge_1_1_4,rows_off_mode,5,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0.5675,late_switch_5
-ridge_1_1_4,rows_off_mode,10,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0.74,late_switch_10
-ridge_1_1_4,rows_off_mode,20,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0.8075,late_switch_20
-ridge_1_1_4,rows_off_mode,30,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0.88,late_switch_50
-ridge_boosting,count_raw,5,one_treated_row switch_at_398 three_treated_rows,11,0.5625,late_switch_5
-ridge_boosting,count_raw,10,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0.735,late_switch_10
-ridge_boosting,count_raw,20,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0.8125,late_switch_20
-ridge_boosting,count_raw,30,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0.83,switch_at_71
-ridge_boosting,count_centred,5,one_treated_row switch_at_398 three_treated_rows,11,0.5625,late_switch_5
-ridge_boosting,count_centred,10,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0.735,late_switch_10
-ridge_boosting,count_centred,20,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0.8125,late_switch_20
-ridge_boosting,count_centred,30,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0.83,switch_at_71
-ridge_boosting,rows_off_mode,5,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0.5625,late_switch_5
-ridge_boosting,rows_off_mode,10,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0.735,late_switch_10
-ridge_boosting,rows_off_mode,20,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0.8125,late_switch_20
-ridge_boosting,rows_off_mode,30,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0.8775,late_switch_50
+learner,set,signal,threshold,interval,designs_below,designs_above,designs_split,lowest_coverage,lowest_design
+ridge_1_1_4,first,count_raw,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5675,late_switch_5
+ridge_1_1_4,first,count_raw,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_raw,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_raw,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.74,late_switch_10
+ridge_1_1_4,first,count_raw,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_raw,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_raw,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8075,late_switch_20
+ridge_1_1_4,first,count_raw,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_raw,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_raw,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8425,switch_at_71
+ridge_1_1_4,first,count_raw,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_raw,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_centred,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5675,late_switch_5
+ridge_1_1_4,first,count_centred,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_centred,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_centred,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.74,late_switch_10
+ridge_1_1_4,first,count_centred,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_centred,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_centred,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8075,late_switch_20
+ridge_1_1_4,first,count_centred,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_centred,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8675,switch_at_71
+ridge_1_1_4,first,count_centred,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8425,switch_at_71
+ridge_1_1_4,first,count_centred,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8575,switch_at_71
+ridge_1_1_4,first,count_centred,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8675,switch_at_71
+ridge_1_1_4,first,rows_off_mode,5,default,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.5675,late_switch_5
+ridge_1_1_4,first,rows_off_mode,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.9225,late_switch_5
+ridge_1_1_4,first,rows_off_mode,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.9225,late_switch_5
+ridge_1_1_4,first,rows_off_mode,10,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.74,late_switch_10
+ridge_1_1_4,first,rows_off_mode,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.935,late_switch_50
+ridge_1_1_4,first,rows_off_mode,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.94,late_switch_50
+ridge_1_1_4,first,rows_off_mode,20,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.8075,late_switch_20
+ridge_1_1_4,first,rows_off_mode,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.935,late_switch_50
+ridge_1_1_4,first,rows_off_mode,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.94,late_switch_50
+ridge_1_1_4,first,rows_off_mode,30,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.88,late_switch_50
+ridge_1_1_4,first,rows_off_mode,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.935,late_switch_50
+ridge_1_1_4,first,rows_off_mode,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.94,late_switch_50
+ridge_1_1_4,second,count_raw,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5775,late_switch_5
+ridge_1_1_4,second,count_raw,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.88,switch_at_71
+ridge_1_1_4,second,count_raw,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.885,switch_at_71
+ridge_1_1_4,second,count_raw,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.735,late_switch_10
+ridge_1_1_4,second,count_raw,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.88,switch_at_71
+ridge_1_1_4,second,count_raw,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.885,switch_at_71
+ridge_1_1_4,second,count_raw,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.85,late_switch_20
+ridge_1_1_4,second,count_raw,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.88,switch_at_71
+ridge_1_1_4,second,count_raw,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.885,switch_at_71
+ridge_1_1_4,second,count_raw,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8575,switch_at_71
+ridge_1_1_4,second,count_raw,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.88,switch_at_71
+ridge_1_1_4,second,count_raw,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.885,switch_at_71
+ridge_1_1_4,second,count_centred,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5775,late_switch_5
+ridge_1_1_4,second,count_centred,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.88,switch_at_71
+ridge_1_1_4,second,count_centred,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.885,switch_at_71
+ridge_1_1_4,second,count_centred,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.735,late_switch_10
+ridge_1_1_4,second,count_centred,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.88,switch_at_71
+ridge_1_1_4,second,count_centred,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.885,switch_at_71
+ridge_1_1_4,second,count_centred,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.85,late_switch_20
+ridge_1_1_4,second,count_centred,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.88,switch_at_71
+ridge_1_1_4,second,count_centred,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.885,switch_at_71
+ridge_1_1_4,second,count_centred,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8575,switch_at_71
+ridge_1_1_4,second,count_centred,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.88,switch_at_71
+ridge_1_1_4,second,count_centred,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.885,switch_at_71
+ridge_1_1_4,second,rows_off_mode,5,default,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.5775,late_switch_5
+ridge_1_1_4,second,rows_off_mode,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.9075,switch_at_200
+ridge_1_1_4,second,rows_off_mode,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.9175,switch_at_200
+ridge_1_1_4,second,rows_off_mode,10,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.735,late_switch_10
+ridge_1_1_4,second,rows_off_mode,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.9075,switch_at_200
+ridge_1_1_4,second,rows_off_mode,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.9175,switch_at_200
+ridge_1_1_4,second,rows_off_mode,20,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.85,late_switch_20
+ridge_1_1_4,second,rows_off_mode,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.9075,switch_at_200
+ridge_1_1_4,second,rows_off_mode,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.9175,switch_at_200
+ridge_1_1_4,second,rows_off_mode,30,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.89,switch_at_200
+ridge_1_1_4,second,rows_off_mode,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.9075,switch_at_200
+ridge_1_1_4,second,rows_off_mode,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.9175,switch_at_200
+ridge_boosting,first,count_raw,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5625,late_switch_5
+ridge_boosting,first,count_raw,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.835,switch_at_71
+ridge_boosting,first,count_raw,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.84,switch_at_71
+ridge_boosting,first,count_raw,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.735,late_switch_10
+ridge_boosting,first,count_raw,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.835,switch_at_71
+ridge_boosting,first,count_raw,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.84,switch_at_71
+ridge_boosting,first,count_raw,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8125,late_switch_20
+ridge_boosting,first,count_raw,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.835,switch_at_71
+ridge_boosting,first,count_raw,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.84,switch_at_71
+ridge_boosting,first,count_raw,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.83,switch_at_71
+ridge_boosting,first,count_raw,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.835,switch_at_71
+ridge_boosting,first,count_raw,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.84,switch_at_71
+ridge_boosting,first,count_centred,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.5625,late_switch_5
+ridge_boosting,first,count_centred,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.835,switch_at_71
+ridge_boosting,first,count_centred,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.84,switch_at_71
+ridge_boosting,first,count_centred,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.735,late_switch_10
+ridge_boosting,first,count_centred,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.835,switch_at_71
+ridge_boosting,first,count_centred,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.84,switch_at_71
+ridge_boosting,first,count_centred,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8125,late_switch_20
+ridge_boosting,first,count_centred,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.835,switch_at_71
+ridge_boosting,first,count_centred,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.84,switch_at_71
+ridge_boosting,first,count_centred,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.83,switch_at_71
+ridge_boosting,first,count_centred,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.835,switch_at_71
+ridge_boosting,first,count_centred,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.84,switch_at_71
+ridge_boosting,first,rows_off_mode,5,default,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.5625,late_switch_5
+ridge_boosting,first,rows_off_mode,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.925,late_switch_20
+ridge_boosting,first,rows_off_mode,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.93,late_switch_5
+ridge_boosting,first,rows_off_mode,10,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.735,late_switch_10
+ridge_boosting,first,rows_off_mode,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.925,late_switch_20
+ridge_boosting,first,rows_off_mode,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.9325,switch_at_200
+ridge_boosting,first,rows_off_mode,20,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.8125,late_switch_20
+ridge_boosting,first,rows_off_mode,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.925,late_switch_20
+ridge_boosting,first,rows_off_mode,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.9325,switch_at_200
+ridge_boosting,first,rows_off_mode,30,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.8775,late_switch_50
+ridge_boosting,first,rows_off_mode,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.9275,switch_at_200
+ridge_boosting,first,rows_off_mode,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.9325,switch_at_200
+ridge_boosting,second,count_raw,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.59,late_switch_5
+ridge_boosting,second,count_raw,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8725,switch_at_71
+ridge_boosting,second,count_raw,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8825,switch_at_71
+ridge_boosting,second,count_raw,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.745,late_switch_10
+ridge_boosting,second,count_raw,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8725,switch_at_71
+ridge_boosting,second,count_raw,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8825,switch_at_71
+ridge_boosting,second,count_raw,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.835,late_switch_20
+ridge_boosting,second,count_raw,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8725,switch_at_71
+ridge_boosting,second,count_raw,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8825,switch_at_71
+ridge_boosting,second,count_raw,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8525,switch_at_71
+ridge_boosting,second,count_raw,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8725,switch_at_71
+ridge_boosting,second,count_raw,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8825,switch_at_71
+ridge_boosting,second,count_centred,5,default,one_treated_row switch_at_398 three_treated_rows,11,0,0.59,late_switch_5
+ridge_boosting,second,count_centred,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8725,switch_at_71
+ridge_boosting,second,count_centred,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows,11,0,0.8825,switch_at_71
+ridge_boosting,second,count_centred,10,default,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.745,late_switch_10
+ridge_boosting,second,count_centred,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8725,switch_at_71
+ridge_boosting,second,count_centred,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 late_switch_5,9,0,0.8825,switch_at_71
+ridge_boosting,second,count_centred,20,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.835,late_switch_20
+ridge_boosting,second,count_centred,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8725,switch_at_71
+ridge_boosting,second,count_centred,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 late_switch_5 late_switch_10,7,0,0.8825,switch_at_71
+ridge_boosting,second,count_centred,30,default,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8525,switch_at_71
+ridge_boosting,second,count_centred,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8725,switch_at_71
+ridge_boosting,second,count_centred,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,5,0,0.8825,switch_at_71
+ridge_boosting,second,rows_off_mode,5,default,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.59,late_switch_5
+ridge_boosting,second,rows_off_mode,5,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.8925,switch_at_200
+ridge_boosting,second,rows_off_mode,5,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71,10,0,0.9125,switch_at_200
+ridge_boosting,second,rows_off_mode,10,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.745,late_switch_10
+ridge_boosting,second,rows_off_mode,10,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.8925,switch_at_200
+ridge_boosting,second,rows_off_mode,10,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 late_switch_5,8,0,0.9125,switch_at_200
+ridge_boosting,second,rows_off_mode,20,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.835,late_switch_20
+ridge_boosting,second,rows_off_mode,20,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.8925,switch_at_200
+ridge_boosting,second,rows_off_mode,20,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 late_switch_5 late_switch_10,6,0,0.9125,switch_at_200
+ridge_boosting,second,rows_off_mode,30,default,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.8875,switch_at_200
+ridge_boosting,second,rows_off_mode,30,hc2_lag0_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.8925,switch_at_200
+ridge_boosting,second,rows_off_mode,30,hc2_larger_t,one_treated_row switch_at_398 three_treated_rows switch_at_71 pulses_5 pulses_10 pulses_20 late_switch_5 late_switch_10 late_switch_20,4,0,0.9125,switch_at_200
